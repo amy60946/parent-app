@@ -134,14 +134,14 @@ function seed(): Db {
   ([['glasses_round', 2], ['glasses_sun', 2], ['hat_cap', 2], ['hat_straw', 3], ['hat_crown', 4], ['headphones', 4], ['shirt_stripes', 3],
     ['hoodie_soft', 5], ['cape_hero', 5], ['backpack_small', 3], ['home_bed', 6], ['home_lamp', 5], ['home_aquarium', 10],
     ['decor_sandcastle', 3], ['decor_palm', 5]] as [string, number][]).forEach(([item_id, stones], sort) => db.gift_items.push({ item_id, stones, sort }));
-  // Yasal metinler (ortak 20261027200000_legal.sql; taslaklar). Demo ebeveyn henüz onaylamadı: açılışta onay ekranı görünür.
+  // Yasal metinler (ortak 20261027200000_legal.sql; başlıklar canlıdaki 20261123220000_legal_seed.sql ile aynı; taslaklar). Demo ebeveyn henüz onaylamadı: açılışta onay ekranı görünür.
   ([
-    ['kosullar-parentapp', 'ParentApp Kullanım Koşulları', ['parent'], true],
-    ['aydinlatma-ebeveyn', 'Ebeveyn Aydınlatma Metni', ['parent'], true],
-    ['kosullar-gameapp', 'Pofi Adası Koşulları', ['child'], true],
-    ['aydinlatma-cocuk', 'Pofi Adası Çocuk ve Veli Aydınlatma Metni', ['child'], true],
+    ['kosullar-parentapp', 'Moyo Ebeveyn Kullanım Koşulları', ['parent'], true],
+    ['aydinlatma-ebeveyn', 'Moyo Ebeveyn Aydınlatma Metni', ['parent'], true],
+    ['kosullar-gameapp', 'Moyo Oyun Kullanım Koşulları', ['child'], true],
+    ['aydinlatma-cocuk', 'Moyo Oyun Aydınlatma Metni (Veli ve Çocuk)', ['child'], true],
     ['gizlilik', 'Gizlilik Politikası', ['parent', 'child', 'web'], false],
-    ['alt-isleyenler', 'Hizmet Sağlayıcılar', ['parent', 'web'], false],
+    ['alt-isleyenler', 'Hizmet Sağlayıcılar (Alt İşleyenler) Listesi', ['parent', 'web'], false],
     ['kvkk-basvuru', 'KVKK Başvuru Usulü', ['parent', 'child', 'web'], false],
   ] as [string, string, string[], boolean][]).forEach(([key, title, apps, requires_acceptance]) =>
     db.legal_documents.push({ key, version: 'v1', title, apps, requires_acceptance, status: 'draft', summary: null, published_at: null }));
@@ -954,7 +954,7 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
   if (name === 'legal_documents_for') return { data: legalFor(args.p_app), error: null };
   if (name === 'legal_pending') return { data: legalPend(args.p_app), error: null };
   if (name === 'legal_accept') {
-    if (args.p_app === 'child' && !me) return err('GameApp koşullarını veli ParentApp\'te onaylar');
+    if (args.p_app === 'child' && !me) return err('Moyo Oyun koşullarını veli Moyo\'da onaylar');
     for (const x of args.p_docs ?? []) {
       if (!db.legal_acceptances.some((a: Row) => a.user_id === uid && a.doc_key === x.key && a.version === x.version))
         db.legal_acceptances.push({ user_id: uid, doc_key: x.key, version: x.version, app: args.p_app, accepted_at: now() });

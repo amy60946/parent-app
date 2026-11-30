@@ -93,7 +93,7 @@ export default function AbcScreen({ navigation, route }: any) {
           </Pressable>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <View style={{ flex: 1 }} />
-            <Info title="Davranış kaydı" text="Ne oldu, öncesinde ne vardı, sonrasında ne oldu: kısaca yaz. Uzmanla paylaştığın çocuklar için uzmanın da görür; paylaşmadıkların yalnız ailede kalır. Davranış kaydı tanı ya da puan değildir." />
+            <Info title="Davranış kaydı" text="Ne oldu, öncesinde ne vardı, sonrasında ne oldu: kısaca yaz. Davranış kaydı tanı ya da puan değildir." />
           </View>
 
           {children.length > 1 && (
