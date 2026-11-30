@@ -127,7 +127,7 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
 
   const add = (childId: string) => Alert.alert(
     `${childName(childId)} da paylaşılsın mı?`,
-    `${c.name}, ${childName(childId)} için görevleri, tamamlanma durumunu ve davranış kayıtlarını görebilecek. Mesajlar ve coin paylaşılmaz. İstediğin an durdurabilirsin.`,
+    `${c.name}, ${childName(childId)} için görevleri, tamamlanma durumunu ve davranış kayıtlarını görebilecek. Mesajlar ve inciler paylaşılmaz. İstediğin an durdurabilirsin.`,
     [
       { text: 'Vazgeç', style: 'cancel' },
       { text: 'Onaylıyorum, paylaş', onPress: async () => {

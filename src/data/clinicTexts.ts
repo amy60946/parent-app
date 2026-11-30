@@ -10,7 +10,7 @@ export const historyConsent = (children: string, clinician: string) =>
   `Çocuğum ${children} için daha önce çalıştığım uzman(lar)ın ClinicApp'e girdiği notların, hedeflerin, haftalık değerlendirmelerin, görev önerilerinin, aile programının ve benim uygulama kayıtlarımın, takibin kesintisiz sürmesi amacıyla yeni uzmanım ${clinician} ile yalnız okunur olarak paylaşılmasına açık rıza veriyorum. Önceki uzmanın adı ve bilgileri yeni uzmana gösterilmez. Bu izni Uzmanım bölümünden istediğim an geri alabilirim; geri aldığımda erişim hemen sona erer.`;
 
 // Uzmanın gördükleri: ekranda tek satır, listesi i'de
-export const SCOPE_SHORT = 'Görevler ve davranış kayıtları paylaşılır; mesajlar ve coin paylaşılmaz.';
+export const SCOPE_SHORT = 'Görevler ve davranış kayıtları paylaşılır; mesajlar ve inciler paylaşılmaz.';
 export const SCOPE_FULL = [
   'Paylaşılır:',
   '• Görevler ve tamamlanma durumu (saatiyle)',
@@ -20,7 +20,7 @@ export const SCOPE_FULL = [
   '',
   'Paylaşılmaz:',
   '• Mesajlar, fotoğraf ve sesler',
-  '• Coin bakiyesi ve oyun içi bilgiler',
+  '• İnci bakiyesi ve oyun içi bilgiler',
   '• Kendi seçtiğin dersler',
   '',
   'Uzman verileri yalnız okur ve sana görev önerebilir; görev eklemek senin kararındır. Paylaşımı istediğin an Uzmanım bölümünden durdurabilirsin.',

@@ -671,7 +671,7 @@ function StepGive(p: StepProps) {
         <View style={st.previewBtn}><Text style={{ fontSize: 13, fontWeight: '700', color: '#fff' }}>Onayla, ver</Text></View>
       </View>
       <Coach {...p} title="Ödülü ver" text="Ödülün yanındaki harfe dokun, onayla. Çocuğun oyundan da isteyebilir; onay senden."
-        note="Coin ve Güneş Taşı'nın parasal değeri yoktur: satın alınamaz, paraya çevrilemez. Ödülün sözünü sen verirsin; biz ödüllerin tarafı değiliz."
+        note="İnci ve Güneş Taşı'nın parasal değeri yoktur: satın alınamaz, paraya çevrilemez. Ödülün sözünü sen verirsin; biz ödüllerin tarafı değiliz."
         style={{ left: 20, right: 20, top: top + LETTER + 30 }} />
     </>
   );

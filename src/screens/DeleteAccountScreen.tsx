@@ -85,7 +85,7 @@ export default function DeleteAccountScreen({ navigation }: any) {
             <Text style={styles.text}>Ailende başka ebeveyn olmadığı için şunlar kalıcı olarak silinir:</Text>
             {[
               'hesabın ve çocuk profillerin,',
-              'rutinler, onaylar, ödüller, coin ve Güneş Taşı geçmişi,',
+              'rutinler, onaylar, ödüller, inci ve Güneş Taşı geçmişi,',
               'mesajlar, fotoğraflar ve sesli mesajlar,',
               'davranış kayıtları (zor anlar) ve tanışma yanıtları,',
               'uzman paylaşımları (uzmanın erişimi hemen biter) ve uzmanın bu çocuklar için tuttuğu notlar, davranış hedefleri ve takip planı,',
@@ -93,7 +93,7 @@ export default function DeleteAccountScreen({ navigation }: any) {
             ].map((t) => (
               <View key={t} style={{ flexDirection: 'row', gap: 8 }}><Text style={styles.text}>•</Text><Text style={[styles.text, { flex: 1 }]}>{t}</Text></View>
             ))}
-            <Text style={styles.text}>Çocuğunun cihazındaki Pofi Adası'nın aileyle bağlantısı kapanır.</Text>
+            <Text style={styles.text}>Çocuğunun cihazındaki Moyo Oyun'un aileyle bağlantısı kapanır.</Text>
           </View>
         ) : (
           <View style={styles.card}>

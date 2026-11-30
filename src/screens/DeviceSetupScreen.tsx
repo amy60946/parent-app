@@ -46,8 +46,8 @@ export default function DeviceSetupScreen({ navigation }: any) {
           <View style={styles.icon}><Ionicons name="tablet-portrait-outline" size={40} color={colors.navy} /></View>
           <Text style={styles.title} accessibilityRole="header">{title}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Text style={styles.text}>Son adım: Pofi Adası'na giriş</Text>
-            <Info title="Hangi cihaz?" text={`${who} Pofi Adası'nı bir tablette ya da telefonda oynar; senin telefonun da olur. Oyunu indirip açınca giriş ekranında 'QR okut'a dokunur ya da 6 haneli kodu yazar. Kod 15 dakika geçerli ve tek kullanımlıktır; istediğin an Aile › çocuk › Giriş kodu bölümünden yenisini alırsın.`} />
+            <Text style={styles.text}>Son adım: Moyo Oyun'a giriş</Text>
+            <Info title="Hangi cihaz?" text={`${who} Moyo Oyun'u bir tablette ya da telefonda oynar; senin telefonun da olur. Oyunu indirip açınca giriş ekranında 'QR okut'a dokunur ya da 6 haneli kodu yazar. Kod 15 dakika geçerli ve tek kullanımlıktır; istediğin an Aile › çocuk › Giriş kodu bölümünden yenisini alırsın.`} />
           </View>
         </View>
         <Text style={styles.section}>Hangi çocukla başlayalım?</Text>
@@ -93,8 +93,8 @@ function DeviceSheet({ child, onClose }: { child: Child; onClose: () => void }) 
   };
   useEffect(() => { issue(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const shareLink = () => Share.share({ message: GAME_URL
-    ? `Pofi Adası'nı indir: ${GAME_URL}${code ? `\nGiriş kodu: ${code.code} (15 dakika geçerli)` : ''}`
-    : `Pofi Adası'nı App Store'dan indir.${code ? `\nGiriş kodu: ${code.code} (15 dakika geçerli)` : ''}` });
+    ? `Moyo Oyun'u indir: ${GAME_URL}${code ? `\nGiriş kodu: ${code.code} (15 dakika geçerli)` : ''}`
+    : `Moyo Oyun'u App Store'dan indir ("Moyo Oyun: Pofi Adası" diye ara).${code ? `\nGiriş kodu: ${code.code} (15 dakika geçerli)` : ''}` });
   useModalOpen(true); // açıkken modal ekran açılamaz (lib/modal whenNoModal)
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
@@ -113,7 +113,7 @@ function DeviceSheet({ child, onClose }: { child: Child; onClose: () => void }) 
           ) : (
             <ScrollView style={{ maxHeight: 520 }} contentContainerStyle={{ gap: 12 }}>
               <View style={styles.store}>
-                <Text style={styles.text}>{where === 'other' ? `Pofi Adası'nı ${genitive(child.name)} oynayacağı cihaza indir` : 'Pofi Adası\'nı bu cihaza indir'}</Text>
+                <Text style={styles.text}>{where === 'other' ? `Moyo Oyun'u ${genitive(child.name)} oynayacağı cihaza indir` : 'Moyo Oyun\'u bu cihaza indir'}</Text>
                 {where === 'other' ? (
                   <Pressable onPress={shareLink} style={styles.storeBtn} accessibilityRole="button">
                     <Ionicons name="share-outline" size={16} color={colors.navy} />
@@ -125,13 +125,13 @@ function DeviceSheet({ child, onClose }: { child: Child; onClose: () => void }) 
                     <Text style={styles.storeText}>App Store'da aç</Text>
                   </Pressable>
                 ) : (
-                  <Text style={styles.cap}>App Store'da "Pofi Adası" diye ara.</Text>
+                  <Text style={styles.cap}>App Store'da "Moyo Oyun: Pofi Adası" diye ara.</Text>
                 )}
               </View>
               <Text style={[styles.text, { textAlign: 'center' }]}>Oyunu açınca "QR okut"a dokunsun ya da kodu yazsın</Text>
               {code ? (
                 <CodeBox code={code} busy={busy} onRenew={issue} qr={where === 'other' ? `pofiadasi://baglan?kod=${code.code}` : undefined}
-                  shareText={`${child.name} için Pofi Adası giriş kodu: ${code.code} (15 dakika geçerli)`} />
+                  shareText={`${child.name} için Moyo Oyun giriş kodu: ${code.code} (15 dakika geçerli)`} />
               ) : (
                 <ActivityIndicator color={colors.navy} />
               )}

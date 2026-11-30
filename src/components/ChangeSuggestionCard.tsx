@@ -105,7 +105,7 @@ export default function ChangeSuggestionCard({ items, childName, onDecided }: { 
           );
         })}
       </View>
-      <Text style={styles.cap}>Uygulanınca aynı adımlar güncellenir; yapılanlar, onaylar ve coin değişmez.</Text>
+      <Text style={styles.cap}>Uygulanınca aynı adımlar güncellenir; yapılanlar, onaylar ve inciler değişmez.</Text>
       {busy ? <ActivityIndicator color={colors.navy} style={{ marginVertical: 8 }} /> : (
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Pressable style={[styles.ghost, { flex: 1 }]} onPress={decline} accessibilityRole="button"><Text style={styles.ghostText}>Şimdilik değil</Text></Pressable>

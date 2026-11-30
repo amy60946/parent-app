@@ -103,7 +103,7 @@ export function ChildHomeScreen() {
         <View style={[fairy.card, { alignItems: 'center', gap: 12 }]}>
           <Text style={fairy.cardTitle}>Moyo ebeveyn uygulamasıdır</Text>
           <Text style={{ color: '#E9E3FF', fontSize: 15, textAlign: 'center', lineHeight: 21 }}>
-            Çocuğunun giriş kodu Pofi Adası oyununda kullanılır. Ebeveyn olarak devam etmek için giriş yap.
+            Çocuğunun giriş kodu Moyo Oyun'da kullanılır. Ebeveyn olarak devam etmek için giriş yap.
           </Text>
           <Pressable onPress={signOutLocal} style={[fairy.cta, { alignSelf: 'stretch' }]}>
             <Text style={fairy.ctaText}>Ebeveyn girişine geç</Text>
