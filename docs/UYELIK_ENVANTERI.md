@@ -2,6 +2,8 @@
 
 30 Kasım 2026 · "Moyo Ebeveyn: 7" (kullanıcı: "Moyo ebeveyn ücretsiz olsun") için döküm. Kod değişmedi; sözleşme (ortak `ekonomi.md` 9, `family_access`) koordinatörden gelince bu listeye göre değişecek. Satır numaraları ana dalın 30 Kasım hâline göredir.
 
+**Karar (kullanıcı, 30 Kasım 2026; ortak `DURUM.md` 30 Kasım Koordinatör satırı):** Moyo Ebeveyn ücretsiz, kod durur: Üyelik ekranı ve kilitler bayrakla gizlenir, App Store abonelikleri satıştan kalkar, aile davet ödülü kapanır. Sunucu sözleşmesi (C3) koordinatörden gelecek; uygulama ondan sonra değişir.
+
 ## Bugün nasıl çalışıyor
 
 - Sunucu `family_access` durumu döndürür: `pending` · `trial` · `premium` · `clinic` · `expired` (`src/lib/billing.ts` 8–39). Çağrı başarısız olursa kimse kısıtlanmaz.
@@ -50,10 +52,10 @@
 
 `family_access`, `create_guest_pass`, `redeem_guest_pass`, `my_referrals` (denetim `tools/contract/check.mjs` bunları kendiliğinden tarar). Önizleme karşılıkları `preview/demo-supabase.ts` 91–92, 345–362, 884–928, 1202, 1216.
 
-## Karar gelince bakılacaklar
+## Sözleşme gelince yapılacaklar
 
-1. Tamamen ücretsiz mi, yoksa Premium ileride kalacak mı? (Koordinatör soruyor.)
-2. Tamamen ücretsizse: kapılar, Üyelik ekranı, deneme bandı, Üyelik satırı ve `trial_ending` bildirimi kalkar; `react-native-purchases` paketini çıkarmak yeni derleme ve App Store Connect'te aboneliklerin kaldırılması demektir.
-3. Aile daveti ödülü ("+1 hafta", "1 ay") anlamını yitirir: kalkar ya da başka bir ödüle döner.
+1. Tek bayrak (adı sözleşmeden): kapalıyken kapılar (`allow`) herkese açık, Üyelik ekranı, deneme bandı, Aile › Hesap › Üyelik satırı, günde bir kendiliğinden açılan Üyelik ekranı ve `trial_ending` bildirimi görünmez. Kod ve `react-native-purchases` paketi durur.
+2. Aile daveti ("+1 hafta", "1 ay"): Ben ekranındaki davet kartı, Aile davet et ekranı ve kayıt / kurulumdaki davet kodu adımındaki "deneme 7 gün uzar" metinleri aynı bayrakla gizlenir. Uzman davet kodu etkilenmez.
+3. Etkin aboneliği olan aile varsa: Üyelik satırı ve "Aboneliği yönet" onlara görünmeye devam etmeli (karar koordinatörle).
 4. Hesap silmedeki abonelik uyarısı, etkin aboneliği olan aileler bitene kadar kalmalı.
 5. App Privacy'de "Purchases" beyanı ve mağaza metnindeki fiyat bilgisi güncellenir.
