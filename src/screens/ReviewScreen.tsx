@@ -96,7 +96,7 @@ export default function ReviewScreen({ navigation, route }: any) {
               <Ionicons name="hand-left-outline" size={18} color={colors.navy} style={{ marginTop: 1 }} />
               <Text style={styles.tipText}>
                 <Text style={{ fontWeight: '700' }}>Adıma dokun: </Text>
-                ne kadar zorlandığını, Güneş Taşı'nı ve notu seçebilirsin. Sağdaki <Text style={{ fontWeight: '700' }}>✓</Text> doğrudan onaylar.
+                ne kadar zorlandığını, Güneş Taşı'nı ve notu seçebilirsin. Sağdaki <Ionicons name="checkmark" size={14} color={colors.navy} /> doğrudan onaylar.
               </Text>
               <Pressable onPress={hideTip} hitSlop={10} accessibilityRole="button" accessibilityLabel="İpucunu kapat">
                 <Ionicons name="close" size={18} color={colors.muted} />
@@ -114,7 +114,8 @@ export default function ReviewScreen({ navigation, route }: any) {
                   {x.child.name} · {formatTR(x.date)}
                 </Text>
               </View>
-              <Ionicons name="chevron-forward" size={16} color={colors.faint} />
+              {/* Ok belirgin: ipucu kapandıktan sonra da "dokununca ayrıntı açılır" anlaşılsın */}
+              <Ionicons name="chevron-forward" size={18} color={colors.muted} />
               <Pressable onPress={() => { tapLight(); decide(x, 'approved'); }} style={[styles.btn, { backgroundColor: colors.navy }]} accessibilityLabel="Hızlı onayla" hitSlop={6}>
                 <Ionicons name="checkmark" size={20} color="#fff" />
               </Pressable>

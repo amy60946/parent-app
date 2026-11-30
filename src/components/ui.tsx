@@ -54,10 +54,10 @@ export function IconButton({
 }
 
 // İnci simgesi (ortak ekonomi.md §0): açık krem-beyaz, parlak yuvarlak. Sarı / altın kullanılmaz (o Güneş Taşı'nın).
-// Ekranda "coin" yazılmaz: sayaçta yalnız sayı + bu simge.
+// Ekranda "coin" yazılmaz: sayaçta yalnız sayı + bu simge. Kenar, sarı "Orta" rozetinde de seçilsin diye koyu tutuldu.
 export function Pearl({ size = 9 }: { size?: number }) {
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: '#FBF6EA', borderWidth: 1, borderColor: '#B8AD97' }}
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: '#FFFDF8', borderWidth: 1, borderColor: '#9C917B' }}
       accessibilityElementsHidden importantForAccessibility="no">
       <View style={{ position: 'absolute', top: size * 0.12, left: size * 0.16, width: size * 0.3, height: size * 0.3, borderRadius: size, backgroundColor: '#fff' }} />
     </View>
