@@ -4,7 +4,7 @@ import { View, Text, TextInput, Pressable, ScrollView, Alert, StyleSheet } from 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, Difficulty, difficultyMeta, MAX_TASK_COINS } from '../theme';
-import { Avatar, IconButton, Segmented, Toggle, Label } from '../components/ui';
+import { Avatar, IconButton, Segmented, Toggle, Label, Pearl } from '../components/ui';
 import DateField from '../components/DateField';
 import { useStore, Assignment, RepeatKind } from '../store';
 import { DAY_SHORT, fromISO, todayISO } from '../dates';
@@ -218,7 +218,7 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
                       />
                     </View>
                     <View style={styles.coinBox}>
-                      <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.gold }} />
+                      <Pearl size={11} />
                       <TextInput
                         value={r.coins} keyboardType="number-pad" maxLength={2}
                         onChangeText={(v) => {

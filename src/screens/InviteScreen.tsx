@@ -290,7 +290,7 @@ export default function InviteScreen({ navigation, route }: any) {
           )}
 
           <View style={styles.note}>
-            <Text style={[styles.cap, { flex: 1 }]}>Uzmanının seninle çalışabilmesi için seçtiğin çocukların görevleri ve davranış kayıtları paylaşılır; mesajlar ve coin paylaşılmaz.</Text>
+            <Text style={[styles.cap, { flex: 1 }]}>Uzmanının seninle çalışabilmesi için seçtiğin çocukların görevleri ve davranış kayıtları paylaşılır; mesajlar ve inciler paylaşılmaz.</Text>
             <Info title="Uzman ne görür?" text={SCOPE_FULL} />
           </View>
 
@@ -376,11 +376,11 @@ function Done({ invite, who, done, fromSetup, onClose, createChildCode }: {
           <Card style={{ gap: 12 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <Text style={styles.h}>{target.name} için tableti bağla</Text>
-              <Info title="Tableti bağla" text={'Çocuğunun tabletinde Pofi Adası oyununu aç, "QR okut"a dokun ve kareyi göster. Bilgisayarda kodu yazması yeterli. Kod 15 dakika geçerli ve tek kullanımlık.'} />
+              <Info title="Tableti bağla" text={`Çocuğunun tabletinde Moyo Oyun'u aç, "QR okut"a dokun ve kareyi göster. Bilgisayarda kodu yazması yeterli. Kod 15 dakika geçerli ve tek kullanımlık.`} />
             </View>
             {code ? (
               <CodeBox code={code} busy={busy} onRenew={issue} qr={`pofiadasi://baglan?kod=${code.code}`}
-                shareText={`${target.name} için Pofi Adası giriş kodu: ${code.code} (15 dakika geçerli)`} />
+                shareText={`${target.name} için Moyo Oyun giriş kodu: ${code.code} (15 dakika geçerli)`} />
             ) : (
               <Pressable style={[styles.cta, busy && { opacity: 0.6 }]} disabled={busy} onPress={issue}>
                 {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.ctaText}>Giriş kodu üret</Text>}

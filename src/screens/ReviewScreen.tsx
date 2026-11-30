@@ -3,6 +3,7 @@ import Info from '../components/Info';
 import { View, Text, TextInput, Pressable, ScrollView, StyleSheet, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { colors, radius } from '../theme';
 import { Avatar, IconButton } from '../components/ui';
 import Sheet from '../components/Sheet';
@@ -14,6 +15,7 @@ import { supabase } from '../lib/supabase';
 import { shouldAskPush } from '../lib/notifications';
 import { isFirstApproval } from '../lib/firsts';
 import { afterModal } from '../lib/modal';
+import { tapLight } from '../lib/haptics';
 
 type Item = { key: string; task: Task; child: Child; date: string };
 
@@ -21,6 +23,9 @@ type Item = { key: string; task: Task; child: Child; date: string };
 const STONES = { easy: 1, medium: 2, hard: 3 } as const;
 const MAX_STONES = 6;
 const NOTE_MAX = 140;
+// İpucu (kullanıcı isteği 30 Kasım 2026, "Moyo Ebeveyn: 2"): ✓ doğrudan onaylar; adıma dokununca ayrıntı açılır.
+// Listenin üstünde bir kez görünür; ebeveyn bir ayrıntıyı açınca ya da × ile kapatınca bir daha çıkmaz.
+const TIP_KEY = 'tip-review-detail';
 
 // Ben › Onay bekleyen (kullanıcı isteği 28 Ekim 2026: İnceleme sekmesi Ben'in içine alındı); bildirimden de açılır
 export default function ReviewScreen({ navigation, route }: any) {
@@ -29,6 +34,9 @@ export default function ReviewScreen({ navigation, route }: any) {
   const [open, setOpen] = useState<Item | null>(null); // ayrıntısı açık tamamlama
   const [ask, setAsk] = useState<Item | null>(null); // bildirim ön sorusu, ardından ayrıntı açılır
   const [party, setParty] = useState<string | null>(null); // ilk onay kutlaması (çocuğun adı)
+  const [tip, setTip] = useState(false);
+  useEffect(() => { AsyncStorage.getItem(TIP_KEY).then((v) => { if (!v) setTip(true); }).catch(() => {}); }, []);
+  const hideTip = () => { setTip(false); AsyncStorage.setItem(TIP_KEY, '1').catch(() => {}); };
 
   const pending = Object.entries(completions)
     .filter(([, s]) => s === 'pending')
@@ -39,6 +47,7 @@ export default function ReviewScreen({ navigation, route }: any) {
     .filter((x): x is Item => !!x.task && !!x.child && (filter === 'all' || x.child.id === filter));
 
   const openDetail = async (x: Item) => {
+    if (tip) hideTip();
     if (await shouldAskPush()) setAsk(x);
     else setOpen(x);
   };
@@ -81,7 +90,20 @@ export default function ReviewScreen({ navigation, route }: any) {
             </Text>
           </View>
         ) : (
-          pending.map((x) => (
+          <>
+          {tip && (
+            <View style={styles.tip}>
+              <Ionicons name="hand-left-outline" size={18} color={colors.navy} style={{ marginTop: 1 }} />
+              <Text style={styles.tipText}>
+                <Text style={{ fontWeight: '700' }}>Adıma dokun: </Text>
+                ne kadar zorlandığını, Güneş Taşı'nı ve notu seçebilirsin. Sağdaki <Text style={{ fontWeight: '700' }}>✓</Text> doğrudan onaylar.
+              </Text>
+              <Pressable onPress={hideTip} hitSlop={10} accessibilityRole="button" accessibilityLabel="İpucunu kapat">
+                <Ionicons name="close" size={18} color={colors.muted} />
+              </Pressable>
+            </View>
+          )}
+          {pending.map((x) => (
             <Pressable key={x.key} onPress={() => openDetail(x)} style={styles.row} accessibilityRole="button" accessibilityLabel={`${x.task.title}, ${x.child.name}: incele`}>
               <Avatar id={x.child.avatar} size={36} />
               <View style={{ flex: 1 }}>
@@ -93,11 +115,12 @@ export default function ReviewScreen({ navigation, route }: any) {
                 </Text>
               </View>
               <Ionicons name="chevron-forward" size={16} color={colors.faint} />
-              <Pressable onPress={() => decide(x, 'approved')} style={[styles.btn, { backgroundColor: colors.navy }]} accessibilityLabel="Hızlı onayla" hitSlop={6}>
+              <Pressable onPress={() => { tapLight(); decide(x, 'approved'); }} style={[styles.btn, { backgroundColor: colors.navy }]} accessibilityLabel="Hızlı onayla" hitSlop={6}>
                 <Ionicons name="checkmark" size={20} color="#fff" />
               </Pressable>
             </Pressable>
-          ))
+          ))}
+          </>
         )}
       </ScrollView>
       {open && <ReviewSheet item={open} onClose={() => setOpen(null)} onDecide={(d, e) => decide(open, d, e)} />}
@@ -107,7 +130,7 @@ export default function ReviewScreen({ navigation, route }: any) {
         icon="trophy-outline"
         badge="sparkles"
         title="İlk onayın tamam!"
-        text={`${party ?? ''} Pofi Adası'nı açınca onayı kutlamayla görecek; coin ve Güneş Taşları hesabına geçer.`}
+        text={`${party ?? ''} Moyo Oyun: Pofi Adası'nı açınca onayı kutlamayla görecek; inciler ve Güneş Taşları hesabına geçer.`}
         primary="Harika"
         onPrimary={() => setParty(null)}
       />
@@ -196,7 +219,7 @@ function ReviewSheet({ item, onClose, onDecide }: {
       <View style={{ gap: 8 }}>
         <View style={styles.headRow}>
           <Text style={[styles.h, { flex: 1 }]}>Güneş Taşı</Text>
-          <Info title="Güneş Taşı" text={`Onaylayınca ${child.name} bu kadar Güneş Taşı kazanır. Varsayılan zorluğa göre: Kolay 1, Orta 2, Zor 3. Özenle yaptıysa artır, eksik kaldıysa azalt (0–${MAX_STONES}). Coin ödülü değişmez.`} />
+          <Info title="Güneş Taşı" text={`Onaylayınca ${child.name} bu kadar Güneş Taşı kazanır. Varsayılan zorluğa göre: Kolay 1, Orta 2, Zor 3. Özenle yaptıysa artır, eksik kaldıysa azalt (0–${MAX_STONES}). İnci ödülü değişmez.`} />
         </View>
         <View style={styles.stepper}>
           <Pressable onPress={() => setStones((n) => Math.max(0, n - 1))} disabled={stones <= 0} style={[styles.step, stones <= 0 && { opacity: 0.35 }]} accessibilityLabel="Azalt">
@@ -251,6 +274,8 @@ const styles = StyleSheet.create({
   empty: { backgroundColor: '#fff', borderRadius: radius.lg, padding: 24 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#fff', borderRadius: radius.md, padding: 14 },
   btn: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#F1F2F6', alignItems: 'center', justifyContent: 'center' },
+  tip: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, backgroundColor: colors.today, borderRadius: radius.md, paddingVertical: 12, paddingHorizontal: 14 },
+  tipText: { flex: 1, fontSize: 13, lineHeight: 19, color: colors.navy },
   taskCard: { backgroundColor: '#FFF6DF', borderRadius: radius.md, padding: 14, gap: 4 },
   cap: { fontSize: 12, color: colors.muted },
   h: { fontSize: 14, fontWeight: '700', color: colors.navy },

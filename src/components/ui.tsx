@@ -53,14 +53,25 @@ export function IconButton({
   );
 }
 
+// İnci simgesi (ortak ekonomi.md §0): açık krem-beyaz, parlak yuvarlak. Sarı / altın kullanılmaz (o Güneş Taşı'nın).
+// Ekranda "coin" yazılmaz: sayaçta yalnız sayı + bu simge.
+export function Pearl({ size = 9 }: { size?: number }) {
+  return (
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: '#FBF6EA', borderWidth: 1, borderColor: '#B8AD97' }}
+      accessibilityElementsHidden importantForAccessibility="no">
+      <View style={{ position: 'absolute', top: size * 0.12, left: size * 0.16, width: size * 0.3, height: size * 0.3, borderRadius: size, backgroundColor: '#fff' }} />
+    </View>
+  );
+}
+
 export function DifficultyBadge({ d, coins }: { d: Difficulty; coins: number }) {
   const c = d === 'easy' ? colors.easy : d === 'medium' ? colors.medium : colors.hard;
   return (
-    <View style={[styles.badge, { backgroundColor: c.bg }]}>
+    <View style={[styles.badge, { backgroundColor: c.bg }]} accessible accessibilityLabel={`${difficultyMeta[d].label}, ${coins} tane inci`}>
       <Text style={{ fontSize: 11, fontWeight: '600', color: c.fg }}>
         {difficultyMeta[d].label} · {coins}
       </Text>
-      <View style={styles.coin} />
+      <Pearl />
     </View>
   );
 }
@@ -104,7 +115,6 @@ export const Label = ({ children }: { children: string }) => (
 
 const styles = StyleSheet.create({
   badge: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill },
-  coin: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.gold },
   card: { backgroundColor: colors.card, borderRadius: radius.md, padding: 16 },
   seg: { flexDirection: 'row', backgroundColor: '#ECEEF3', borderRadius: radius.sm, padding: 3 },
   segItem: { flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 8 },

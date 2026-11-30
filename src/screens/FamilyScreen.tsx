@@ -282,14 +282,14 @@ function ChildInfo({ id }: { id: string }) {
         </Pressable>
       </Pressable>
       <Card style={{ gap: 10 }}>
-        <InfoTitle title="Oyundaki yaş grubu" style={styles.h} info="Pofi Adası oyununun dili ve zorluğu buna göre ayarlanır. Otomatik seçilirse doğum gününden hesaplanır ve çocuk büyüdükçe kendiliğinden değişir." />
+        <InfoTitle title="Oyundaki yaş grubu" style={styles.h} info="Moyo Oyun'un dili ve zorluğu buna göre ayarlanır. Otomatik seçilirse doğum gününden hesaplanır ve çocuk büyüdükçe kendiliğinden değişir." />
         <AgeBandPicker value={c.ageBand} birthday={c.birthday} onChange={(b) => setChildAgeBand(c.id, b)} />
       </Card>
       <Card style={{ gap: 12 }}>
-        <InfoTitle title="Giriş kodu" style={styles.h} info={`${c.name}, Pofi Adası oyununa bu kodla ya da QR ile giriş yapar. Tabletteki oyunda "QR okut"a dokunması yeterli; bilgisayarda kodu yazar. Kod 15 dakika geçerlidir; yeni kod üretince eskisi geçersiz olur.`} />
+        <InfoTitle title="Giriş kodu" style={styles.h} info={`${c.name}, Moyo Oyun'a bu kodla ya da QR ile giriş yapar. Tabletteki oyunda "QR okut"a dokunması yeterli; bilgisayarda kodu yazar. Kod 15 dakika geçerlidir; yeni kod üretince eskisi geçersiz olur.`} />
         {code ? (
           <CodeBox code={code} busy={busy} onRenew={issue} qr={`pofiadasi://baglan?kod=${code.code}`}
-            shareText={`${c.name} için Pofi Adası giriş kodu: ${code.code} (15 dakika geçerli)`} />
+            shareText={`${c.name} için Moyo Oyun giriş kodu: ${code.code} (15 dakika geçerli)`} />
         ) : (
           <Pressable style={[styles.cta, busy && { opacity: 0.6 }]} disabled={busy} onPress={issue}>
             <Text style={styles.ctaText}>Giriş kodu üret</Text>

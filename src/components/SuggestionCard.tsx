@@ -5,6 +5,7 @@ import { useStore, Task } from '../store';
 import { formatTR, todayISO } from '../dates';
 import { Suggestion, decideSuggestion, linkSuggestionTask } from '../lib/clinic';
 import { errorText } from '../lib/errors';
+import { Pearl } from './ui';
 
 // Kabul edilen öneri → görev: alanlar birebir taşınır, başlangıç yoksa ya da geçmişse bugün (akislar.md 5.4, 3a).
 // Rutin paketindeyse görev rutinine bağlanır (5.4 v2 adım 6); override: paket düzenlemesinde seçilen tekrar.
@@ -45,7 +46,12 @@ export default function SuggestionCard({ s, childName, goal, onDecided }: { s: S
         <Text style={{ fontSize: 24 }}>{s.emoji}</Text>
         <View style={{ flex: 1 }}>
           <Text style={styles.h}>{s.title}</Text>
-          <Text style={styles.cap}>{childName} · {difficultyMeta[s.difficulty].label} · {s.coins ?? difficultyMeta[s.difficulty].coins} coin</Text>
+          {/* "coin" yazılmaz: sayı + inci simgesi (ortak ekonomi.md §0) */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }} accessible
+            accessibilityLabel={`${childName}, ${difficultyMeta[s.difficulty].label}, ${s.coins ?? difficultyMeta[s.difficulty].coins} tane inci`}>
+            <Text style={styles.cap}>{childName} · {difficultyMeta[s.difficulty].label} · {s.coins ?? difficultyMeta[s.difficulty].coins}</Text>
+            <Pearl />
+          </View>
         </View>
       </View>
       <Text style={styles.cap}>{scheduleText(s)}</Text>

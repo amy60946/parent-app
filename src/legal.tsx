@@ -73,14 +73,14 @@ function ChildConsent({ visible, name, docs, onDone, onDismiss }: {
       ) : (
       <View style={styles.backdrop}>
         <View style={styles.card} accessibilityViewIsModal>
-          <Text style={styles.title} accessibilityRole="header">Pofi Adası'nı bağlamadan önce</Text>
+          <Text style={styles.title} accessibilityRole="header">Moyo Oyun'u bağlamadan önce</Text>
           {/* "izleme aracı" = üçüncü taraf reklam/analiz takibi; oyunun aileye raporladığı ilerleme ayrı (hukuk/50 §1.3, 28 Ekim).
               Kısa metin (kullanıcı isteği 28 Ekim 2026); ayrıntı bağlantılı metinlerde. */}
           <Text style={styles.text}>Oyunda reklam, satın alma ve dışarıdan izleme aracı yok. {genitive(name)} ilerlemesini yalnız ailesi, izin verirsen uzmanı görür.</Text>
           <Pressable onPress={() => setOn(!on)} style={styles.row} accessibilityRole="checkbox" accessibilityState={{ checked: on }}>
             <Ionicons name={on ? 'checkbox' : 'square-outline'} size={20} color={colors.navy} />
             <Text style={[styles.cap, { flex: 1, color: '#4A5165', fontSize: 13, lineHeight: 19 }]}>
-              Velisi olarak <Text style={styles.link} onPress={() => setDoc('kosullar-gameapp')}>Pofi Adası Koşulları</Text>'nı {name} adına kabul ediyorum.{' '}
+              Velisi olarak <Text style={styles.link} onPress={() => setDoc('kosullar-gameapp')}>Moyo Oyun Kullanım Koşulları</Text>'nı {name} adına kabul ediyorum.{' '}
               <Text style={styles.link} onPress={() => setDoc('aydinlatma-cocuk')}>Aydınlatma</Text>
             </Text>
           </Pressable>
