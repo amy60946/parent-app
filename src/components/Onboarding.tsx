@@ -458,6 +458,7 @@ function StepRewards(p: StepProps) {
 /* ---------- Mesajlar: Aile › Mesajlar ---------- */
 
 function StepChat(p: StepProps) {
+  const k = useKid();
   return (
     <>
       <Person x={20} id={PARENT_FACE} label="Anne" />
@@ -478,7 +479,7 @@ function StepChat(p: StepProps) {
         <Text style={{ fontSize: 15, fontWeight: '800', color: colors.navy }}>Mesajlar</Text>
       </Ring>
       <TabRing index={4} />
-      <Coach {...p} title="Mesaj gönder" text="Aile › Mesajlar: yazı, fotoğraf, sesli mesaj ya da emoji gönder. Çocuğun oyunda okur, sana yazıyla ya da emojiyle döner." style={{ left: 20, right: 32, top: 400 }} />
+      <Coach {...p} title="Mesaj gönder" text={`Aile › Mesajlar: yazı, fotoğraf, sesli mesaj ya da emoji gönder. ${k.Ad} oyunda okur, sana yazıyla ya da emojiyle döner.`} style={{ left: 20, right: 32, top: 400 }} />
     </>
   );
 }
