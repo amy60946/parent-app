@@ -15,6 +15,8 @@ import { track } from '../lib/track';
 // "Kampanya ve yenilikler" anahtarı (hukuk/50 §14.1) sunucuda izin kaydı ve İYS bildirimi olmadan eklenmez.
 const ROWS: { key: NotifPrefKey; title: string; text: string }[] = [
   { key: 'step_done', title: 'Adım bildirimleri', text: 'Çocuğun oyunda bir adımı işaretleyince haber ver.' },
+  // Moyo Ebeveyn 3 (kullanıcı kararı 30 Kasım 2026; ortak akislar.md 7.1): yalnız sunucu bu anahtarı döndürürse görünür
+  { key: 'retry_done', title: 'Tekrar denenen adım yapılınca', text: '"Tekrar dene" dediğin adımı çocuğun yeniden yapınca haber ver.' },
   { key: 'day_complete', title: 'Günün özeti', text: 'Bugünün bütün adımları tamamlanınca tek bildirim: "Bugünün adımları tamamlandı."' },
   { key: 'tips', title: 'Hatırlatmalar ve ipuçları', text: 'Moyo\'yu kurarken ve kullanırken kısa hatırlatmalar.' },
 ];
@@ -98,13 +100,13 @@ export default function NotificationSettingsScreen({ navigation }: any) {
         <View style={styles.card}>
           {prefs === undefined && <ActivityIndicator color={colors.navy} style={{ paddingVertical: 20 }} />}
           {failed && <Text style={[styles.cap, { paddingVertical: 14 }]}>Bu ayarlar şu an yüklenemedi. Biraz sonra tekrar dene.</Text>}
-          {prefs && ROWS.map((r, i) => (
+          {prefs && ROWS.filter((r) => typeof prefs[r.key] === 'boolean').map((r, i) => (
             <View key={r.key} style={[styles.row, i > 0 && styles.sep]}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.h}>{r.title}</Text>
                 <Text style={styles.cap}>{r.text}</Text>
               </View>
-              <Switch value={prefs[r.key]} onValueChange={(v) => toggle(r.key, v)} trackColor={{ true: colors.navy }} accessibilityLabel={r.title} />
+              <Switch value={!!prefs[r.key]} onValueChange={(v) => toggle(r.key, v)} trackColor={{ true: colors.navy }} accessibilityLabel={r.title} />
             </View>
           ))}
         </View>

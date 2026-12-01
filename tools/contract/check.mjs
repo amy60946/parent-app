@@ -4,6 +4,8 @@
 //   SUPABASE_URL=https://<proje>.supabase.co SUPABASE_KEY=<publishable> node tools/contract/check.mjs        (canlı)
 //   SUPABASE_URL=http://127.0.0.1:54321 LOCAL=1 node tools/contract/check.mjs                                 (yerel tarif)
 // Çıkış kodu 1: eksik/uyumsuz bir şey var (CI kırmızı). Liste: --list
+// --pending-sql <ortak/supabase/proposed>: canlıda olmayan bir işlev ortakta henüz uygulanmamış bir öneride tanımlıysa hata değil
+// "ÖNERİDE BEKLİYOR" uyarısı olur (uygulama işlev yokken eski davranışa düşer; tarif adımı aynı işlevi öneri veritabanında denetler).
 // Nasıl: RPC'ye uygulamanın kullandığı argüman adlarıyla (değer null) girişsiz çağrı yapılır. Var ve imza uyuyorsa sunucu
 // "yetki yok" (42501) der; yoksa ya da argüman adları uymuyorsa PGRST202. Tabloda `select=<sütunlar>&limit=0`:
 // eksik tablo PGRST205/42P01, eksik sütun 42703. Girişsiz rolün çalıştırabildiği işlev ayrıca uyarılır (olmamalı).
@@ -104,8 +106,22 @@ export function extract() {
   return { rpcs, tables, fns, buckets, where, dynamic };
 }
 
+// Ortaktaki uygulanmamış önerilerde (supabase/proposed/*.sql) tanımlanan işlev adları
+function proposedFunctions() {
+  const i = process.argv.indexOf('--pending-sql');
+  const dir = i >= 0 ? process.argv[i + 1] : undefined;
+  const names = new Set();
+  if (!dir) return names;
+  for (const f of readdirSync(dir).filter((x) => x.endsWith('.sql'))) {
+    const sql = readFileSync(join(dir, f), 'utf8');
+    for (const m of sql.matchAll(/create\s+(?:or\s+replace\s+)?function\s+public\.([a-z0-9_]+)\s*\(/gi)) names.add(m[1].toLowerCase());
+  }
+  return names;
+}
+
 async function main() {
   const { rpcs, tables, fns, where, dynamic } = extract();
+  const pendingFns = proposedFunctions();
   if (process.argv.includes('--json')) {
     console.log(JSON.stringify({
       rpcs: Object.fromEntries([...rpcs].map(([n, a]) => [n, { args: [...a], dynamic: dynamic.has(n), at: where.get('rpc:' + n) }])),
@@ -125,7 +141,7 @@ async function main() {
   const local = !!process.env.LOCAL;
   if (!url || (!key && !local)) { console.error('SUPABASE_URL ve SUPABASE_KEY gerekli (yerelde LOCAL=1)'); process.exit(2); }
   const H = { 'Content-Type': 'application/json', Accept: 'application/json', ...(key ? { apikey: key } : {}) };
-  const bad = [], warn = [];
+  const bad = [], warn = [], waiting = [];
   const j = async (r) => { try { return await r.json(); } catch { return {}; } };
 
   for (const [name, args] of [...rpcs].sort()) {
@@ -135,7 +151,10 @@ async function main() {
     const code = b.code ?? '';
     // PGRST202: o adla ve bu argümanlarla işlev yok. İpucu "public.<ad>(…)" diyorsa işlev başka argümanlarla var.
     const exists = code === 'PGRST202' && String(b.hint ?? '').includes(`public.${name}(`);
-    if (code === 'PGRST202' && !(exists && dynamic.has(name))) bad.push(`${exists ? 'ARGÜMANLAR UYMUYOR' : 'İŞLEV YOK'}: ${name}(${[...args].join(', ')}) — ${where.get('rpc:' + name)} · ${b.hint ?? b.message ?? ''}`);
+    if (code === 'PGRST202' && !(exists && dynamic.has(name))) {
+      const msg = `${exists ? 'ARGÜMANLAR UYMUYOR' : 'İŞLEV YOK'}: ${name}(${[...args].join(', ')}) — ${where.get('rpc:' + name)} · ${b.hint ?? b.message ?? ''}`;
+      (pendingFns.has(name) ? waiting : bad).push(msg);
+    }
     else if (code === '42501' || r.status === 401 || r.status === 403) { /* var, girişsiz çalışmıyor: doğru */ }
     else if (!PUBLIC_OK.has(name)) warn.push(`girişsiz çalıştı (beklenmez): ${name} → ${r.status} ${code} ${b.message ?? ''}`.trim());
   }
@@ -166,8 +185,11 @@ async function main() {
   }
   console.log(`denetlenen: ${rpcs.size} işlev, ${tables.size} tablo${local ? '' : `, ${fns.size} Edge Function, giriş ayarları`}`);
   warn.forEach((w) => console.log('UYARI  ' + w));
+  waiting.forEach((w) => console.log(`::warning::ÖNERİDE BEKLİYOR (SQL henüz canlıya uygulanmadı): ${w}`));
   bad.forEach((x) => console.log('HATA   ' + x));
   if (bad.length) { console.log(`${bad.length} sorun`); process.exit(1); }
-  console.log('TAMAM: uygulamanın çağırdığı her şey sunucuda var');
+  console.log(waiting.length
+    ? `TAMAM: uygulamanın çağırdığı her şey sunucuda ya da ortaktaki öneride var (${waiting.length} işlev öneride bekliyor; SQL uygulanınca uyarı kalkar)`
+    : 'TAMAM: uygulamanın çağırdığı her şey sunucuda var');
 }
 if (import.meta.url === `file://${process.argv[1]}`) main();

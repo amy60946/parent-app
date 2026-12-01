@@ -11,6 +11,8 @@ import Info from '../components/Info';
 import { COLUMN, WIDE_COLUMN } from '../components/Column';
 import { Avatar } from '../components/ui';
 import { colors, radius } from '../theme';
+import { useFlag } from '../clientConfig';
+import { PARENT_PAYWALL_FLAG } from '../lib/billing';
 import { useStore, taskOccursOn } from '../store';
 import { useParentTasks, doneKey } from '../parentTasks';
 import { useAuth } from '../lib/auth';
@@ -42,6 +44,7 @@ export default function MeScreen({ navigation }: any) {
   const wide = Math.min(useWindowDimensions().width, WIDE_COLUMN) >= 900;
   const bar = useTabBarScroll(); // yüzen sekme çubuğu: kaydırınca küçülür; alt boşluk
   const [guestHidden, setGuestHidden] = useState<boolean | null>(null);
+  const referral = useFlag(PARENT_PAYWALL_FLAG); // kapalıyken "Aile davet et" kartı ve hediye simgesi yok (Moyo ücretsiz, 30 Kasım 2026)
   const [intakeMissing, setIntakeMissing] = useState(false);
   const [guide, setGuide] = useState(false);
   // Ebeveyn eğitimi ve davranış olayı (ortak akislar.md 23–24; rakibin "Görevlerin" / "Derslere devam et" bölümleri).
@@ -131,7 +134,7 @@ export default function MeScreen({ navigation }: any) {
             <Text style={styles.hello} accessibilityRole="header">{hello}</Text>
             <Text style={styles.cap}>{d.getDate()} {MONTHS[d.getMonth()]}, {DAYS[d.getDay()]}</Text>
           </View>
-          {guestHidden && (
+          {referral && guestHidden && (
             <Pressable onPress={() => navigation.navigate('GuestPass')} hitSlop={8} style={styles.gift} accessibilityRole="button" accessibilityLabel="Aile davet et">
               <Ionicons name="gift-outline" size={20} color={colors.navy} />
             </Pressable>
@@ -157,7 +160,7 @@ export default function MeScreen({ navigation }: any) {
           <View style={[styles.catchGo, !pending && { backgroundColor: '#F1F2F6' }]}><Ionicons name="chevron-forward" size={20} color={pending ? colors.navy : colors.muted} /></View>
         </Pressable>
 
-        {guestHidden === false && (
+        {referral && guestHidden === false && (
           <View style={styles.guest}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <Text style={[styles.h, { flex: 1 }]}>Aile davet et: onlara +1 hafta, sana 1 ay</Text>

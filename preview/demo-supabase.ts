@@ -539,13 +539,15 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
     try { cfg = JSON.parse(localStorage.getItem('demo-client-config') || 'null') ?? cfg; } catch {}
     return { data: cfg, error: null };
   }
+  // Ebeveyn kararlarının uzmana toplu bildirimi (ortak öneri 20261201110000): önizlemede bildirim yok
+  if (name === 'family_suggestions_decided') return { data: 0, error: null };
   // Bildirim ayarları (ortak akislar.md 25 "5a"): önizlemede bu sekmede localStorage'da
   if (name === 'parent_notification_prefs' || name === 'parent_notification_prefs_set') {
     const KEY = 'demo-notification-prefs';
-    let p: Row = { step_done: false, day_complete: true, tips: true };
+    let p: Row = { step_done: false, day_complete: true, tips: true, retry_done: true }; // retry_done: ortak öneri 20261201110000
     try { p = { ...p, ...(JSON.parse(localStorage.getItem(KEY) || 'null') ?? {}) }; } catch {}
     if (name === 'parent_notification_prefs_set') {
-      if (!['step_done', 'day_complete', 'tips'].includes(args.p_key)) return { data: null, error: { message: 'Geçersiz bildirim ayarı' } };
+      if (!['step_done', 'day_complete', 'tips', 'retry_done'].includes(args.p_key)) return { data: null, error: { message: 'Geçersiz bildirim ayarı' } };
       p[args.p_key] = !!args.p_on;
       try { localStorage.setItem(KEY, JSON.stringify(p)); } catch {}
     }
@@ -990,12 +992,44 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
       return out;
     };
     const find = () => visible.find((x) => x.id === args.p_id);
+    // Seans değişikliği (ortak öneri 20261201100000_session_changes.sql, akislar.md 20.1): önizlemede uzman yanıt vermez
+    const reqs: Row[] = (db.session_requests ??= []);
+    const lastReq = (sid: string) => {
+      const q = reqs.filter((r) => r.session_id === sid).sort((a, b) => (a.created_at < b.created_at ? 1 : -1))[0];
+      return q ? { ...q, status: q.status === 'pending' && q.expires_at <= now() ? 'expired' : q.status } : null;
+    };
     if (name === 'family_sessions') return { data: visible.sort((a, b) => (a.starts_at < b.starts_at ? -1 : 1)).map((x) => {
       const l = db.clinic_links.find((k: Row) => k.id === x.link_id);
       return { ...x, child_id: l.child_id, child: db.children.find((c: Row) => c.id === l.child_id)?.name ?? '',
         clinician: db.clinicians.find((c: Row) => c.id === x.clinician_id)?.name ?? '', clinic: db.clinics.find((c: Row) => c.id === x.clinic_id)?.name ?? '',
-        kind_label: KIND[x.kind] ?? 'Görüşme', reminders: [1440, 120] };
+        kind_label: KIND[x.kind] ?? 'Görüşme', reminders: [1440, 120],
+        cancelled_by: x.cancelled_by ?? null, clinician_note: x.clinician_note ?? null, clinician_note_at: x.clinician_note_at ?? null, request: lastReq(x.id) };
     }), error: null };
+    if (name === 'family_session_change_request') {
+      const x = find(); if (!x) return err('session_not_found');
+      if (x.status !== 'planned' || x.starts_at <= now()) return err('session_closed');
+      if (new Date(x.starts_at).getTime() < Date.now() + 3 * 3600e3) return err('request_too_late');
+      if (lastReq(x.id)?.status === 'pending') return err('request_pending');
+      if (reqs.filter((r) => r.session_id === x.id && r.created_at > ago(1440)).length >= 3) return err('too_many_requests');
+      const opts = Array.isArray(args.p_options) ? args.p_options : [];
+      const days = opts.map((o: Row) => o.date);
+      if (!opts.length || opts.length > 3 || new Set(days).size !== days.length || opts.some((o: Row) => !o.date || !!o.part === !!o.time)) return err('bad_options');
+      const id = uuid(), exp = new Date(Math.min(Date.now() + 48 * 3600e3, new Date(x.starts_at).getTime())).toISOString();
+      reqs.push({ id, session_id: x.id, status: 'pending', options: [...opts].sort((a: Row, b: Row) => (a.date < b.date ? -1 : 1)),
+        note: (args.p_note ?? '').trim().slice(0, 300) || null, created_at: now(), expires_at: exp, answer_note: null, answered_at: null, new_starts_at: null });
+      save(); return { data: { id, expires_at: exp }, error: null };
+    }
+    if (name === 'family_session_change_withdraw') {
+      const q = reqs.find((r) => r.id === args.p_request); if (!q) return err('request_not_found');
+      if (q.status !== 'pending') return err('request_not_pending');
+      q.status = 'withdrawn'; save(); return { data: null, error: null };
+    }
+    if (name === 'family_session_cancel') {
+      const x = find(); if (!x) return err('session_not_found');
+      if (x.status !== 'planned' || x.starts_at <= now()) return err('session_closed');
+      reqs.filter((r) => r.session_id === x.id && r.status === 'pending').forEach((r) => { r.status = 'withdrawn'; });
+      x.status = 'cancelled'; x.cancelled_by = 'family'; save(); return { data: null, error: null };
+    }
     if (name === 'family_session_respond') {
       const x = find(); if (!x) return err('session_not_found');
       if (x.status !== 'planned' || x.starts_at <= now()) return err('session_closed');

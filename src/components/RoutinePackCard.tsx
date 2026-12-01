@@ -3,7 +3,7 @@ import { View, Text, Pressable, Alert, StyleSheet, ActivityIndicator } from 'rea
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius } from '../theme';
 import { useStore } from '../store';
-import { Suggestion, decideSuggestion, linkSuggestionTask } from '../lib/clinic';
+import { Suggestion, decideSuggestion, linkSuggestionTask, suggestionsDecided } from '../lib/clinic';
 import { suggestionTask } from './SuggestionCard';
 import { WEEKDAYS } from '../data/routines';
 import { track } from '../lib/track';
@@ -25,8 +25,9 @@ function repeatText(s: Suggestion) {
   return s.repeatKind === 'weekly' ? d.map((x) => DAY[x - 1]).filter(Boolean).join(', ') : 'Ayın belirli günleri';
 }
 
-export default function RoutinePackCard({ items, childName, goal, onDecided }: {
+export default function RoutinePackCard({ items, childName, goal, onDecided, highlight }: {
   items: Suggestion[]; childName: string; goal?: string; onDecided: (ids: string[]) => void;
+  highlight?: boolean; // bildirimden bu pakete gelindi (ortak akislar.md 7.1)
 }) {
   const { addTasks } = useStore();
   const list = [...items].sort((a, b) => (a.routine?.position ?? 0) - (b.routine?.position ?? 0));
@@ -48,6 +49,7 @@ export default function RoutinePackCard({ items, childName, goal, onDecided }: {
     try {
       const dropped = list.filter((s) => !kept.includes(s));
       await Promise.all([...kept.map((s) => decideSuggestion(s.id, true)), ...dropped.map((s) => decideSuggestion(s.id, false))]);
+      suggestionsDecided(); // paketin bütün kararları bitti: uzmana tek bildirim
       addTasks(kept.map((s) => suggestionTask(s, override)), (ids) => {
         ids.forEach((taskId, i) => { if (taskId && kept[i]) linkSuggestionTask(kept[i].id, taskId).catch(() => {}); });
       });
@@ -66,6 +68,7 @@ export default function RoutinePackCard({ items, childName, goal, onDecided }: {
       setBusy(true);
       try {
         await Promise.all(list.map((s) => decideSuggestion(s.id, false)));
+        suggestionsDecided();
         track('routine.pack_decline', { n: list.length });
         onDecided(list.map((s) => s.id));
       } catch (e) { Alert.alert('Kaydedilemedi', errorText(e)); } finally { setBusy(false); }
@@ -73,7 +76,7 @@ export default function RoutinePackCard({ items, childName, goal, onDecided }: {
   ]);
 
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, highlight && styles.hl]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={styles.icon}><Ionicons name={(r.icon as keyof typeof Ionicons.glyphMap) || 'repeat-outline'} size={20} color={colors.navy} /></View>
         <View style={{ flex: 1, gap: 2 }}>
@@ -137,6 +140,7 @@ export default function RoutinePackCard({ items, childName, goal, onDecided }: {
 
 const styles = StyleSheet.create({
   card: { gap: 12, backgroundColor: '#fff', borderRadius: radius.md, padding: 14 },
+  hl: { borderWidth: 2, borderColor: colors.gold },
   icon: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFF1D6', alignItems: 'center', justifyContent: 'center' },
   h: { fontSize: 16, fontWeight: '700', color: colors.navy },
   cap: { fontSize: 12, color: colors.muted },

@@ -16,8 +16,28 @@ export type Session = {
   familyResponse: 'ok' | 'unavailable' | null; familyNote: string | null; bookedBy: 'clinic' | 'family' | null;
   offerExpiresAt: string | null; series: boolean; reminders: number[];
   fee: number | null; // uzmanın yazdığı seans ücreti, TL (ortak akislar.md 27.1; eski sunucuda alan yok → null)
+  // akislar.md 20.1 (yeni sunucu): kim iptal etti, uzmanın aileye notu, son değişiklik önerisi
+  changeable: boolean; cancelledBy: 'clinic' | 'family' | null;
+  clinicianNote: string | null; clinicianNoteAt: string | null; request: ChangeRequest | null;
 };
+
+const toRequest = (q: any): ChangeRequest | null => (!q || !q.id ? null : {
+  id: q.id, status: q.status, options: Array.isArray(q.options) ? q.options.map((o: any) => ({ date: o.date, part: o.part ?? undefined, time: o.time ?? undefined })) : [],
+  note: q.note ?? null, createdAt: q.created_at, expiresAt: q.expires_at,
+  answerNote: q.answer_note ?? null, answeredAt: q.answered_at ?? null, newStartsAt: q.new_starts_at ?? null,
+});
 export type Slot = { startsAt: string; durationMin: number };
+
+// Seans değişikliği (ortak akislar.md 20.1; öneri 20261201100000_session_changes.sql; kullanıcının 30 Kasım listesi Moyo Ebeveyn 5, 5.a, 5.a.i).
+// Sunucuda işlevler yoksa family_sessions eski biçimde döner (changeable false) ve eski "Uygun değil" akışı kalır.
+export type DayPart = 'morning' | 'afternoon' | 'evening';
+export type ChangeOption = { date: string; part?: DayPart; time?: string };
+export type ChangeStatus = 'pending' | 'accepted' | 'rescheduled' | 'kept' | 'cancelled' | 'withdrawn' | 'expired' | 'superseded';
+export type ChangeRequest = {
+  id: string; status: ChangeStatus; options: ChangeOption[]; note: string | null; createdAt: string; expiresAt: string;
+  answerNote: string | null; answeredAt: string | null; newStartsAt: string | null;
+};
+export const PART_LABEL: Record<DayPart, string> = { morning: 'Sabah', afternoon: 'Öğleden sonra', evening: 'Akşam' };
 
 const toSession = (r: any): Session => ({
   id: r.id, linkId: r.link_id, childId: r.child_id, child: r.child ?? '', clinician: r.clinician ?? '', clinic: r.clinic ?? '',
@@ -26,6 +46,9 @@ const toSession = (r: any): Session => ({
   familyResponse: r.family_response ?? null, familyNote: r.family_note ?? null, bookedBy: r.booked_by ?? null,
   offerExpiresAt: r.offer_expires_at ?? null, series: !!r.series, reminders: Array.isArray(r.reminders) ? r.reminders : [1440, 120],
   fee: r.fee == null || r.fee === '' || !Number.isFinite(Number(r.fee)) ? null : Number(r.fee),
+  changeable: r != null && typeof r === 'object' && ('request' in r || 'cancelled_by' in r),
+  cancelledBy: r.cancelled_by ?? null, clinicianNote: r.clinician_note ?? null, clinicianNoteAt: r.clinician_note_at ?? null,
+  request: toRequest(r.request),
 });
 
 export async function familySessions(): Promise<Session[] | null> {
@@ -36,6 +59,24 @@ export async function familySessions(): Promise<Session[] | null> {
 
 export async function respondSession(id: string, response: 'ok' | 'unavailable', note?: string) {
   const { error } = await supabase.rpc('family_session_respond', { p_id: id, p_response: response, p_note: note ?? null });
+  if (error) throw new Error(error.message);
+}
+
+// Yeni gün / saat önerisi: en çok 3 farklı gün, her birinde günün bölümü ya da tam saat (akislar.md 20.1 adım 1)
+export async function requestSessionChange(id: string, options: ChangeOption[], note?: string): Promise<{ id: string; expiresAt: string }> {
+  const { data, error } = await supabase.rpc('family_session_change_request', { p_id: id, p_options: options, p_note: note ?? null });
+  if (error) throw new Error(error.message);
+  return { id: (data as any)?.id, expiresAt: (data as any)?.expires_at };
+}
+
+export async function withdrawSessionChange(requestId: string) {
+  const { error } = await supabase.rpc('family_session_change_withdraw', { p_request: requestId });
+  if (error) throw new Error(error.message);
+}
+
+// Doğrudan iptal: seans başlamadan önce her zaman; uzmana hemen bildirim (akislar.md 20.1 adım 2)
+export async function cancelSessionByFamily(id: string, note?: string) {
+  const { error } = await supabase.rpc('family_session_cancel', { p_id: id, p_note: note ?? null });
   if (error) throw new Error(error.message);
 }
 
@@ -66,6 +107,11 @@ export function sessionError(e: unknown): string {
   if (m.includes('offer_not_found') || m.includes('session_not_found')) return 'Bu randevu artık yok.';
   if (m.includes('session_closed')) return 'Bu randevu için artık yanıt verilemiyor.';
   if (m.includes('link_not_active')) return 'Bu uzmanla paylaşım kapalı.';
+  if (m.includes('request_too_late')) return 'Seansa 3 saatten az kaldı; yeni saat önerilemez. İstersen randevuyu iptal edebilirsin.';
+  if (m.includes('request_pending')) return 'Bu randevu için uzmanında bekleyen bir önerin var. Yenisini göndermeden önce onu geri al.';
+  if (m.includes('too_many_requests')) return 'Bu randevu için son 24 saatte 3 öneri gönderdin. Biraz sonra tekrar dene ya da uzmanınla konuş.';
+  if (m.includes('bad_options')) return 'Seçtiğin günlerden biri uygun değil: önümüzdeki 60 gün içinde, birbirinden farklı günler olmalı; tam saat en az 3 saat sonrası olmalı.';
+  if (m.includes('request_not_pending') || m.includes('request_not_found')) return 'Bu öneri artık beklemiyor.';
   return 'Şu an kaydedilemedi. İnternet bağlantını kontrol edip tekrar dene.';
 }
 
@@ -83,6 +129,10 @@ export function dayLabel(iso: string, now = new Date()) {
   return `${d.getDate()} ${MONTHS[d.getMonth()]} ${DAYS[d.getDay()]}`;
 }
 export const whenLabel = (iso: string) => `${dayLabel(iso)} · ${hhmm(iso)}`;
+const SHORT_DAYS = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
+// "2026-12-08" → "Pzt 8 Aralık" (yerel gün; saat dilimi kaymasın diye öğlen)
+export const shortDate = (date: string) => { const d = new Date(`${date}T12:00:00`); return `${SHORT_DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`; };
+export const optionLabel = (o: ChangeOption) => `${shortDate(o.date)}, ${o.time ?? (o.part ? PART_LABEL[o.part].toLocaleLowerCase('tr-TR') : '')}`;
 // Seans ücreti (akislar.md 27.1 adım 3): "450 TL", kuruş varsa "450,50 TL", binlik ayırıcı nokta. İptal edilen randevuda yok.
 export function feeLabel(s: Pick<Session, 'fee' | 'status'>): string | null {
   if (s.fee == null || s.fee < 0 || s.status === 'cancelled') return null;

@@ -7,16 +7,18 @@ import { IconButton } from '../components/ui';
 import { useNotifications } from '../notifications';
 import { AppNotification } from '../lib/notifications';
 import { flagOn } from '../clientConfig';
+import { PARENT_PAYWALL_FLAG } from '../lib/billing';
 import { PARENT_TRAINING_FLAG } from '../lib/trainings';
 import { track } from '../lib/track';
 
 const icon: Record<string, keyof typeof Ionicons.glyphMap> = {
-  task_done: 'checkmark-circle-outline', task_declined: 'close-circle-outline', message: 'mail-outline',
+  task_done: 'checkmark-circle-outline', task_declined: 'close-circle-outline', retry_done: 'refresh-circle-outline', message: 'mail-outline',
   clinic_suggestion: 'briefcase-outline', clinic_revoked: 'briefcase-outline', device_linked: 'phone-portrait-outline',
   parent_joined: 'person-add-outline', reward_request: 'gift-outline', reward_given: 'gift-outline',
   reward_decided: 'gift-outline', stones_deducted: 'sunny-outline', guest_pass_used: 'gift-outline', referral_reward: 'gift-outline', care_plan_shared: 'clipboard-outline',
   lesson_assigned: 'school-outline', training_assigned: 'school-outline', training_mastered: 'ribbon-outline', training_reminder: 'alarm-outline',
   session_scheduled: 'calendar-outline', session_changed: 'calendar-outline', session_cancelled: 'calendar-outline', session_offer: 'calendar-outline',
+  session_change_kept: 'calendar-outline', session_change_expired: 'calendar-outline', session_note: 'chatbox-ellipses-outline',
   day_complete: 'checkmark-done-outline', nudge: 'bulb-outline', report_shared: 'document-text-outline',
 };
 
@@ -25,15 +27,25 @@ const icon: Record<string, keyof typeof Ionicons.glyphMap> = {
 export function notificationTarget(n: Pick<AppNotification, 'kind' | 'data'>): [string, object?] | null {
   const childId = n.data?.child_id;
   if (n.kind === 'task_done' || n.kind === 'day_complete') return ['Review']; // day_complete: günün özeti (akislar.md 25 "5a")
+  // "Bir daha denedi" (akislar.md 7.1, Moyo Ebeveyn 3): o adımın inceleme ayrıntısı; adım artık beklemiyorsa liste
+  if (n.kind === 'retry_done') {
+    const d = n.data ?? {};
+    return ['Review', d.task_id && d.child_id && d.date ? { open: `${d.task_id}|${d.child_id}|${d.date}`, at: Date.now() } : undefined];
+  }
   if (n.kind === 'nudge') return nudgeTarget(n.data?.nudge);
   if (n.kind === 'message' && childId) return ['Chat', { childId }];
   if (n.kind === 'reward_request') return ['Rewards', { childId }];
   // Uzmanın tek gönderimi (plan + öneriler) ya da öneri: uzmanın sayfası (akislar.md 12, 12.1; data.link_id ya da davetle ilk paylaşım)
   const linkId = n.data?.link_id ?? (Array.isArray(n.data?.link_ids) ? n.data.link_ids[0] : undefined);
-  if ((n.kind === 'care_plan_shared' || n.kind === 'clinic_suggestion') && linkId) return ['Clinician', { linkId }];
-  if (n.kind === 'clinic_suggestion') return ['Tabs', { screen: 'Uzmanım' }];
+  // Toplu öneri (akislar.md 7.1, Moyo Mercek 4): rutin paketiyse data.routine_group o paketi öne alır ve vurgular
+  if ((n.kind === 'care_plan_shared' || n.kind === 'clinic_suggestion') && linkId) {
+    return ['Clinician', n.kind === 'clinic_suggestion' && n.data?.routine_group ? { linkId, routineGroup: n.data.routine_group } : { linkId }];
+  }
+  if (n.kind === 'clinic_suggestion') {
+    return ['Tabs', { screen: 'Uzmanım', params: n.data?.routine_group ? { routineGroup: n.data.routine_group, at: Date.now() } : undefined }];
+  }
   // Aile davet et: davet kullanıldı / davet ödülü (akislar.md 19) → davet sayfası (özet ve Apple hediye kodu)
-  if (n.kind === 'guest_pass_used' || n.kind === 'referral_reward') return ['GuestPass'];
+  if (n.kind === 'guest_pass_used' || n.kind === 'referral_reward') return flagOn(PARENT_PAYWALL_FLAG) ? ['GuestPass'] : null;
   // Seans (akislar.md 20): uzmanın sayfasında Randevular, o seans vurgulu; cihazdaki hatırlatma da aynı yere
   if ((n.kind.startsWith('session_')) && n.data?.session_id) return ['Clinician', { sessionId: n.data.session_id }];
   // Ebeveyn eğitimi bayrağı kapalıyken (23 Kasım 2026) ders ve eğitim bildirimleri ekran açmaz
@@ -59,7 +71,7 @@ function nudgeTarget(kind: unknown): [string, object?] {
     case 'routine_none': return ['CreateTask'];
     case 'done_none': return ['Tabs', { screen: 'Maceralar' }];
     case 'review_waiting': return ['Review'];
-    case 'trial_ending': return ['Paywall'];
+    case 'trial_ending': return flagOn(PARENT_PAYWALL_FLAG) ? ['Paywall'] : ['Tabs', { screen: 'Ben' }];
     default: return ['Tabs', { screen: 'Ben' }]; // inactive ve bilinmeyenler
   }
 }
