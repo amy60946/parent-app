@@ -193,7 +193,7 @@ export default function SessionsSection({ links, childName, highlight }: {
                     <View style={[styles.btnRow, { alignItems: 'center' }]}>
                       <Ionicons name="checkmark-circle" size={18} color={colors.easy.fg} />
                       <Text style={[styles.resp, { flex: 1 }]}>Geleceğiz</Text>
-                      <Pressable onPress={() => setChangeFor(s)} style={[styles.small, { flex: 0, paddingHorizontal: 16 }]} disabled={!!busy} accessibilityRole="button">
+                      <Pressable onPress={() => setChangeFor(s)} style={styles.smallInline} disabled={!!busy} accessibilityRole="button">
                         <Text style={styles.smallText}>İptal / değiştir</Text>
                       </Pressable>
                     </View>
@@ -399,6 +399,7 @@ const styles = StyleSheet.create({
   btnText: { color: '#fff', fontSize: 15, fontWeight: '700' },
   small: { flex: 1, height: 46, borderRadius: radius.md, backgroundColor: '#F1F2F6', alignItems: 'center', justifyContent: 'center' },
   smallOn: { backgroundColor: colors.navy },
+  smallInline: { height: 46, paddingHorizontal: 16, borderRadius: radius.md, backgroundColor: '#F1F2F6', alignItems: 'center', justifyContent: 'center' },
   smallSoft: { backgroundColor: colors.today },
   smallText: { fontSize: 14, fontWeight: '700', color: colors.navy },
   chip: { borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 },

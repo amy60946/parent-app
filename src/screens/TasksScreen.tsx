@@ -412,7 +412,7 @@ function TaskRow({ item, date, kids, completions, members, me, done, onDone, act
           </Pressable>
           <View style={{ flex: 1 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Text numberOfLines={1} style={styles.rowTitle}>{t.title}</Text>
+              <Text numberOfLines={2} style={styles.rowTitle}>{t.title}</Text>
             </View>
             {!!t.description && <Text numberOfLines={1} style={styles.rowDesc}>{t.description}</Text>}
             <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: 6 }}>
@@ -504,13 +504,13 @@ forYou: { fontSize: 11, fontWeight: '700', color: colors.navy, backgroundColor: 
   dayName: { fontSize: 11, color: colors.muted, fontWeight: '500' },
   dayNum: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 10, borderRadius: radius.pill, backgroundColor: '#fff' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#fff', borderRadius: radius.md, paddingVertical: 16, paddingLeft: 10, paddingRight: 14 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderRadius: radius.md, paddingVertical: 16, paddingLeft: 8, paddingRight: 12 },
   rowActive: { shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
   handle: { width: 28, alignItems: 'center', justifyContent: 'center', alignSelf: 'stretch' },
   doneDot: { position: 'absolute', right: -2, bottom: -2, width: 14, height: 14, borderRadius: 7, backgroundColor: colors.easy.fg, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#fff' },
-  myDone: { width: 40, height: 40, borderRadius: 20, borderWidth: 1.5, borderColor: colors.faint, alignItems: 'center', justifyContent: 'center' },
+  myDone: { width: 36, height: 36, borderRadius: 18, borderWidth: 1.5, borderColor: colors.faint, alignItems: 'center', justifyContent: 'center' },
   myDoneOn: { backgroundColor: colors.easy.fg, borderColor: colors.easy.fg },
-  editBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#F1F2F6', alignItems: 'center', justifyContent: 'center' },
+  editBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#F1F2F6', alignItems: 'center', justifyContent: 'center' },
   deleteAction: { width: 84, marginLeft: 10, borderRadius: radius.md, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center' },
   status: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill },
   hint: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 4, marginBottom: 10 },
