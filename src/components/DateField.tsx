@@ -12,6 +12,8 @@ type Props = {
   placeholder: string;
   clearable?: boolean;
   maximumDate?: Date;
+  minimumDate?: Date;
+  minuteInterval?: 1 | 5 | 10 | 15 | 30; // saat seçicide dakika adımı (iOS)
   onOpenChange?: (open: boolean) => void; // seçici açılınca ekran ana düğmeyi gizleyip seçiciye kaydırabilir
 };
 
@@ -42,7 +44,7 @@ const fromDate = (mode: Props['mode'], d: Date) =>
 // iOS: alanın altında açılan seçici + Vazgeç / Tamam (formun Kaydet düğmesiyle karışmasın). Telefon karanlık moddaysa
 // yazılar beyaz kalıp boş görünmesin diye seçici her zaman açık temada çizilir.
 // Android: sistemin kendi tarih/saat penceresi (Tamam/İptal içinde).
-export default function DateField({ mode, value, onChange, placeholder, clearable, maximumDate, onOpenChange }: Props) {
+export default function DateField({ mode, value, onChange, placeholder, clearable, maximumDate, minimumDate, minuteInterval, onOpenChange }: Props) {
   const [open, setOpenState] = useState(false);
   const setOpen = (v: boolean) => { setOpenState(v); onOpenChange?.(v); };
   const [draft, setDraft] = useState<Date>(() => toDate(mode, value));
@@ -74,6 +76,7 @@ export default function DateField({ mode, value, onChange, placeholder, clearabl
           mode={mode}
           is24Hour
           maximumDate={maximumDate}
+          minimumDate={minimumDate}
           onChange={(e, d) => {
             setOpen(false);
             if (e.type === 'set' && d) onChange(fromDate(mode, d));
@@ -92,6 +95,8 @@ export default function DateField({ mode, value, onChange, placeholder, clearabl
             themeVariant="light"
             textColor={colors.navy}
             maximumDate={maximumDate}
+            minimumDate={minimumDate}
+            minuteInterval={minuteInterval}
             onChange={(_, d) => d && setDraft(d)}
             style={{ height: 200, alignSelf: 'stretch' }}
           />

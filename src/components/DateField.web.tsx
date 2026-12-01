@@ -11,10 +11,13 @@ type Props = {
   placeholder: string;
   clearable?: boolean;
   maximumDate?: Date;
+  minimumDate?: Date;
+  minuteInterval?: 1 | 5 | 10 | 15 | 30;
 };
 
-export default function DateField({ mode, value, onChange, clearable, maximumDate }: Props) {
+export default function DateField({ mode, value, onChange, clearable, maximumDate, minimumDate, minuteInterval }: Props) {
   const max = maximumDate ? maximumDate.toISOString().slice(0, 10) : undefined;
+  const min = minimumDate ? minimumDate.toISOString().slice(0, 10) : undefined;
   return (
     <View style={{
       backgroundColor: '#fff', borderRadius: radius.md, paddingHorizontal: 14, minHeight: 48,
@@ -24,6 +27,8 @@ export default function DateField({ mode, value, onChange, clearable, maximumDat
         type: mode,
         lang: 'tr',
         max: mode === 'date' ? max : undefined,
+        min: mode === 'date' ? min : undefined,
+        step: mode === 'time' && minuteInterval ? minuteInterval * 60 : undefined,
         value: value ?? '',
         onChange: (e: { target: { value: string } }) => onChange(e.target.value || undefined),
         style: {

@@ -4,9 +4,10 @@ import NotificationBell from '../components/NotificationBell';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius } from '../theme';
+import Svg, { Circle } from 'react-native-svg';
 import { Avatar, Card } from '../components/ui';
 import { useStore, taskOccursOn, completionKey } from '../store';
-import { DAY_SHORT, addDays, toISO, startOfWeek } from '../dates';
+import { DAY_SHORT, addDays, toISO, startOfWeek, formatTR } from '../dates';
 import { genitive } from '../lib/tr';
 import ParentLessons from '../components/ParentLessons';
 import { useFocusEffect } from '@react-navigation/native';
@@ -17,6 +18,26 @@ import { PARENT_TRAINING_FLAG } from '../lib/trainings';
 import { useTabBarScroll } from '../lib/tabBarScroll';
 
 // Gelişim: çocuklar + aile üyesi "Ben" (ebeveyn eğitimi; ortak akislar.md 22, kullanıcı kararları 5 Kasım 2026)
+// Çocuğun görünümü "A · haftanın tek cümlesi" (bug fixings "Moyo Ebeveyn 6", kullanıcı kararı 1 Aralık 2026): bir cümle +
+// önceki haftayla kıyas + günler, "İyi gidenler", "Desteğe ihtiyacı olan", "Sıradaki adım". Dört grafik (bugün kutuları, seri,
+// 6 haftalık çubuk, 4 haftalık alışkanlık çubukları) kalktı. Benchmark: Greenlight / Homey (cümle ve sayı), Apple Trends
+// (kendi geçmişinle kıyas), S'moresUp (haftalık değişim); kırmızı ve "başarısız" dili yok, kıyas yalnız ailenin kendi geçmişiyle.
+// Günlerin gösterimi: küçük pasta + altında "tamamlanan / planlı" (alternatifler önizleme sayfasında, karar bekliyor).
+const WEEKS_BACK = 8;
+
+// Günün pastası: gri zemin, tamamlanan oran lacivert dilim
+function DayPie({ ratio, size = 30, faded }: { ratio: number; size?: number; faded?: boolean }) {
+  const r = size / 4, c = 2 * Math.PI * r, mid = size / 2;
+  return (
+    <Svg width={size} height={size} style={{ opacity: faded ? 0.45 : 1 }}>
+      <Circle cx={mid} cy={mid} r={mid} fill="#DDE1EC" />
+      {ratio > 0 && (ratio >= 1
+        ? <Circle cx={mid} cy={mid} r={mid} fill={colors.navy} />
+        : <Circle cx={mid} cy={mid} r={r} fill="none" stroke={colors.navy} strokeWidth={mid} strokeDasharray={`${c * ratio} ${c}`} transform={`rotate(-90 ${mid} ${mid})`} />)}
+    </Svg>
+  );
+}
+
 export default function ProgressScreen({ navigation, route }: any) {
   const { children, tasks, completions, parent } = useStore();
   const lessonsOn = useFlag(PARENT_TRAINING_FLAG); // kapalıyken "Ben" seçeneği ve dersler görünmez (23 Kasım 2026)
@@ -36,6 +57,8 @@ export default function ProgressScreen({ navigation, route }: any) {
     return () => { live = false; };
   }, [childKey]));
   const today = new Date();
+  const todayIso = toISO(today);
+  const [week, setWeek] = useState(0); // 0 bu hafta, -1 geçen hafta …
 
   const stat = (iso: string) => {
     if (!child) return { total: 0, done: 0 };
@@ -45,48 +68,51 @@ export default function ProgressScreen({ navigation, route }: any) {
   };
 
   const data = useMemo(() => {
-    const todayStat = stat(toISO(today));
-    // Seri: bugünden geriye, görevi olan ve hepsi tamamlanan ardışık günler
-    let streak = 0;
-    for (let i = 0; i < 365; i++) {
-      const s = stat(toISO(addDays(today, -i)));
-      if (s.total === 0) { if (i === 0) continue; break; }
-      if (s.done === s.total) streak++;
-      else if (i === 0) continue;
-      else break;
-    }
-    // Son 7 gün
-    const week = Array.from({ length: 7 }, (_, i) => {
-      const d = addDays(today, i - 6);
-      return { d, ...stat(toISO(d)) };
-    });
-    // Haftalık %
-    const base = startOfWeek(today);
-    const weekly = Array.from({ length: 6 }, (_, i) => {
+    const base = addDays(startOfWeek(today), week * 7);
+    const sum = (b: Date) => {
       let total = 0, done = 0;
       for (let k = 0; k < 7; k++) {
-        const iso = toISO(addDays(base, (i - 5) * 7 + k));
-        if (iso > toISO(today)) continue;
-        const s = stat(iso);
-        total += s.total; done += s.done;
+        const iso = toISO(addDays(b, k));
+        if (iso > todayIso) continue;
+        const x = stat(iso); total += x.total; done += x.done;
       }
-      return { label: i === 5 ? 'Bu hf' : `${5 - i} hf`, pct: total ? Math.round((done / total) * 100) : 0, total };
+      return { total, done };
+    };
+    const days = Array.from({ length: 7 }, (_, k) => {
+      const d = addDays(base, k), iso = toISO(d);
+      return { d, iso, future: iso > todayIso, ...stat(iso) };
     });
-    // Alışkanlıklar (son 4 hafta, başlığa göre)
-    const habits = new Map<string, { emoji: string; total: number; done: number }>();
-    for (let i = 0; i < 28; i++) {
-      const iso = toISO(addDays(today, -i));
+    // Adım adım: bu haftadaki planlı gün, onaylanan, "Yapamam"
+    const per = new Map<string, { id: string; title: string; emoji: string; planned: number; done: number; declined: number }>();
+    days.forEach(({ iso, future }) => {
+      if (future || !child) return;
       tasks.forEach((t) => {
-        if (!child || !taskOccursOn(t, iso) || !t.assignments.some((a) => a.childId === child.id)) return;
-        const h = habits.get(t.title) ?? { emoji: t.emoji, total: 0, done: 0 };
-        h.total++;
-        if (completions[completionKey(t.id, child.id, iso)] === 'approved') h.done++;
-        habits.set(t.title, h);
+        if (!taskOccursOn(t, iso) || !t.assignments.some((a) => a.childId === child.id)) return;
+        const x = per.get(t.id) ?? { id: t.id, title: t.title, emoji: t.emoji, planned: 0, done: 0, declined: 0 };
+        const st = completions[completionKey(t.id, child.id, iso)];
+        x.planned++;
+        if (st === 'approved') x.done++;
+        if (st === 'declined') x.declined++;
+        per.set(t.id, x);
       });
-    }
-    return { todayStat, streak, week, weekly, habits: [...habits.entries()] };
+    });
+    const steps = [...per.values()].filter((x) => x.planned >= 2);
+    const rate = (x: { planned: number; done: number }) => x.done / x.planned;
+    const good = steps.filter((x) => rate(x) >= 0.8).sort((a, b) => rate(b) - rate(a) || b.planned - a.planned).slice(0, 2);
+    const support = steps.filter((x) => rate(x) < 0.6).sort((a, b) => rate(a) - rate(b) || b.declined - a.declined).slice(0, 2);
+    const pending = child ? Object.entries(completions).filter(([k, v]) => v === 'pending' && k.split('|')[1] === child.id).length : 0;
+    return { base, now: sum(base), prev: sum(addDays(base, -7)), days, good, support, pending };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tasks, completions, child?.id]);
+  }, [tasks, completions, child?.id, week, todayIso]);
+
+  const weekName = week === 0 ? 'bu hafta' : week === -1 ? 'geçen hafta' : `${formatTR(toISO(data.base))} haftası`;
+  const diff = data.now.done - data.prev.done;
+  const next = !child || week !== 0 ? null
+    : data.pending > 0 ? { text: `${data.pending} adım onayını bekliyor.`, cta: 'İncele', go: () => navigation.navigate('Review', { childId: child.id }) }
+    : data.support[0] ? { text: `"${data.support[0].title}" bu hafta sık aksadı. Saatini ya da günlerini değiştirmeyi dene.`, cta: 'Adımı düzenle',
+      go: () => navigation.navigate('TaskDetails', { taskId: data.support[0].id }) }
+    : data.now.total === 0 ? { text: 'Bu hafta için planlı adım yok. Bir rutinle başlayabilirsin.', cta: 'Adım ekle', go: () => navigation.navigate('CreateTask') }
+    : { text: 'Güzel bir hafta. Bir ödülle kutlamak ister misin?', cta: 'Ödüller', go: () => navigation.navigate('Rewards') };
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -125,71 +151,84 @@ export default function ProgressScreen({ navigation, route }: any) {
           <Text style={[styles.title, { fontSize: 15, fontWeight: '500' }]}>Çocuğunu eklediğinde gelişimini burada görürsün.</Text>
         ) : (
         <>
-        <Text style={styles.title}>{genitive(child.name)} gelişimi</Text>
-
-        <View style={{ flexDirection: 'row', gap: 12 }}>
-          <Card style={{ flex: 1, padding: 14 }}>
-            <Text style={styles.big}>{data.todayStat.done}/{data.todayStat.total}</Text>
-            <Text style={styles.cap}>Bugün tamamlanan</Text>
-          </Card>
-          <Card style={{ flex: 1, padding: 14 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Ionicons name="flame" size={16} color="#E8742B" />
-              <Text style={styles.big}>{data.streak} gün</Text>
-            </View>
-            <Text style={styles.cap}>Güncel seri</Text>
-          </Card>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Text style={[styles.title, { flex: 1 }]}>{genitive(child.name)} haftası</Text>
+          <Pressable onPress={() => setWeek((w) => Math.max(-WEEKS_BACK, w - 1))} disabled={week <= -WEEKS_BACK} hitSlop={8}
+            style={[styles.weekBtn, week <= -WEEKS_BACK && { opacity: 0.35 }]} accessibilityRole="button" accessibilityLabel="Önceki hafta">
+            <Ionicons name="chevron-back" size={18} color={colors.navy} />
+          </Pressable>
+          <Pressable onPress={() => setWeek((w) => Math.min(0, w + 1))} disabled={week >= 0} hitSlop={8}
+            style={[styles.weekBtn, week >= 0 && { opacity: 0.35 }]} accessibilityRole="button" accessibilityLabel="Sonraki hafta">
+            <Ionicons name="chevron-forward" size={18} color={colors.navy} />
+          </Pressable>
         </View>
 
-        <Card>
-          <Text style={styles.h}>Günlük tutarlılık</Text>
-          <View style={{ flexDirection: 'row', gap: 6, marginTop: 12 }}>
-            {data.week.map((w) => {
-              const ratio = w.total ? w.done / w.total : 0;
-              const bg = w.total === 0 ? '#F1F3F8' : ratio === 1 ? colors.navy : ratio > 0 ? '#9AA6C9' : '#EBA5AF';
-              return (
-                <View key={toISO(w.d)} style={{ flex: 1, alignItems: 'center', gap: 6 }}>
-                  <Text style={{ fontSize: 10, color: colors.muted }}>{DAY_SHORT[(w.d.getDay() + 6) % 7]}</Text>
-                  <View style={{ height: 24, width: '100%', borderRadius: 6, backgroundColor: bg }} />
-                </View>
-              );
-            })}
-          </View>
-        </Card>
-
-        <Card>
-          <Text style={styles.h}>Haftalık tamamlama</Text>
-          {/* Satır öğeleri dikeyde uzamalı (varsayılan stretch); 'flex-end' öğelerin yüksekliğini sıfırlıyor, çubuklar görünmüyordu */}
-          <View style={{ flexDirection: 'row', height: 110, gap: 10, marginTop: 14 }}>
-            {data.weekly.map((w, i) => (
-              <View key={i} style={{ flex: 1, alignItems: 'center', gap: 6 }}>
-                <View style={{ flex: 1, width: '100%', justifyContent: 'flex-end', backgroundColor: '#F1F3F8', borderRadius: 6, overflow: 'hidden' }}>
-                  <View style={{ height: `${w.pct}%`, backgroundColor: colors.navy }} />
-                </View>
-                <Text style={{ fontSize: 10, color: colors.muted }}>{w.label}</Text>
+        <Card style={{ gap: 14 }}>
+          <Text style={styles.headline}>
+            {data.now.total === 0
+              ? `${child.name} için ${weekName} planlı adım yok.`
+              : `${child.name} ${weekName} ${data.now.total} adımdan ${data.now.done} tanesini tamamladı.`}
+          </Text>
+          {data.prev.total > 0 && data.now.total > 0 && (
+            <View style={[styles.pill, diff > 0 && styles.pillGood]}>
+              <Text style={[styles.pillText, diff > 0 && { color: colors.easy.fg }]}>
+                {diff > 0 ? `▲ Önceki haftadan ${diff} adım fazla` : diff < 0 ? `Önceki haftadan ${-diff} adım az` : 'Önceki haftayla aynı'}
+              </Text>
+            </View>
+          )}
+          <View style={{ flexDirection: 'row' }} accessible accessibilityLabel={data.days.map((x) => `${DAY_SHORT[(x.d.getDay() + 6) % 7]} ${x.future ? 'henüz yok' : x.total ? `${x.done} / ${x.total}` : 'adım yok'}`).join(', ')}>
+            {data.days.map((x) => (
+              <View key={x.iso} style={{ flex: 1, alignItems: 'center', gap: 6 }}>
+                <Text style={[styles.dayName, x.iso === todayIso && { color: colors.navy, fontWeight: '800' }]}>{DAY_SHORT[(x.d.getDay() + 6) % 7]}</Text>
+                <DayPie ratio={x.total ? x.done / x.total : 0} faded={x.future || !x.total} />
+                <Text style={styles.dayCount}>{x.future ? '' : x.total ? `${x.done}/${x.total}` : '–'}</Text>
               </View>
             ))}
           </View>
         </Card>
 
-        <Card>
-          <Text style={styles.h}>Alışkanlıklar · son 4 hafta</Text>
-          {data.habits.length === 0 && <Text style={[styles.cap, { marginTop: 10 }]}>Henüz veri yok.</Text>}
-          {data.habits.map(([title, h]) => {
-            const pct = h.total ? Math.round((h.done / h.total) * 100) : 0;
-            return (
-              <View key={title} style={{ marginTop: 12 }}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                  <Text style={{ fontSize: 13, color: colors.navy }}>{title}</Text>
-                  <Text style={{ fontSize: 13, fontWeight: '700', color: colors.navy }}>%{pct}</Text>
+        {data.good.length > 0 && (
+          <View style={{ gap: 12 }}>
+            <Text style={styles.section}>İyi gidenler</Text>
+            <Card style={{ paddingVertical: 4 }}>
+              {data.good.map((x, i) => (
+                <View key={x.id} style={[styles.stepRow, i > 0 && styles.sep]}>
+                  <Text style={styles.emoji}>{x.emoji}</Text>
+                  <Text style={styles.stepTitle} numberOfLines={2}>{x.title}</Text>
+                  <Text style={styles.stepNum}>{x.done} / {x.planned}</Text>
                 </View>
-                <View style={{ height: 5, borderRadius: 3, backgroundColor: '#F1F3F8', marginTop: 6, overflow: 'hidden' }}>
-                  <View style={{ width: `${pct}%`, height: 5, backgroundColor: colors.navy }} />
+              ))}
+            </Card>
+          </View>
+        )}
+
+        {data.support.length > 0 && (
+          <View style={{ gap: 12 }}>
+            <Text style={styles.section}>Desteğe ihtiyacı olan</Text>
+            <Card style={{ paddingVertical: 4 }}>
+              {data.support.map((x, i) => (
+                <View key={x.id} style={[styles.stepRow, i > 0 && styles.sep]}>
+                  <Text style={styles.emoji}>{x.emoji}</Text>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={[styles.stepTitle, { flex: 0 }]} numberOfLines={2}>{x.title}</Text>
+                    {x.declined > 0 && <Text style={styles.cap}>{x.declined} kez "Yapamam" dedi</Text>}
+                  </View>
+                  <Text style={styles.stepNum}>{x.done} / {x.planned}</Text>
                 </View>
-              </View>
-            );
-          })}
-        </Card>
+              ))}
+            </Card>
+          </View>
+        )}
+
+        {next && (
+          <View style={styles.next}>
+            <Text style={styles.section}>Sıradaki adım</Text>
+            <Text style={styles.nextText}>{next.text}</Text>
+            <Pressable onPress={next.go} style={styles.nextBtn} accessibilityRole="button">
+              <Text style={styles.nextBtnText}>{next.cta}</Text>
+            </Pressable>
+          </View>
+        )}
         {!!reports?.length && (
           <Card style={{ padding: 0 }}>
             <Text style={[styles.h, { padding: 16, paddingBottom: 4 }]}>Uzmanından gelen raporlar</Text>
@@ -223,6 +262,23 @@ const styles = StyleSheet.create({
   abcList: { flexDirection: 'row', gap: 10, height: 48, paddingHorizontal: 16, borderRadius: radius.md, backgroundColor: '#fff', alignItems: 'center' },
   safe: { flex: 1, backgroundColor: colors.bg },
   title: { fontSize: 17, fontWeight: '700', color: colors.navy },
+  headline: { fontSize: 17, lineHeight: 24, fontWeight: '700', color: colors.navy },
+  pill: { alignSelf: 'flex-start', borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: colors.today },
+  pillGood: { backgroundColor: colors.easy.bg },
+  pillText: { fontSize: 12, fontWeight: '700', color: colors.navy },
+  weekBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  dayName: { fontSize: 11, color: colors.muted, fontWeight: '600' },
+  dayCount: { fontSize: 11, color: colors.navy, fontWeight: '600', minHeight: 14 },
+  section: { fontSize: 15, fontWeight: '800', color: colors.navy },
+  stepRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
+  emoji: { fontSize: 22, width: 30, textAlign: 'center' },
+  stepTitle: { flex: 1, fontSize: 15, fontWeight: '600', color: colors.navy },
+  stepNum: { fontSize: 14, fontWeight: '700', color: colors.navy },
+  next: { gap: 10, backgroundColor: '#EEF1FA', borderRadius: radius.md, padding: 16 },
+  nextText: { fontSize: 15, lineHeight: 21, color: colors.navy },
+  nextBtn: { alignSelf: 'flex-start', height: 44, paddingHorizontal: 18, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
+  nextBtnText: { fontSize: 15, fontWeight: '700', color: '#fff' },
   big: { fontSize: 18, fontWeight: '700', color: colors.navy },
   cap: { fontSize: 11, color: colors.muted, marginTop: 2 },
   h: { fontSize: 13, fontWeight: '600', color: colors.navy },
