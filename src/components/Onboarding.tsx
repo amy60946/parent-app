@@ -28,14 +28,16 @@ const DIM = 'rgba(15,27,61,0.62)';
 // Açık zemin (#F5F6F8) üstünde karartmanın görünen rengi: ölçeklenen sahnenin dışındaki boşluk
 const DIM_SOLID = '#666E84';
 
-type StepId = 'task' | 'review' | 'rewards' | 'chat' | 'progress' | 'parent' | 'clinic' | 'rEarn' | 'rAdd' | 'rGive';
+type StepId = 'task' | 'review' | 'rewards' | 'chat' | 'progress' | 'parent' | 'clinic' | 'rAdd' | 'rUnlock' | 'rClaim' | 'rGive';
 // rewards: Ödüller ekranının ilk açılışı ve ⓘ (kullanıcı isteği 3 Kasım 2026: uzun açıklama yerine aynı "kullanıyormuş gibi" kartlar)
 export type GuideMode = 'short' | 'full' | 'rewards';
 const STEPS: Record<GuideMode, StepId[]> = {
   // Oyun içi görsel adım (play) çıkarıldı (kullanıcı isteği 5 Kasım 2026); oyundaki 'Yaptım' onay kartının metninde anlatılır
   short: ['task', 'review'],
   full: ['task', 'review', 'rewards', 'chat', 'progress', 'parent', 'clinic'],
-  rewards: ['rEarn', 'rAdd', 'rGive'],
+  // Gerçek ödül döngüsü dört kartta (bug fixings "Moyo Ebeveyn 4", kullanıcı kararı 1 Aralık 2026): ödülü sen belirle →
+  // talep oyunda 4. seviyede açılır → Güneş Taşı kullanarak talep eder → talep sana gelir. Adlar Moyo Oyun'la aynı (Dükkân, Gerçek ödüller).
+  rewards: ['rAdd', 'rUnlock', 'rClaim', 'rGive'],
 };
 
 export async function shouldShowOnboarding(): Promise<boolean> {
@@ -524,9 +526,6 @@ const R_ROWS: { icon: keyof typeof Ionicons.glyphMap; title: string; price: stri
 ];
 const R_TOP = { bal: 100, req: 166, sugLabel: 234, sug: 266, title: 322, card: 350 };
 const LETTER = 44;
-// Satırdaki harflerin yeri (sağdan: Can, Nazlı)
-const letterLeft = (k: number) => W - 20 - 14 - LETTER - (KIDS.length - 1 - k) * (LETTER + 8);
-const rowTop = (i: number) => R_TOP.card + i * 64;
 
 function KidLetter({ k, faded, size = LETTER }: { k: number; faded?: boolean; size?: number }) {
   const [bg, fg] = KIDS[k].tint;
@@ -565,7 +564,20 @@ function Suggestions() {
 }
 
 // Ödüller ekranının sade kopyası; hide: halkayla üstte çizilecek parça boş bırakılır
-function RewardsMock({ hide }: { hide?: 'bal' | 'sug' | 'letter' }) {
+function RequestBand({ name }: { name: string }) {
+  return (
+    <>
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontSize: 12, fontWeight: '600', color: '#6B5300' }}>{name} istiyor</Text>
+        <Text style={{ fontSize: 15, fontWeight: '700', color: colors.navy }}>Parkta oyun · 8 Güneş Taşı</Text>
+      </View>
+      <View style={[st.round, { backgroundColor: '#fff' }]}><Ionicons name="close" size={18} color={colors.navy} /></View>
+      <View style={[st.round, { backgroundColor: colors.navy }]}><Ionicons name="checkmark" size={18} color="#fff" /></View>
+    </>
+  );
+}
+
+function RewardsMock({ hide }: { hide?: 'bal' | 'sug' | 'letter' | 'req' }) {
   return (
     <>
       <View style={{ position: 'absolute', left: 14, right: 14, top: 50, height: 40, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -577,14 +589,7 @@ function RewardsMock({ hide }: { hide?: 'bal' | 'sug' | 'letter' }) {
       {hide !== 'bal' && KIDS.map((_, k) => (
         <View key={k} style={[st.balance, { left: 20 + k * ((W - 48) / 2 + 8), top: R_TOP.bal, width: (W - 48) / 2 }]}><Balance k={k} /></View>
       ))}
-      <View style={[st.request, { top: R_TOP.req }]}>
-        <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: 12, fontWeight: '600', color: '#6B5300' }}>Nazlı istiyor</Text>
-          <Text style={{ fontSize: 15, fontWeight: '700', color: colors.navy }}>Parkta oyun · 8 Güneş Taşı</Text>
-        </View>
-        <View style={[st.round, { backgroundColor: '#fff' }]}><Ionicons name="close" size={18} color={colors.navy} /></View>
-        <View style={[st.round, { backgroundColor: colors.navy }]}><Ionicons name="checkmark" size={18} color="#fff" /></View>
-      </View>
+      {hide !== 'req' && <View style={[st.request, { top: R_TOP.req }]}><RequestBand name="Nazlı" /></View>}
       <View style={{ position: 'absolute', left: 20, right: 20, top: R_TOP.sugLabel, flexDirection: 'row' }}>
         <Text style={{ flex: 1, fontSize: 13, fontWeight: '700', color: '#3D4559' }}>Öneriler · dokun, eklensin</Text>
         <Text style={{ fontSize: 14, fontWeight: '700', color: colors.navy }}>Tümü ›</Text>
@@ -615,22 +620,6 @@ function RewardsMock({ hide }: { hide?: 'bal' | 'sug' | 'letter' }) {
   );
 }
 
-function StepEarn(p: StepProps) {
-  return (
-    <>
-      <RewardsMock hide="bal" />
-      <Dim />
-      <Ring style={{ left: 20, top: R_TOP.bal, width: W - 40, height: 52 }} radius={14} badge={1} badgeAt={{ top: -12, left: -12 }}
-        inner={{ flexDirection: 'row', justifyContent: 'flex-start', gap: 6, paddingLeft: 10, paddingRight: 8 }}>
-        <Balance k={0} />
-        <View style={{ width: 1, height: 30, backgroundColor: colors.line, marginHorizontal: 4 }} />
-        <Balance k={1} />
-      </Ring>
-      <Coach {...p} title="Güneş Taşı adımlardan gelir" text="Onayladığın her adım Güneş Taşı kazandırır: kolay 1, orta 2, zor 3." style={{ left: 20, right: 20, top: 200 }} />
-    </>
-  );
-}
-
 function StepAdd(p: StepProps) {
   return (
     <>
@@ -645,34 +634,104 @@ function StepAdd(p: StepProps) {
         <Ionicons name="add" size={20} color="#fff" />
         <Text style={{ color: '#fff', fontSize: 15, fontWeight: '700' }}>Yeni ödül</Text>
       </Ring>
-      <Coach {...p} title="Ödülü sen belirle" text="Bir öneriye dokun, eklensin. Ya da 'Yeni ödül' ile kendininkini yaz." style={{ left: 20, right: 20, top: 340 }} />
+      <Coach {...p} title="Ödülü sen belirle" text="Bir öneriye dokun ya da 'Yeni ödül' ile kendi ödülünü yaz. Kaç Güneş Taşı edeceğine sen karar verirsin." style={{ left: 20, right: 20, top: 340 }} />
     </>
   );
 }
 
 function StepGive(p: StepProps) {
-  const top = rowTop(0) + 10;
+  const k = useKid();
   return (
     <>
-      <RewardsMock hide="letter" />
+      <RewardsMock hide="req" />
       <Dim />
-      <Ring style={{ left: letterLeft(0), top, width: LETTER, height: LETTER }} radius={LETTER / 2} badge={1} badgeAt={{ top: -14, left: -14 }}
-        inner={{ backgroundColor: KIDS[0].tint[0] }}>
-        <Text style={{ fontSize: 16, fontWeight: '800', color: KIDS[0].tint[1] }}>N</Text>
+      <Ring style={{ left: 20, right: 20, top: R_TOP.req, height: 58 }} radius={14} badge={1} badgeAt={{ top: -12, left: -12 }}
+        inner={{ flexDirection: 'row', justifyContent: 'flex-start', gap: 8, paddingLeft: 12, paddingRight: 8, backgroundColor: '#FFF6DE' }}>
+        <RequestBand name={k.Ad === 'Çocuğun' ? KIDS[0].name : k.Ad} />
       </Ring>
-      {/* Harfe dokununca çıkan onay kartının önizlemesi */}
-      <View pointerEvents="none" style={[st.preview, { top: top - 140, bottom: 'auto', left: 110, right: 20 }]}>
-        <Text style={{ fontSize: 12, fontWeight: '700', color: '#5B6274' }}>Nazlı'ya verilsin mi?</Text>
-        <View style={st.previewRow}>
-          <Ionicons name="film-outline" size={18} color={colors.navy} />
-          <Text style={[st.previewText, { flex: 1 }]}>Film gecesi</Text>
-          <Text style={{ fontSize: 13, fontWeight: '700', color: colors.danger }}>−12 Güneş Taşı</Text>
-        </View>
-        <View style={st.previewBtn}><Text style={{ fontSize: 13, fontWeight: '700', color: '#fff' }}>Onayla, ver</Text></View>
-      </View>
-      <Coach {...p} title="Ödülü ver" text="Ödülün yanındaki harfe dokun, onayla. Çocuğun oyundan da isteyebilir; onay senden."
+      <Coach {...p} title="Talep sana gelir" text={`${k.Ad} ödülü isteyince telefonuna bildirim gelir. ✓ ile onayla ve ödülü ver; Güneş Taşı o an düşer. Şimdi olmazsa ✕.`}
         note="İnci ve Güneş Taşı'nın parasal değeri yoktur: satın alınamaz, paraya çevrilemez. Ödülün sözünü sen verirsin; biz ödüllerin tarafı değiliz."
-        style={{ left: 20, right: 20, top: top + LETTER + 30 }} />
+        style={{ left: 20, right: 20, top: R_TOP.req + 100 }} />
+    </>
+  );
+}
+
+/* ---------- Ödüller turu: Moyo Oyun'daki Dükkân (çizim; düzeni gösterir) ---------- */
+
+// Tahta: üstte başlık, sekmeler (son sekme "Gerçek ödüller"), altında ödül satırları. Halkayla çizilecek parça boş bırakılır.
+const G = { top: 120, tabsTop: 52, tabH: 36, tabW: 64, rowsTop: 104, rowH: 54, rowGap: 10, pad: 14 };
+const G_REWARDS: { icon: keyof typeof Ionicons.glyphMap; title: string; cost: number }[] = [
+  { icon: 'film-outline', title: 'Film gecesi', cost: 12 },
+  { icon: 'football-outline', title: 'Parkta oyun', cost: 8 },
+];
+const gTab3Left = 20 + G.pad + 2 * (G.tabW + 6);
+const gRowTop = (i: number) => G.top + G.rowsTop + i * (G.rowH + G.rowGap);
+const G_BOTTOM = gRowTop(G_REWARDS.length) + 4;
+
+function GameRow({ r, claim }: { r: (typeof G_REWARDS)[number]; claim?: boolean }) {
+  return (
+    <>
+      <Ionicons name={r.icon} size={20} color="#4A2F12" />
+      <Text style={{ flex: 1, fontSize: 15, fontWeight: '700', color: '#4A2F12' }}>{r.title}</Text>
+      <View style={st.gStone} />
+      <Text style={{ fontSize: 14, fontWeight: '800', color: '#4A2F12' }}>{r.cost}</Text>
+      {claim && <View style={st.gAsk}><Text style={{ fontSize: 13, fontWeight: '800', color: '#fff' }}>İste</Text></View>}
+    </>
+  );
+}
+
+function GameShop({ hide }: { hide?: 'tab' | 'row' }) {
+  return (
+    <>
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: '#6FC0E6' }]} />
+      <View style={{ position: 'absolute', right: 20, top: 62, flexDirection: 'row', gap: 8 }}>
+        <View style={st.gHud}><Text style={st.gHudText}>Seviye 4</Text></View>
+        <View style={st.gHud}><View style={st.gStone} /><Text style={st.gHudText}>14</Text></View>
+      </View>
+      <View style={[st.gBoard, { top: G.top, height: G_BOTTOM - G.top }]}>
+        <Text style={{ position: 'absolute', left: G.pad, top: 14, fontSize: 18, fontWeight: '800', color: '#4A2F12' }}>Dükkân</Text>
+        {[0, 1].map((i) => <View key={i} style={[st.gTab, { left: G.pad - 3 + i * (G.tabW + 6), top: G.tabsTop - 3, width: G.tabW }]} />)}
+        {hide !== 'tab' && (
+          <View style={[st.gTab, st.gTabOn, { left: gTab3Left - 20 - 3, top: G.tabsTop - 3, right: G.pad - 3 }]}>
+            <Text style={{ fontSize: 13, fontWeight: '800', color: '#FFF6DF' }}>Gerçek ödüller</Text>
+          </View>
+        )}
+      </View>
+      {G_REWARDS.map((r, i) => (hide === 'row' && i === 1 ? null : (
+        <View key={r.title} style={[st.gRow, { top: gRowTop(i) }]}><GameRow r={r} /></View>
+      )))}
+    </>
+  );
+}
+
+function StepUnlock(p: StepProps) {
+  const k = useKid();
+  return (
+    <>
+      <GameShop hide="tab" />
+      <Dim />
+      <Ring style={{ left: gTab3Left, right: 20 + G.pad, top: G.top + G.tabsTop, height: G.tabH }} radius={10} badge={1} badgeAt={{ top: -12, right: -12 }}
+        inner={{ backgroundColor: '#8A5A2B' }}>
+        <Text style={{ fontSize: 13, fontWeight: '800', color: '#FFF6DF' }}>Gerçek ödüller</Text>
+      </Ring>
+      <Coach {...p} title="Ödül talebi oyunda 4. seviyede açılır" text={`${k.Ad} Moyo Oyun'da 4. seviyeye gelince Dükkân'da "Gerçek ödüller" sekmesi açılır. Senin eklediğin ödüller orada görünür.`}
+        style={{ left: 20, right: 20, top: G_BOTTOM + 40 }} />
+    </>
+  );
+}
+
+function StepClaim(p: StepProps) {
+  const k = useKid();
+  return (
+    <>
+      <GameShop hide="row" />
+      <Dim />
+      <Ring style={{ left: 20 + G.pad, right: 20 + G.pad, top: gRowTop(1), height: G.rowH }} radius={12} badge={1} badgeAt={{ top: -12, left: -12 }}
+        inner={{ flexDirection: 'row', justifyContent: 'flex-start', gap: 8, paddingHorizontal: 12, backgroundColor: '#FFF6DF' }}>
+        <GameRow r={G_REWARDS[1]} claim />
+      </Ring>
+      <Coach {...p} title="Güneş Taşı kullanarak talep eder" text={`${k.Ad} yeterli Güneş Taşı biriktirince ödülü oyundan ister. Güneş Taşı, onayladığın adımlardan gelir: kolay 1, orta 2, zor 3.`}
+        style={{ left: 20, right: 20, top: G_BOTTOM + 40 }} />
     </>
   );
 }
@@ -707,7 +766,7 @@ function Ask({ total, onShow, onLater }: { total: number; onShow: () => void; on
 
 const SCENES: Record<StepId, (p: StepProps) => React.ReactElement> = {
   task: StepTask, review: StepReview, rewards: StepRewards, chat: StepChat, progress: StepProgress, parent: StepParent, clinic: StepClinic,
-  rEarn: StepEarn, rAdd: StepAdd, rGive: StepGive,
+  rAdd: StepAdd, rUnlock: StepUnlock, rClaim: StepClaim, rGive: StepGive,
 };
 
 const st = StyleSheet.create({
@@ -741,6 +800,14 @@ const st = StyleSheet.create({
   balance: { position: 'absolute', height: 52, borderRadius: 14, backgroundColor: '#fff', flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 10, paddingRight: 8 },
   request: { position: 'absolute', left: 20, right: 20, height: 58, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#FFF6DE', borderRadius: 14, paddingLeft: 12, paddingRight: 8 },
   round: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+  gBoard: { position: 'absolute', left: 20, right: 20, backgroundColor: '#F4E4BC', borderRadius: 16, borderWidth: 3, borderColor: '#8A5A2B' },
+  gTab: { position: 'absolute', height: 36, borderRadius: 10, backgroundColor: '#E6D2A2', alignItems: 'center', justifyContent: 'center' },
+  gTabOn: { backgroundColor: '#8A5A2B' },
+  gRow: { position: 'absolute', left: 34, right: 34, height: 54, borderRadius: 12, backgroundColor: '#FFF6DF', borderWidth: 2, borderColor: '#D9BE85', flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12 },
+  gStone: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.gold, borderWidth: 2, borderColor: '#F6D77A' },
+  gAsk: { marginLeft: 6, backgroundColor: '#2E9E5B', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 6 },
+  gHud: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(255,255,255,0.9)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  gHudText: { fontSize: 12, fontWeight: '800', color: '#4A2F12' },
   sugChip: { height: 40, paddingLeft: 10, paddingRight: 14, borderRadius: 20, backgroundColor: '#fff', flexDirection: 'row', alignItems: 'center', gap: 6 },
   rIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#F1F2F6', alignItems: 'center', justifyContent: 'center' },
   newReward: { position: 'absolute', right: 20, bottom: 34, width: 150, height: 56, borderRadius: 28, backgroundColor: colors.navy, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
