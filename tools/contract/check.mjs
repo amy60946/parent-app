@@ -188,6 +188,8 @@ async function main() {
   waiting.forEach((w) => console.log(`::warning::ÖNERİDE BEKLİYOR (SQL henüz canlıya uygulanmadı): ${w}`));
   bad.forEach((x) => console.log('HATA   ' + x));
   if (bad.length) { console.log(`${bad.length} sorun`); process.exit(1); }
-  console.log('TAMAM: uygulamanın çağırdığı her şey sunucuda var');
+  console.log(waiting.length
+    ? `TAMAM: uygulamanın çağırdığı her şey sunucuda ya da ortaktaki öneride var (${waiting.length} işlev öneride bekliyor; SQL uygulanınca uyarı kalkar)`
+    : 'TAMAM: uygulamanın çağırdığı her şey sunucuda var');
 }
 if (import.meta.url === `file://${process.argv[1]}`) main();
