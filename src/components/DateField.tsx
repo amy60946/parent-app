@@ -14,6 +14,7 @@ type Props = {
   maximumDate?: Date;
   minimumDate?: Date;
   minuteInterval?: 1 | 5 | 10 | 15 | 30; // saat seçicide dakika adımı (iOS)
+  compact?: boolean; // daha alçak kutu (ör. randevu önerisi satırı)
   onOpenChange?: (open: boolean) => void; // seçici açılınca ekran ana düğmeyi gizleyip seçiciye kaydırabilir
 };
 
@@ -44,7 +45,7 @@ const fromDate = (mode: Props['mode'], d: Date) =>
 // iOS: alanın altında açılan seçici + Vazgeç / Tamam (formun Kaydet düğmesiyle karışmasın). Telefon karanlık moddaysa
 // yazılar beyaz kalıp boş görünmesin diye seçici her zaman açık temada çizilir.
 // Android: sistemin kendi tarih/saat penceresi (Tamam/İptal içinde).
-export default function DateField({ mode, value, onChange, placeholder, clearable, maximumDate, minimumDate, minuteInterval, onOpenChange }: Props) {
+export default function DateField({ mode, value, onChange, placeholder, clearable, maximumDate, minimumDate, minuteInterval, compact, onOpenChange }: Props) {
   const [open, setOpenState] = useState(false);
   const setOpen = (v: boolean) => { setOpenState(v); onOpenChange?.(v); };
   const [draft, setDraft] = useState<Date>(() => toDate(mode, value));
@@ -58,9 +59,9 @@ export default function DateField({ mode, value, onChange, placeholder, clearabl
 
   return (
     <View>
-      <View style={[box, open && { borderWidth: 1.5, borderColor: colors.navy }]}>
-        <Pressable style={{ flex: 1, paddingVertical: 14 }} onPress={open ? () => setOpen(false) : show}>
-          <Text style={{ fontSize: 15, color: value ? colors.navy : colors.muted }}>{label}</Text>
+      <View style={[box, compact && { minHeight: 40, paddingHorizontal: 12, borderWidth: 1 }, open && { borderWidth: 1.5, borderColor: colors.navy }]}>
+        <Pressable style={{ flex: 1, paddingVertical: compact ? 9 : 14 }} onPress={open ? () => setOpen(false) : show}>
+          <Text style={{ fontSize: compact ? 14 : 15, color: value ? colors.navy : colors.muted }} numberOfLines={1}>{label}</Text>
         </Pressable>
         {clearable && !!value && !open && (
           <Pressable onPress={() => onChange(undefined)} hitSlop={10} accessibilityLabel="Temizle">

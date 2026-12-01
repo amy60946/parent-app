@@ -124,38 +124,33 @@ export default function SessionChangeSheet({ session, onClose, onDone }: {
           ) : null}
 
           <Choice on={mode === 'change'} disabled={!canChange} onPress={() => setMode('change')}
-            title="Yeni gün ya da saat öner" text="Uzmanın onaylarsa randevu güncellenir." />
+            title="Yeni gün ve saat öner" text="Uzmanın onaylarsa randevu güncellenir." />
           {mode === 'change' && canChange && (
-            <View style={{ gap: 10 }}>
-              <Text style={styles.h}>Hangi gün ve saat uyar? <Text style={styles.cap}>(en çok {MAX_OPTIONS} seçenek)</Text></Text>
+            <View style={{ gap: 8 }}>
+              <Text style={styles.h}>Önerilen gün ve saat</Text>
               {alts.map((a, i) => (
-                <View key={i} style={styles.alt}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                    <Text style={[styles.altTitle, { flex: 1 }]}>{i + 1}. seçenek{a.date ? ` · ${shortDate(a.date)}` : ''}</Text>
-                    {alts.length > 1 && (
-                      <Pressable onPress={() => removeAlt(i)} hitSlop={10} accessibilityRole="button" accessibilityLabel={`${i + 1}. seçeneği kaldır`}>
-                        <Ionicons name="close-circle" size={20} color={colors.faint} />
-                      </Pressable>
-                    )}
+                <View key={i} style={styles.altRow}>
+                  <View style={{ flex: 1 }}>
+                    <DateField compact mode="date" value={a.date} onChange={(v) => setAlt(i, { date: v })} placeholder="Gün seç"
+                      minimumDate={minDay} maximumDate={maxDay} />
                   </View>
-                  <View style={{ flexDirection: 'row', gap: 8 }}>
-                    <View style={{ flex: 3 }}>
-                      <DateField mode="date" value={a.date} onChange={(v) => setAlt(i, { date: v })} placeholder="Gün seç"
-                        minimumDate={minDay} maximumDate={maxDay} />
-                    </View>
-                    <View style={{ flex: 2 }}>
-                      <DateField mode="time" value={a.time} onChange={(v) => setAlt(i, { time: v })} placeholder="Saat" minuteInterval={15} />
-                    </View>
+                  <View style={{ width: 104 }}>
+                    <DateField compact mode="time" value={a.time} onChange={(v) => setAlt(i, { time: v })} placeholder="Saat" minuteInterval={15} />
                   </View>
+                  {i > 0 ? (
+                    <Pressable onPress={() => removeAlt(i)} hitSlop={10} style={styles.altX} accessibilityRole="button" accessibilityLabel={`${i + 1}. seçeneği kaldır`}>
+                      <Ionicons name="close" size={18} color={colors.muted} />
+                    </Pressable>
+                  ) : alts.length > 1 ? <View style={styles.altX} /> : null}
                 </View>
               ))}
               {alts.length < MAX_OPTIONS && (
-                <Pressable onPress={addAlt} style={styles.addAlt} accessibilityRole="button">
-                  <Ionicons name="add" size={18} color={colors.navy} />
-                  <Text style={styles.addAltText}>Başka bir seçenek ekle</Text>
+                <Pressable onPress={addAlt} hitSlop={8} style={styles.addAlt} accessibilityRole="button">
+                  <Ionicons name="add" size={16} color={colors.navy} />
+                  <Text style={styles.addAltText}>Seçenek ekle</Text>
                 </Pressable>
               )}
-              <Text style={styles.cap}>Yanıt gelene kadar randevu eski saatinde geçerli. 48 saat içinde yanıt gelmezse öneri düşer.</Text>
+              <Text style={styles.cap}>En çok {MAX_OPTIONS} seçenek. Yanıt gelene kadar randevu eski saatinde geçerli; 48 saat içinde yanıt gelmezse öneri düşer.</Text>
             </View>
           )}
 
@@ -204,9 +199,9 @@ const styles = StyleSheet.create({
   dot: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: colors.faint, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   dotOn: { borderColor: colors.navy },
   dotIn: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.navy },
-  alt: { gap: 8 },
-  altTitle: { fontSize: 13, fontWeight: '700', color: colors.navy },
-  addAlt: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 44, borderRadius: radius.md, backgroundColor: '#F1F2F6' },
+  altRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  altX: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
+  addAlt: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingVertical: 6 },
   addAltText: { fontSize: 14, fontWeight: '700', color: colors.navy },
   input: { minHeight: 70, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.line, padding: 12, fontSize: 15, color: colors.navy, textAlignVertical: 'top' },
   btn: { height: 48, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
