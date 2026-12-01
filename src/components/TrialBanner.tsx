@@ -7,9 +7,9 @@ import { useBilling } from '../billing';
 
 // Görevler ve Ben ekranında üyelik durumu: deneme süresi / ücretsiz plan. Üyelerde görünmez.
 export default function TrialBanner({ style }: { style?: ViewStyle }) {
-  const { access } = useBilling();
+  const { access, paywall } = useBilling();
   const navigation = useNavigation<any>();
-  if (!access || (access.state !== 'trial' && access.state !== 'expired')) return null;
+  if (!paywall || !access || (access.state !== 'trial' && access.state !== 'expired')) return null; // Moyo ücretsiz: bant yok
   const expired = access.state === 'expired';
   const text = !expired
     ? `Ücretsiz deneme · ${access.daysLeft ?? 0} gün kaldı`

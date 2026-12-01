@@ -5,6 +5,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius } from '../theme';
+import { useFlag } from '../clientConfig';
+import { PARENT_PAYWALL_FLAG } from '../lib/billing';
 import { Avatar } from '../components/ui';
 import DateField from '../components/DateField';
 import Info from '../components/Info';
@@ -37,6 +39,7 @@ type Phase = 'start' | 'askIntake' | 'family' | 'next' | 'join' | 'childForm' | 
 export default function SetupScreen({ navigation, route }: any) {
   const { children } = useStore();
   const { finish } = useSetup();
+  const referral = useFlag(PARENT_PAYWALL_FLAG); // kapalıyken aile davet kodu kullanılmaz ve anlatılmaz (30 Kasım 2026)
   const [phase, setPhase] = useState<Phase>(children.length ? 'children' : 'start');
   const [childId, setChildId] = useState<string | undefined>();
   const [joined, setJoined] = useState(false);
@@ -51,7 +54,7 @@ export default function SetupScreen({ navigation, route }: any) {
       let invite: PendingInvite | undefined;
       // Kayıttan önce yazılan aile davet kodu (3 Kasım 2026): şimdi kullanılır; olmazsa nedeni ve sonra nereye yazılacağı söylenir
       const guest = await takePendingGuestCode();
-      if (guest) {
+      if (guest && referral) {
         try { Alert.alert('Davet kodu kullanıldı', guestRedeemedText(await redeemGuestPass(guest))); }
         catch (e) { Alert.alert('Davet kodu kullanılamadı', `${errorText(e)}\n\nKodu sonra Aile › Hesap › Kod gir bölümüne yazabilirsin.`); }
       }
@@ -156,7 +159,7 @@ export default function SetupScreen({ navigation, route }: any) {
         <View style={{ flex: 1, justifyContent: 'center', gap: 10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, justifyContent: 'center' }}>
             <Text style={styles.title}>Kodu yaz</Text>
-            <Info title="Hangi kod?" text={'Eşin Moyo\'da Aile › + › Ebeveyn bölümünden 6 haneli bir kod üretir; bu kodla aynı aileye katılırsın, çocuklar ve rutinler ortak olur. Uzmanından kod aldıysan onu da buraya yazabilirsin.\n\nBir aile sana 8 karakterli davet kodu gönderdiyse onu yaz: ücretsiz deneme süresi 7 gün uzar.'} />
+            <Info title="Hangi kod?" text={'Eşin Moyo\'da Aile › + › Ebeveyn bölümünden 6 haneli bir kod üretir; bu kodla aynı aileye katılırsın, çocuklar ve rutinler ortak olur. Uzmanından kod aldıysan onu da buraya yazabilirsin.' + (referral ? '\n\nBir aile sana 8 karakterli davet kodu gönderdiyse onu yaz: ücretsiz deneme süresi 7 gün uzar.' : '')} />
           </View>
           <Text style={[styles.text, { textAlign: 'center' }]}>Eşinden, uzmanından ya da bir aileden aldığın kod</Text>
           <CodeEntry onResult={onCode} autoFocus />

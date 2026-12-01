@@ -3,7 +3,7 @@ import { View, Text, Pressable, Alert, StyleSheet, ActivityIndicator } from 'rea
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius } from '../theme';
 import { useStore, Task } from '../store';
-import { Suggestion, decideSuggestion } from '../lib/clinic';
+import { Suggestion, decideSuggestion, suggestionsDecided } from '../lib/clinic';
 import { taskDayPartOf } from '../data/dayParts';
 import { formatTR, todayISO } from '../dates';
 import { WEEKDAYS } from '../data/routines';
@@ -61,6 +61,7 @@ export default function ChangeSuggestionCard({ items, childName, onDecided }: { 
         }
         await decideSuggestion(s.id, true);
       }
+      suggestionsDecided();
       track('clinic.change_apply', { n: list.length });
       onDecided(list.map((s) => s.id));
     } catch (e) {
@@ -73,6 +74,7 @@ export default function ChangeSuggestionCard({ items, childName, onDecided }: { 
     setBusy(true);
     try {
       await Promise.all(list.map((s) => decideSuggestion(s.id, false)));
+      suggestionsDecided();
       track('clinic.change_decline', { n: list.length });
       onDecided(list.map((s) => s.id));
     } catch (e) {

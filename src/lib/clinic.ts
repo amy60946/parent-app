@@ -116,6 +116,12 @@ export async function linkSuggestionTask(id: string, taskId: string) {
   fail(error);
 }
 
+// Bir öneriye ya da paketin bütün adımlarına karar verildikten sonra BİR KEZ (ortak akislar.md 7.1, Moyo Mercek 4): uzmana tek
+// "karar" bildirimi hemen gider. İşlev yoksa (öneri 20261201110000 uygulanmadı) ya da hata olursa sessiz: sunucu ~2 dakikada gönderir.
+export function suggestionsDecided() {
+  supabase.rpc('family_suggestions_decided').then(() => {}, () => {});
+}
+
 export async function decideSuggestion(id: string, accepted: boolean) {
   const { error } = await supabase
     .from('clinic_task_suggestions').update({ status: accepted ? 'accepted' : 'declined', decided_at: new Date().toISOString() }).eq('id', id);

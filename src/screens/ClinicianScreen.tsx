@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet, Alert, ActivityIndicator, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -47,12 +47,13 @@ export default function ClinicianScreen({ navigation, route }: any) {
   }, [sessionId]); // eslint-disable-line react-hooks/exhaustive-deps
   const linkId = route.params?.linkId ?? sessionLink;
   const clinicId: string | undefined = route.params?.clinicId ?? state.care?.links.find((l) => l.linkId === linkId)?.clinicId;
-  return <ClinicianView navigation={navigation} clinicId={clinicId} sessionId={sessionId} {...state} />;
+  // Toplu öneri bildiriminden (clinic_suggestion data.routine_group; akislar.md 7.1) gelince o rutin paketi
+  return <ClinicianView navigation={navigation} clinicId={clinicId} sessionId={sessionId} routineGroup={route.params?.routineGroup} {...state} />;
 }
 
 type CareHook = ReturnType<typeof useCare>;
-export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab, sessionId }: CareHook & {
-  navigation: any; clinicId?: string; sessionId?: string;
+export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab, sessionId, routineGroup }: CareHook & {
+  navigation: any; clinicId?: string; sessionId?: string; routineGroup?: string;
   // Uzmanım sekmesinde: kaydırılan içeriğin başı (uzman seçici, bekleyen davetler) ve "Uzman bağla"
   tab?: { top?: React.ReactNode; onConnect: () => void };
 }) {
@@ -70,6 +71,10 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
   const trainings = useTrainings();
   const behaviors = useTargetBehaviors();
   const bar = useTabBarScroll({ enabled: !!tab }); // sekmede yüzen çubuğa bağlı; ayrı sayfada (yığın) çubuk yok
+  // Bildirimden gelinen rutin paketi varsa öneriler bölümüne bir kez kaydır (kancalar erken dönüşten önce)
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const scrolled = useRef(false);
+  useEffect(() => { scrolled.current = false; }, [routineGroup]);
   const planOn = useFlag(CARE_PLAN_FLAG); // Takip Planı kapalıyken Program bölümü ve plan bağlantıları yok (akislar.md 12.2)
   const trainingOn = useFlag(PARENT_TRAINING_FLAG); // ebeveyn eğitimi kapalıyken (23 Kasım 2026) eğitim görevleri ve metni yok
 
@@ -96,7 +101,8 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
   const packs = Object.values(suggestions.filter((s) => s.routine).reduce<Record<string, typeof suggestions>>((acc, s) => {
     (acc[s.routine!.group] ??= []).push(s);
     return acc;
-  }, {}));
+  }, {})).sort((a, b) => Number(b[0].routine!.group === routineGroup) - Number(a[0].routine!.group === routineGroup));
+  const focusPack = !!routineGroup && packs.some((p) => p[0].routine!.group === routineGroup);
   const singles = suggestions.filter((s) => !s.routine);
   const goalTitle = (s: (typeof suggestions)[number]) => (s.goalId ? care.plans[s.linkId]?.goals.find((g) => g.id === s.goalId)?.title : undefined);
   const dropSuggestions = (ids: string[]) => setCare((p) => p && ({ ...p, suggestions: p.suggestions.filter((x) => !ids.includes(x.id)) }));
@@ -196,7 +202,7 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
         </View>
       </SafeAreaView>
 
-      <ScrollView {...bar.scrollProps} contentContainerStyle={{ padding: 20, paddingBottom: tab ? bar.contentInsetBottom : 48, gap: 18 }}>
+      <ScrollView ref={scrollRef} {...bar.scrollProps} contentContainerStyle={{ padding: 20, paddingBottom: tab ? bar.contentInsetBottom : 48, gap: 18 }}>
         {tab?.top}
         <VerifiedBadge verifiedAs={c.verifiedAs} />
 
@@ -274,10 +280,16 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
         )}
 
         {suggestions.length > 0 && (
-          <View style={{ gap: 8 }}>
+          <View style={{ gap: 8 }} onLayout={(e) => {
+            if (!focusPack || scrolled.current) return;
+            scrolled.current = true;
+            const y = e.nativeEvent.layout.y;
+            setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, y - 12), animated: true }), 150);
+          }}>
             <Text style={styles.section}>Rutin ve adım önerileri</Text>
             {packs.map((p) => (
-              <RoutinePackCard key={p[0].routine!.group} items={p} childName={childName(p[0].childId)} goal={goalTitle(p[0])} onDecided={dropSuggestions} />
+              <RoutinePackCard key={p[0].routine!.group} items={p} childName={childName(p[0].childId)} goal={goalTitle(p[0])} onDecided={dropSuggestions}
+                highlight={p[0].routine!.group === routineGroup} />
             ))}
             {singles.map((s) => (
               <SuggestionCard key={s.id} s={s} childName={childName(s.childId)} goal={goalTitle(s)} onDecided={(id) => dropSuggestions([id])} />

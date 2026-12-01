@@ -71,7 +71,7 @@ jobs:
             psql -q -t -o /dev/null -v ON_ERROR_STOP=1 -d tarif -f "$f" 2> err.txt || { echo "::error::$f uygulanamadı"; grep ERROR err.txt; exit 1; }
           done
       # Ortaktaki henüz uygulanmamış öneriler (supabase/proposed/) ikinci veritabanında: yeni özelliğin çağrıları
-      # SQL canlıya uygulanana dek "ÖNERİDE BEKLİYOR" uyarısı olur, hata değil (canlı adımı o zamana dek kırmızı).
+      # SQL canlıya uygulanana dek "ÖNERİDE BEKLİYOR" uyarısı olur, hata değil (canlı adımı da öneride tanımlı işlevleri uyarı sayar).
       - name: Önerileri uygula
         run: |
           createdb -T tarif oneri
@@ -90,7 +90,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # Ortaktaki henüz uygulanmamış öneriler: uygulamanın çağırdığı işlev canlıda yoksa ama bir öneride tanımlıysa hata değil
+      # "ÖNERİDE BEKLİYOR" uyarısı (uygulama işlev yokken eski davranışa düşer; kullanıcı kuralı: denetim yeşil kalsın).
+      - name: ortak deposu (aynı adlı dal varsa o, yoksa main)
+        run: |
+          ref=main
+          if git ls-remote --exit-code --heads https://github.com/amy60946/ortak.git "$GITHUB_REF_NAME" > /dev/null; then ref="$GITHUB_REF_NAME"; fi
+          echo "ortak: $ref"
+          git clone --depth 1 --branch "$ref" https://github.com/amy60946/ortak.git ../ortak
       - name: Uygulama ↔ canlı Supabase
         env:
           SUPABASE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
-        run: node tools/contract/check.mjs
+        run: node tools/contract/check.mjs --pending-sql ../ortak/supabase/proposed

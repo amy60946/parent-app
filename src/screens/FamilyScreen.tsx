@@ -416,8 +416,10 @@ const accountRows: { icon: keyof typeof Ionicons.glyphMap; label: string; id?: A
 function Account({ onLogout }: { onLogout?: () => void }) {
   const [open, setOpen] = useState<AccountRow | null>(null);
   const navigation = useNavigation<any>();
-  const { access } = useBilling();
+  const { access, paywall } = useBilling();
   const bar = useTabBarScroll();
+  // Moyo ücretsiz (bayrak parent_paywall kapalı): Üyelik satırı yok; Apple'da etkin aboneliği olan aile yönetebilsin diye onlarda kalır
+  const rows = accountRows.filter((r) => r.id !== 'membership' || paywall || access?.state === 'premium');
   const pick = (id: AccountRow) => (id === 'notifications' ? navigation.navigate('Notifications')
     : id === 'notifSettings' ? navigation.navigate('NotificationSettings')
     : id === 'membership' ? navigation.navigate('Paywall')
@@ -429,7 +431,7 @@ function Account({ onLogout }: { onLogout?: () => void }) {
   return (
     <ScrollView {...bar.scrollProps} contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: bar.contentInsetBottom }}>
       <Card style={{ padding: 0 }}>
-        {accountRows.map((r, i) => (
+        {rows.map((r, i) => (
           <Pressable key={r.label} onPress={r.id ? () => pick(r.id!) : soon} style={[styles.accRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line }]}>
             <Ionicons name={r.icon} size={20} color={colors.navy} />
             <Text style={{ flex: 1, fontSize: 15, color: colors.navy }}>{r.label}</Text>
@@ -459,6 +461,7 @@ function Account({ onLogout }: { onLogout?: () => void }) {
 /* ---------- Kod gir (uzman kodu ya da eşin aile kodu; tür kendiliğinden anlaşılır) ---------- */
 
 function CodeSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const { paywall } = useBilling(); // kapalıyken aile davet kodu (8 karakter) anlatılmaz: davet programı kapalı
   const navigation = useNavigation<any>();
   const done = (r: CodeResult) => {
     onClose();
@@ -472,7 +475,7 @@ function CodeSheet({ visible, onClose }: { visible: boolean; onClose: () => void
       <View style={{ gap: 14 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <Text style={{ flex: 1, fontSize: 13, color: colors.muted }}>Uzmanından, eşinden ya da bir aileden aldığın kod</Text>
-          <Info title="Hangi kod?" text={'Uygulama kodun kimden geldiğini kendisi anlar.\n\n• Uzman kodu (6 karakter): uzmanın davet ekranı açılır; onaylarsan çocuğunun rutinleri onunla paylaşılır.\n• Eşinin kodu (6 karakter): aynı aileye katılırsın. Eşin kodu Aile › + › Ebeveyn bölümünden üretir; kod 15 dakika geçerlidir.\n• Aile davet kodu (8 karakter): seni davet eden aileden; deneme süresi 7 gün uzar. Moyo\'ya yeni başlayan ailelerde (deneme süresi içinde) geçerlidir.'} />
+          <Info title="Hangi kod?" text={'Uygulama kodun kimden geldiğini kendisi anlar.\n\n• Uzman kodu (6 karakter): uzmanın davet ekranı açılır; onaylarsan çocuğunun rutinleri onunla paylaşılır.\n• Eşinin kodu (6 karakter): aynı aileye katılırsın. Eşin kodu Aile › + › Ebeveyn bölümünden üretir; kod 15 dakika geçerlidir.' + (paywall ? "\n• Aile davet kodu (8 karakter): seni davet eden aileden; deneme süresi 7 gün uzar. Moyo'ya yeni başlayan ailelerde (deneme süresi içinde) geçerlidir." : '')} />
         </View>
         <CodeEntry onResult={done} />
       </View>

@@ -1,7 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Access, fetchAccess, onPremiumRequired, requestPremium } from './lib/billing';
+import { Access, fetchAccess, onPremiumRequired, requestPremium, PARENT_PAYWALL_FLAG } from './lib/billing';
+import { useFlag } from './clientConfig';
 import { onStoreChange, storeEnabled, storeIdentify, storePrices, StorePrices } from './lib/purchases';
 import { useAuth } from './lib/auth';
 import { useStore } from './store';
@@ -28,6 +29,8 @@ type Billing = {
   prices: StorePrices | null; // mağaza fiyatları; null ise plans.ts yer tutucuları
   // İzin varsa true; yoksa üyelik ekranını açar ve false döner
   allow: (f: Feature) => boolean;
+  // Bayrak parent_paywall (yoksa kapalı): kapalıyken Moyo ücretsiz, üyelikle ilgili hiçbir şey görünmez
+  paywall: boolean;
 };
 
 const Ctx = createContext<Billing | null>(null);
@@ -48,6 +51,7 @@ export function BillingProvider({ children, onPaywall }: { children: React.React
   const [server, setServer] = useState<Access | null>(null);
   const [entitled, setEntitled] = useState(false);
   const [prices, setPrices] = useState<StorePrices | null>(null);
+  const paywall = useFlag(PARENT_PAYWALL_FLAG);
 
   const refresh = useCallback(async () => { setServer(await fetchAccess()); }, []);
   const refreshAfterPurchase = useCallback(async () => {
@@ -76,7 +80,8 @@ export function BillingProvider({ children, onPaywall }: { children: React.React
     const sub = AppState.addEventListener('change', (s) => { if (s === 'active') refresh(); });
     return () => sub.remove();
   }, [refresh]);
-  useEffect(() => onPremiumRequired(onPaywall), [onPaywall]);
+  // Bayrak kapalıyken sunucunun premium_required ipucu da üyelik ekranı açmaz
+  useEffect(() => (paywall ? onPremiumRequired(onPaywall) : undefined), [paywall, onPaywall]);
 
   // Mağazada üyelik etkin ama sunucu henüz güncellenmedi (webhook birkaç saniye sürer): kısıt gösterme
   const access = useMemo<Access | null>(() => (server && entitled && !member(server) && server.state !== 'unknown'
@@ -84,25 +89,25 @@ export function BillingProvider({ children, onPaywall }: { children: React.React
 
   // Deneme bitti ve ödeme açık: günde bir kez açılışta üyelik ekranı
   useEffect(() => {
-    if (access?.state !== 'expired' || !access.enforced) return;
+    if (!paywall || access?.state !== 'expired' || !access.enforced) return;
     const today = todayISO();
     AsyncStorage.getItem(SHOWN_KEY).then((d) => {
       if (d === today) return;
       AsyncStorage.setItem(SHOWN_KEY, today).catch(() => {});
       onPaywall();
     }).catch(() => {});
-  }, [access, onPaywall]);
+  }, [access, onPaywall, paywall]);
 
   const allow = useCallback((f: Feature) => {
-    if (!access || access.full) return true;
+    if (!paywall || !access || access.full) return true;
     if (f === 'task' && activeTaskCount(tasks) < access.limits.maxTasks) return true;
     if (f === 'child' && kids.length < access.limits.maxChildren) return true;
     requestPremium(featureText[f]);
     return false;
-  }, [access, tasks, kids.length]);
+  }, [access, tasks, kids.length, paywall]);
 
-  const value = useMemo(() => ({ access, refresh, refreshAfterPurchase, storeOn: storeEnabled, prices, allow }),
-    [access, refresh, refreshAfterPurchase, prices, allow]);
+  const value = useMemo(() => ({ access, refresh, refreshAfterPurchase, storeOn: storeEnabled, prices, allow, paywall }),
+    [access, refresh, refreshAfterPurchase, prices, allow, paywall]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

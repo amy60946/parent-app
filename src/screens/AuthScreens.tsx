@@ -8,6 +8,8 @@ import { StatusBar } from 'expo-status-bar';
 import FairyScene from '../components/FairyScene';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius } from '../theme';
+import { useFlag } from '../clientConfig';
+import { PARENT_PAYWALL_FLAG } from '../lib/billing';
 import { IconButton } from '../components/ui';
 import { useAuth, authErrorText } from '../lib/auth';
 import { clearPendingClinicInvite, getPendingClinicInvite, isInviteToken, setPendingClinicInvite } from '../lib/clinicInvite';
@@ -201,8 +203,9 @@ export function WelcomeScreen({ navigation }: any) {
 // Davet kodun var mı? Hayır → kayıt · Evet → kod ekranı → kayıt · Hesabım var → giriş
 // 3 Kasım 2026: yalnız uzman kodu değil, aile davet kodu da (8 karakter; akislar.md 19). Kodun türünü sistem anlar.
 export function ExpertAskScreen({ navigation }: any) {
+  const referral = useFlag(PARENT_PAYWALL_FLAG); // kapalıyken aile davet kodu yok (Moyo ücretsiz, 30 Kasım 2026)
   return (
-    <Layout title="Davet kodun var mı?" subtitle="Uzmanından ya da seni davet eden bir aileden aldığın kod." onBack={() => navigation.goBack()}>
+    <Layout title="Davet kodun var mı?" subtitle={referral ? 'Uzmanından ya da seni davet eden bir aileden aldığın kod.' : 'Uzmanından aldığın kod.'} onBack={() => navigation.goBack()}>
       <Cta label="Hayır" onPress={() => navigation.navigate('SignUp')} />
       <Pressable onPress={() => navigation.navigate('ExpertCode')} style={styles.ghost} accessibilityRole="button">
         <Text style={styles.ghostText}>Evet</Text>
@@ -214,7 +217,11 @@ export function ExpertAskScreen({ navigation }: any) {
 
 export function ExpertCodeScreen({ navigation }: any) {
   const [code, setCode] = useState('');
+  const referral = useFlag(PARENT_PAYWALL_FLAG);
   const next = async () => {
+    if (GUEST_CODE.test(code) && !referral) {
+      return Alert.alert('Aile davet kodları şu an kullanılmıyor', 'Uzmanından aldığın 6 karakterli kodu yaz ya da geri dönüp kodsuz devam et.');
+    }
     if (GUEST_CODE.test(code)) {
       // Aile davet kodu: kayıttan sonra kurulumun başında kullanılır (SetupScreen), deneme süresi 7 gün uzar
       await setPendingGuestCode(code);
@@ -226,7 +233,7 @@ export function ExpertCodeScreen({ navigation }: any) {
     navigation.navigate('SignUp');
   };
   return (
-    <Layout title="Davet kodunu yaz" subtitle="Kodun türünü biz anlarız. Uzman kodunda bilgiler kayıttan sonra hazır gelir; aile kodunda deneme süresi 7 gün uzar." onBack={() => navigation.goBack()}>
+    <Layout title="Davet kodunu yaz" subtitle={referral ? 'Kodun türünü biz anlarız. Uzman kodunda bilgiler kayıttan sonra hazır gelir; aile kodunda deneme süresi 7 gün uzar.' : 'Uzman kodunda bilgiler kayıttan sonra hazır gelir.'} onBack={() => navigation.goBack()}>
       <TextInput value={code} onChangeText={(v) => setCode(v.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 8))} placeholder="KOD" placeholderTextColor={colors.faint}
         autoCapitalize="characters" autoCorrect={false} autoFocus onSubmitEditing={next} accessibilityLabel="Davet kodu" style={styles.bigCode} />
       <Cta label="Devam" onPress={next} />

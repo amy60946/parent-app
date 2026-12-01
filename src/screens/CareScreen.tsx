@@ -29,6 +29,17 @@ export default function CareScreen({ navigation, route }: any) {
     setSel(asked);
     navigation.setParams({ clinicId: undefined });
   }, [asked]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Toplu öneri bildiriminden (clinic_suggestion data.routine_group; ortak akislar.md 7.1): paketin uzmanı seçilir, paket öne alınıp vurgulanır
+  const askedGroup: string | undefined = route?.params?.routineGroup;
+  const [focusGroup, setFocusGroup] = useState<string | undefined>();
+  useEffect(() => {
+    if (!askedGroup || !care) return;
+    const s = care.suggestions.find((x) => x.routine?.group === askedGroup);
+    const c = s && groupClinicians(care.links).find((g) => g.links.some((l) => l.linkId === s.linkId));
+    if (c) setSel(c.clinicId);
+    setFocusGroup(askedGroup);
+    navigation.setParams({ routineGroup: undefined });
+  }, [askedGroup, care]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const invites = (care?.invites ?? []).map((inv) => (
     <Pressable key={inv.code} onPress={() => navigation.navigate('Invite', { invite: inv })} style={styles.invite} accessibilityRole="button"
@@ -68,7 +79,7 @@ export default function CareScreen({ navigation, route }: any) {
         {invites}
       </>
     );
-    return <ClinicianView navigation={navigation} clinicId={cur.clinicId} {...state} tab={{ top, onConnect: () => navigation.navigate('Invite') }} />;
+    return <ClinicianView navigation={navigation} clinicId={cur.clinicId} routineGroup={focusGroup} {...state} tab={{ top, onConnect: () => navigation.navigate('Invite') }} />;
   }
 
   return (

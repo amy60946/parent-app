@@ -6,10 +6,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, radius } from '../theme';
 import Info from './Info';
 import Sheet from './Sheet';
+import SessionChangeSheet from './SessionChangeSheet';
 import { ClinicLink } from '../lib/clinic';
 import {
   Session, Slot, familySessions, respondSession, respondOffer, bookingSlots, bookSlot, sessionError, syncSessionReminders,
-  whenLabel, dayLabel, hhmm, placeLabel, STATUS_LABEL, sessionIcs, feeLabel, FEE_NOTE,
+  whenLabel, dayLabel, hhmm, placeLabel, STATUS_LABEL, sessionIcs, feeLabel, FEE_NOTE, withdrawSessionChange, optionLabel, ChangeRequest,
 } from '../lib/sessions';
 import { shareCalendarFile } from '../lib/calendarFile';
 import { track } from '../lib/track';
@@ -18,6 +19,16 @@ import { afterModal } from '../lib/modal';
 // Uzmanım › <uzman> › Randevular (ortak akislar.md 20, ParentApp 1–9). Sunucuda işlev yoksa ya da gösterilecek randevu
 // ve alınabilecek saat yoksa bölüm hiç görünmez. Not, gündem ve paket gelmez (aile görmez).
 const INFO = 'Uzmanının planladığı seanslar. "Geleceğiz" ya da "Uygun değil" diyerek uzmanına haber verebilirsin. Seanstan önce telefonuna hatırlatma gelir (bildirimler açıksa).';
+// Yeni sunucuda (akislar.md 20.1; Moyo Ebeveyn 5.a): "Uygun değil" yerine "İptal / değiştir"
+const INFO_CHANGE = 'Uzmanının planladığı seanslar. "Geleceğiz" diyerek uzmanına haber verebilir, "İptal / değiştir" ile yeni gün ya da saat önerebilir veya randevuyu iptal edebilirsin. Seanstan önce telefonuna hatırlatma gelir (bildirimler açıksa).';
+
+// Son değişiklik önerisinin sonucu (bekleyen değilse) kartta bir satır; geri alınan ya da uzmanın takvimden değiştirdiği yazılmaz
+const RESULT: Partial<Record<ChangeRequest['status'], string>> = {
+  accepted: 'Önerdiğin saat kabul edildi.',
+  rescheduled: 'Uzmanın randevu saatini güncelledi.',
+  kept: 'Uzmanın eski saati korudu.',
+  expired: 'Önerine yanıt gelmedi; randevu eski saatinde.',
+};
 
 // Cihazdaki seans hatırlatmaları: açılışta, öne gelişte ve yeni seans bildiriminde yeniden kurulur; çıkışta silinir.
 export function SessionReminderSync() {
@@ -48,6 +59,7 @@ export default function SessionsSection({ links, childName, highlight }: {
   const [noteFor, setNoteFor] = useState<Session | null>(null);
   const [note, setNote] = useState('');
   const [booking, setBooking] = useState<string | null>(null); // link
+  const [changeFor, setChangeFor] = useState<Session | null>(null); // "İptal / değiştir" penceresi
   const ids = links.map((l) => l.linkId).join(',');
   useFocusEffect(useCallback(() => {
     let live = true;
@@ -65,6 +77,10 @@ export default function SessionsSection({ links, childName, highlight }: {
   const bookable = links.filter((l) => (slots[l.linkId]?.length ?? 0) > 0);
   const many = links.length > 1;
   const anyFee = [...offers, ...upcoming, ...(showPast ? past : [])].some((s) => !!feeLabel(s));
+  const changeable = mine.some((s) => s.changeable);
+  // Bildirimden geçmiş bir randevuya gelindiyse (ör. uzmanın seans sonrası notu, session_note) geçmiş açık gelir
+  const highlightPast = !!highlight && past.some((s) => s.id === highlight);
+  useEffect(() => { if (highlightPast) setShowPast(true); }, [highlightPast]);
 
   if (!list || (mine.length === 0 && bookable.length === 0)) return null;
 
@@ -74,6 +90,9 @@ export default function SessionsSection({ links, childName, highlight }: {
     catch (e) { Alert.alert('Olmadı', sessionError(e)); }
     setBusy(null);
   };
+  const withdraw = (s: Session) => s.request && run(`${s.id}:withdraw`, async () => {
+    await withdrawSessionChange(s.request!.id); track('session.change_withdraw');
+  }, 'Önerin geri alındı. Randevu eski saatinde.');
   const respond = (s: Session, r: 'ok' | 'unavailable', n?: string) =>
     run(`${s.id}:${r}`, async () => { await respondSession(s.id, r, n); track('session.respond', { response: r }); });
   const offer = (s: Session, accept: boolean) => {
@@ -91,7 +110,7 @@ export default function SessionsSection({ links, childName, highlight }: {
     <View style={{ gap: 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         <Text style={styles.section}>Randevular</Text>
-        <Info title="Randevular" text={INFO} />
+        <Info title="Randevular" text={changeable ? INFO_CHANGE : INFO} />
       </View>
 
       {offers.map((s) => (
@@ -128,7 +147,50 @@ export default function SessionsSection({ links, childName, highlight }: {
                   </View>
                   {s.status !== 'planned' && <StatusChip s={s} />}
                 </View>
-                {open && (
+                {open && s.changeable && (
+                  s.request?.status === 'pending' ? (
+                    <View style={styles.req}>
+                      <Text style={styles.reqTag}>Değişiklik istendi</Text>
+                      <Text style={styles.reqText}><Text style={{ fontWeight: '700' }}>Önerin: </Text>{s.request.options.map(optionLabel).join(' ya da ')}</Text>
+                      {!!s.request.note && <Text style={styles.cap}>Notun: {s.request.note}</Text>}
+                      <Text style={styles.cap}>Uzmanının yanıtı bekleniyor. Yanıt gelene kadar bu randevu geçerli.</Text>
+                      <View style={[styles.btnRow, { alignItems: 'center' }]}>
+                        <Pressable onPress={() => withdraw(s)} disabled={!!busy} hitSlop={10} style={styles.tap} accessibilityRole="button">
+                          {busy === `${s.id}:withdraw` ? <ActivityIndicator size="small" color={colors.navy} /> : <Text style={styles.link}>Öneriyi geri al</Text>}
+                        </Pressable>
+                        <View style={{ flex: 1 }} />
+                        <Pressable onPress={() => setChangeFor(s)} disabled={!!busy} hitSlop={10} style={styles.tap} accessibilityRole="button">
+                          <Text style={[styles.link, { color: colors.danger }]}>Randevuyu iptal et</Text>
+                        </Pressable>
+                      </View>
+                    </View>
+                  ) : s.familyResponse === 'ok' ? (
+                    <View style={[styles.btnRow, { alignItems: 'center' }]}>
+                      <Ionicons name="checkmark-circle" size={18} color={colors.easy.fg} />
+                      <Text style={[styles.resp, { flex: 1 }]}>Geleceğiz</Text>
+                      <Pressable onPress={() => setChangeFor(s)} hitSlop={12} style={styles.tap} disabled={!!busy} accessibilityRole="button">
+                        <Text style={styles.link}>İptal / değiştir</Text>
+                      </Pressable>
+                    </View>
+                  ) : (
+                    <View style={styles.btnRow}>
+                      <Pressable onPress={() => respond(s, 'ok')} disabled={!!busy} style={[styles.small, styles.smallSoft]} accessibilityRole="button">
+                        {busy === `${s.id}:ok` ? <ActivityIndicator size="small" color={colors.navy} /> : <Text style={styles.smallText}>Geleceğiz</Text>}
+                      </Pressable>
+                      <Pressable onPress={() => setChangeFor(s)} disabled={!!busy} style={styles.small} accessibilityRole="button">
+                        <Text style={styles.smallText}>İptal / değiştir</Text>
+                      </Pressable>
+                    </View>
+                  )
+                )}
+                {open && s.changeable && s.request && s.request.status !== 'pending' && !!RESULT[s.request.status] && (
+                  <Text style={styles.cap}>{RESULT[s.request.status]}{s.request.answerNote ? ` Uzmanının notu: ${s.request.answerNote}` : ''}</Text>
+                )}
+                {s.status === 'cancelled' && !!s.cancelledBy && (
+                  <Text style={styles.cap}>{s.cancelledBy === 'family' ? 'Sen iptal ettin.' : `Uzmanın iptal etti.${s.request?.status === 'cancelled' && s.request.answerNote ? ` Not: ${s.request.answerNote}` : ''}`}</Text>
+                )}
+                {!!s.clinicianNote && <ClinicianNote text={s.clinicianNote} />}
+                {open && !s.changeable && (
                   s.familyResponse ? (
                     <View style={[styles.btnRow, { alignItems: 'center' }]}>
                       <Ionicons name={s.familyResponse === 'ok' ? 'checkmark-circle' : 'close-circle'} size={18}
@@ -174,12 +236,16 @@ export default function SessionsSection({ links, childName, highlight }: {
             </Pressable>
           )}
           {showPast && past.map((s) => (
-            <View key={s.id} style={[styles.row, styles.sep]}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.pastWhen}>{dayLabel(s.startsAt)} · {hhmm(s.startsAt)}{many ? ` · ${childName(s.childId)}` : ''}</Text>
-                <Text style={styles.cap}>{[s.kindLabel, feeLabel(s)].filter(Boolean).join(' · ')}</Text>
+            <View key={s.id} style={[styles.sep, { paddingVertical: 13, gap: 8 }, highlight === s.id && styles.hlRow]}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.pastWhen}>{dayLabel(s.startsAt)} · {hhmm(s.startsAt)}{many ? ` · ${childName(s.childId)}` : ''}</Text>
+                  <Text style={styles.cap}>{[s.kindLabel, feeLabel(s)].filter(Boolean).join(' · ')}</Text>
+                </View>
+                <StatusChip s={s} />
               </View>
-              <StatusChip s={s} />
+              {/* Uzmanın seans sonrası "Aileye not"u (Moyo Mercek 11; akislar.md 20.1 adım 3) */}
+              {!!s.clinicianNote && <ClinicianNote text={s.clinicianNote} />}
             </View>
           ))}
         </View>
@@ -205,8 +271,21 @@ export default function SessionsSection({ links, childName, highlight }: {
         <Text style={styles.cap}>Uzmanın yeni bir saat önerebilir.</Text>
       </Sheet>
 
+      <SessionChangeSheet session={changeFor} onClose={() => setChangeFor(null)}
+        onDone={(msg) => { setChangeFor(null); reload(); afterModal(() => Alert.alert(msg)); }} />
+
       <BookingSheet linkId={booking} slots={booking ? slots[booking] ?? [] : []} onClose={() => setBooking(null)}
         onBooked={() => { setBooking(null); reload(); bookingSlots(booking!).then((s) => setSlots((x) => ({ ...x, [booking!]: s }))).catch(() => {}); }} />
+    </View>
+  );
+}
+
+// Uzmanın aileye notu (seans notlarındaki "Aileye not" alanı; yalnız o alan aileye gelir)
+function ClinicianNote({ text }: { text: string }) {
+  return (
+    <View style={styles.cnote}>
+      <Ionicons name="chatbox-ellipses-outline" size={16} color={colors.navy} style={{ marginTop: 1 }} />
+      <Text style={[styles.cap, { flex: 1, color: colors.navy }]}><Text style={{ fontWeight: '700' }}>Uzmanından not: </Text>{text}</Text>
     </View>
   );
 }
@@ -303,4 +382,8 @@ const styles = StyleSheet.create({
   pick: { minWidth: 64, height: 38, paddingHorizontal: 12, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
   pickOn: { backgroundColor: colors.navy, borderColor: colors.navy },
   pickText: { fontSize: 14, fontWeight: '600', color: colors.navy },
+  req: { gap: 6, backgroundColor: '#FFF8E6', borderRadius: radius.sm, padding: 10 },
+  reqTag: { alignSelf: 'flex-start', fontSize: 11, fontWeight: '700', color: '#7A5400', backgroundColor: '#FFE9B0', borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
+  reqText: { fontSize: 13, lineHeight: 18, color: colors.navy },
+  cnote: { flexDirection: 'row', gap: 8, alignItems: 'flex-start', backgroundColor: '#F1F4FA', borderRadius: radius.sm, padding: 10 },
 });

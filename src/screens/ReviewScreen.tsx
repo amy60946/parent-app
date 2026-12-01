@@ -46,6 +46,20 @@ export default function ReviewScreen({ navigation, route }: any) {
     })
     .filter((x): x is Item => !!x.task && !!x.child && (filter === 'all' || x.child.id === filter));
 
+  // Bildirimden (retry_done) gelince o adımın ayrıntısı doğrudan açılır; adım beklemiyorsa yalnız liste
+  const openKey: string | undefined = route?.params?.open;
+  useEffect(() => {
+    if (!openKey) return;
+    const st = completions[openKey];
+    if (st === undefined) return; // veri henüz gelmedi
+    navigation.setParams({ open: undefined });
+    if (st !== 'pending') return;
+    const [taskId, childId, date] = openKey.split('|');
+    const task = tasks.find((t) => t.id === taskId), child = children.find((c) => c.id === childId);
+    if (task && child) { if (tip) hideTip(); setOpen({ key: openKey, task, child, date }); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openKey, completions, tasks, children]);
+
   const openDetail = async (x: Item) => {
     if (tip) hideTip();
     if (await shouldAskPush()) setAsk(x);

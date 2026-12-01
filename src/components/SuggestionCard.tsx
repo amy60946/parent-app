@@ -3,7 +3,7 @@ import { View, Text, Pressable, Alert, StyleSheet } from 'react-native';
 import { colors, radius, difficultyMeta } from '../theme';
 import { useStore, Task } from '../store';
 import { formatTR, todayISO } from '../dates';
-import { Suggestion, decideSuggestion, linkSuggestionTask } from '../lib/clinic';
+import { Suggestion, decideSuggestion, linkSuggestionTask, suggestionsDecided } from '../lib/clinic';
 import { errorText } from '../lib/errors';
 import { Pearl } from './ui';
 
@@ -29,6 +29,7 @@ export default function SuggestionCard({ s, childName, goal, onDecided }: { s: S
     setBusy(true);
     try {
       await decideSuggestion(s.id, accept);
+      suggestionsDecided();
       const task = suggestionTask(s);
       const start = task.startDate;
       if (accept) addTasks([task], ([taskId]) => { if (taskId) linkSuggestionTask(s.id, taskId).catch(() => {}); });
