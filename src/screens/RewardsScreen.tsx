@@ -828,35 +828,69 @@ function DeductSheet({ childId, kids, balances: bal, moves, onClose, onDeduct }:
   );
 }
 
-// Geçmiş: son Güneş Taşı hareketleri (sağ üstteki saat simgesi). childId verilirse o çocuğun hesabı: bakiye, hareketleri ve
-// en altta küçük "Güneş Taşı düşür" bağlantısı (bakiyeye dokununca açılır).
+// Geçmiş: son Güneş Taşı hareketleri (sağ üstteki saat simgesi): ödüller, düşülen taşlar ve adım onayları.
+// Adım onayları çocuk ve gün başına TEK satır (kullanıcının 30112026 listesi, Moyo Oyun 3.1: "gün başına tek, kompakt satır");
+// ödül, düşme ve düzeltme tek tek kalır. childId verilirse (bakiyeye dokununca) o çocuğun hesabı: bakiye, üstte görünür
+// "Güneş Taşı düşür" düğmesi (Moyo Oyun 3: "kolay bulunsun") ve son 7 günün kısa özeti; daha eskisi Geçmiş'te.
+type HistLine = { key: string; childId: string; at: string; amount: number; label: string };
+const ACCOUNT_DAYS = 7;
+
+function compactMoves(moves: StoneMove[]): HistLine[] {
+  const out: HistLine[] = [];
+  const days = new Map<string, HistLine & { steps: number }>();
+  for (const m of moves) { // en yeni önce
+    if (m.reason === 'task' || m.reason === 'task_undo') {
+      const k = `${m.childId}|${toISO(new Date(m.at))}`;
+      let l = days.get(k);
+      if (!l) { l = { key: `d:${k}`, childId: m.childId, at: m.at, amount: 0, label: '', steps: 0 }; days.set(k, l); out.push(l); }
+      l.amount += m.amount;
+      l.steps += m.reason === 'task' ? 1 : -1;
+    } else {
+      out.push({ key: String(m.id), childId: m.childId, at: m.at, amount: m.amount, label: `${moveLabel[m.reason]}${m.note ? `: ${m.note}` : ''}` });
+    }
+  }
+  days.forEach((l) => { l.label = l.steps > 0 ? `${l.steps} adım onaylandı` : 'Adım onayları'; });
+  return out.filter((l) => l.amount !== 0 || !l.key.startsWith('d:'));
+}
+
+function dayText(at: string) {
+  const d = toISO(new Date(at));
+  const today = new Date();
+  const y = new Date(today); y.setDate(today.getDate() - 1);
+  return d === toISO(today) ? 'Bugün' : d === toISO(y) ? 'Dün' : formatTR(d);
+}
+
 function HistorySheet({ visible, moves: all, nameOf, onClose, childId, balance, onDeduct }: {
   visible: boolean; moves: StoneMove[]; nameOf: (id: string) => string; onClose: () => void;
   childId?: string; balance?: number; onDeduct?: () => void;
 }) {
-  const moves = childId ? all.filter((m) => m.childId === childId) : all;
+  const since = toISO(new Date(Date.now() - (ACCOUNT_DAYS - 1) * 86400e3));
+  const mine = childId ? all.filter((m) => m.childId === childId && toISO(new Date(m.at)) >= since) : all;
+  const lines = compactMoves(mine).slice(0, 60);
+  const older = childId ? all.some((m) => m.childId === childId && toISO(new Date(m.at)) < since) : false;
   return (
     <Sheet visible={visible} title={childId ? `${nameOf(childId)} · ${balance ?? 0} Güneş Taşı` : 'Geçmiş'} onClose={onClose}>
-      {!moves.length ? <Text style={{ fontSize: 14, color: colors.muted }}>Henüz Güneş Taşı hareketi yok.</Text> : (
+      {onDeduct && (
+        <Pressable onPress={onDeduct} style={styles.deductBtn} accessibilityRole="button">
+          <Ionicons name="remove-circle-outline" size={20} color={colors.danger} />
+          <Text style={{ fontSize: 15, fontWeight: '700', color: colors.danger }}>Güneş Taşı düşür</Text>
+        </Pressable>
+      )}
+      {childId && <Text style={[styles.cap, { marginTop: onDeduct ? 18 : 0, marginBottom: 8 }]}>Son {ACCOUNT_DAYS} gün</Text>}
+      {!lines.length ? <Text style={{ fontSize: 14, color: colors.muted }}>{childId ? `Son ${ACCOUNT_DAYS} günde Güneş Taşı hareketi yok.` : 'Henüz Güneş Taşı hareketi yok.'}</Text> : (
         <View style={styles.box}>
-          {moves.slice(0, 60).map((m, i) => (
-            <View key={m.id} style={[{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 }, i > 0 && styles.sep]}>
+          {lines.map((l, i) => (
+            <View key={l.key} style={[{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 }, i > 0 && styles.sep]}>
               <View style={{ flex: 1 }}>
-                <Text style={{ fontSize: 14, color: colors.navy }}>{moveLabel[m.reason]}{m.note ? `: ${m.note}` : ''}</Text>
-                <Text style={{ fontSize: 11, color: colors.muted }}>{childId ? '' : `${nameOf(m.childId)} · `}{formatTR(toISO(new Date(m.at)))}</Text>
+                <Text style={{ fontSize: 14, color: colors.navy }}>{l.label}</Text>
+                <Text style={{ fontSize: 11, color: colors.muted }}>{childId ? '' : `${nameOf(l.childId)} · `}{dayText(l.at)}</Text>
               </View>
-              <Text style={{ fontSize: 15, fontWeight: '700', color: m.amount > 0 ? colors.easy.fg : colors.danger }}>{m.amount > 0 ? `+${m.amount}` : m.amount}</Text>
+              <Text style={{ fontSize: 15, fontWeight: '700', color: l.amount > 0 ? colors.easy.fg : colors.danger }}>{l.amount > 0 ? `+${l.amount}` : l.amount}</Text>
             </View>
           ))}
         </View>
       )}
-      {onDeduct && (
-        <Pressable onPress={onDeduct} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 12 }}
-          accessibilityRole="button">
-          <Text style={{ fontSize: 14, fontWeight: '600', color: colors.muted }}>Güneş Taşı düşür</Text>
-          <Ionicons name="chevron-forward" size={14} color={colors.muted} />
-        </Pressable>
-      )}
+      {childId && older && <Text style={[styles.cap, { marginTop: 10 }]}>Daha eskisi, ödüller ve düşülen taşlar sağ üstteki Geçmiş'te.</Text>}
     </Sheet>
   );
 }
@@ -873,6 +907,7 @@ const styles = StyleSheet.create({
   outline: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 8, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.hard.bg, backgroundColor: '#FFF8F9' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 14 },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
+  deductBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 50, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.hard.bg, backgroundColor: '#FFF8F9' },
   icon: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#F1F2F6', alignItems: 'center', justifyContent: 'center' },
   cost: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#FFF6DE', borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 3 },
   give: { minWidth: 64, height: 34, borderRadius: 17, paddingHorizontal: 12, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
