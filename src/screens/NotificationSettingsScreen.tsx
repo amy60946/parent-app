@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
   banner: { flexDirection: 'row', gap: 12, padding: 14, borderRadius: radius.md, backgroundColor: '#FFF4DA' },
   bannerBtn: { alignSelf: 'flex-start', backgroundColor: colors.navy, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 8 },
   bannerBtnText: { color: '#fff', fontSize: 13, fontWeight: '700' },
-  card: { backgroundColor: '#fff', borderRadius: radius.md, paddingHorizontal: 14 },
+  card: { backgroundColor: '#fff', borderRadius: radius.md, paddingHorizontal: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   lead: { fontSize: 13, color: colors.muted, paddingHorizontal: 2 },

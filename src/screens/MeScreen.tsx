@@ -324,7 +324,7 @@ export default function MeScreen({ navigation }: any) {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: 12 }}>
       <Text style={styles.section}>{title}</Text>
       <View style={styles.card}>{children}</View>
     </View>
@@ -352,7 +352,7 @@ const styles = StyleSheet.create({
   guest: { backgroundColor: '#FFF4D6', borderRadius: radius.lg, padding: 16, gap: 10 },
   guestBtn: { height: 46, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
   guestBtnText: { color: '#fff', fontSize: 15, fontWeight: '700' },
-  card: { backgroundColor: '#fff', borderRadius: radius.md, paddingHorizontal: 14 },
+  card: { backgroundColor: '#fff', borderRadius: radius.md, paddingHorizontal: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13 },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   rowIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.today, alignItems: 'center', justifyContent: 'center' },

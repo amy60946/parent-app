@@ -116,7 +116,7 @@ export default function NotificationsScreen({ navigation }: any) {
       <FlatList
         data={items}
         keyExtractor={(n) => String(n.id)}
-        contentContainerStyle={{ padding: 16, gap: 8 }}
+        contentContainerStyle={{ padding: 20, gap: 10 }}
         ListEmptyComponent={<Text style={styles.empty}>Henüz bildirim yok.</Text>}
         renderItem={({ item: n }) => (
           <Pressable onPress={() => open(n)} onLongPress={() => remove(n.id)} style={[styles.row, !n.readAt && styles.unread]}

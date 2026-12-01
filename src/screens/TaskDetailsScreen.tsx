@@ -202,7 +202,7 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
           {children.map((c, i) => {
             const r = rows[c.id];
             return (
-              <View key={c.id} style={[{ padding: 14, gap: 10 }, i > 0 && { borderTopWidth: 1, borderTopColor: colors.line }]}>
+              <View key={c.id} style={[{ padding: 16, gap: 12 }, i > 0 && { borderTopWidth: 1, borderTopColor: colors.line }]}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                   <Avatar id={c.avatar} size={36} />
                   <Text style={{ flex: 1, fontSize: 15, fontWeight: '600', color: colors.navy }}>{c.name}</Text>
@@ -351,7 +351,7 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
         </View>
 
         {isCustom && !editing && (
-          <View style={[styles.switchRow, { marginTop: 10 }]}>
+          <View style={[styles.switchRow, { marginTop: 14 }]}>
             <View style={{ flex: 1 }}>
               <Text style={{ fontSize: 15, fontWeight: '600', color: colors.navy }}>Şablon olarak kaydet</Text>
               <Text style={styles.sub}>Daha sonra Kaydedilenler'den bulabilirsiniz</Text>

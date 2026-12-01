@@ -128,7 +128,7 @@ const styles = StyleSheet.create({
   h: { fontSize: 15, fontWeight: '700', color: colors.navy },
   cap: { fontSize: 12, lineHeight: 16, color: colors.muted },
   text: { fontSize: 14, lineHeight: 20, color: '#4A5165' },
-  card: { backgroundColor: '#fff', borderRadius: radius.md, paddingHorizontal: 14 },
+  card: { backgroundColor: '#fff', borderRadius: radius.md, paddingHorizontal: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   rowTitle: { fontSize: 16, fontWeight: '700', color: colors.navy },

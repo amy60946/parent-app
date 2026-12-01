@@ -201,7 +201,7 @@ export default function RewardsScreen({ navigation }: any) {
       {!children.length ? (
         <Text style={styles.empty}>Ödül vermek için önce Aile sekmesinden bir çocuk ekle.</Text>
       ) : (
-        <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 4, gap: 14, paddingBottom: 140 }}>
+        <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 4, gap: 16, paddingBottom: 140 }}>
           {missing && !loading && (
             <View style={styles.warn}>
               <Ionicons name="cloud-offline-outline" size={18} color="#6B5300" />

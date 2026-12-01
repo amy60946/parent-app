@@ -282,7 +282,7 @@ const styles = StyleSheet.create({
   forYou: { fontSize: 10, fontWeight: '800', color: colors.navy, backgroundColor: 'rgba(255,255,255,0.75)', borderRadius: 999, paddingHorizontal: 7, paddingVertical: 2, overflow: 'hidden' },
   routineMini: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, borderRadius: radius.pill, paddingHorizontal: 12 },
   routineMiniTitle: { fontSize: 13, fontWeight: '700', color: colors.navy },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#fff', borderRadius: radius.md, padding: 14, borderWidth: 1.5, borderColor: 'transparent' },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#fff', borderRadius: radius.md, padding: 16, borderWidth: 1.5, borderColor: 'transparent' },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: colors.faint, alignItems: 'center', justifyContent: 'center' },
   cardTitle: { fontSize: 15, fontWeight: '600', color: colors.navy },
   used: { fontSize: 13, fontWeight: '600', color: colors.navy },
@@ -291,4 +291,4 @@ const styles = StyleSheet.create({
   ctaText: { color: '#fff', fontSize: 15, fontWeight: '700' },
 });
 
-const Gap = () => <View style={{ height: 10 }} />;
+const Gap = () => <View style={{ height: 14 }} />;

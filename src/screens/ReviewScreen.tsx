@@ -96,7 +96,7 @@ export default function ReviewScreen({ navigation, route }: any) {
         ))}
       </ScrollView>
 
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40, gap: 10 }}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40, gap: 14 }}>
         {pending.length === 0 ? (
           <View style={styles.empty}>
             <Text style={{ color: colors.muted, textAlign: 'center', fontSize: 13 }}>
@@ -203,9 +203,8 @@ function ReviewSheet({ item, onClose, onDecide }: {
         <Text style={{ fontSize: 15, fontWeight: '700', color: colors.navy }}>{child.name}</Text>
       </View>
       <View style={styles.taskCard}>
-        <Text style={styles.cap}>{today ? 'Bugünün adımı' : formatTR(date)}</Text>
-        <Text style={{ fontSize: 16, fontWeight: '700', color: colors.navy }}>{task.title}</Text>
-        {time && <Text style={styles.cap}>Yaptım dedi: {time}</Text>}
+        <Text style={styles.cap}>{today ? 'Bugünün adımı' : formatTR(date)}{time ? ` · Yaptım dedi: ${time}` : ''}</Text>
+        <Text style={{ fontSize: 18, fontWeight: '700', color: colors.navy }}>{task.title}</Text>
       </View>
 
       <View style={{ gap: 8 }}>
@@ -291,7 +290,7 @@ const styles = StyleSheet.create({
   btn: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#F1F2F6', alignItems: 'center', justifyContent: 'center' },
   tip: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, backgroundColor: colors.today, borderRadius: radius.md, paddingVertical: 12, paddingHorizontal: 14 },
   tipText: { flex: 1, fontSize: 13, lineHeight: 19, color: colors.navy },
-  taskCard: { backgroundColor: '#FFF6DF', borderRadius: radius.md, padding: 14, gap: 4 },
+  taskCard: { gap: 4, paddingBottom: 14, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
   cap: { fontSize: 12, color: colors.muted },
   h: { fontSize: 14, fontWeight: '700', color: colors.navy },
   headRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -302,7 +301,7 @@ const styles = StyleSheet.create({
   dotSel: { backgroundColor: colors.navy, transform: [{ scale: 1.15 }] },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   step: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
-  stepVal: { flex: 1, height: 40, borderRadius: radius.sm, backgroundColor: '#F3F4F8', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  stepVal: { flex: 1, height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   stone: { width: 14, height: 14, borderRadius: 7, backgroundColor: colors.gold, borderWidth: 2, borderColor: '#F6D77A' },
   input: { letterSpacing: 0, backgroundColor: '#F3F4F8', borderRadius: radius.sm, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: colors.navy, minHeight: 64, textAlignVertical: 'top' },
   actions: { flexDirection: 'row', gap: 8, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, marginTop: 10 },

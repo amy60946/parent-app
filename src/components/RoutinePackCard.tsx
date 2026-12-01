@@ -139,7 +139,7 @@ export default function RoutinePackCard({ items, childName, goal, onDecided, hig
 }
 
 const styles = StyleSheet.create({
-  card: { gap: 12, backgroundColor: '#fff', borderRadius: radius.md, padding: 14 },
+  card: { gap: 14, backgroundColor: '#fff', borderRadius: radius.md, padding: 16 },
   hl: { borderWidth: 2, borderColor: colors.gold },
   icon: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFF1D6', alignItems: 'center', justifyContent: 'center' },
   h: { fontSize: 16, fontWeight: '700', color: colors.navy },
@@ -151,8 +151,8 @@ const styles = StyleSheet.create({
   chip: { paddingHorizontal: 12, height: 32, borderRadius: 16, borderWidth: 1, borderColor: colors.line, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   chipOn: { backgroundColor: colors.navy, borderColor: colors.navy },
   chipText: { fontSize: 12, fontWeight: '600', color: colors.navy },
-  cta: { height: 46, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
+  cta: { height: 48, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
   ctaText: { color: '#fff', fontSize: 15, fontWeight: '700' },
-  ghost: { height: 42, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
+  ghost: { height: 48, borderRadius: radius.md, backgroundColor: '#F1F2F6', alignItems: 'center', justifyContent: 'center' },
   ghostText: { color: colors.navy, fontWeight: '600' },
 });

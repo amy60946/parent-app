@@ -86,7 +86,7 @@ export default function AbcScreen({ navigation, route }: any) {
       {form ? (
         <AbcForm onDone={() => { setForm(false); load(); }} defaultChild={childFilter === 'all' ? undefined : childFilter} links={links} goals={goals.goals} />
       ) : (
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 40 }}>
+        <ScrollView contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 40 }}>
           <Pressable style={styles.cta} onPress={() => setForm(true)}>
             <Ionicons name="add" size={20} color="#fff" />
             <Text style={styles.ctaText}>Davranış kaydı ekle</Text>
