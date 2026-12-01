@@ -186,7 +186,8 @@ export default function ProgressScreen({ navigation, route }: any) {
               <View key={x.iso} style={{ flex: 1, alignItems: 'center', gap: 6 }}>
                 <Text style={[styles.dayName, x.iso === todayIso && { color: colors.navy, fontWeight: '800' }]}>{DAY_SHORT[(x.d.getDay() + 6) % 7]}</Text>
                 <DayPie ratio={x.total ? x.done / x.total : 0} faded={x.future || !x.total} />
-                <Text style={styles.dayCount}>{x.future ? '' : x.total ? `${x.done}/${x.total}` : '–'}</Text>
+                {/* "12/14" gibi iki basamak: tek satır, sütuna sığmazsa yazı küçülür (en çok %60); komşu güne taşmaz */}
+                <Text style={styles.dayCount} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{x.future ? '' : x.total ? `${x.done}/${x.total}` : '–'}</Text>
               </View>
             ))}
           </View>
@@ -273,7 +274,7 @@ const styles = StyleSheet.create({
   pillText: { fontSize: 12, fontWeight: '700', color: colors.navy },
   weekBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   dayName: { fontSize: 11, color: colors.muted, fontWeight: '600' },
-  dayCount: { fontSize: 11, color: colors.navy, fontWeight: '600', minHeight: 14 },
+  dayCount: { alignSelf: 'stretch', textAlign: 'center', paddingHorizontal: 1, fontSize: 11, color: colors.navy, fontWeight: '600', minHeight: 14, fontVariant: ['tabular-nums'] },
   section: { fontSize: 15, fontWeight: '800', color: colors.navy },
   stepRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
