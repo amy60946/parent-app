@@ -69,9 +69,12 @@ export default function ProgressScreen({ navigation, route }: any) {
 
   const data = useMemo(() => {
     const base = addDays(startOfWeek(today), week * 7);
+    // Bu haftada yalnız bugüne kadarki günler sayılır; kıyas geçen haftanın AYNI günleriyle (yarım hafta tam haftayla
+    // kıyaslanmasın: salı günü "12 adım az" yanıltıyordu, 1 Aralık 2026 denetimi)
+    const upto = week === 0 ? (today.getDay() + 6) % 7 : 6;
     const sum = (b: Date) => {
       let total = 0, done = 0;
-      for (let k = 0; k < 7; k++) {
+      for (let k = 0; k <= upto; k++) {
         const iso = toISO(addDays(b, k));
         if (iso > todayIso) continue;
         const x = stat(iso); total += x.total; done += x.done;
@@ -172,7 +175,9 @@ export default function ProgressScreen({ navigation, route }: any) {
           {data.prev.total > 0 && data.now.total > 0 && (
             <View style={[styles.pill, diff > 0 && styles.pillGood]}>
               <Text style={[styles.pillText, diff > 0 && { color: colors.easy.fg }]}>
-                {diff > 0 ? `▲ Önceki haftadan ${diff} adım fazla` : diff < 0 ? `Önceki haftadan ${-diff} adım az` : 'Önceki haftayla aynı'}
+                {week === 0
+                  ? (diff > 0 ? `▲ Geçen haftanın aynı günlerinden ${diff} adım fazla` : diff < 0 ? `Geçen haftanın aynı günlerinden ${-diff} adım az` : 'Geçen haftanın aynı günleriyle aynı')
+                  : (diff > 0 ? `▲ Önceki haftadan ${diff} adım fazla` : diff < 0 ? `Önceki haftadan ${-diff} adım az` : 'Önceki haftayla aynı')}
               </Text>
             </View>
           )}

@@ -21,6 +21,7 @@ export default function DateField({ mode, value, onChange, clearable, maximumDat
   return (
     <View style={{
       backgroundColor: '#fff', borderRadius: radius.md, paddingHorizontal: 14, minHeight: 48,
+      borderWidth: 1.5, borderColor: colors.line, // telefondaki DateField ile aynı çerçeve
       flexDirection: 'row', alignItems: 'center', gap: 8,
     }}>
       {React.createElement('input', {
