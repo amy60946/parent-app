@@ -22,7 +22,8 @@ import { useTabBarScroll } from '../lib/tabBarScroll';
 // önceki haftayla kıyas + günler, "İyi gidenler", "Desteğe ihtiyacı olan", "Sıradaki adım". Dört grafik (bugün kutuları, seri,
 // 6 haftalık çubuk, 4 haftalık alışkanlık çubukları) kalktı. Benchmark: Greenlight / Homey (cümle ve sayı), Apple Trends
 // (kendi geçmişinle kıyas), S'moresUp (haftalık değişim); kırmızı ve "başarısız" dili yok, kıyas yalnız ailenin kendi geçmişiyle.
-// Günlerin gösterimi: küçük pasta + altında "tamamlanan / planlı" (alternatifler önizleme sayfasında, karar bekliyor).
+// Günlerin gösterimi: küçük pasta + altında ince yazıyla "tamamlanan / planlı" (kullanıcı kararı 1 Aralık 2026, gece: "pie chart'ı
+// rakamları ince formatta yazarak ürüne geçir"; su dolu rakam ve öteki alternatifler seçilmedi).
 const WEEKS_BACK = 8;
 
 // Günün pastası: gri zemin, tamamlanan oran lacivert dilim
@@ -274,7 +275,7 @@ const styles = StyleSheet.create({
   pillText: { fontSize: 12, fontWeight: '700', color: colors.navy },
   weekBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   dayName: { fontSize: 11, color: colors.muted, fontWeight: '600' },
-  dayCount: { alignSelf: 'stretch', textAlign: 'center', paddingHorizontal: 1, fontSize: 11, color: colors.navy, fontWeight: '600', minHeight: 14, fontVariant: ['tabular-nums'] },
+  dayCount: { alignSelf: 'stretch', textAlign: 'center', paddingHorizontal: 1, fontSize: 12, color: colors.navy, fontWeight: '300', letterSpacing: 0.2, minHeight: 15, fontVariant: ['tabular-nums'] },
   section: { fontSize: 15, fontWeight: '800', color: colors.navy },
   stepRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
