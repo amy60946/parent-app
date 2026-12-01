@@ -134,7 +134,7 @@ export default function SessionChangeSheet({ session, onClose, onDone }: {
                     <DateField compact mode="date" value={a.date} onChange={(v) => setAlt(i, { date: v })} placeholder="Gün seç"
                       minimumDate={minDay} maximumDate={maxDay} />
                   </View>
-                  <View style={{ width: 92 }}>
+                  <View style={{ width: 104 }}>
                     <DateField compact mode="time" value={a.time} onChange={(v) => setAlt(i, { time: v })} placeholder="Saat" minuteInterval={15} />
                   </View>
                   {i > 0 ? (
