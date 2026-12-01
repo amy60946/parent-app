@@ -18,7 +18,7 @@ import { track } from '../lib/track';
 // her seçenek bir gün ve bir saat menüsü (Outlook "yeni saat öner" gibi), en çok 3 seçenek.
 // Benchmark (30 Kasım 2026): Outlook "Propose new time" (öneri onaylanana dek eski toplantı geçerli), Jane ve Cal.com
 // (iptal penceresi sonucu söyler, neden isteğe bağlı), NN/g onay pencereleri.
-const MAX_OPTIONS = 3;
+const MAX_OPTIONS = 2; // kullanıcı kararı 1 Aralık 2026 (akşam): en çok 2 seçenek (sunucu 3'e kadar kabul eder)
 const DAYS_LIMIT = 60; // sunucu kuralı: bugünden 60 gün ileriye kadar
 const NOTE_MAX = 300;
 const HOUR = 3600e3;
@@ -124,7 +124,7 @@ export default function SessionChangeSheet({ session, onClose, onDone }: {
           ) : null}
 
           <Choice on={mode === 'change'} disabled={!canChange} onPress={() => setMode('change')}
-            title="Yeni gün ve saat öner" text="Uzmanın onaylarsa randevu güncellenir." />
+            title="Yeni gün ve saat öner" text="Uzmanının onayıyla kesinleşir." />
           {mode === 'change' && canChange && (
             <View style={{ gap: 8 }}>
               <Text style={styles.h}>Önerilen gün ve saat</Text>
@@ -150,15 +150,16 @@ export default function SessionChangeSheet({ session, onClose, onDone }: {
                   <Text style={styles.addAltText}>Seçenek ekle</Text>
                 </Pressable>
               )}
-              <Text style={styles.cap}>En çok {MAX_OPTIONS} seçenek. Yanıt gelene kadar randevu eski saatinde geçerli; 48 saat içinde yanıt gelmezse öneri düşer.</Text>
             </View>
           )}
 
-          <Choice on={mode === 'cancel'} danger onPress={() => setMode('cancel')}
-            title="Randevuyu iptal et" text="Randevu hemen iptal olur, uzmanına bildirim gider." />
-
           <TextInput value={note} onChangeText={(t) => setNote(t.slice(0, NOTE_MAX))} multiline style={styles.input}
             placeholder="Kısa not (isteğe bağlı): ör. o gün okulda gezi var" placeholderTextColor={colors.muted} accessibilityLabel="Kısa not" />
+
+          {/* Ortası güncellemek, altı iptal için (kullanıcı kararı 1 Aralık 2026, akşam): göz ikisini hemen ayırsın diye ayraç ve boşluk */}
+          <View style={styles.split} />
+          <Choice on={mode === 'cancel'} danger onPress={() => setMode('cancel')}
+            title="Randevuyu iptal et" text="Hemen iptal olur, uzmanına bildirilir." />
         </View>
       )}
     </Sheet>
@@ -200,6 +201,7 @@ const styles = StyleSheet.create({
   dotOn: { borderColor: colors.navy },
   dotIn: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.navy },
   altRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  split: { height: StyleSheet.hairlineWidth, backgroundColor: colors.line, marginTop: 12, marginBottom: 4 },
   altX: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
   addAlt: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingVertical: 6 },
   addAltText: { fontSize: 14, fontWeight: '700', color: colors.navy },

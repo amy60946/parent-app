@@ -179,7 +179,7 @@ export default function SessionsSection({ links, childName, highlight }: {
                       <Text style={[styles.reqText, { fontWeight: '700' }]}>Önerilen gün ve saat</Text>
                       {s.request.options.map((o) => <Text key={o.date} style={styles.reqText}>{optionLabel(o)}</Text>)}
                       {!!s.request.note && <Text style={styles.cap}>Not: {s.request.note}</Text>}
-                      <Text style={styles.cap}>Uzmanının yanıtı bekleniyor. Yanıt gelene kadar mevcut randevu geçerli.</Text>
+                      <Text style={styles.cap}>Uzmanın onaylayana kadar mevcut randevu geçerli.</Text>
                       <View style={[styles.btnRow, { alignItems: 'center' }]}>
                         <Pressable onPress={() => withdraw(s)} disabled={!!busy} hitSlop={10} style={styles.tap} accessibilityRole="button">
                           {busy === `${s.id}:withdraw` ? <ActivityIndicator size="small" color={colors.navy} /> : <Text style={styles.link}>Öneriyi geri al</Text>}
