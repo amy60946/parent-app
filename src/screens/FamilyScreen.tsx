@@ -74,7 +74,7 @@ export default function FamilyScreen({ onLogout }: { onLogout?: () => void }) {
 
       <View style={styles.tabs}>
         {([['general', 'Genel'], ['mail', 'Mesajlar'], ['account', 'Hesap']] as [Tab, string][]).map(([id, label]) => (
-          <Pressable key={id} onPress={() => setTab(id)} style={{ alignItems: 'center', gap: 6 }}>
+          <Pressable key={id} onPress={() => setTab(id)} style={{ alignItems: 'center', gap: 6, paddingVertical: 10 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
               <Text style={{ fontSize: 14, fontWeight: tab === id ? '700' : '500', color: tab === id ? colors.navy : colors.muted }}>{label}</Text>
               {id === 'mail' && unread > 0 && <View style={styles.count}><Text style={styles.countText}>{unread}</Text></View>}
@@ -124,7 +124,7 @@ function MyProfile() {
   return (
     <ScrollView
       {...bar.scrollProps}
-      contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: bar.contentInsetBottom }}
+      contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: bar.contentInsetBottom }}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="interactive"
       automaticallyAdjustKeyboardInsets
@@ -155,20 +155,22 @@ function MyProfile() {
             <View style={{ flex: 1 }}><InfoTitle title="Güneş Taşım" style={styles.h} info={'Sana atanan adımlarda "Yaptım" dedikçe Güneş Taşı kazanırsın (Kolay 1, Orta 2, Zor 3). Güneş Taşlarınla Hediye dükkânından çocuğuna oyunda hediye gönderirsin.'} /></View>
             <Pressable onPress={() => navigation.navigate('Stones')} hitSlop={8}><Text style={styles.link}>Geçmiş ›</Text></Pressable>
           </View>
-          <Card style={{ gap: 12 }}>
+          <Card style={{ gap: 16 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <View style={styles.stoneDot} />
               <Text style={{ fontSize: 24, fontWeight: '800', color: colors.navy }}>{pt.balance(pt.me)}</Text>
               <Text style={[styles.cap, { flex: 1 }]}>kullanılabilir</Text>
-              <Pressable onPress={() => navigation.navigate('GiftShop')} style={styles.shopBtn} accessibilityRole="button">
-                <Ionicons name="gift-outline" size={16} color={colors.navy} />
-                <Text style={{ fontSize: 13, fontWeight: '700', color: colors.navy }}>Hediye dükkânı</Text>
-              </Pressable>
             </View>
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <View style={[styles.miniBox, { backgroundColor: colors.easy.bg }]}><Text style={[styles.mini, { color: colors.easy.fg }]}>+{earned}</Text><Text style={styles.cap}>Bu hafta kazanılan</Text></View>
-              <View style={[styles.miniBox, { backgroundColor: colors.hard.bg }]}><Text style={[styles.mini, { color: colors.hard.fg }]}>{spent ? `−${spent}` : '0'}</Text><Text style={styles.cap}>Bu hafta hediye</Text></View>
+            {/* Kutu içinde kutu yok (kullanıcının 30112026 listesi, Moyo Mercek 7 "ferah"): iki düz sütun, ince ayraç */}
+            <View style={styles.stats}>
+              <View style={{ flex: 1, gap: 2 }}><Text style={[styles.mini, { color: colors.easy.fg }]}>+{earned}</Text><Text style={styles.cap}>Bu hafta kazanılan</Text></View>
+              <View style={styles.statsSep} />
+              <View style={{ flex: 1, gap: 2, paddingLeft: 16 }}><Text style={[styles.mini, { color: colors.navy }]}>{spent ? `−${spent}` : '0'}</Text><Text style={styles.cap}>Bu hafta hediye</Text></View>
             </View>
+            <Pressable onPress={() => navigation.navigate('GiftShop')} style={styles.shopBtn} accessibilityRole="button">
+              <Ionicons name="gift-outline" size={18} color={colors.navy} />
+              <Text style={{ fontSize: 15, fontWeight: '700', color: colors.navy }}>Hediye dükkânı</Text>
+            </Pressable>
           </Card>
         </>
       )}
@@ -239,7 +241,7 @@ function ChildInfo({ id }: { id: string }) {
   };
 
   return (
-    <ScrollView {...bar.scrollProps} contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: bar.contentInsetBottom }}>
+    <ScrollView {...bar.scrollProps} contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: bar.contentInsetBottom }}>
       <Card style={{ gap: 12 }}>
         {edit ? (
           <View style={{ gap: 14 }}>
@@ -447,7 +449,7 @@ function Account({ onLogout }: { onLogout?: () => void }) {
         <Text style={{ color: colors.danger, fontWeight: '700' }}>Çıkış Yap</Text>
       </Pressable>
       {/* Apple 5.1.1(v): silme kolay bulunur; tek dokunuşla silme ekranı (abonelik uyarısı orada) */}
-      <Pressable onPress={() => navigation.navigate('DeleteAccount')} hitSlop={8} style={{ alignSelf: 'center', paddingVertical: 4 }}
+      <Pressable onPress={() => navigation.navigate('DeleteAccount')} hitSlop={8} style={{ alignSelf: 'center', paddingVertical: 12 }}
         accessibilityRole="button" accessibilityLabel="Hesabımı sil">
         <Text style={{ color: colors.danger, fontSize: 14 }}>Hesabımı sil</Text>
       </Pressable>
@@ -664,8 +666,9 @@ const styles = StyleSheet.create({
   editBtn: { flex: 1, height: 46, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
   link: { fontSize: 13, fontWeight: '600', color: colors.navy },
   stoneDot: { width: 16, height: 16, borderRadius: 8, backgroundColor: colors.gold, borderWidth: 3, borderColor: '#F6D77A' },
-  shopBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 36, borderRadius: radius.pill, backgroundColor: '#FFF6DF' },
-  miniBox: { flex: 1, borderRadius: radius.sm, padding: 10, gap: 2 },
+  shopBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 48, borderRadius: radius.md, backgroundColor: '#FFF6DF' },
+  stats: { flexDirection: 'row', alignItems: 'stretch', paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
+  statsSep: { width: StyleSheet.hairlineWidth, backgroundColor: colors.line },
   mini: { fontSize: 17, fontWeight: '800' },
   abcRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: radius.md, backgroundColor: '#fff' },
   safe: { flex: 1, backgroundColor: colors.bg },

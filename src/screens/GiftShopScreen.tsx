@@ -88,7 +88,7 @@ export default function GiftShopScreen({ navigation }: any) {
       <FlatList
         data={list}
         keyExtractor={(i) => i.id}
-        contentContainerStyle={{ padding: 20, paddingBottom: 220, gap: 10 }}
+        contentContainerStyle={{ padding: 20, paddingBottom: 220, gap: 14 }}
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
           <View style={{ gap: 12, marginBottom: 4 }}>

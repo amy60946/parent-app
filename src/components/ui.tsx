@@ -46,7 +46,7 @@ export function IconButton({
       onPress={onPress}
       accessibilityLabel={label}
       hitSlop={8}
-      style={[{ width: 36, height: 36, borderRadius: 18, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }, style]}
+      style={[{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }, style]}
     >
       <Ionicons name={name} size={size} color={color} />
     </Pressable>
@@ -108,7 +108,7 @@ export function Toggle({ value, onChange }: { value: boolean; onChange: (v: bool
 }
 
 export const Label = ({ children }: { children: string }) => (
-  <Text style={{ fontSize: 13, fontWeight: '600', color: colors.muted, marginTop: 20, marginBottom: 8 }}>
+  <Text style={{ fontSize: 13, fontWeight: '600', color: colors.muted, marginTop: 22, marginBottom: 10 }}>
     {children}
   </Text>
 );
@@ -117,6 +117,6 @@ const styles = StyleSheet.create({
   badge: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill },
   card: { backgroundColor: colors.card, borderRadius: radius.md, padding: 16 },
   seg: { flexDirection: 'row', backgroundColor: '#ECEEF3', borderRadius: radius.sm, padding: 3 },
-  segItem: { flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 8 },
+  segItem: { flex: 1, alignItems: 'center', paddingVertical: 11, borderRadius: 8 },
   segActive: { backgroundColor: '#fff' },
 });

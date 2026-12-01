@@ -280,7 +280,7 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
         )}
 
         {suggestions.length > 0 && (
-          <View style={{ gap: 8 }} onLayout={(e) => {
+          <View style={{ gap: 14 }} onLayout={(e) => {
             if (!focusPack || scrolled.current) return;
             scrolled.current = true;
             const y = e.nativeEvent.layout.y;
@@ -328,7 +328,8 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
                 <Text style={styles.rowTitle}>{k.name}</Text>
                 <Text style={styles.cap}>Paylaşılmıyor</Text>
               </View>
-              <Pressable onPress={() => add(k.id)} hitSlop={8} accessibilityLabel={`${k.name} çocuğunu da paylaş`}>
+              <Pressable onPress={() => add(k.id)} hitSlop={8} accessibilityLabel={`${k.name} çocuğunu da paylaş`}
+                style={{ height: 36, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: '#F1F2F6', alignItems: 'center', justifyContent: 'center' }}>
                 <Text style={{ color: colors.navy, fontSize: 14, fontWeight: '700' }}>Ekle</Text>
               </Pressable>
             </View>
@@ -365,7 +366,7 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
 
 function Section({ title, info, children }: { title: string; info?: string; children: React.ReactNode }) {
   return (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         <Text style={styles.section}>{title}</Text>
         {!!info && <Info title={title} text={info} />}
@@ -387,8 +388,8 @@ const styles = StyleSheet.create({
   text: { fontSize: 14, lineHeight: 20, color: '#4A5165' },
   cap: { fontSize: 12, lineHeight: 16, color: colors.muted },
   kicker: { fontSize: 11, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.3 },
-  card: { backgroundColor: '#fff', borderRadius: radius.md, paddingHorizontal: 14 },
-  manageCard: { backgroundColor: '#F7F8FB', borderRadius: radius.md, paddingHorizontal: 14 },
+  card: { backgroundColor: '#fff', borderRadius: radius.md, paddingHorizontal: 16 },
+  manageCard: { backgroundColor: '#F7F8FB', borderRadius: radius.md, paddingHorizontal: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13 },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   rowTitle: { fontSize: 15, fontWeight: '600', color: colors.navy },

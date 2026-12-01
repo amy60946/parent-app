@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ActivityIndicator, Alert, TextInput, AppState } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNotifications } from '../notifications';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
@@ -18,6 +19,7 @@ import { afterModal } from '../lib/modal';
 
 // Uzmanım › <uzman> › Randevular (ortak akislar.md 20, ParentApp 1–9). Sunucuda işlev yoksa ya da gösterilecek randevu
 // ve alınabilecek saat yoksa bölüm hiç görünmez. Not, gündem ve paket gelmez (aile görmez).
+const OPEN_KEY = 'sessions-open';
 const INFO = 'Uzmanının planladığı seanslar. "Geleceğiz" ya da "Uygun değil" diyerek uzmanına haber verebilirsin. Seanstan önce telefonuna hatırlatma gelir (bildirimler açıksa).';
 // Yeni sunucuda (akislar.md 20.1; Moyo Ebeveyn 5.a): "Uygun değil" yerine "İptal / değiştir"
 const INFO_CHANGE = 'Uzmanının planladığı seanslar. "Geleceğiz" diyerek uzmanına haber verebilir, "İptal / değiştir" ile yeni gün ya da saat önerebilir veya randevuyu iptal edebilirsin. Seanstan önce telefonuna hatırlatma gelir (bildirimler açıksa).';
@@ -60,6 +62,11 @@ export default function SessionsSection({ links, childName, highlight }: {
   const [note, setNote] = useState('');
   const [booking, setBooking] = useState<string | null>(null); // link
   const [changeFor, setChangeFor] = useState<Session | null>(null); // "İptal / değiştir" penceresi
+  // Bölüm açılıp kapanır (kullanıcının 30112026 listesi, Moyo Ebeveyn 1: çok sayıda ileri tarihli seansta liste uzuyordu).
+  // Seçim cihazda kalır; seçim yoksa 2'den çok yaklaşan randevuda kapalı başlar. Bildirimden gelinince açılır.
+  const [expanded, setExpanded] = useState<boolean | null>(null);
+  useEffect(() => { AsyncStorage.getItem(OPEN_KEY).then((v) => { if (v === '1' || v === '0') setExpanded((x) => x ?? v === '1'); }).catch(() => {}); }, []);
+  const toggle = (v: boolean) => { setExpanded(v); AsyncStorage.setItem(OPEN_KEY, v ? '1' : '0').catch(() => {}); };
   const ids = links.map((l) => l.linkId).join(',');
   useFocusEffect(useCallback(() => {
     let live = true;
@@ -81,6 +88,9 @@ export default function SessionsSection({ links, childName, highlight }: {
   // Bildirimden geçmiş bir randevuya gelindiyse (ör. uzmanın seans sonrası notu, session_note) geçmiş açık gelir
   const highlightPast = !!highlight && past.some((s) => s.id === highlight);
   useEffect(() => { if (highlightPast) setShowPast(true); }, [highlightPast]);
+  useEffect(() => { if (highlight) setExpanded(true); }, [highlight]);
+  const listOpen = expanded ?? upcoming.length <= 2;
+  const next = upcoming.find((s) => s.status === 'planned');
 
   if (!list || (mine.length === 0 && bookable.length === 0)) return null;
 
@@ -107,11 +117,26 @@ export default function SessionsSection({ links, childName, highlight }: {
   };
 
   return (
-    <View style={{ gap: 12 }}>
+    <View style={{ gap: 14 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         <Text style={styles.section}>Randevular</Text>
         <Info title="Randevular" text={changeable ? INFO_CHANGE : INFO} />
+        <Pressable onPress={() => toggle(!listOpen)} hitSlop={10} style={styles.toggle} accessibilityRole="button"
+          accessibilityState={{ expanded: listOpen }} accessibilityLabel={listOpen ? 'Randevuları gizle' : 'Randevuları göster'}>
+          <Ionicons name={listOpen ? 'chevron-up' : 'chevron-down'} size={20} color={colors.navy} />
+        </Pressable>
       </View>
+
+      {!listOpen && (
+        <Pressable onPress={() => toggle(true)} style={[styles.card, styles.row]} accessibilityRole="button" accessibilityLabel="Randevuları göster">
+          <Ionicons name="calendar-outline" size={20} color={colors.navy} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.rowTitle}>{next ? `Sıradaki: ${whenLabel(next.startsAt)}` : 'Yaklaşan randevu yok'}</Text>
+            <Text style={styles.cap}>{[upcoming.length > 1 ? `${upcoming.length} yaklaşan randevu` : '', past.length ? `${past.length} geçmiş` : ''].filter(Boolean).join(' · ') || 'Dokun, randevuları gör'}</Text>
+          </View>
+          <Ionicons name="chevron-down" size={16} color={colors.faint} />
+        </Pressable>
+      )}
 
       {offers.map((s) => (
         <View key={s.id} style={[styles.card, styles.offer, highlight === s.id && styles.hl]}>
@@ -131,13 +156,13 @@ export default function SessionsSection({ links, childName, highlight }: {
         </View>
       ))}
 
-      {(upcoming.length > 0 || bookable.length > 0 || past.length > 0) && (
-        <View style={styles.card}>
-          {upcoming.length === 0 && <Text style={[styles.cap, { paddingVertical: 14 }]}>Yaklaşan randevu yok.</Text>}
-          {upcoming.map((s, i) => {
+      {listOpen && upcoming.length === 0 && (bookable.length > 0 || past.length > 0) && (
+        <View style={styles.card}><Text style={[styles.cap, { paddingVertical: 16 }]}>Yaklaşan randevu yok.</Text></View>
+      )}
+      {listOpen && upcoming.map((s) => {
             const open = s.status === 'planned' && new Date(s.startsAt).getTime() > now;
             return (
-              <View key={s.id} style={[styles.item, i > 0 && styles.sep, highlight === s.id && styles.hlRow]}>
+              <View key={s.id} style={[styles.card, styles.item, highlight === s.id && styles.hl]}>
                 <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
                   <View style={{ flex: 1, gap: 2 }}>
                     {many && <Text style={styles.kicker}>{childName(s.childId)}</Text>}
@@ -168,8 +193,8 @@ export default function SessionsSection({ links, childName, highlight }: {
                     <View style={[styles.btnRow, { alignItems: 'center' }]}>
                       <Ionicons name="checkmark-circle" size={18} color={colors.easy.fg} />
                       <Text style={[styles.resp, { flex: 1 }]}>Geleceğiz</Text>
-                      <Pressable onPress={() => setChangeFor(s)} hitSlop={12} style={styles.tap} disabled={!!busy} accessibilityRole="button">
-                        <Text style={styles.link}>İptal / değiştir</Text>
+                      <Pressable onPress={() => setChangeFor(s)} style={styles.smallInline} disabled={!!busy} accessibilityRole="button">
+                        <Text style={styles.smallText}>İptal / değiştir</Text>
                       </Pressable>
                     </View>
                   ) : (
@@ -222,15 +247,17 @@ export default function SessionsSection({ links, childName, highlight }: {
               </View>
             );
           })}
-          {bookable.map((l) => (
-            <Pressable key={l.linkId} onPress={() => { setBooking(l.linkId); track('session.list'); }} style={[styles.row, styles.sep]} accessibilityRole="button">
+      {listOpen && (bookable.length > 0 || past.length > 0) && (
+        <View style={styles.card}>
+          {bookable.map((l, i) => (
+            <Pressable key={l.linkId} onPress={() => { setBooking(l.linkId); track('session.list'); }} style={[styles.row, i > 0 && styles.sep]} accessibilityRole="button">
               <Ionicons name="add-circle-outline" size={20} color={colors.navy} />
               <Text style={[styles.rowTitle, { flex: 1 }]}>Randevu al{many ? ` · ${childName(l.childId)}` : ''}</Text>
               <Ionicons name="chevron-forward" size={16} color={colors.faint} />
             </Pressable>
           ))}
           {past.length > 0 && (
-            <Pressable onPress={() => setShowPast((v) => !v)} style={[styles.row, styles.sep]} accessibilityRole="button">
+            <Pressable onPress={() => setShowPast((v) => !v)} style={[styles.row, bookable.length > 0 && styles.sep]} accessibilityRole="button">
               <Text style={[styles.cap, { flex: 1 }]}>Geçmiş randevular · {past.length}</Text>
               <Ionicons name={showPast ? 'chevron-up' : 'chevron-down'} size={16} color={colors.muted} />
             </Pressable>
@@ -251,7 +278,7 @@ export default function SessionsSection({ links, childName, highlight }: {
         </View>
       )}
 
-      {anyFee && <Text style={[styles.cap, { paddingHorizontal: 4 }]}>{FEE_NOTE}</Text>}
+      {listOpen && anyFee && <Text style={[styles.cap, { paddingHorizontal: 4 }]}>{FEE_NOTE}</Text>}
 
       <Sheet visible={!!noteFor} title="Bu saat uygun değil" onClose={() => setNoteFor(null)}
         footer={(
@@ -350,11 +377,11 @@ function BookingSheet({ linkId, slots, onClose, onBooked }: { linkId: string | n
 
 const styles = StyleSheet.create({
   section: { fontSize: 16, fontWeight: '800', color: colors.navy },
-  card: { backgroundColor: '#fff', borderRadius: radius.md, paddingHorizontal: 14 },
+  card: { backgroundColor: '#fff', borderRadius: radius.md, paddingHorizontal: 16, borderWidth: 1.5, borderColor: 'transparent' },
   offer: { paddingVertical: 14, gap: 4, borderWidth: 1.5, borderColor: colors.gold },
   hl: { borderColor: colors.navy },
-  hlRow: { backgroundColor: '#F7F8FB', marginHorizontal: -14, paddingHorizontal: 14 },
-  item: { paddingVertical: 13, gap: 10 },
+  hlRow: { backgroundColor: '#F7F8FB', marginHorizontal: -16, paddingHorizontal: 16 },
+  item: { paddingVertical: 16, gap: 12 },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 13 },
   rowTitle: { fontSize: 15, fontWeight: '600', color: colors.navy },
@@ -364,15 +391,16 @@ const styles = StyleSheet.create({
   cap: { fontSize: 12, lineHeight: 17, color: '#5F6678' },
   resp: { fontSize: 14, fontWeight: '600', color: colors.navy },
   link: { fontSize: 13, fontWeight: '600', color: colors.navy, textDecorationLine: 'underline' },
-  ics: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingVertical: 6 },
+  ics: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingVertical: 10 },
   tap: { paddingVertical: 6 },
   btnOff: { backgroundColor: colors.line },
   btnRow: { flexDirection: 'row', gap: 8, marginTop: 4 },
   btn: { height: 46, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   btnText: { color: '#fff', fontSize: 15, fontWeight: '700' },
-  small: { flex: 1, height: 40, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
+  small: { flex: 1, height: 46, borderRadius: radius.md, backgroundColor: '#F1F2F6', alignItems: 'center', justifyContent: 'center' },
   smallOn: { backgroundColor: colors.navy },
-  smallSoft: { backgroundColor: colors.today, borderColor: colors.today },
+  smallInline: { height: 46, paddingHorizontal: 16, borderRadius: radius.md, backgroundColor: '#F1F2F6', alignItems: 'center', justifyContent: 'center' },
+  smallSoft: { backgroundColor: colors.today },
   smallText: { fontSize: 14, fontWeight: '700', color: colors.navy },
   chip: { borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
   chipText: { fontSize: 11, fontWeight: '700' },
@@ -382,6 +410,7 @@ const styles = StyleSheet.create({
   pick: { minWidth: 64, height: 38, paddingHorizontal: 12, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
   pickOn: { backgroundColor: colors.navy, borderColor: colors.navy },
   pickText: { fontSize: 14, fontWeight: '600', color: colors.navy },
+  toggle: { marginLeft: 'auto', width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
   req: { gap: 6, backgroundColor: '#FFF8E6', borderRadius: radius.sm, padding: 10 },
   reqTag: { alignSelf: 'flex-start', fontSize: 11, fontWeight: '700', color: '#7A5400', backgroundColor: '#FFE9B0', borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
   reqText: { fontSize: 13, lineHeight: 18, color: colors.navy },

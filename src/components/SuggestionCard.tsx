@@ -88,11 +88,11 @@ export function scheduleText(s: Suggestion) {
 }
 
 const styles = StyleSheet.create({
-  card: { gap: 10, backgroundColor: '#fff', borderRadius: radius.md, padding: 14 },
+  card: { gap: 12, backgroundColor: '#fff', borderRadius: radius.md, padding: 16 },
   h: { fontSize: 15, fontWeight: '600', color: colors.navy },
   cap: { fontSize: 12, color: colors.muted },
   body: { fontSize: 13, color: colors.navy, lineHeight: 19 },
-  cta: { height: 44, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
+  cta: { height: 48, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
   ctaText: { color: '#fff', fontSize: 15, fontWeight: '700' },
-  ghost: { height: 44, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
+  ghost: { height: 48, borderRadius: radius.md, backgroundColor: '#F1F2F6', alignItems: 'center', justifyContent: 'center' },
 });
