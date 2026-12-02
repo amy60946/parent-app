@@ -21,7 +21,8 @@ import { intakeStatus } from '../lib/intake';
 import { countSuggestions } from '../lib/clinic';
 import TrialBanner from '../components/TrialBanner';
 import { KEPT_NOTE, openTaskCount, trainingPct, useTrainings } from '../lib/trainings';
-import { reportable, useTargetBehaviors } from '../lib/incidents';
+import { reportable, useBehaviorDays, useTargetBehaviors } from '../lib/incidents';
+import BehaviorDaysCard from '../components/BehaviorDaysCard';
 import { todayISO } from '../dates';
 import { useTabBarScroll } from '../lib/tabBarScroll';
 
@@ -53,6 +54,8 @@ export default function MeScreen({ navigation }: any) {
   const behaviors = useTargetBehaviors();
   const taskCount = openTaskCount(trainings ?? []);
   const canReport = reportable(behaviors).length > 0;
+  // "Bugün olmadı" kartı (rapor Aşama 2 adım 7; kullanıcı kararı 2 Aralık 2026). Sunucuda tablo yoksa days null: kart görünmez.
+  const noneDays = useBehaviorDays(canReport);
   const lessons = (trainings ?? []).filter((t) => !t.kept).sort((a, b) => (a.status === b.status ? 0 : a.status === 'active' ? -1 : 1));
   const kept = (trainings ?? []).filter((t) => t.kept);
   const [keptOpen, setKeptOpen] = useState(false);
@@ -207,6 +210,11 @@ export default function MeScreen({ navigation }: any) {
             </Pressable>
           )}
         </Section>}
+
+        {canReport && !!noneDays.days && (
+          <BehaviorDaysCard links={reportable(behaviors)} days={noneDays.days} mark={noneDays.mark}
+            onReport={(linkId, behaviorId) => navigation.navigate('Incident', { linkId, behaviorId })} />
+        )}
 
         </View>
         <View style={wide ? styles.col : styles.stack}>

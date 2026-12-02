@@ -110,8 +110,47 @@ export async function setBehaviorNone(linkId: string, behaviorId: string, day: s
 export function noneError(e: unknown): string {
   const m = (e as Error | undefined)?.message ?? '';
   if (/incident_exists/.test(m)) return 'O gün bu davranış için olay bildirmişsin; o güne "olmadı" yazılamaz.';
-  if (/date_out_of_range/.test(m)) return 'Yalnız bugün ve son 7 gün işaretlenebilir.';
+  if (/date_out_of_range/.test(m)) return 'Bu gün işaretlenemiyor. Yalnız bugün ve son 7 gün, uzmanın davranışı eklediği günden sonrası işaretlenir.';
   if (/behavior_not_found/.test(m)) return 'Uzmanın bu davranışı listeden kaldırmış.';
   if (/link_not_found/.test(m)) return 'Bu çocuğun uzmanla paylaşımı açık değil.';
   return 'Şu an kaydedilemedi. İnternet bağlantını kontrol edip tekrar dene.';
+}
+
+// Ana ekrandaki "Hedef davranışlar" kartı (kullanıcı kararı 2 Aralık 2026: ana ekranda kart, düğme bütün gün): son 7 günün
+// işaretleri. 'none' = "olmadı" işareti, 'incident' = o gün olay bildirilmiş (işaret konamaz), yok = kayıt yok.
+// Günler cihazın yerel gününe göre (uygulamanın geri kalanı gibi); sunucu Türkiye gününe göre denetler.
+export type DayMark = 'none' | 'incident';
+export type BehaviorDays = Record<string, Record<string, DayMark>>; // davranış kimliği → gün (YYYY-AA-GG) → işaret
+export const NONE_STRIP_DAYS = 7;
+const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const stripDays = (today = new Date()) =>
+  Array.from({ length: NONE_STRIP_DAYS }, (_, i) => { const d = new Date(today); d.setDate(d.getDate() - (NONE_STRIP_DAYS - 1 - i)); return isoDay(d); });
+
+// null = sunucuda "bugün olmadı" yok: kart görünmez
+export async function loadBehaviorDays(): Promise<BehaviorDays | null> {
+  const days = stripDays();
+  const none = await loadNoneDays(days[0]);
+  if (none === null) return null;
+  const from = new Date(); from.setDate(from.getDate() - (NONE_STRIP_DAYS - 1)); from.setHours(0, 0, 0, 0);
+  const { data, error } = await supabase.from('behavior_incidents').select('behavior_id, occurred_at').gte('occurred_at', from.toISOString());
+  if (error) throw new Error(error.message);
+  const out: BehaviorDays = {};
+  for (const n of none) (out[n.behaviorId] ??= {})[n.day] = 'none';
+  for (const r of (data ?? []) as any[]) if (r.behavior_id) (out[r.behavior_id] ??= {})[isoDay(new Date(r.occurred_at))] = 'incident';
+  return out;
+}
+
+// Ekran öne geldikçe okunur (olay bildirip dönünce şerit güncel). undefined = yükleniyor, null = sunucuda yok.
+export function useBehaviorDays(enabled: boolean) {
+  const [days, setDays] = useState<BehaviorDays | null | undefined>(undefined);
+  const reload = useCallback(() => loadBehaviorDays().then(setDays).catch(() => setDays((x) => x ?? null)), []);
+  useFocusEffect(useCallback(() => { if (enabled) reload(); }, [enabled, reload]));
+  // İşaret koy / kaldır: önce ekranda, sunucu reddederse geri alınır (hata çağırana döner)
+  const mark = useCallback(async (linkId: string, behaviorId: string, day: string, on: boolean) => {
+    const prev = days;
+    setDays((x) => { const next = { ...(x ?? {}) }; const row = { ...(next[behaviorId] ?? {}) }; if (on) row[day] = 'none'; else delete row[day]; next[behaviorId] = row; return next; });
+    try { await setBehaviorNone(linkId, behaviorId, day, on); }
+    catch (e) { setDays(prev); reload(); throw e; }
+  }, [days, reload]);
+  return { days: enabled ? days : undefined, mark };
 }
