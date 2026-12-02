@@ -6,7 +6,7 @@ import { colors, radius } from '../theme';
 import { IconButton } from '../components/ui';
 import DateField from '../components/DateField';
 import { Bar, Field, Footer, Radio, Scale, s as p } from '../components/TrainingParts';
-import { OTHER_CHOICE, RESPONSES, incidentError, reportIncident, reportable, useTargetBehaviors } from '../lib/incidents';
+import { OTHER_CHOICE, RESPONSES, incidentError, noneError, reportIncident, reportable, useBehaviorDays, useTargetBehaviors } from '../lib/incidents';
 import { fromISO, todayISO } from '../dates';
 import { track } from '../lib/track';
 
@@ -29,7 +29,7 @@ export default function IncidentScreen({ navigation, route }: any) {
   useEffect(() => { if (!linkId && links.length === 1) setLinkId(links[0].linkId); }, [links, linkId]);
 
   const [step, setStep] = useState<Step>('pick');
-  const [pick, setPick] = useState<string | null>(null);
+  const [pick, setPick] = useState<string | null>(route.params?.behaviorId ?? null); // ana ekrandaki karttan gelince seçili
   const [date, setDate] = useState(todayISO());
   const [time, setTime] = useState(hhmm(new Date()));
   const [f, setF] = useState({ name: '', count: '', minutes: '', before: '', after: '', tried: '' });
@@ -44,6 +44,20 @@ export default function IncidentScreen({ navigation, route }: any) {
     setAc(null); setCc(null); setStrategy(null); setResponse(null); setStep('pick');
   };
   const close = () => navigation.goBack();
+  // "Bugün olmadı" kısa yolu (rapor Aşama 2 adım 7): seçili hedef davranış bugün hiç olmadıysa form doldurulmadan işaretlenir.
+  // Sunucuda yoksa (days null) ya da bugün zaten işaret / olay varsa görünmez.
+  const none = useBehaviorDays(links.length > 0);
+  const [noneBusy, setNoneBusy] = useState(false);
+  const markNone = async (behaviorId: string, title: string) => {
+    if (!link || noneBusy) return;
+    setNoneBusy(true);
+    try {
+      await none.mark(link.linkId, behaviorId, todayISO(), true);
+      track('behavior.none', { on: true, today: true, from: 'form' });
+      Alert.alert('Kaydedildi', `"${title}" bugün olmadı diye işaretlendi.`); // kart ekranda görünmüyor olabilir: onay burada
+      close();
+    } catch (e) { Alert.alert('Kaydedilemedi', noneError(e)); } finally { setNoneBusy(false); }
+  };
   const home = () => navigation.navigate('Tabs', { screen: 'Ben' });
 
   const b = link?.behaviors.find((x) => x.id === pick);
@@ -142,6 +156,15 @@ export default function IncidentScreen({ navigation, route }: any) {
             {[...link.behaviors.map((x) => ({ id: x.id, title: x.title })), { id: NONE, title: 'Hiçbiri' }].map((o) => (
               <Radio key={o.id} label={o.title} on={pick === o.id} onPress={() => { setPick(o.id); setStrategy(null); setAc(null); setCc(null); }} />
             ))}
+            {!!b && !!none.days && !none.days[b.id]?.[todayISO()] && (
+              <View style={styles.noneRow}>
+                <Text style={styles.noneText}>Bugün hiç olmadıysa:</Text>
+                <Pressable onPress={() => markNone(b.id, b.title)} disabled={noneBusy} hitSlop={12} accessibilityRole="button"
+                  accessibilityHint="Olay bildirmeden, bu davranışın bugün hiç olmadığını kaydeder">
+                  {noneBusy ? <ActivityIndicator color={colors.navy} /> : <Text style={styles.noneLink}>"Bugün olmadı" diye işaretle</Text>}
+                </Pressable>
+              </View>
+            )}
           </>
         )}
       </>
@@ -247,6 +270,9 @@ const styles = StyleSheet.create({
   chip: { borderWidth: 1, borderColor: colors.line, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: '#fff' },
   chipOn: { backgroundColor: colors.navy, borderColor: colors.navy },
   chipText: { fontSize: 14, fontWeight: '700', color: colors.navy },
+  noneRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 4, marginTop: 16, minHeight: 32 },
+  noneText: { fontSize: 14, color: '#5A6178', flexShrink: 1 },
+  noneLink: { fontSize: 14, fontWeight: '700', color: colors.navy, textDecorationLine: 'underline' },
   primary: { height: 52, borderRadius: radius.pill, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
   primaryText: { color: '#fff', fontSize: 16, fontWeight: '700' },
   ghost: { height: 50, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },

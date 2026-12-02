@@ -59,6 +59,20 @@ const DEMO_LESSONS = [
 // önizlemesiyle ortak (demo-behaviors.ts kopya); alan yoksa burada bir kez eklenir, ClinicApp önizlemesi bilinmeyen alanı yok sayar.
 function seedBehaviorOptions(x: Db) {
   x.behavior_none_days = x.behavior_none_days ?? [];
+  // "Bugün olmadı" örnek günleri (ana ekrandaki şerit boş, ✓ ve ● üçünü de göstersin); bir kez
+  if (!x.noneSeeded) {
+    x.noneSeeded = true;
+    const link = (x.clinic_links ?? []).find((l: Row) => l.id === 'demo-link');
+    const list = (x.clinic_target_behaviors ?? []).filter((r: Row) => r.link_id === 'demo-link' && !r.archived && r.parent_logging);
+    const offs: Record<string, number[]> = { abc: [2, 3], frequency: [1, 2, 3, 5], duration: [1] };
+    if (link) for (const t of list) for (const n of offs[t.log_type] ?? []) {
+      const d = new Date(); d.setDate(d.getDate() - n);
+      const day = iso(d);
+      const busy = (x.behavior_incidents ?? []).some((i: Row) => i.behavior_id === t.id && iso(new Date(i.occurred_at)) === day);
+      if (!busy) x.behavior_none_days.push({ id: uuid(), behavior_id: t.id, behavior_title: t.title, day, link_id: link.id, family_id: link.family_id,
+        child_id: link.child_id, created_by: 'demo-parent', created_at: new Date().toISOString() });
+    }
+  }
   const b = (x.clinic_target_behaviors ?? []).find((r: Row) => r.link_id === 'demo-link' && r.log_type === 'abc' && !r.archived);
   if (!b || b.antecedent_options !== undefined) return;
   b.antecedent_options = ['Ekran süresi bitti', 'Oyunun ortasında kapatıldı', 'Yemek ya da banyo saati geldi', 'Kardeşi tableti istedi'];
