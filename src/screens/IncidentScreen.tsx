@@ -48,13 +48,14 @@ export default function IncidentScreen({ navigation, route }: any) {
   // Sunucuda yoksa (days null) ya da bugün zaten işaret / olay varsa görünmez.
   const none = useBehaviorDays(links.length > 0);
   const [noneBusy, setNoneBusy] = useState(false);
-  const markNone = async (behaviorId: string) => {
+  const markNone = async (behaviorId: string, title: string) => {
     if (!link || noneBusy) return;
     setNoneBusy(true);
     try {
       await none.mark(link.linkId, behaviorId, todayISO(), true);
       track('behavior.none', { on: true, today: true, from: 'form' });
-      home(); // ana ekrandaki kart işareti gösterir; ayrıca onay penceresi yok
+      Alert.alert('Kaydedildi', `"${title}" bugün olmadı diye işaretlendi.`); // kart ekranda görünmüyor olabilir: onay burada
+      close();
     } catch (e) { Alert.alert('Kaydedilemedi', noneError(e)); } finally { setNoneBusy(false); }
   };
   const home = () => navigation.navigate('Tabs', { screen: 'Ben' });
@@ -157,8 +158,8 @@ export default function IncidentScreen({ navigation, route }: any) {
             ))}
             {!!b && !!none.days && !none.days[b.id]?.[todayISO()] && (
               <View style={styles.noneRow}>
-                <Text style={[p.tiny, { flexShrink: 1 }]}>Bugün hiç olmadıysa:</Text>
-                <Pressable onPress={() => markNone(b.id)} disabled={noneBusy} hitSlop={12} accessibilityRole="button"
+                <Text style={styles.noneText}>Bugün hiç olmadıysa:</Text>
+                <Pressable onPress={() => markNone(b.id, b.title)} disabled={noneBusy} hitSlop={12} accessibilityRole="button"
                   accessibilityHint="Olay bildirmeden, bu davranışın bugün hiç olmadığını kaydeder">
                   {noneBusy ? <ActivityIndicator color={colors.navy} /> : <Text style={styles.noneLink}>"Bugün olmadı" diye işaretle</Text>}
                 </Pressable>
@@ -270,6 +271,7 @@ const styles = StyleSheet.create({
   chipOn: { backgroundColor: colors.navy, borderColor: colors.navy },
   chipText: { fontSize: 14, fontWeight: '700', color: colors.navy },
   noneRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 4, marginTop: 16, minHeight: 32 },
+  noneText: { fontSize: 14, color: '#5A6178', flexShrink: 1 },
   noneLink: { fontSize: 14, fontWeight: '700', color: colors.navy, textDecorationLine: 'underline' },
   primary: { height: 52, borderRadius: radius.pill, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
   primaryText: { color: '#fff', fontSize: 16, fontWeight: '700' },
