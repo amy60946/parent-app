@@ -4,7 +4,7 @@
 //   SUPABASE_URL=https://<proje>.supabase.co SUPABASE_KEY=<publishable> node tools/contract/check.mjs        (canlı)
 //   SUPABASE_URL=http://127.0.0.1:54321 LOCAL=1 node tools/contract/check.mjs                                 (yerel tarif)
 // Çıkış kodu 1: eksik/uyumsuz bir şey var (CI kırmızı). Liste: --list
-// --pending-sql <ortak/supabase/proposed>: canlıda olmayan bir işlev ortakta henüz uygulanmamış bir öneride tanımlıysa hata değil
+// --pending-sql <ortak/supabase/proposed>: canlıda olmayan bir işlev (ya da tablo, 2 Aralık 2026) ortakta henüz uygulanmamış bir öneride tanımlıysa hata değil
 // "ÖNERİDE BEKLİYOR" uyarısı olur (uygulama işlev yokken eski davranışa düşer; tarif adımı aynı işlevi öneri veritabanında denetler).
 // Nasıl: RPC'ye uygulamanın kullandığı argüman adlarıyla (değer null) girişsiz çağrı yapılır. Var ve imza uyuyorsa sunucu
 // "yetki yok" (42501) der; yoksa ya da argüman adları uymuyorsa PGRST202. Tabloda `select=<sütunlar>&limit=0`:
@@ -106,22 +106,23 @@ export function extract() {
   return { rpcs, tables, fns, buckets, where, dynamic };
 }
 
-// Ortaktaki uygulanmamış önerilerde (supabase/proposed/*.sql) tanımlanan işlev adları
-function proposedFunctions() {
+// Ortaktaki uygulanmamış önerilerde (supabase/proposed/*.sql) tanımlanan işlev ve tablo adları
+function proposedSql() {
   const i = process.argv.indexOf('--pending-sql');
   const dir = i >= 0 ? process.argv[i + 1] : undefined;
-  const names = new Set();
-  if (!dir) return names;
+  const fns = new Set(), tables = new Set();
+  if (!dir) return { fns, tables };
   for (const f of readdirSync(dir).filter((x) => x.endsWith('.sql'))) {
     const sql = readFileSync(join(dir, f), 'utf8');
-    for (const m of sql.matchAll(/create\s+(?:or\s+replace\s+)?function\s+public\.([a-z0-9_]+)\s*\(/gi)) names.add(m[1].toLowerCase());
+    for (const m of sql.matchAll(/create\s+(?:or\s+replace\s+)?function\s+public\.([a-z0-9_]+)\s*\(/gi)) fns.add(m[1].toLowerCase());
+    for (const m of sql.matchAll(/create\s+table\s+(?:if\s+not\s+exists\s+)?public\.([a-z0-9_]+)\s*\(/gi)) tables.add(m[1].toLowerCase());
   }
-  return names;
+  return { fns, tables };
 }
 
 async function main() {
   const { rpcs, tables, fns, where, dynamic } = extract();
-  const pendingFns = proposedFunctions();
+  const { fns: pendingFns, tables: pendingTables } = proposedSql();
   if (process.argv.includes('--json')) {
     console.log(JSON.stringify({
       rpcs: Object.fromEntries([...rpcs].map(([n, a]) => [n, { args: [...a], dynamic: dynamic.has(n), at: where.get('rpc:' + n) }])),
@@ -163,7 +164,7 @@ async function main() {
     const r = await fetch(`${url}/rest/v1/${t}?select=${encodeURIComponent(sel)}&limit=0`, { headers: H });
     const b = await j(r);
     const code = b.code ?? '';
-    if (code === 'PGRST205' || code === '42P01') bad.push(`TABLO YOK: ${t} — ${where.get('table:' + t)}`);
+    if (code === 'PGRST205' || code === '42P01') (pendingTables.has(t) ? waiting : bad).push(`TABLO YOK: ${t} — ${where.get('table:' + t)}`);
     else if (code === '42703' || code === 'PGRST204' || code === 'PGRST200') bad.push(`SÜTUN/İLİŞKİ YOK: ${t} (${sel}) — ${b.message ?? ''}`);
     else if (r.status >= 500) bad.push(`TABLO hatası: ${t} → ${r.status} ${b.message ?? ''}`);
   }

@@ -10,7 +10,15 @@ import { isMissingRpc } from './clinic';
 
 export type LogType = 'frequency' | 'abc' | 'duration';
 // logTypes: uzmanın seçtiği kayıt türleri, sabit sırada (23 Kasım 2026, ortak öneri 20261123100000; eski sunucuda yalnız log_type)
-export type TargetBehavior = { id: string; title: string; description: string; strategies: string[]; logType: LogType; logTypes: LogType[] };
+// antecedentOptions / consequenceOptions: uzmanın tetikleyici ve sonuç listesi (rapor Aşama 2, 2 Aralık 2026; ortak akislar.md 24 adım 6,
+// veritabani.md 48). Doluysa olay formunda çipler + "Diğer" (Diğer seçilince serbest metin); boşsa (ya da eski sunucu) serbest metin.
+export type TargetBehavior = {
+  id: string; title: string; description: string; strategies: string[]; logType: LogType; logTypes: LogType[];
+  antecedentOptions: string[]; consequenceOptions: string[];
+};
+// Ebeveyne her zaman sunulan seçenek; sunucu listede tutmaz (behavior_choice_of)
+export const OTHER_CHOICE = 'Diğer';
+const options = (v: unknown) => (Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string' && !!x.trim() && x !== OTHER_CHOICE))].slice(0, 10) : []);
 const ORDER: LogType[] = ['frequency', 'abc', 'duration'];
 const typesOf = (b: any): LogType[] => {
   const list = Array.isArray(b.log_types) ? b.log_types : [b.log_type];
@@ -30,19 +38,24 @@ export async function familyTargetBehaviors(): Promise<BehaviorLink[] | null> {
     linkId: l.link_id, childId: l.child_id, childName: l.child_name ?? '', clinicId: l.clinic_id,
     behaviors: (l.behaviors ?? []).map((b: any) => ({ id: b.id, title: b.title, description: b.description ?? '',
       strategies: Array.isArray(b.strategies) ? b.strategies.filter((x: unknown) => typeof x === 'string' && x.trim()) : [],
-      logType: typesOf(b)[0], logTypes: typesOf(b) })),
+      logType: typesOf(b)[0], logTypes: typesOf(b),
+      antecedentOptions: options(b.antecedent_options), consequenceOptions: options(b.consequence_options) })),
   }));
 }
 
 export type IncidentInput = {
   linkId: string; behaviorId?: string; occurredAt: string; count?: number; durationMin?: number;
   antecedent?: string; consequence?: string; strategy?: string; response?: number; otherBehavior?: string;
+  antecedentChoice?: string; consequenceChoice?: string;
 };
 export async function reportIncident(v: IncidentInput): Promise<string> {
+  // Seçim parametreleri yalnız seçim varsa gider: eski sunucuda seçenek listesi hiç gelmez, çağrı eski imzayla aynı kalır
   const { data, error } = await supabase.rpc('family_incident_report', {
     p_link: v.linkId, p_behavior: v.behaviorId ?? null, p_occurred_at: v.occurredAt, p_count: v.count ?? null,
     p_duration_min: v.durationMin ?? null, p_antecedent: v.antecedent ?? '', p_consequence: v.consequence ?? '',
     p_strategy: v.strategy ?? '', p_response: v.response ?? null, p_other_behavior: v.otherBehavior ?? '',
+    ...(v.antecedentChoice ? { p_antecedent_choice: v.antecedentChoice } : {}),
+    ...(v.consequenceChoice ? { p_consequence_choice: v.consequenceChoice } : {}),
   });
   if (error) throw new Error(error.message);
   return data as string;
@@ -54,7 +67,8 @@ export function incidentError(e: unknown): string {
   if (/behavior_not_found/.test(m)) return 'Uzmanın bu davranışı listeden kaldırmış. Geri dönüp yeniden seç.';
   if (/date_out_of_range/.test(m)) return 'Olay tarihi bugünden ileri ya da 30 günden eski olamaz.';
   if (/count_required/.test(m)) return 'Kaç kez olduğunu yaz.';
-  if (/abc_required/.test(m)) return 'Olaydan önce ve sonra ne olduğunu yaz.';
+  if (/abc_required/.test(m)) return 'Olaydan önce ve sonra ne olduğunu seç ya da yaz.';
+  if (/antecedent_choice_invalid|consequence_choice_invalid/.test(m)) return 'Uzmanın seçenekleri değişmiş. Geri dönüp yeniden seç.';
   if (/duration_required/.test(m)) return 'Ne kadar sürdüğünü yaz.';
   if (/behavior_required/.test(m)) return 'Ne olduğunu yaz.';
   return 'Şu an gönderilemedi. İnternet bağlantını kontrol edip tekrar dene.';
@@ -72,3 +86,32 @@ export function useTargetBehaviors() {
 }
 // Olay bildirilebilecek paylaşımlar: uzmanın ebeveyn kaydını açtığı en az bir hedef davranış (yoksa giriş satırı görünmez)
 export const reportable = (list: BehaviorLink[] | null | undefined) => (list ?? []).filter((l) => l.behaviors.length > 0);
+
+// "Bugün olmadı" (rapor Aşama 2, 2 Aralık 2026; ortak akislar.md 24 adım 7, veritabani.md 48): ebeveyn, kaydı açık bir hedef
+// davranışın o gün hiç olmadığını tek dokunuşla işaretler (bugün ve son 7 gün; geri alınabilir). Uzmanın grafiğinde "kayıt yok" ile
+// "olmadı" böylece ayrılır. O gün olay bildirilirse işaret sunucuda kendiliğinden kalkar. Ailenin kaydıdır, ailede kalır.
+export type NoneDay = { behaviorId: string; childId: string; day: string };
+const isMissingTable = (e: { code?: string; message?: string } | null) =>
+  !!e && (e.code === 'PGRST205' || e.code === '42P01' || /could not find the table|does not exist/i.test(e.message ?? ''));
+
+// null = sunucuda tablo yok (öneri uygulanmadı): "Bugün olmadı" görünmez
+export async function loadNoneDays(since: string): Promise<NoneDay[] | null> {
+  const { data, error } = await supabase.from('behavior_none_days').select('behavior_id, child_id, day').gte('day', since);
+  if (error) { if (isMissingTable(error)) return null; throw new Error(error.message); }
+  return ((data ?? []) as any[]).filter((r) => r.behavior_id).map((r) => ({ behaviorId: r.behavior_id, childId: r.child_id, day: r.day }));
+}
+
+export async function setBehaviorNone(linkId: string, behaviorId: string, day: string, on: boolean): Promise<boolean> {
+  const { data, error } = await supabase.rpc('family_behavior_none', { p_link: linkId, p_behavior: behaviorId, p_day: day, p_on: on });
+  if (error) throw new Error(error.message);
+  return !!data;
+}
+
+export function noneError(e: unknown): string {
+  const m = (e as Error | undefined)?.message ?? '';
+  if (/incident_exists/.test(m)) return 'O gün bu davranış için olay bildirmişsin; o güne "olmadı" yazılamaz.';
+  if (/date_out_of_range/.test(m)) return 'Yalnız bugün ve son 7 gün işaretlenebilir.';
+  if (/behavior_not_found/.test(m)) return 'Uzmanın bu davranışı listeden kaldırmış.';
+  if (/link_not_found/.test(m)) return 'Bu çocuğun uzmanla paylaşımı açık değil.';
+  return 'Şu an kaydedilemedi. İnternet bağlantını kontrol edip tekrar dene.';
+}

@@ -27,7 +27,7 @@ const TABLES = ['profiles', 'families', 'children', 'tasks', 'task_assignments',
   'parent_assignments', 'parent_completions', 'parent_stone_ledger', 'gift_items', 'child_gifts',
   'legal_documents', 'legal_acceptances', 'kvkk_requests',
   'parent_lessons', 'parent_lesson_assignments', 'parent_lesson_progress', 'parent_lesson_practice', 'clinic_sessions',
-  ...TRAINING_TABLES, ...BEHAVIOR_TABLES];
+  'behavior_none_days', ...TRAINING_TABLES, ...BEHAVIOR_TABLES];
 
 const uuid = () =>
   'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
@@ -55,6 +55,16 @@ const DEMO_LESSONS = [
     body_md: '## Neden işe yarar?\nZor anda uzun açıklama çocuğa ulaşmaz; sakin bir yetişkin ortamı da sakinleştirir.\n\n## Nasıl?\n- Önce dur, bir nefes al.\n- Tek cümle: "Kızgınsın. Yanındayım."\n- Konuşmayı sakinleşince yap.' },
 ];
 // Örnek randevular (öneri 20261105100000_sessions.sql; ParentApp yalnız family_* işlevleriyle görür)
+// Rapor Aşama 2 (ortak öneri 20261202110000_report_phase2): ABC davranışına uzmanın tetikleyici / sonuç listesi. Davranış verisi ClinicApp
+// önizlemesiyle ortak (demo-behaviors.ts kopya); alan yoksa burada bir kez eklenir, ClinicApp önizlemesi bilinmeyen alanı yok sayar.
+function seedBehaviorOptions(x: Db) {
+  x.behavior_none_days = x.behavior_none_days ?? [];
+  const b = (x.clinic_target_behaviors ?? []).find((r: Row) => r.link_id === 'demo-link' && r.log_type === 'abc' && !r.archived);
+  if (!b || b.antecedent_options !== undefined) return;
+  b.antecedent_options = ['Ekran süresi bitti', 'Oyunun ortasında kapatıldı', 'Yemek ya da banyo saati geldi', 'Kardeşi tableti istedi'];
+  b.consequence_options = ['Ek süre verildi', 'Sakince bekledik', 'Başka bir etkinliğe geçtik', 'Ayrıcalık kaldırıldı'];
+}
+
 function seedSessions(x: Db) {
   if (x.sessions_seeded || x.sessionsSeeded || SHARED_WITH_CLINIC) return; // sessionsSeeded: ClinicApp önizlemesi kurdu
   x.sessions_seeded = true;
@@ -274,6 +284,7 @@ function seed(): Db {
   TRAINING_TABLES.concat(BEHAVIOR_TABLES).forEach((t) => { db[t] = db[t] ?? []; });
   seedTraining(db);
   seedBehaviors(db);
+  seedBehaviorOptions(db);
   return db;
 }
 
@@ -287,6 +298,7 @@ function load(): Db {
       seedSessions(x);
       seedTraining(x);
       seedBehaviors(x);
+      seedBehaviorOptions(x);
       // Veriyi ClinicApp önizlemesi kurduysa (eski kopya) örnek ebeveynin ilk kurulumu tamam sayılır; yoksa kurulum ekranı açılır
       const demoParent = (x.profiles ?? []).find((p: Row) => p.id === 'demo-user');
       if (demoParent && demoParent.setup_completed_at === undefined) demoParent.setup_completed_at = demoParent.created_at ?? now();
@@ -553,26 +565,57 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
     }
     return { data: p, error: null };
   }
-  // Uzmandan gelen rapor (ortak öneri 20261123100000): önizlemede kurgusal tek örnek, ilk açılışta "görüldü"
+  // Uzmandan gelen raporlar (ortak öneri 20261123100000): önizlemede kurgusal iki örnek, ilk açılışta "görüldü".
+  // demo-report-2 içerik biçimi v2 (rapor Aşama 1b, öneri 20261202100000): haftalık çizgi, pay çubukları, önce / sonra.
   if (name === 'family_reports' || name === 'family_report') {
     const KEY = 'demo-report-seen';
-    let seen: string | null = null;
-    try { seen = localStorage.getItem(KEY); } catch {}
+    let seenMap: Record<string, string> = {};
+    try { const raw = localStorage.getItem(KEY); seenMap = raw ? (raw.startsWith('{') ? JSON.parse(raw) : { 'demo-report-1': raw }) : {}; } catch {}
     const kid = db.children.find((c: Row) => c.id === 'c-nazli');
     const d = (n: number) => { const x = new Date(Date.now() - n * 864e5); return x.toISOString().slice(0, 10); };
-    const row = { id: 'demo-report-1', child_id: kid?.id ?? null, child_name: kid?.name ?? '', title: 'Aylık ilerleme özeti',
-      clinician_name: 'Elif Örnek, Aile danışmanı', period_start: d(30), period_end: d(1), created_at: new Date(Date.now() - 2 * 3600e3).toISOString(), seen_at: seen };
-    if (name === 'family_reports') return { data: !args.p_child || args.p_child === row.child_id ? [row] : [], error: null };
-    if (args.p_id !== row.id) return { data: null, error: { message: 'Rapor bulunamadı' } };
-    if (!seen) { seen = now(); try { localStorage.setItem(KEY, seen); } catch {} }
-    return { data: { ...row, seen_at: seen, content: { v: 1, child: { name: row.child_name }, period: { start: row.period_start, end: row.period_end },
-      sections: [
+    const mon = (k: number) => { const x = new Date(); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7) - 7 * k); return iso(x); };
+    const weeks = (n: number) => Array.from({ length: n }, (_, i) => mon(n - i));
+    const base = { child_id: kid?.id ?? null, child_name: kid?.name ?? '', clinician_name: 'Elif Örnek, Aile danışmanı' };
+    const rows = [
+      { id: 'demo-report-2', ...base, title: 'Davranış trendi', period_start: mon(12), period_end: d(1), created_at: new Date(Date.now() - 1 * 3600e3).toISOString() },
+      { id: 'demo-report-1', ...base, title: 'Aylık ilerleme özeti', period_start: d(30), period_end: d(1), created_at: new Date(Date.now() - 26 * 3600e3).toISOString() },
+    ].map((r) => ({ ...r, seen_at: seenMap[r.id] ?? null }));
+    if (name === 'family_reports') return { data: rows.filter((r) => !args.p_child || args.p_child === r.child_id), error: null };
+    const row = rows.find((r) => r.id === args.p_id);
+    if (!row) return { data: null, error: { message: 'Rapor bulunamadı' } };
+    if (!row.seen_at) { row.seen_at = now(); seenMap[row.id] = row.seen_at; try { localStorage.setItem(KEY, JSON.stringify(seenMap)); } catch {} }
+    const head = { child: { name: row.child_name }, period: { start: row.period_start, end: row.period_end }, footer: 'Örnek rapordur; adlar ve sayılar kurgusaldır.' };
+    if (row.id === 'demo-report-1') {
+      return { data: { ...row, content: { v: 1, ...head, sections: [
         { type: 'text', title: 'Genel', body: 'Bu ay sabah rutini daha düzenli ilerledi. Hatırlatma sayısı azaldı.\n\nÖnümüzdeki dönemde akşam rutinine odaklanacağız.' },
         { type: 'kv', title: 'Özet', rows: [['Tamamlanan adım', '64'], ['Düzenli gün', '22 / 30'], ['En düzenli rutin', 'Sabah rutini']] },
         { type: 'table', title: 'Rutinler', columns: ['Rutin', 'Hafta 1', 'Hafta 2', 'Hafta 3', 'Hafta 4'], rows: [['Sabah', '%60', '%70', '%80', '%85'], ['Akşam', '%40', '%45', '%55', '%60']] },
         { type: 'list', title: 'Evde deneyebileceğiniz', items: ['Akşam adımlarını aynı sırayla yapın.', 'Tamamlanan adımı hemen fark edin.'] },
-      ],
-      footer: 'Örnek rapordur; adlar kurgusaldır.' } }, error: null };
+      ] } }, error: null };
+    }
+    const w12 = weeks(12), w8 = weeks(8);
+    return { data: { ...row, content: { v: 2, ...head, sections: [
+      { type: 'list', title: 'Kısaca', items: ['Ekranı kapatırken ağlama 12 haftada azaldı.', 'Sabah rutini son 4 haftada daha düzenli.', 'Önce–sonra cümlesinden sonra olumlu tepki daha sık.'] },
+      { type: 'series', title: 'Ekranı kapatırken ağlama', unit: 'olay', direction: 'down_good', weeks: w12,
+        lines: [{ name: 'Haftalık olay', kind: 'abc', style: 'solid', values: [6, 7, 5, null, 6, 4, 4, 3, 3, 2, 2, 1], hollow: [2] }],
+        phases: [{ index: 5, label: '5 dakika önce uyar' }], medians: true, sessions: [1, 3, 5, 7, 9, 11],
+        caption: 'Uyarı başladıktan sonra haftalık olay sayısı azaldı. Dördüncü haftada kayıt yok.',
+        alt: `Ekranı kapatırken ağlama, haftalık olay sayısı: ${w12.length} hafta. Önce 6, 7, 5, kayıt yok, 6; 5 dakika önce uyar başladıktan sonra 4, 4, 3, 3, 2, 2, 1.` },
+      { type: 'series', title: 'Rutinler', unit: '%', weeks: w8,
+        lines: [{ name: 'Sabah rutini', kind: 'rate', style: 'solid', values: [55, 60, 58, 70, 74, 80, 85, 88], hollow: [] },
+          { name: 'Akşam rutini', kind: 'rate', style: 'dash', values: [40, 42, 45, 44, 50, 52, 55, 60], hollow: [] }],
+        phases: [], medians: false, sessions: [],
+        alt: 'Rutin tamamlama yüzdesi, 8 hafta. Sabah rutini yüzde 55\'ten 88\'e, akşam rutini yüzde 40\'tan 60\'a.' },
+      { type: 'bars', title: 'Stratejiye göre olumlu tepki', columns: ['Strateji', 'Olumlu tepki', 'Olay'], ref: 47, ref_label: 'Bütün olaylarda',
+        rows: [{ label: 'Önce–sonra cümlesi kur', pct: 68, values: ['%68', '22'], dim: false },
+          { label: '5 dakika önce uyar', pct: 55, values: ['%55', '11'], dim: false },
+          { label: 'Sakin kal, kısa konuş', pct: 40, values: ['%40', '5'], dim: true }],
+        note: 'Soluk satırda olay sayısı az; yorum için erken.' },
+      { type: 'dumbbell', title: 'Adımlar: ilk ve son 4 hafta', columns: ['İlk 4 hafta', 'Son 4 hafta'],
+        rows: [{ label: 'Dişlerini fırçala', from: 70, to: 89 }, { label: 'Çantanı hazırla', from: 45, to: 72 }, { label: 'Yatağını topla', from: null, to: 60 }],
+        note: '"Yatağını topla" dönemin ortasında eklendi.' },
+      { type: 'text', title: 'Uzmanınızın notu', body: 'Uyarıyı aynı cümleyle sürdürelim. Akşam rutininde banyodan önceki adımı birlikte gözden geçireceğiz.' },
+    ] } }, error: null };
   }
   // Uzmanla paylaşım silinince ailede kalan eğitimler: deneme verisinde yok (bölüm görünmez)
   if (name === 'family_kept_trainings') return { data: [], error: null };
@@ -1106,6 +1149,23 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
       save(); return { data: null, error: null };
     }
   }
+  // "Bugün olmadı" (öneri 20261202110000_report_phase2, akislar.md 24 adım 7): bugün ve son 7 gün, geri alınabilir
+  if (name === 'family_behavior_none') {
+    const fam = me?.family_id;
+    const l = (db.clinic_links as Row[]).find((x) => x.id === args.p_link && x.family_id === fam && x.status === 'active');
+    if (!fam || !l) return err('link_not_found');
+    const b = (db.clinic_target_behaviors as Row[]).find((x) => x.id === args.p_behavior && x.link_id === l.id && !x.archived && x.parent_logging);
+    if (!b) return err('behavior_not_found');
+    const day = String(args.p_day ?? iso(new Date()));
+    const today = iso(new Date()), first = iso(new Date(Date.now() - 7 * 864e5)), start = String(b.started_at ?? b.created_at ?? '').slice(0, 10);
+    if (day > today || day < first || (start && day < start)) return err('date_out_of_range');
+    const list = db.behavior_none_days as Row[];
+    const has = list.find((r) => r.behavior_id === b.id && r.day === day);
+    if (args.p_on === false) { db.behavior_none_days = list.filter((r) => r !== has); save(); return { data: false, error: null }; }
+    if ((db.behavior_incidents as Row[]).some((r) => r.behavior_id === b.id && iso(new Date(r.occurred_at)) === day)) return err('incident_exists');
+    if (!has) list.push({ id: uuid(), behavior_id: b.id, behavior_title: b.title, day, link_id: l.id, family_id: fam, child_id: l.child_id, created_by: uid, created_at: now() });
+    save(); return { data: true, error: null };
+  }
   // Hedef davranışlar ve olaylar (öneri 20261110110000_target_behaviors.sql, akislar.md 24)
   if (name === 'family_target_behaviors' || name === 'family_incident_report') {
     const fam = me?.family_id;
@@ -1114,7 +1174,8 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
     if (name === 'family_target_behaviors') {
       return { data: links.map((l) => ({ link_id: l.id, child_id: l.child_id, child_name: db.children.find((c: Row) => c.id === l.child_id)?.name ?? null, clinic_id: l.clinic_id,
         behaviors: (db.clinic_target_behaviors as Row[]).filter((b) => b.link_id === l.id && !b.archived && b.parent_logging)
-          .map(({ id, title, description, strategies, log_type, status }) => ({ id, title, description, strategies, log_type, status })) })), error: null };
+          .map(({ id, title, description, strategies, log_type, log_types, status, antecedent_options, consequence_options }) => ({ id, title, description, strategies,
+            log_type, log_types: log_types ?? [log_type], status, antecedent_options: antecedent_options ?? [], consequence_options: consequence_options ?? [] })) })), error: null };
     }
     const l = links.find((x) => x.id === args.p_link);
     if (!l) return err('link_not_found');
@@ -1123,7 +1184,13 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
     const b = args.p_behavior ? db.clinic_target_behaviors.find((x: Row) => x.id === args.p_behavior && x.link_id === l.id && !x.archived && x.parent_logging) : null;
     if (args.p_behavior && !b) return err('behavior_not_found');
     if (b?.log_type === 'frequency' && !(args.p_count >= 1)) return err('count_required');
-    if (b?.log_type === 'abc' && (!String(args.p_antecedent ?? '').trim() || !String(args.p_consequence ?? '').trim())) return err('abc_required');
+    // Seçim: uzmanın listesindeki metin ya da "Diğer"; ABC'de her biri için Diğer dışı seçim ya da serbest metin yeter (öneri 20261202110000)
+    const ac = String(args.p_antecedent_choice ?? '').trim(), cc = String(args.p_consequence_choice ?? '').trim();
+    const okChoice = (v: string, list: unknown) => !v || (!!b && (v === 'Diğer' ? Array.isArray(list) && list.length > 0 : Array.isArray(list) && list.includes(v)));
+    if (!okChoice(ac, b?.antecedent_options)) return err('antecedent_choice_invalid');
+    if (!okChoice(cc, b?.consequence_options)) return err('consequence_choice_invalid');
+    const filled = (choice: string, text: unknown) => (!!choice && choice !== 'Diğer') || !!String(text ?? '').trim();
+    if (b?.log_type === 'abc' && (!filled(ac, args.p_antecedent) || !filled(cc, args.p_consequence))) return err('abc_required');
     if (b?.log_type === 'duration' && args.p_duration_min == null) return err('duration_required');
     if (!b && !String(args.p_other_behavior ?? '').trim()) return err('behavior_required');
     const id = uuid(), t = b?.log_type ?? null;
@@ -1132,7 +1199,10 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
       count: !b || t === 'frequency' ? args.p_count ?? null : null, duration_min: !b || t === 'duration' ? args.p_duration_min ?? null : null,
       antecedent: !b || t === 'abc' ? String(args.p_antecedent ?? '').trim() : '', consequence: !b || t === 'abc' ? String(args.p_consequence ?? '').trim() : '',
       strategy: String(args.p_strategy ?? '').trim().slice(0, 200), response: args.p_response ?? null, reporter_id: uid,
+      antecedent_choice: ac || null, consequence_choice: cc || null,
       reporter_name: (String(me?.name ?? '').trim() || me?.nickname) ?? '', created_at: now() });
+    // O gün bildirilen olay "bugün olmadı" işaretini kaldırır
+    if (b) db.behavior_none_days = (db.behavior_none_days as Row[]).filter((r) => !(r.behavior_id === b.id && r.day === iso(new Date(at))));
     save(); return { data: id, error: null };
   }
   // Ebeveyn dersleri (öneri 20261105200000_parent_lessons.sql): hafta Pzt–Paz, uygulanan gün başına 1 taş, haftada en çok 3
