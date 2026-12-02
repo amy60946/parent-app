@@ -6,7 +6,7 @@ import { colors, radius } from '../theme';
 import { IconButton } from '../components/ui';
 import DateField from '../components/DateField';
 import { Bar, Field, Footer, Radio, Scale, s as p } from '../components/TrainingParts';
-import { RESPONSES, incidentError, reportIncident, reportable, useTargetBehaviors } from '../lib/incidents';
+import { OTHER_CHOICE, RESPONSES, incidentError, reportIncident, reportable, useTargetBehaviors } from '../lib/incidents';
 import { fromISO, todayISO } from '../dates';
 import { track } from '../lib/track';
 
@@ -15,6 +15,8 @@ import { track } from '../lib/track';
 // önce + sonra; süre: tarih + ne kadar; Hiçbiri: ne oldu + hepsi) → 3 "Hangi stratejiyi denedin?" + çocuğun tepkisi (1 Kötü … 5 Çok iyi;
 // ebeveynin gözlemi, puan değil) → Gönder (family_incident_report) → teşekkür. Mevcut "Davranış kaydı" (Abc) ile birleştirilmedi.
 // Birden çok çocuk uzmanla paylaşılmışsa 1. adımın üstünde çocuk seçilir. `clinicId` verilirse yalnız o uzmanın paylaşımları.
+// Rapor Aşama 2 (2 Aralık 2026; ortak akislar.md 24 adım 6): uzman tetikleyici / sonuç listesi yazdıysa ABC'de önce ve sonra
+// çiplerle seçilir, "Diğer" seçilince serbest metin; liste boşsa bugünkü serbest metin.
 type Step = 'pick' | 'details' | 'strategy' | 'thanks';
 const NONE = '__none__';
 const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -31,13 +33,15 @@ export default function IncidentScreen({ navigation, route }: any) {
   const [date, setDate] = useState(todayISO());
   const [time, setTime] = useState(hhmm(new Date()));
   const [f, setF] = useState({ name: '', count: '', minutes: '', before: '', after: '', tried: '' });
+  const [ac, setAc] = useState<string | null>(null); // öncül seçimi (uzmanın listesi + Diğer)
+  const [cc, setCc] = useState<string | null>(null); // sonuç seçimi
   const [strategy, setStrategy] = useState<string | null>(null);
   const [response, setResponse] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
   const reset = () => {
     setPick(null); setDate(todayISO()); setTime(hhmm(new Date())); setF({ name: '', count: '', minutes: '', before: '', after: '', tried: '' });
-    setStrategy(null); setResponse(null); setStep('pick');
+    setAc(null); setCc(null); setStrategy(null); setResponse(null); setStep('pick');
   };
   const close = () => navigation.goBack();
   const home = () => navigation.navigate('Tabs', { screen: 'Ben' });
@@ -50,9 +54,12 @@ export default function IncidentScreen({ navigation, route }: any) {
   // Sunucudaki kurallar (family_incident_report): seçili HER tür için alan zorunlu: sıklıkta sayı ≥ 1, ABC'de önce + sonra,
   // sürede dakika; diğer olayda davranışın adı. Uzman birden çok tür seçebilir (23 Kasım 2026).
   const has = (t: 'frequency' | 'abc' | 'duration') => !!b?.logTypes.includes(t);
+  const aList = b?.antecedentOptions ?? [], cList = b?.consequenceOptions ?? [];
+  // Sunucu kuralı: her biri için "Diğer" dışında bir seçim ya da serbest metin yeter (abc_required)
+  const abOk = (list: string[], choice: string | null, text: string) => (list.length && choice && choice !== OTHER_CHOICE) || !!text.trim();
   const detailsOk = !dateErr && (other ? !!f.name.trim()
     : !!b && (!has('frequency') || Number(f.count) >= 1)
-      && (!has('abc') || (!!f.before.trim() && !!f.after.trim()))
+      && (!has('abc') || (abOk(aList, ac, f.before) && abOk(cList, cc, f.after)))
       && (!has('duration') || (f.minutes !== '' && Number(f.minutes) <= 1440)));
   const strategyOk = (other || strategy !== null) && response !== null;
 
@@ -61,16 +68,20 @@ export default function IncidentScreen({ navigation, route }: any) {
     setBusy(true);
     try {
       const num = (v: string) => (v === '' ? undefined : Number(v));
+      // Listeden seçimde serbest metin gitmez; "Diğer"de yazılan metin gider
+      const textOf = (list: string[], choice: string | null, text: string) => (list.length && choice && choice !== OTHER_CHOICE ? '' : text.trim());
       await reportIncident(other ? {
         linkId: link.linkId, occurredAt: at.toISOString(), otherBehavior: f.name.trim(), count: num(f.count), durationMin: num(f.minutes),
         antecedent: f.before.trim(), consequence: f.after.trim(), strategy: f.tried.trim(), response: response ?? undefined,
       } : {
         linkId: link.linkId, behaviorId: b!.id, occurredAt: at.toISOString(),
         count: has('frequency') ? num(f.count) : undefined, durationMin: has('duration') ? num(f.minutes) : undefined,
-        antecedent: has('abc') ? f.before.trim() : '', consequence: has('abc') ? f.after.trim() : '',
+        antecedent: has('abc') ? textOf(aList, ac, f.before) : '', consequence: has('abc') ? textOf(cList, cc, f.after) : '',
+        antecedentChoice: has('abc') && aList.length && ac ? ac : undefined, consequenceChoice: has('abc') && cList.length && cc ? cc : undefined,
         strategy: strategy && strategy !== NONE ? strategy : '', response: response ?? undefined,
       });
-      track('incident.report', { type: other ? 'other' : b!.logTypes.join('+'), strategy: other ? !!f.tried.trim() : strategy !== NONE });
+      track('incident.report', { type: other ? 'other' : b!.logTypes.join('+'), strategy: other ? !!f.tried.trim() : strategy !== NONE,
+        ...(!other && has('abc') && (aList.length || cList.length) ? { choice: true } : {}) });
       setStep('thanks');
     } catch (e) { Alert.alert('Gönderilemedi', incidentError(e)); } finally { setBusy(false); }
   };
@@ -129,7 +140,7 @@ export default function IncidentScreen({ navigation, route }: any) {
           <>
             <Text style={p.h}>Hangi davranış oldu?</Text>
             {[...link.behaviors.map((x) => ({ id: x.id, title: x.title })), { id: NONE, title: 'Hiçbiri' }].map((o) => (
-              <Radio key={o.id} label={o.title} on={pick === o.id} onPress={() => { setPick(o.id); setStrategy(null); }} />
+              <Radio key={o.id} label={o.title} on={pick === o.id} onPress={() => { setPick(o.id); setStrategy(null); setAc(null); setCc(null); }} />
             ))}
           </>
         )}
@@ -147,8 +158,14 @@ export default function IncidentScreen({ navigation, route }: any) {
         {!!dateErr && <Text style={[p.tiny, { color: colors.danger }]}>{dateErr}</Text>}
       </View>
     );
-    const before = <Field label="Bu olaydan önce ne oldu?" value={f.before} onChange={set('before')} placeholder="ör. Televizyonu kapatması istendi" multiline max={500} />;
-    const after = <Field label="Bu olaydan sonra ne oldu?" value={f.after} onChange={set('after')} placeholder="ör. Bağırdı, bir ayrıcalık kaldırıldı" multiline max={500} />;
+    const beforeText = <Field label="Bu olaydan önce ne oldu?" value={f.before} onChange={set('before')} placeholder="ör. Televizyonu kapatması istendi" multiline max={500} />;
+    const afterText = <Field label="Bu olaydan sonra ne oldu?" value={f.after} onChange={set('after')} placeholder="ör. Bağırdı, bir ayrıcalık kaldırıldı" multiline max={500} />;
+    const before = !other && aList.length
+      ? <Choices label="Bu olaydan önce ne oldu?" list={aList} value={ac} onChange={setAc} text={f.before} onText={set('before')} placeholder="ör. Televizyonu kapatması istendi" />
+      : beforeText;
+    const after = !other && cList.length
+      ? <Choices label="Bu olaydan sonra ne oldu?" list={cList} value={cc} onChange={setCc} text={f.after} onText={set('after')} placeholder="ör. Bağırdı, bir ayrıcalık kaldırıldı" />
+      : afterText;
     const minutes = <Field label="Ne kadar sürdü? (dakika)" value={f.minutes} onChange={set('minutes')} placeholder="0" numeric />;
     const count = <Field label="Kaç kez oldu?" value={f.count} onChange={set('count')} placeholder="0" numeric />;
     content = (
@@ -198,6 +215,29 @@ export default function IncidentScreen({ navigation, route }: any) {
         {footer}
       </KeyboardAvoidingView>
     </SafeAreaView>
+  );
+}
+
+// Uzmanın listesi çip olarak + her zaman "Diğer"; "Diğer" seçilince kısa serbest metin (en çok 500)
+function Choices({ label, list, value, onChange, text, onText, placeholder }: {
+  label: string; list: string[]; value: string | null; onChange: (v: string | null) => void; text: string; onText: (v: string) => void; placeholder: string;
+}) {
+  return (
+    <View style={{ gap: 8 }}>
+      <Text style={p.label}>{label}</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }} accessibilityRole="radiogroup" accessibilityLabel={label}>
+        {[...list, OTHER_CHOICE].map((o) => {
+          const on = value === o;
+          return (
+            <Pressable key={o} onPress={() => onChange(on ? null : o)} style={[styles.chip, on && styles.chipOn, { maxWidth: '100%' }]}
+              accessibilityRole="radio" accessibilityState={{ selected: on }}>
+              <Text style={[styles.chipText, on && { color: '#fff' }]}>{o}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      {value === OTHER_CHOICE && <Field label="Kısaca yaz" value={text} onChange={onText} placeholder={placeholder} multiline max={500} />}
+    </View>
   );
 }
 

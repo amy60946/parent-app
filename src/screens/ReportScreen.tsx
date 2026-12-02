@@ -6,11 +6,13 @@ import { colors, radius } from '../theme';
 import { IconButton } from '../components/ui';
 import { COLUMN } from '../components/Column';
 import { Report, ReportSection, familyReport } from '../lib/reports';
+import { BarsChart, DumbbellChart, SeriesChart } from '../components/ReportCharts';
 import { errorText } from '../lib/errors';
 import { formatTR, toISO } from '../dates';
 
 // Uzmandan gelen rapor, uygulama içi sayfa (kullanıcı kararı 23 Kasım 2026; içerik şeması v1, ortak öneri 20261123100000).
 // Telefonda büyük yazı; tablo dar ekranda satır kartlarına dönüşür (her satır: sütun adı · değer). İlk açılışta "görüldü" yazılır.
+// v2 (rapor Aşama 1b, 2 Aralık 2026; ortak rapor.md §6.3): grafik bölümleri ReportCharts ile; bilinmeyen bölüm başlık + metin karşılığı.
 export const reportPeriod = (start: string | null | undefined, end: string | null | undefined) =>
   start && end ? (start === end ? formatTR(start) : `${formatTR(start)} – ${formatTR(end)}`) : '';
 export const reportDate = (createdAt: string) => formatTR(toISO(new Date(createdAt)));
@@ -49,7 +51,7 @@ export default function ReportScreen({ navigation, route }: any) {
               </Text>
               <Text style={styles.meta}>{[report.clinicianName, reportDate(report.createdAt)].filter(Boolean).join(' · ')}</Text>
             </View>
-            {!c || c.v !== 1 ? (
+            {!c || c.v < 1 ? (
               <Text style={styles.body}>Bu rapor Moyo'nun yeni bir sürümünde açılabiliyor. Uygulamayı güncelleyip yeniden dene.</Text>
             ) : (
               <>
@@ -81,6 +83,15 @@ function Section({ s, wide }: { s: ReportSection; wide: boolean }) {
           <Text style={[styles.body, { flex: 1 }]}>{it}</Text>
         </View>
       ))}
+      {s.type === 'series' && <SeriesChart sec={s} />}
+      {s.type === 'bars' && <BarsChart sec={s} />}
+      {s.type === 'dumbbell' && <DumbbellChart sec={s} />}
+      {s.type === 'unknown' && (
+        <>
+          {!!s.alt && <Text style={styles.body}>{s.alt}</Text>}
+          <Text style={styles.label}>Bu bölümün görseli Moyo'nun yeni bir sürümünde görünür.</Text>
+        </>
+      )}
       {s.type === 'table' && (wide ? <Table s={s} /> : s.rows.map((r, i) => (
         // Dar ekranda her satır bir kart: ilk sütun başlık, ötekiler "sütun adı · değer"
         <View key={i} style={[styles.rowCard, i > 0 && { marginTop: 8 }]}>
