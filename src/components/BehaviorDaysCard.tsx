@@ -73,7 +73,7 @@ export default function BehaviorDaysCard({ links, days, mark, onReport }: Props)
                 })}
               </View>
               {now === 'incident' ? (
-                <Text style={styles.state}>Bugün olay bildirildi.</Text>
+                <View style={styles.actions}><Text style={styles.state}>Bugün olay bildirildi.</Text></View>
               ) : now === 'none' ? (
                 <View style={styles.actions}>
                   <Text style={[styles.state, { flex: 1 }]}>Bugün olmadı diye işaretlendi.</Text>
@@ -94,7 +94,14 @@ export default function BehaviorDaysCard({ links, days, mark, onReport }: Props)
             </View>
           );
         })}
-        <Text style={[styles.cap, styles.key]}>✓ olmadı · ● olay bildirildi · boş: kayıt yok. Geçmiş bir güne dokunarak da işaretleyebilirsin.</Text>
+        <View style={styles.key}>
+          <View style={styles.keyRow} accessible accessibilityLabel="İşaretler: tik olmadı, nokta olay bildirildi, boş daire kayıt yok">
+            <View style={styles.keyItem}><View style={[styles.dot, styles.mini, styles.dotNone]}><Ionicons name="checkmark" size={11} color="#fff" /></View><Text style={styles.keyText}>olmadı</Text></View>
+            <View style={styles.keyItem}><View style={[styles.dot, styles.mini, styles.dotIncident]}><View style={styles.miniPip} /></View><Text style={styles.keyText}>olay bildirildi</Text></View>
+            <View style={styles.keyItem}><View style={[styles.dot, styles.mini]} /><Text style={styles.keyText}>kayıt yok</Text></View>
+          </View>
+          <Text style={styles.keyText}>Geçmiş bir güne dokunarak da işaretleyebilirsin.</Text>
+        </View>
       </View>
     </View>
   );
@@ -107,21 +114,26 @@ const styles = StyleSheet.create({
   item: { paddingVertical: 14, gap: 12 },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   title: { fontSize: 15, fontWeight: '700', color: colors.navy },
-  strip: { flexDirection: 'row', justifyContent: 'space-between' },
+  strip: { flexDirection: 'row', justifyContent: 'space-between', width: '100%', maxWidth: 440 }, // geniş ekranda daireler dağılmasın
   cell: { flex: 1, alignItems: 'center', gap: 6, minHeight: 56 },
-  day: { fontSize: 12, color: colors.muted },
+  day: { fontSize: 12, color: '#5A6178' }, // açık zeminde okunur gri
   dayToday: { color: colors.navy, fontWeight: '700' },
-  dot: { width: 32, height: 32, borderRadius: 16, borderWidth: 1.5, borderColor: colors.faint, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
+  dot: { width: 32, height: 32, borderRadius: 16, borderWidth: 1.5, borderColor: '#9AA1B2', borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
   dotToday: { borderColor: colors.navy },
   dotNone: { backgroundColor: colors.navy, borderColor: colors.navy, borderStyle: 'solid' },
-  dotIncident: { backgroundColor: colors.today, borderColor: colors.today, borderStyle: 'solid' },
+  dotIncident: { backgroundColor: '#DCE2F2', borderColor: '#B9C2DD', borderStyle: 'solid' },
   pip: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.navy },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, width: '100%', maxWidth: 440 }, // üç durumda aynı yükseklik: dokununca alt satırlar oynamaz
   btn: { flex: 1, height: 44, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
   btnText: { fontSize: 14, fontWeight: '700', color: colors.navy },
   btnMain: { backgroundColor: colors.navy, borderColor: colors.navy },
   btnMainText: { fontSize: 14, fontWeight: '700', color: '#fff' },
   state: { fontSize: 14, lineHeight: 20, color: '#4A5165' },
   link: { fontSize: 14, fontWeight: '700', color: colors.navy, textDecorationLine: 'underline' },
-  key: { paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
+  key: { paddingVertical: 12, gap: 6, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
+  keyRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 6 },
+  keyItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  keyText: { fontSize: 12, lineHeight: 16, color: '#5A6178' },
+  mini: { width: 16, height: 16, borderRadius: 8, borderWidth: 1.2 },
+  miniPip: { width: 5, height: 5, borderRadius: 2.5, backgroundColor: colors.navy },
 });

@@ -48,14 +48,13 @@ export default function IncidentScreen({ navigation, route }: any) {
   // Sunucuda yoksa (days null) ya da bugün zaten işaret / olay varsa görünmez.
   const none = useBehaviorDays(links.length > 0);
   const [noneBusy, setNoneBusy] = useState(false);
-  const markNone = async (behaviorId: string, title: string) => {
+  const markNone = async (behaviorId: string) => {
     if (!link || noneBusy) return;
     setNoneBusy(true);
     try {
       await none.mark(link.linkId, behaviorId, todayISO(), true);
       track('behavior.none', { on: true, today: true, from: 'form' });
-      Alert.alert('Kaydedildi', `"${title}" bugün olmadı diye işaretlendi.`);
-      close();
+      home(); // ana ekrandaki kart işareti gösterir; ayrıca onay penceresi yok
     } catch (e) { Alert.alert('Kaydedilemedi', noneError(e)); } finally { setNoneBusy(false); }
   };
   const home = () => navigation.navigate('Tabs', { screen: 'Ben' });
@@ -157,10 +156,13 @@ export default function IncidentScreen({ navigation, route }: any) {
               <Radio key={o.id} label={o.title} on={pick === o.id} onPress={() => { setPick(o.id); setStrategy(null); setAc(null); setCc(null); }} />
             ))}
             {!!b && !!none.days && !none.days[b.id]?.[todayISO()] && (
-              <Pressable onPress={() => markNone(b.id, b.title)} disabled={noneBusy} style={styles.ghost} accessibilityRole="button"
-                accessibilityHint="Olay bildirmeden, bu davranışın bugün hiç olmadığını kaydeder">
-                {noneBusy ? <ActivityIndicator color={colors.navy} /> : <Text style={styles.ghostText}>Bugün hiç olmadı</Text>}
-              </Pressable>
+              <View style={styles.noneRow}>
+                <Text style={[p.tiny, { flexShrink: 1 }]}>Bugün hiç olmadıysa:</Text>
+                <Pressable onPress={() => markNone(b.id)} disabled={noneBusy} hitSlop={12} accessibilityRole="button"
+                  accessibilityHint="Olay bildirmeden, bu davranışın bugün hiç olmadığını kaydeder">
+                  {noneBusy ? <ActivityIndicator color={colors.navy} /> : <Text style={styles.noneLink}>"Bugün olmadı" diye işaretle</Text>}
+                </Pressable>
+              </View>
             )}
           </>
         )}
@@ -267,6 +269,8 @@ const styles = StyleSheet.create({
   chip: { borderWidth: 1, borderColor: colors.line, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: '#fff' },
   chipOn: { backgroundColor: colors.navy, borderColor: colors.navy },
   chipText: { fontSize: 14, fontWeight: '700', color: colors.navy },
+  noneRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 4, marginTop: 16, minHeight: 32 },
+  noneLink: { fontSize: 14, fontWeight: '700', color: colors.navy, textDecorationLine: 'underline' },
   primary: { height: 52, borderRadius: radius.pill, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
   primaryText: { color: '#fff', fontSize: 16, fontWeight: '700' },
   ghost: { height: 50, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
