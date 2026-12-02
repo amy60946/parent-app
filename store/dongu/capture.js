@@ -1,6 +1,6 @@
 // "A · Döngü" için gerçek Moyo (ParentApp) ekranları: web önizlemesi (preview/out/app.html), deneme verisi prep.js.
 // iPhone 390x844 nokta @3x. iPad 768x1024 nokta @3x (küçük mantıksal ekran: uygulama içeriği karede büyük ve keskin durur).
-// Tarayıcı saati 19 Kasım 2026 Perşembe 09:41 (Europe/Istanbul).
+// Tarayıcı saati 22 Kasım 2026 Pazar 09:41 (Europe/Istanbul): Gelişim'de haftanın yedi günü de dolu (2 Aralık 2026; önce 19 Kasım Perşembe).
 // Çıktı: store/out/dongu/real/<iphone|ipad>/<ad>.png + meta.json:
 //   text  : ekranda görünen metin (denetim; kart metinleri de buradan doğrulanır)
 //   items : görünen her öğenin kutusu, nokta cinsinden [x, y, w, h]. k: 't' metin, 'g' görsel/simge, 'b' zeminli kutu (satır, kart, çip, çubuk; br: köşe yarıçapı)
@@ -11,7 +11,7 @@ const fs = require('fs');
 const path = require('path');
 const { prep } = require('./prep.js');
 const OUT = path.join(__dirname, '../out/dongu/real');
-const NOW = '2026-11-19T09:41:00+03:00';
+const NOW = '2026-11-22T09:41:00+03:00';
 const DEVICES = { iphone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 }, ipad: { viewport: { width: 768, height: 1024 }, deviceScaleFactor: 3 } };
 // Uygulamanın sistem yazısı yerine Inter (iPhone'un SF Pro'suna en yakın; store/capture/capture.js ile aynı)
 const FONT = `@font-face{font-family:BlinkMacSystemFont;src:local('Inter');font-weight:400}
@@ -31,12 +31,12 @@ const SHOTS = [
     expect: ['Rutinler', 'Sabah', 'Deniz', 'Sabah yatağını topla', 'Dişlerini fırçala', 'Ellerini yıka', 'Okul çantanı kaldır', 'Onay bekliyor', 'Tamamlandı'] },
   { name: 'onay', state: 'pending', steps: ['~1 adım onayını bekliyor', '@Dişlerini fırçala, Deniz: incele', '?Şimdi değil'], wait: 'Adımı incele', dim: true,
     expect: ['Adımı incele', 'Deniz', 'Bugünün adımı', 'Dişlerini fırçala', 'Yaptım dedi: 08:10', 'Güneş Taşı', 'Reddet', 'Tekrar dene', 'Onayla'] },
-  // iPhone'da 76 nokta kaydırma: üstte "Davranış kayıtları" satırı tam çıkar, çocuk avatarları kesilmeden kalır; altta alışkanlıklar görünür.
-  // iPad'de sayfa ekrana sığar, kaydırma yok.
-  { name: 'gelisim', state: 'all', steps: ['Gelişim'], scroll: { iphone: 76 },
-    expect: ["Deniz'in gelişimi", 'Günlük tutarlılık', 'Haftalık tamamlama', 'Alışkanlıklar · son 4 hafta', 'Sabah yatağını topla', 'Dişlerini fırçala', 'Ellerini yıka', 'Okul çantanı kaldır', 'dikkat puanı değildir.'] },
+  // Gelişim A (1 Aralık 2026): haftanın günleri pasta + "tamamlanan / planlı", altında "İyi gidenler". Kaydırma yok: üstte "Davranış kayıtları"
+  // satırı ve çocuk seçici tam görünür; büyütülmüş kart hafta kartının hemen altından başlar.
+  { name: 'gelisim', state: 'all', steps: ['Gelişim'],
+    expect: ["Deniz'in", 'haftası', 'Deniz bu hafta 28 adımdan 26 tanesini tamamladı.', 'Geçen haftanın aynı günlerinden', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz', 'İyi gidenler'] },
   { name: 'davranis', state: 'pending', steps: ['Gelişim', '@Davranış kayıtları'], wait: 'Geçmiş kayıtlar',
-    expect: ['Davranış kayıtları', 'Geçmiş kayıtlar', '18 Kasım 2026 · Akşam', 'Öncesinde : Ekran süresi bitti', 'Ne oldu : Diş fırçalamak istemedi', 'Sonrasında : Birlikte fırçaladık'] },
+    expect: ['Davranış kayıtları', 'Geçmiş kayıtlar', '21 Kasım 2026 · Akşam', 'Öncesinde : Ekran süresi bitti', 'Ne oldu : Diş fırçalamak istemedi', 'Sonrasında : Birlikte fırçaladık'] },
   { name: 'uzman', state: 'pending', steps: ['Uzmanım'], wait: 'Rutin ve adım önerileri',
     expect: ['Elif Örnek', 'Rutin ve adım önerileri', 'Yatmadan önce kitap oku', 'Yatmadan önce 10 dakika birlikte kitap okuyun.', 'Şimdilik değil', 'Rutinlere ekle', 'Paylaşılan çocuklar', 'Paylaşılıyor'] },
   { name: 'oduller', state: 'approved', steps: ['Ödül'], wait: 'Hafta sonu parka gitmek',
