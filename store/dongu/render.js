@@ -75,9 +75,9 @@ const GAME_TEXT = ['Maceralar', 'Ailenden', 'Koydaki sis', 'Dişlerini fırçala
 const T = (s) => `<span data-t>${s}</span>`;
 const TICK = '<svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg>';
 const SUN = '<svg class="sun" viewBox="0 0 24 24" fill="#E9B22B" stroke="#E9B22B" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="4.6" stroke="none"/><path d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6M5.4 5.4l1.8 1.8M16.8 16.8l1.8 1.8M5.4 18.6l1.8-1.8M16.8 7.2l1.8-1.8" fill="none"/></svg>';
-// Gelişim'deki gün pastası (ProgressScreen DayPie): tam gün dolu daire, eksik gün lacivert dilim
-const PIE = (ratio) => `<svg class="pie" viewBox="0 0 30 30"><circle cx="15" cy="15" r="15" fill="#DDE1EC"/>${ratio >= 1 ? '<circle cx="15" cy="15" r="15" fill="#16113A"/>'
-  : ratio > 0 ? `<circle cx="15" cy="15" r="7.5" fill="none" stroke="#16113A" stroke-width="15" stroke-dasharray="${(2 * Math.PI * 7.5 * ratio).toFixed(2)} ${(2 * Math.PI * 7.5).toFixed(2)}" transform="rotate(-90 15 15)"/>` : ''}</svg>`;
+// Gelişim'deki gün pastası (ProgressScreen DayPie): gri zemin, tamamlanan oran lacivert dilim (saat 12'den saat yönünde).
+// CSS conic-gradient ile çizilir: SVG dairesi kenara değince kenarı düz kırpılıyordu (2 Aralık 2026 görsel denetim).
+const PIE = (ratio) => `<i class="pie" style="--p:${(Math.max(0, Math.min(1, ratio)) * 100).toFixed(1)}%"></i>`;
 const STEPS = ['Sabah yatağını topla', 'Ellerini yıka', 'Okul çantanı kaldır', 'Dişlerini fırçala'];
 
 const FRAMES = [
@@ -157,10 +157,10 @@ const FRAMES = [
 <p class="up">${T(up)}</p>`;
     },
     // Kart hafta kartının hemen altından cihazın altına kadar: "İyi gidenler", "Sıradaki adım" ve sekme çubuğunu tümüyle örter;
-    // başlık, kıyas ve gün şeridi eksiksiz görünür. Nokta "Per" sütununun altında (ekranda boş şerit, yazıya binmez).
+    // başlık, kıyas ve gün şeridi eksiksiz görünür. Nokta "Per" ile "Cum" sütunlarının arasında, sayıların 8 nokta altında (halesi yazıya değmez).
     place: {
-      iphone: (m) => { const b = m.box(m.t('Pzt'), 300); return { l: 47, r: 394, top: b.y2 + 3, out: 26, u: 1.3, dot: ['top', 195] }; },
-      ipad: (m, g) => { const b = m.box(m.t('Pzt'), 400); return { l: g.X(12), r: 990, top: b.y2 + 3, out: 16, u: 2.7, dot: ['top', 384] }; },
+      iphone: (m) => { const b = m.box(m.t('Pzt'), 300), per = m.t('2/4'), cum = m.t('Cum'); return { l: 47, r: 394, top: b.y2 + 8, out: 26, u: 1.3, dot: ['top', (per.x2 + cum.x) / 2] }; },
+      ipad: (m, g) => { const b = m.box(m.t('Pzt'), 400), per = m.t('2/4'), cum = m.t('Cum'); return { l: g.X(12), r: 990, top: b.y2 + 8, out: 16, u: 2.7, dot: ['top', (per.x2 + cum.x) / 2] }; },
     } },
 ];
 
@@ -245,7 +245,7 @@ body{width:${PW}px;height:${d.FH}px;overflow:hidden;font-family:Inter,system-ui,
 .zt{font-family:Poppins,sans-serif;font-weight:700;font-size:${U(17)};line-height:1.3;color:#16113A;white-space:nowrap}
 .zs{font-size:${U(12.5)};line-height:1.4;color:#5B5677;margin-top:${U(2)} !important;white-space:nowrap}
 .ze{font-size:${U(11.5)};line-height:1.4;font-weight:600;color:#5B5677;margin-bottom:${U(2)} !important;white-space:nowrap}
-.zl{font-size:${U(12.5)};line-height:1.45;color:#3D3858;margin-top:${U(3)} !important}
+.zl{font-size:${U(12.5)};line-height:1.45;color:#3D3858;margin-top:${U(3)} !important;text-wrap:balance}
 .zl b{font-weight:600;color:#16113A}
 .kv{display:flex;align-items:center;justify-content:space-between;gap:${U(10)}}
 .bar{height:${U(7)};border-radius:999px;background:#E3E0F0;margin-top:${U(8)};overflow:hidden}
@@ -270,11 +270,11 @@ body{width:${PW}px;height:${d.FH}px;overflow:hidden;font-family:Inter,system-ui,
 .chip .sun{width:${U(13)};height:${U(13)};margin-left:${U(3)}}
 .days{display:flex;margin-top:${U(12)}}
 .day{flex:1;display:flex;flex-direction:column;align-items:center;gap:${U(7)};min-width:0}
-.dn{font-size:${U(14)};line-height:1.4;font-weight:600;color:#5B5677;white-space:nowrap}
+.dn{font-size:${U(13)};line-height:1.4;font-weight:600;color:#5B5677;white-space:nowrap}
 .dn.today{color:#16113A;font-weight:800}
-.pie{width:${U(30)};height:${U(30)};display:block}
-.dc{font-size:${U(15)};line-height:1.4;font-weight:300;color:#16113A;letter-spacing:.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
-.up{margin-top:${U(14)} !important;align-self:flex-start;font-size:${U(12.5)};line-height:1.4;font-weight:700;color:#2F7D4A;background:#E6F4EA;border-radius:${U(10)};padding:${U(5)} ${U(10)}}`;
+.pie{width:${U(25)};height:${U(25)};display:block;flex:none;border-radius:50%;background:conic-gradient(#16113A 0 var(--p),#DDE1EC var(--p) 100%)}
+.dc{font-size:${U(14)};line-height:1.4;font-weight:300;color:#16113A;letter-spacing:.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.up{margin-top:${U(14)} !important;align-self:flex-start;font-size:${U(12.5)};line-height:1.4;font-weight:700;color:#2F7D4A;background:#E6F4EA;border-radius:${U(10)};padding:${U(5)} ${U(10)};text-wrap:balance}`;
 
   const blobs = BLOBS.map(([s, l, t, c]) => `<span class="blob" style="width:${s * sr}px;height:${s * sr}px;left:${l * sx}px;top:${t * sy}px;background:${c}"></span>`).join('');
   const line = `<svg class="line" width="${PW}" height="${d.FH}" viewBox="0 0 ${PW} ${d.FH}"><path d="${scaled}" fill="none" stroke="#16113A" stroke-width="${3 * z}" stroke-dasharray="${12 * z} ${14 * z}" opacity="0.3"/></svg>`;
