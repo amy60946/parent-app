@@ -4,12 +4,23 @@
 // Çıktı: out/dongu/panorama-<cihaz>.png (+ .html). slice.py 7 kareye böler.
 // Kullanım: node store/dongu/render.js [iphone ipad]
 //
+// 24 Kasım 2026 (kullanıcı): yeni sıra ve metinler: rutinler · oyun · onay · ödüller · uzman · davranış · gelişim. Ödüller karesi öteki karelerle
+// aynı açık zeminde (koyu "gece" karesi kalktı; lekeler ve kesik çizgi yedi karede kesintisiz). Uzman karesinin altında tek satır dipnot (note).
+// Başlıklar iki satır (uzun başlıklar için başlık yazısı küçüldü), alt başlıklar iki satır; satır sonları elle (h ve s birer satır listesi).
+
+// 2 Aralık 2026 (Ebeveyn penceresi): 24 Kasım kopyası Moyo Mercek penceresinin aracından (clinic-app tools/store-shots/moyo-dongu) buraya alındı;
+// 7. kare Gelişim A'ya göre (gün şeridi + pasta), çekim günü Pazar (haftanın yedi günü dolu), kesik çizginin iki düğümü uzayan kartlara göre.
+//
 // Büyütülmüş kart kuralları (her kare, iki cihaz; aşağıda otomatik denetlenir, biri bozulursa derleme durur):
 //   1. Kart yalnız altındaki ekranda (2. karede oyun görselinde) gerçekten görünen metni gösterir: [data-t] parçaları meta.json metninde aranır,
 //      değerler (%, saat, taş sayısı) meta.json'dan okunur.
 //   2. Yeşil nokta kartın büyüttüğü öğeye değer; hiçbir yazının ya da simgenin üstüne binmez.
 //   3. Kart hiçbir öğeyi yarım kapatmaz: altındaki her yazı, sayı, simge, düğme, çubuk ve satır ya tümüyle kartın altındadır ya da tümüyle görünür.
 //      Tek istisna 1. kare iPhone: kart, büyüttüğü listenin satırlarının boş sağ yanına oturur (avatar ve düzenle düğmesi tümüyle altında).
+// Metin ve zemin kuralları (24 Kasım 2026'da eklendi, aynı biçimde denetlenir):
+//   4. Başlık en çok 2, alt başlık en çok 3 satır ve yedi karede aynı sayıda; elle bölünen her satır tek satır kalır, karenin kenarına en az 16z px uzak.
+//   5. Dipnot (note) tek satır; cihazın altında, karenin içinde, kartın dışında; tek renk zeminde (hiçbir lekenin kenarı üstünden geçmez).
+//   6. Kesik çizgi iki cihazın arasındaki boşlukta kartın yanından geçmez (kartın üstünde ya da altında, en az 10z px); dipnotun üstünden geçmez.
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -50,11 +61,13 @@ const metaOf = (dev) => {
   }
   return out;
 };
-// 2. karedeki oyun görsellerinde (img/oyun-*.webp) okunan yazılar; kart yalnız bunları kullanır
-const GAME_TEXT = ['Görevler', 'Maceralar', 'Ailenden', 'Dişlerini fırçala', 'Yaptım', 'Yapamam', 'Ailen bakıyor', 'Geri al', 'Oyun görevleri'];
+// 2. karedeki oyun görsellerinde (img/oyun-*.webp) okunan yazılar; kart yalnız bunları kullanır.
+// 24 Kasım 2026: görseller yeni çekimden (aşağıda GAME); liste kırpımlarda gerçekten görünen yazılara indirildi ("Görevler" ve "Oyun görevleri" kırpımın dışında).
+const GAME_TEXT = ['Maceralar', 'Ailenden', 'Koydaki sis', 'Dişlerini fırçala', 'Kolay', 'Yaptım', 'Yapamam', 'Yatağını topla', 'Kahvaltını yap', 'Sonra', 'Ailen bakıyor', 'Geri al'];
 
 /* ---------- Kareler ----------
-   h / hb: başlık (hb: iPhone'da iki satıra bölünmüş hali; bütün başlıklar iki satır, ekranlar aynı hizada başlar)
+   h: başlık, s: alt başlık; ikisi de satır listesi (iki cihazda aynı satır sonu; bütün başlıklar ve alt başlıklar iki satır, ekranlar aynı hizada başlar)
+   note: karenin altında, cihazın altındaki boşlukta tek satır dipnot (yalnız uzman karesi)
    card(m): kart içeriği; [data-t] parçaları ekran metniyle doğrulanır
    place.<cihaz>(m, g): kartın yeri. l, r: kare içinde px. top, bottom: ekran noktası (bottom yoksa içerik kadar; out: cihazın alt kenarından px taşma).
      u: yazı ölçeği (alt ve üst belliyse sığan en büyük değer, en çok u). dot: ['top' | 'bottom', ekran x] ya da ['left', ekran y].
@@ -62,10 +75,13 @@ const GAME_TEXT = ['Görevler', 'Maceralar', 'Ailenden', 'Dişlerini fırçala',
 const T = (s) => `<span data-t>${s}</span>`;
 const TICK = '<svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg>';
 const SUN = '<svg class="sun" viewBox="0 0 24 24" fill="#E9B22B" stroke="#E9B22B" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="4.6" stroke="none"/><path d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6M5.4 5.4l1.8 1.8M16.8 16.8l1.8 1.8M5.4 18.6l1.8-1.8M16.8 7.2l1.8-1.8" fill="none"/></svg>';
+// Gelişim'deki gün pastası (ProgressScreen DayPie): gri zemin, tamamlanan oran lacivert dilim (saat 12'den saat yönünde).
+// CSS conic-gradient ile çizilir: SVG dairesi kenara değince kenarı düz kırpılıyordu (2 Aralık 2026 görsel denetim).
+const PIE = (ratio) => `<i class="pie" style="--p:${(Math.max(0, Math.min(1, ratio)) * 100).toFixed(1)}%"></i>`;
 const STEPS = ['Sabah yatağını topla', 'Ellerini yıka', 'Okul çantanı kaldır', 'Dişlerini fırçala'];
 
 const FRAMES = [
-  { shot: 'rutinler', h: 'Rutinleri birlikte planlayın', s: 'Hazır adımları seçin ya da kendiniz yazın.', alt: 'Rutinler ekranı',
+  { shot: 'rutinler', h: ['Çocuğunuzun', 'sorumluluklarını planlayın'], s: ['Hazır şablonlardan rutin seçin', 'veya kendiniz oluşturun.'], alt: 'Rutinler ekranı',
     card: (m, dev) => {
       // Sıra ve durum ekrandan: adımlar yukarıdan aşağı, "Tamamlandı" olan işaretli
       const rows = STEPS.map((s) => m.t(s)).sort((a, b) => a.y - b.y);
@@ -79,11 +95,11 @@ const FRAMES = [
       iphone: (m) => { const d = m.t('Dişlerini fırçala'); return { l: 196, r: 394, u: 1, dot: ['left', d.y + d.h / 2], align: '.row.on', free: (i) => i.w > 300 && i.h < 110 }; },
       ipad: (m, g) => { const row = m.box(m.t('Dişlerini fırçala'), 400); const fab = m.label('Rutin ekle'); return { l: g.X(12), r: 990, top: row.y2 + 8, bottom: fab.y - 14, u: 2.2, dot: ['top', 440] }; },
     } },
-  { game: true, h: 'Çocuğunuz oyunda işaretler', s: 'Adımı gerçek hayatta yapar, Moyo Oyun\'da "Yaptım" der.',
+  { game: true, h: ['Çocuğunuz', 'oyunda işaretler'], s: ['Rutinleri gerçek hayatta yapar,', 'Moyo Oyun’da “Yaptım” der.'],
     card: () => `<p class="zt" style="color:#FFFFFF">${T('Dişlerini fırçala')}</p>
 <p class="zs" style="color:#D9D6EC">${T('Yaptım')} ${TICK}</p>
 <p class="zs" style="color:#0FD354;font-weight:600;margin-top:.48em">${T('Ailen bakıyor')}</p>`, dark: true },
-  { shot: 'onay', h: 'Son söz sizde', hb: 'Son söz<br>sizde', s: 'Onaylayın ya da "Tekrar dene" deyin.', alt: 'Onay ekranı',
+  { shot: 'onay', h: ['Çocuğunuz oyunda işaretler,', 'onayı size düşer'], s: ['Onaylayın ya da eksik yaptığını gördüyseniz', 'tekrar denemesini söyleyin.'], alt: 'Onay ekranı',
     card: (m) => `<p class="zt">${T('Dişlerini fırçala')}</p>
 <p class="zs">${T('Deniz')} · ${T(m.re(/Yaptım dedi: \d\d:\d\d/)[0])}</p>
 <div class="btns"><span class="btn">${T('Tekrar dene')}</span><span class="btn p">${T('Onayla')}</span></div>`,
@@ -92,42 +108,7 @@ const FRAMES = [
       iphone: (m) => { const top = m.t('Adımı incele').y - 28; return { l: 47, r: 394, top: 2, bottom: top - 1.5, u: 1.3, dot: ['bottom', 195] }; },
       ipad: (m, g) => { const top = m.t('Adımı incele').y - 28; return { l: g.X(12), r: 990, top: m.label('Geri').y2 + 4, bottom: top - 6, u: 2.7, dot: ['bottom', 384] }; },
     } },
-  { shot: 'gelisim', h: 'Haftayı bir bakışta görün', s: 'Hangi adım ne kadar düzenli, tek ekranda.', alt: 'Gelişim ekranı',
-    card: (m) => {
-      const pct = m.re(/Dişlerini fırçala % (\d+)/)[1];
-      return `<p class="ze">${T('Alışkanlıklar · son 4 hafta')}</p>
-<div class="kv"><p class="zt">${T('Dişlerini fırçala')}</p><p class="zt">${T('%' + pct)}</p></div>
-<div class="bar"><i style="width:${pct}%"></i></div>`;
-    },
-    // Kart son satırın ("Dişlerini fırçala") hemen altında: dipnotu ve sekme çubuğunu tümüyle örter, alışkanlık satırlarının dördü de görünür
-    place: {
-      iphone: (m) => { const b = m.box(m.t('Alışkanlıklar · son 4 hafta'), 300); return { l: 47, r: 394, top: b.y2 + 3, out: 26, u: 1.3, dot: ['top', 82] }; },
-      ipad: (m, g) => { const b = m.box(m.t('Alışkanlıklar · son 4 hafta'), 400); return { l: g.X(12), r: 990, top: b.y2 + 3, out: 16, u: 2.7, dot: ['top', 105] }; },
-    } },
-  { shot: 'davranis', h: 'Zorlandığı anı not edin', s: 'Ne oldu, öncesi, sonrası: kısa bir not yeter.', alt: 'Davranış kayıtları ekranı',
-    card: (m) => {
-      const r = m.re(/(\d+ \S+ \d{4}) · (\S+) Şiddet \d \/5 \S+ Öncesinde : (.+?) Ne oldu : (.+?) Sonrasında : (.+?) 🩺/);
-      return `<p class="zt">${T(r[1])} · ${T(r[2])}</p>
-<p class="zl"><b>${T('Öncesinde')}:</b> ${T(r[3])}</p>
-<p class="zl"><b>${T('Ne oldu')}:</b> ${T(r[4])}</p>
-<p class="zl"><b>${T('Sonrasında')}:</b> ${T(r[5])}</p>`;
-    },
-    // Kart en üstteki kaydın (alıntıladığı kayıt) hemen altında; altındaki kaydı (iPad'de iki kaydı) tümüyle örter
-    place: {
-      iphone: (m) => { const a = m.box(m.t('18 Kasım 2026'), 300), c = m.box(m.t('7 Kasım 2026'), 300); return { l: 47, r: 394, top: a.y2 + 5, bottom: c.y - 5, u: 1.3, dot: ['top', 300] }; },
-      ipad: (m, g) => { const a = m.box(m.t('18 Kasım 2026'), 400), c = m.box(m.t('2 Kasım 2026'), 400); return { l: g.X(12), r: 990, top: a.y2 + 5, bottom: c.y - 5, u: 2.7, dot: ['top', 560] }; },
-    } },
-  { shot: 'uzman', h: 'Uzmanınızla paylaşın', hb: 'Uzmanınızla<br>paylaşın', s: 'Yalnız izin verdiğinizde; izni her an geri alırsınız.', alt: 'Uzmanım ekranı',
-    card: () => `<p class="ze">${T('Rutin ve adım önerileri')}</p>
-<p class="zt">${T('Yatmadan önce kitap oku')}</p>
-<p class="zs">${T('Yatmadan önce 10 dakika birlikte kitap okuyun.')}</p>
-<div class="btns eq"><span class="btn">${T('Şimdilik değil')}</span><span class="btn p">${T('Rutinlere ekle')}</span></div>`,
-    // Kart önerinin hemen üstünde: "Randevular" ve "Bugün yapılacaklar" bölümlerini tümüyle örter; öneri ve paylaşım bölümü eksiksiz görünür
-    place: {
-      iphone: (m) => { const hd = m.box(m.t('Elif Örnek'), 300); return { l: 47, r: 394, top: hd.y2 + 8, bottom: m.t('Rutin ve adım önerileri').y - 8, u: 1.3, dot: ['bottom', 300] }; },
-      ipad: (m, g) => { const hd = m.box(m.t('Elif Örnek'), 400); return { l: g.X(12), r: 990, top: hd.y2 + 8, bottom: m.t('Rutin ve adım önerileri').y - 8, u: 2.7, dot: ['bottom', 520] }; },
-    } },
-  { shot: 'oduller', h: 'Ödülleri siz belirlersiniz', s: 'Onayladığınız adımlar Güneş Taşı kazandırır.', alt: 'Ödüller ekranı', night: true,
+  { shot: 'oduller', h: ['Ödülleri siz', 'belirlersiniz'], s: ['Onayladığınız adımlar çocuğunuza', '‘Güneş Taşı’ kazandırır.'], alt: 'Ödüller ekranı',
     card: (m) => {
       const cost = m.re(/Hafta sonu parka gitmek (\d+ Güneş Taşı)/)[1];
       const bal = m.re(/D Deniz \S* ?(\d+)/)[1];
@@ -139,33 +120,92 @@ const FRAMES = [
       iphone: (m) => { const row = m.box(m.t('Hafta sonu parka gitmek'), 300); return { l: 47, r: 394, top: row.y2 + 8, u: 1.3, dot: ['top', 226] }; },
       ipad: (m, g) => { const row = m.box(m.t('Hafta sonu parka gitmek'), 400); return { l: g.X(12), r: 990, top: row.y2 + 8, u: 2.7, dot: ['top', 440] }; },
     } },
+  { shot: 'uzman', h: ['Uzmanınızla', 'paylaşın'], s: ['Dilerseniz uzmanınızı sürece dahil edersiniz,', 'takip etmesini kolaylaştırırsınız.'], alt: 'Uzmanım ekranı',
+    note: 'Uzman takibini istediğiniz zaman sonlandırabilirsiniz.',
+    card: () => `<p class="ze">${T('Rutin ve adım önerileri')}</p>
+<p class="zt">${T('Yatmadan önce kitap oku')}</p>
+<p class="zs">${T('Yatmadan önce 10 dakika birlikte kitap okuyun.')}</p>
+<div class="btns eq"><span class="btn">${T('Şimdilik değil')}</span><span class="btn p">${T('Rutinlere ekle')}</span></div>`,
+    // Kart önerinin hemen üstünde: "Randevular" ve "Bugün yapılacaklar" bölümlerini tümüyle örter; öneri ve paylaşım bölümü eksiksiz görünür
+    place: {
+      iphone: (m) => { const hd = m.box(m.t('Elif Örnek'), 300); return { l: 47, r: 394, top: hd.y2 + 8, bottom: m.t('Rutin ve adım önerileri').y - 8, u: 1.3, dot: ['bottom', 300] }; },
+      ipad: (m, g) => { const hd = m.box(m.t('Elif Örnek'), 400); return { l: g.X(12), r: 990, top: hd.y2 + 8, bottom: m.t('Rutin ve adım önerileri').y - 8, u: 2.7, dot: ['bottom', 520] }; },
+    } },
+  { shot: 'davranis', h: ['Davranış kaydı yapın,', 'uzmanınız da değerlendirsin'], s: ['Öncesinde ve sonrasında ne oldu?', 'Kısa bir not yeter.'], alt: 'Davranış kayıtları ekranı',
+    card: (m) => {
+      const r = m.re(/(\d+ \S+ \d{4}) · (\S+) Şiddet \d \/5 \S+ Öncesinde : (.+?) Ne oldu : (.+?) Sonrasında : (.+?) 🩺/);
+      return `<p class="zt">${T(r[1])} · ${T(r[2])}</p>
+<p class="zl"><b>${T('Öncesinde')}:</b> ${T(r[3])}</p>
+<p class="zl"><b>${T('Ne oldu')}:</b> ${T(r[4])}</p>
+<p class="zl"><b>${T('Sonrasında')}:</b> ${T(r[5])}</p>`;
+    },
+    // Kart en üstteki kaydın (alıntıladığı kayıt) hemen altında; altındaki kaydı (iPad'de iki kaydı) tümüyle örter
+    place: {
+      iphone: (m) => { const a = m.box(m.t('21 Kasım 2026'), 300), c = m.box(m.t('10 Kasım 2026'), 300); return { l: 47, r: 394, top: a.y2 + 5, bottom: c.y - 5, u: 1.3, dot: ['top', 300] }; },
+      ipad: (m, g) => { const a = m.box(m.t('21 Kasım 2026'), 400), c = m.box(m.t('5 Kasım 2026'), 400); return { l: g.X(12), r: 990, top: a.y2 + 5, bottom: c.y - 5, u: 2.7, dot: ['top', 560] }; },
+    } },
+  { shot: 'gelisim', h: ['Haftayı bir', 'bakışta görün'], s: ['Hangi rutin ne kadar düzenli?', 'Bütün süreci tek ekranda görün.'], alt: 'Gelişim ekranı',
+    // Gelişim A (1 Aralık 2026): kart hafta kartının gün şeridini büyütür. Gün adları, "tamamlanan/planlı" ve kıyas satırı ekrandan okunur;
+    // pasta bu orandan çizilir (uygulamadaki DayPie: gri zemin, tamamlanan oran lacivert dilim). Bugün (Paz) koyu yazılır, uygulamadaki gibi.
+    card: (m) => {
+      const DAYS = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
+      const r = m.re(new RegExp(DAYS.map((d) => `${d} (\\d+)/(\\d+)`).join(' ')));
+      const days = DAYS.map((n, i) => ({ n, done: +r[1 + 2 * i], total: +r[2 + 2 * i] }));
+      const up = m.re(/▲ Geçen haftanın aynı günlerinden \d+ adım fazla/)[0];
+      return `<p class="zt">${T("Deniz'in")} ${T('haftası')}</p>
+<div class="days">${days.map((x, i) => `<div class="day"><span class="dn${i === 6 ? ' today' : ''}">${T(x.n)}</span>${PIE(x.done / x.total)}<span class="dc">${T(`${x.done}/${x.total}`)}</span></div>`).join('')}</div>
+<p class="up">${T(up)}</p>`;
+    },
+    // Kart hafta kartının hemen altından cihazın altına kadar: "İyi gidenler", "Sıradaki adım" ve sekme çubuğunu tümüyle örter;
+    // başlık, kıyas ve gün şeridi eksiksiz görünür. Nokta "Per" ile "Cum" sütunlarının arasında, sayıların 8 nokta altında (halesi yazıya değmez).
+    place: {
+      iphone: (m) => { const b = m.box(m.t('Pzt'), 300), per = m.t('2/4'), cum = m.t('Cum'); return { l: 47, r: 394, top: b.y2 + 8, out: 26, u: 1.3, dot: ['top', (per.x2 + cum.x) / 2] }; },
+      ipad: (m, g) => { const b = m.box(m.t('Pzt'), 400), per = m.t('2/4'), cum = m.t('Cum'); return { l: g.X(12), r: 990, top: b.y2 + 8, out: 16, u: 2.7, dot: ['top', (per.x2 + cum.x) / 2] }; },
+    } },
 ];
 
 /* ---------- Cihaz düzenleri ----------
-   z: nokta, etiket ve gölgenin ölçeği (iPhone = tasarım = 1). scrY: ekranın üst kenarı, yedi karede aynı (başlık 2 satır + alt başlık en çok 2 satır).
-   iPad: 768x1024 nokta ekran 780 px genişlikte (uygulama yazısı eski 1024 noktalık çekime göre %41 büyük), ekranın tamamı görünür. */
+   z: nokta, etiket ve gölgenin ölçeği (iPhone = tasarım = 1). scrY: ekranın üst kenarı, yedi karede aynı (başlık 2 satır + alt başlık 2 satır).
+   24 Kasım 2026: en uzun başlık satırı ("Çocuğunuz oyunda işaretler," 14,66 em) iki satıra sığsın diye başlık yazısı iPhone'da 31 → 24 px;
+   iPad'de başlık ve alt başlık ikişer satıra çıktı (60 → 52 px, 27 → 26 px), ekran 780 → 736 px (cihazın altında dipnota yer kalsın diye).
+   iPad: 768x1024 nokta ekran 736 px genişlikte (uygulama yazısı eski 1024 noktalık çekime göre %33 büyük), ekranın tamamı görünür.
+   note: dipnot yazısının boyu (px); cihazın alt kenarı ile karenin alt kenarı arasındaki boşluğun ortasında durur. */
 const DEV = {
   iphone: {
     FW: 402, FH: 874, dpr: 3, pt: 390, ptH: 844, sbPt: 54, z: 1,
-    pad: '46px 30px 0', gap: 10, h: 31, s: 15, sMax: 330,
-    scrW: 270, bw: 6, rad: 32, scrX: 36, scrY: 188, sb: (k, shot) => statusBar(k, shot),
-    land: { w: 330, bw: 6, rad: 22, gap: 92, u: 1.25 },
+    pad: '52px 24px 0', gap: 10, h: 24, s: 15, sMax: 330, note: 13,
+    scrW: 270, bw: 6, rad: 32, scrX: 36, scrY: 176, sb: (k, shot) => statusBar(k, shot),
+    // gap 132: üst oyun görseli kısaldı (tek satır); etiket iki görselin ortasında, kesik çizgi etiket ile alt görselin arasından geçer
+    land: { w: 350, bw: 6, rad: 22, gap: 132, u: 1.45 },
   },
   ipad: {
     FW: 1032, FH: 1376, dpr: 2, pt: 768, ptH: 1024, sbPt: 28, z: 1.85,
-    pad: '80px 64px 0', gap: 18, h: 60, s: 27, sMax: 880,
-    scrW: 780, bw: 12, rad: 44, scrX: 64, scrY: 240,
+    pad: '50px 64px 0', gap: 14, h: 52, s: 26, sMax: 880, note: 22,
+    scrW: 736, bw: 12, rad: 42, scrX: 86, scrY: 276,
     // iPad durum çubuğu daha alçak: aynı çizim, yükseklik 28 nokta, yanlarda 20 nokta boşluk
     sb: (k, shot) => statusBar(k * 0.62, shot).replace(/height:[\d.]+px/, `height:${28 * k}px`).replace(/padding:0 [\d.]+px 0 [\d.]+px/, `padding:0 ${20 * k}px 0 ${22 * k}px`),
-    land: { w: 800, bw: 10, rad: 38, gap: 110, u: 2.6 },
+    // w 710, gap 84: ikinci oyun görselinin üst kenarı y 672; kesik çizgi (bu karede y 688–700) görselin arkasında kalır ve görsele
+    // yuvarlak köşeden değil, sol kenarın düz kısmından girer
+    land: { w: 710, bw: 10, rad: 40, gap: 84, u: 3.05 },
   },
 };
 
 // Zemin lekeleri ve kesik çizgi: tasarımın 2814x874 panoramasındaki yerleri, cihazın panoramasına ölçeklenir
-const BLOBS = [[520, -120, 360, '#DCD8F3'], [440, 620, -140, '#D5F2E0'], [560, 1300, 420, '#DCD8F3'], [460, 2000, -160, '#D5F2E0'], [500, 2500, 430, '#DCD8F3']];
-const PATH = 'M 300 470 C 420 560, 560 330, 700 500 S 940 600, 1100 470 S 1350 360, 1500 500 S 1760 620, 1910 470 S 2150 380, 2300 500 S 2560 600, 2720 470';
-// Oyun görseli 1200x554; ikinci görselde "Dişlerini fırçala … Ailen bakıyor" satırı y 372–468, liste paneli x 55–832, sağ panel x 845'ten
-const GAME = { w: 1200, h: 554, rowBottom: 474, cardL: 30, cardR: 836, dotX: 500 };
+// 24 Kasım 2026: üçüncü leke 200 birim sola (1300 → 1100): 5. karenin (uzman) dipnotu lekenin kenarına denk gelmesin, tek renk zeminde dursun (aşağıda denetlenir)
+const BLOBS = [[520, -120, 360, '#DCD8F3'], [440, 620, -140, '#D5F2E0'], [560, 1100, 420, '#DCD8F3'], [460, 2000, -160, '#D5F2E0'], [500, 2500, 430, '#DCD8F3']];
+// 24 Kasım 2026: kesik çizgi yeni sıraya göre yeniden çizildi. Çizgi yalnız iki cihazın arasındaki boşlukta görünür (kare sınırının iki yanı);
+// eski yol yeni sırada 4., 5. ve 6. karelerin kartlarının tam yanından geçiyor, kartın sağ kenarı ile karenin kenarı arasında yarım bir
+// çizgi parçası kalıyordu. Yeni yol her sınırdan kartın üstünden ya da altından açık geçer (aşağıda denetlenir), 2. karede iki oyun
+// görselinin arasından (etiketin altından) geçer; tepe ve dip noktaları cihazların arkasında. Düğümler (x, y, eğim), aradaki eğriler kübik:
+// 2 Aralık 2026: 1206 düğümü 470 → 480 (iPad 3. karenin uzayan kartının altından), 2010 düğümü 522 → 546 (iPhone 5. karenin uzayan kartının altından).
+// (300,456,-.12) (560,437,0) (880,595,0) (1206,480,-.3) (1400,430,0) (1608,520,.4) (1790,565,0) (2010,546,-.3) (2400,422,0) (2720,480,.25)
+const PATH = 'M 300 456 C 387 446, 473 437, 560 437 C 667 437, 773 595, 880 595 C 989 595, 1097 513, 1206 480 C 1271 461, 1335 430, 1400 430 C 1469 430, 1539 492, 1608 520 C 1669 544, 1729 565, 1790 565 C 1863 565, 1937 568, 2010 546 C 2140 507, 2270 422, 2400 422 C 2507 422, 2613 453, 2720 480';
+// Oyun görselleri iPad çekimi (2048×1536), liste panelinin 1240 px genişliğindeki kırpımı (x 100–1340), ölçek 1:1, WebP kalite 90 (method 6).
+// 24 Kasım 2026: yeni çekim (beceri etiketi "Güç" artık oyunda yok; görselde de yok). Üst görsel: başlık + "Dişlerini fırçala" satırı (y 207–717, 1240×510);
+//   ikinci satır ("Odanı topla") kırpımın dışında: oyunun kendi ekranında o satırın "Orta" etiketi taş simgesinin altında kalıyor. Üstteki
+//   geliştirici düğmesi ("Ebeveyn (deneme)") de kırpımın dışında. Alt görsel: bekleyen adımlar + "Ailen bakıyor" satırı (y 572–1148, 1240×576),
+//   satırın alt kenarı (gölgesiyle) y 555; kart o kenarın hemen altında, x 44–1000, nokta x 700.
+const GAME = { w: 1240, h: 510, h2: 576, rowBottom: 555, cardL: 44, cardR: 1000, dotX: 700 };
 
 function page(dev, meta) {
   const d = DEV[dev], z = d.z, n = FRAMES.length, PW = d.FW * n;
@@ -188,12 +228,11 @@ body{width:${PW}px;height:${d.FH}px;overflow:hidden;font-family:Inter,system-ui,
 .blob{position:absolute;border-radius:50%;z-index:0}
 .line{position:absolute;left:0;top:0;z-index:1;pointer-events:none}
 .fr{width:${d.FW}px;height:${d.FH}px;padding:${d.pad};display:flex;flex-direction:column;align-items:center;gap:${d.gap}px;position:relative;flex:none}
-.fr.night{background:#16113A}
-.h{margin:0;font-family:Poppins,sans-serif;font-weight:800;font-size:${d.h}px;line-height:1.1;letter-spacing:-0.015em;text-align:center;color:#16113A;position:relative;z-index:2;text-wrap:balance}
-.s{margin:0;font-size:${d.s}px;line-height:1.42;text-align:center;max-width:${d.sMax}px;color:#3D3858;position:relative;z-index:2;text-wrap:balance}
-.night .h{color:#FFFFFF}.night .s{color:#D9D6EC}
+.h{margin:0;font-family:Poppins,sans-serif;font-weight:800;font-size:${d.h}px;line-height:1.1;letter-spacing:-0.015em;text-align:center;color:#16113A;position:relative;z-index:2}
+.s{margin:0;font-size:${d.s}px;line-height:1.42;text-align:center;max-width:${d.sMax}px;color:#3D3858;position:relative;z-index:2}
+.h span,.s span{display:block}
+.note{position:absolute;left:0;right:0;top:${g.bottom}px;bottom:0;margin:0;display:flex;align-items:center;justify-content:center;text-align:center;font-size:${d.note}px;line-height:1.4;font-weight:500;color:#5B5677;z-index:2;white-space:nowrap}
 .scr{position:absolute;left:${d.scrX}px;top:${d.scrY}px;width:${d.scrW + 2 * d.bw}px;border-radius:${d.rad}px;overflow:hidden;border:${d.bw}px solid #16113A;background:#FFFFFF;z-index:2}
-.night .scr{border-color:#FFFFFF}
 .scr img{display:block;width:100%;height:auto}
 .sb{display:flex;align-items:center;justify-content:space-between;font-weight:600;letter-spacing:-.2px;font-family:Inter,system-ui,sans-serif}
 .land{position:absolute;width:${d.land.w + 2 * d.land.bw}px;border-radius:${d.land.rad}px;overflow:hidden;border:${d.land.bw}px solid #16113A;z-index:2}
@@ -206,7 +245,7 @@ body{width:${PW}px;height:${d.FH}px;overflow:hidden;font-family:Inter,system-ui,
 .zt{font-family:Poppins,sans-serif;font-weight:700;font-size:${U(17)};line-height:1.3;color:#16113A;white-space:nowrap}
 .zs{font-size:${U(12.5)};line-height:1.4;color:#5B5677;margin-top:${U(2)} !important;white-space:nowrap}
 .ze{font-size:${U(11.5)};line-height:1.4;font-weight:600;color:#5B5677;margin-bottom:${U(2)} !important;white-space:nowrap}
-.zl{font-size:${U(12.5)};line-height:1.45;color:#3D3858;margin-top:${U(3)} !important}
+.zl{font-size:${U(12.5)};line-height:1.45;color:#3D3858;margin-top:${U(3)} !important;text-wrap:balance}
 .zl b{font-weight:600;color:#16113A}
 .kv{display:flex;align-items:center;justify-content:space-between;gap:${U(10)}}
 .bar{height:${U(7)};border-radius:999px;background:#E3E0F0;margin-top:${U(8)};overflow:hidden}
@@ -228,7 +267,14 @@ body{width:${PW}px;height:${d.FH}px;overflow:hidden;font-family:Inter,system-ui,
 .btns.eq .btn{flex:1}
 .chip{display:inline-flex;align-items:center;gap:${U(5)};padding:${U(3)} ${U(10)} ${U(3)} ${U(3)};border-radius:999px;background:#F1F2F6;font-size:${U(12.5)};line-height:1.4;font-weight:700;color:#16113A;white-space:nowrap}
 .chip .av{width:${U(20)};height:${U(20)};border-radius:50%;background:#FDE7EA;color:#C4283B;display:flex;align-items:center;justify-content:center;font-size:${U(11)}}
-.chip .sun{width:${U(13)};height:${U(13)};margin-left:${U(3)}}`;
+.chip .sun{width:${U(13)};height:${U(13)};margin-left:${U(3)}}
+.days{display:flex;margin-top:${U(12)}}
+.day{flex:1;display:flex;flex-direction:column;align-items:center;gap:${U(7)};min-width:0}
+.dn{font-size:${U(13)};line-height:1.4;font-weight:600;color:#5B5677;white-space:nowrap}
+.dn.today{color:#16113A;font-weight:800}
+.pie{width:${U(25)};height:${U(25)};display:block;flex:none;border-radius:50%;background:conic-gradient(#16113A 0 var(--p),#DDE1EC var(--p) 100%)}
+.dc{font-size:${U(14)};line-height:1.4;font-weight:300;color:#16113A;letter-spacing:.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.up{margin-top:${U(14)} !important;align-self:flex-start;font-size:${U(12.5)};line-height:1.4;font-weight:700;color:#2F7D4A;background:#E6F4EA;border-radius:${U(10)};padding:${U(5)} ${U(10)};text-wrap:balance}`;
 
   const blobs = BLOBS.map(([s, l, t, c]) => `<span class="blob" style="width:${s * sr}px;height:${s * sr}px;left:${l * sx}px;top:${t * sy}px;background:${c}"></span>`).join('');
   const line = `<svg class="line" width="${PW}" height="${d.FH}" viewBox="0 0 ${PW} ${d.FH}"><path d="${scaled}" fill="none" stroke="#16113A" stroke-width="${3 * z}" stroke-dasharray="${12 * z} ${14 * z}" opacity="0.3"/></svg>`;
@@ -254,8 +300,9 @@ body{width:${PW}px;height:${d.FH}px;overflow:hidden;font-family:Inter,system-ui,
     }
     places.push(pl);
     const card = `<div class="zoom${f.dark ? ' dark' : ''}${f.cls ? ' ' + f.cls : ''}" style="left:${pl.l}px;width:${pl.r - pl.l}px;--u:${pl.u}px" data-u="${pl.u}" data-top="${pl.topPx ?? ''}" data-bottom="${pl.bottomPx ?? ''}" data-align="${pl.align || ''}" data-dot="${pl.dotPx.join(',')}">${f.card(f.game ? null : meta[f.shot], dev)}</div>`;
-    const head = dev === 'iphone' && f.hb ? f.hb : f.h;
-    return `<div class="fr${f.night ? ' night' : ''}"><p class="h">${head}</p><p class="s">${f.s}</p>${mid}<span class="dot"></span>${card}</div>`;
+    const lines = (a) => a.map((t) => `<span>${t}</span>`).join('');
+    const note = f.note ? `<p class="note"><span>${f.note}</span></p>` : '';
+    return `<div class="fr"><p class="h">${lines(f.h)}</p><p class="s">${lines(f.s)}</p>${mid}<span class="dot"></span>${card}${note}</div>`;
   }).join('\n');
 
   // Kart ölçeği: üstü ve altı belli kartta, içerik taşmadan sığan en büyük ölçek. Sonra nokta kartın kenarına oturur.
@@ -263,7 +310,7 @@ body{width:${PW}px;height:${d.FH}px;overflow:hidden;font-family:Inter,system-ui,
   document.querySelectorAll('.fr').forEach((fr) => {
     const card = fr.querySelector('.zoom'), dot = fr.querySelector('.dot'), q = card.dataset;
     const [edge, pos] = q.dot.split(',');
-    const over = () => [...card.querySelectorAll('.zt,.zs,.ze,.row,.btns,.kv,.chip')].some((e) => e.scrollWidth > e.clientWidth + 0.5);
+    const over = () => [...card.querySelectorAll('.zt,.zs,.ze,.row,.btns,.kv,.chip,.day,.up')].some((e) => e.scrollWidth > e.clientWidth + 0.5);
     let top = q.top === '' ? null : +q.top;
     if (q.bottom !== '') {
       const H = +q.bottom - top;
@@ -280,7 +327,8 @@ body{width:${PW}px;height:${d.FH}px;overflow:hidden;font-family:Inter,system-ui,
   });
   document.body.dataset.ready = '1';
 });`;
-  return { g, places, html: `<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Moyo A Döngü ${dev}</title><style>${css}</style></head>
+  const circles = BLOBS.map(([s, l, t]) => ({ cx: l * sx + s * sr / 2, cy: t * sy + s * sr / 2, r: s * sr / 2 }));
+  return { g, places, circles, html: `<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Moyo A Döngü ${dev}</title><style>${css}</style></head>
 <body><div class="pano">${blobs}${line}${frames}</div><script>${script}</script></body></html>` };
 }
 
@@ -289,7 +337,7 @@ body{width:${PW}px;height:${d.FH}px;overflow:hidden;font-family:Inter,system-ui,
   const b = await chromium.launch();
   for (const dev of which) {
     const d = DEV[dev], meta = metaOf(dev);
-    const { g, places, html } = page(dev, meta);
+    const { g, places, circles, html } = page(dev, meta);
     const file = path.join(OUT, `panorama-${dev}.html`);
     fs.writeFileSync(file, html);
     const p = await b.newPage({ viewport: { width: d.FW * FRAMES.length, height: d.FH }, deviceScaleFactor: d.dpr });
@@ -297,12 +345,12 @@ body{width:${PW}px;height:${d.FH}px;overflow:hidden;font-family:Inter,system-ui,
     await p.waitForFunction(() => document.body.dataset.ready === '1');
     await p.evaluate(() => Promise.all([...document.images].map((i) => i.decode())));
     await p.waitForTimeout(500);
-    const bad = [];
+    const bad = [], N0 = (v) => v;
     // Denetim 1: Poppins (latin-ext dahil) yüklendi mi, kart metni taşmıyor mu, kartlar karenin içinde mi, başlıklar ve ekranlar hizalı mı
     const lay = await p.evaluate(() => {
       const R = (e) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, x2: r.right, y2: r.bottom }; };
       const tr = document.fonts.check('800 31px Poppins', 'ığşİçöü');
-      const over = [...document.querySelectorAll('.zoom .zt,.zoom .zs,.zoom .ze,.zoom .row,.zoom .btns,.zoom .kv,.zoom .chip,.zoom')].filter((e) => e.scrollWidth > e.clientWidth + 1 || (e.classList.contains('zoom') && e.scrollHeight > e.clientHeight + 1))
+      const over = [...document.querySelectorAll('.zoom .zt,.zoom .zs,.zoom .ze,.zoom .row,.zoom .btns,.zoom .kv,.zoom .chip,.zoom .day,.zoom .up,.zoom')].filter((e) => e.scrollWidth > e.clientWidth + 1 || (e.classList.contains('zoom') && e.scrollHeight > e.clientHeight + 1))
         .map((e) => `${e.className} ${e.scrollWidth}>${e.clientWidth} ${e.scrollHeight}>${e.clientHeight} ${e.textContent.trim().slice(0, 30)}`);
       const frames = [...document.querySelectorAll('.fr')].map((fr) => {
         const card = fr.querySelector('.zoom'), dot = fr.querySelector('.dot'), dev = fr.querySelector('.scr') || fr.querySelector('.land');
@@ -310,10 +358,17 @@ body{width:${PW}px;height:${d.FH}px;overflow:hidden;font-family:Inter,system-ui,
         const w = document.createTreeWalker(card, NodeFilter.SHOW_TEXT); let loose = '';
         for (let n = w.nextNode(); n; n = w.nextNode()) if (!n.parentElement.closest('[data-t]')) loose += n.textContent;
         const lines = (e) => Math.round(e.offsetHeight / parseFloat(getComputedStyle(e).lineHeight));
+        // Başlık ve alt başlık satırları elle bölünür: her parça tek satır kalmalı (wrap: kendiliğinden bölünen parça), kareden taşmamalı
+        const parts = (sel) => [...fr.querySelectorAll(sel + ' > span')].map((e) => { const rg = document.createRange(); rg.selectNodeContents(e); const b = rg.getBoundingClientRect(); return { n: lines(e), x: b.left, x2: b.right }; });
+        const note = fr.querySelector('.note > span');
         return { fr: R(fr), card: R(card), dot: R(dot), dev: R(dev), h: R(fr.querySelector('.h')), s: R(fr.querySelector('.s')), hl: lines(fr.querySelector('.h')), sl: lines(fr.querySelector('.s')),
+          hp: parts('.h'), sp: parts('.s'), note: note ? { ...R(note), n: lines(note), text: note.textContent } : null,
           fit: card.dataset.fit || card.dataset.u, texts, loose: loose.replace(/[\s·:]/g, '') };
       });
-      return { tr, over, frames };
+      // Kesik çizginin noktaları (2 px arayla), panorama px
+      const pth = document.querySelector('.line path'), len = pth.getTotalLength(), path = [];
+      for (let q = 0; q <= len; q += 2) { const pt = pth.getPointAtLength(q); path.push([pt.x, pt.y]); }
+      return { tr, over, frames, path };
     });
     if (!lay.tr) bad.push('Poppins Türkçe harfler yüklenmedi');
     if (lay.over.length) bad.push(`kart metni taşıyor: ${JSON.stringify(lay.over)}`);
@@ -324,10 +379,41 @@ body{width:${PW}px;height:${d.FH}px;overflow:hidden;font-family:Inter,system-ui,
       if (Math.abs(F.dev.y - d.scrY) > 0.5) bad.push(`${name}: ekran üst kenarı ${F.dev.y} (beklenen ${d.scrY})`);
       if (F.hl !== lay.frames[0].hl || Math.abs(F.h.y - lay.frames[0].h.y) > 0.5 || Math.abs(F.s.y - lay.frames[0].s.y) > 0.5) bad.push(`${name}: başlık hizası farklı (${F.hl} satır)`);
       if (F.s.y2 > d.scrY - 12 * d.z) bad.push(`${name}: alt başlık ekrana çok yakın`);
+      // Başlık en çok 2, alt başlık en çok 3 satır; elle bölünen her parça tek satır; yazı karenin kenarına en az 16z px uzak
+      if (F.hl > 2 || F.hp.some((q) => q.n !== 1)) bad.push(`${name}: başlık ${F.hl} satır (en çok 2; parçalar ${F.hp.map((q) => q.n).join('+')})`);
+      if (F.sl > 3 || F.sp.some((q) => q.n !== 1)) bad.push(`${name}: alt başlık ${F.sl} satır (en çok 3; parçalar ${F.sp.map((q) => q.n).join('+')})`);
+      if (F.sl !== lay.frames[0].sl) bad.push(`${name}: alt başlık satır sayısı farklı (${F.sl})`);
+      if ([...F.hp, ...F.sp].some((q) => q.x < F.fr.x + 16 * d.z || q.x2 > F.fr.x2 - 16 * d.z)) bad.push(`${name}: başlık ya da alt başlık karenin kenarına çok yakın`);
+      // Dipnot: tek satır, cihazın altında (en az 8z px boşluk), karenin içinde (alttan ve yanlardan en az 8z px), kartın dışında
+      if (!!f.note !== !!F.note) bad.push(`${name}: dipnot ${f.note ? 'çizilmedi' : 'beklenmiyordu'}`);
+      if (F.note) {
+        const N = F.note, m = 8 * d.z;
+        if (N.text !== f.note) bad.push(`${name}: dipnot metni farklı: "${N.text}"`);
+        if (N.n !== 1) bad.push(`${name}: dipnot ${N.n} satır`);
+        if (N.y < F.dev.y2 + m) bad.push(`${name}: dipnot cihaza çok yakın (${(N.y - F.dev.y2).toFixed(1)} px)`);
+        if (N.y2 > F.fr.y2 - m || N.x < F.fr.x + m || N.x2 > F.fr.x2 - m) bad.push(`${name}: dipnot karenin dışında ya da kenarına çok yakın`);
+        if (!(N.x2 <= F.card.x - m || N.x >= F.card.x2 + m || N.y2 <= F.card.y - m || N.y >= F.card.y2 + m)) bad.push(`${name}: dipnot karta değiyor`);
+        // Dipnot tek renk zeminde: hiçbir lekenin kenarı dipnotun (m px paylı) kutusundan geçmez (kutu ya tümüyle lekenin içinde ya tümüyle dışında)
+        circles.forEach((c, j) => {
+          const near = Math.hypot(Math.max(N.x - m - c.cx, 0, c.cx - N.x2 - m), Math.max(N.y - m - c.cy, 0, c.cy - N.y2 - m));
+          const far = Math.hypot(Math.max(c.cx - N.x + m, N.x2 + m - c.cx), Math.max(c.cy - N.y + m, N.y2 + m - c.cy));
+          if (near < c.r && far > c.r) bad.push(`${name}: dipnot ${j + 1}. zemin lekesinin kenarına denk geliyor`);
+        });
+      }
       if (F.loose) bad.push(`${name}: kartta doğrulanmamış metin "${F.loose}"`);
+      // Kesik çizgi: iki cihazın arasındaki boşlukta (bu karenin cihazının sağ kenarından sonraki karenin cihazına kadar) kartın yanından geçmez:
+      // kart boşluğa taşıyorsa çizgi kartın tümüyle üstünde ya da altında kalır (en az 10z px); kartın kenarında yarım çizgi parçası olmaz. Dipnotun üstünden de geçmez.
+      const next = lay.frames[i + 1], pm = 10 * d.z;
+      if (next && F.card.x2 > F.dev.x2 + 1) {
+        const hit = lay.path.filter(([x, y]) => x >= F.dev.x2 && x <= next.dev.x && y > F.card.y - pm && y < F.card.y2 + pm);
+        if (hit.length) bad.push(`${name}: kesik çizgi kartın yanından geçiyor (y ${Math.round(hit[0][1])}, kart ${Math.round(F.card.y)}–${Math.round(F.card.y2)})`);
+      }
+      if (F.note && lay.path.some(([x, y]) => x > F.note.x - pm && x < F.note.x2 + pm && y > F.note.y - pm && y < F.note.y2 + pm)) bad.push(`${name}: kesik çizgi dipnotun üstünden geçiyor`);
       const sq = f.game ? null : meta[f.shot].squeezed;
       F.texts.forEach((t) => { if (f.game ? !GAME_TEXT.includes(t) : !sq.includes(t.replace(/\s+/g, ''))) bad.push(`${name}: kart metni ekranda yok: "${t}"`); });
       const info = [`u=${F.fit}`, `kart ${Math.round(F.card.x2 - F.card.x)}x${Math.round(F.card.y2 - F.card.y)}`, JSON.stringify(F.texts)];
+      info.unshift(`başlık ${F.hl} satır en geniş ${Math.round(Math.max(...F.hp.map((q) => q.x2 - q.x)))} px`, `alt başlık ${F.sl} satır ${Math.round(Math.max(...F.sp.map((q) => q.x2 - q.x)))} px, ekrana ${(d.scrY - F.s.y2).toFixed(1)} px`);
+      if (F.note) info.push(`dipnot ${Math.round(N0(F.note.x2 - F.note.x))} px geniş, cihazın ${(F.note.y - F.dev.y2).toFixed(1)} px altında, kare altına ${(F.fr.y2 - F.note.y2).toFixed(1)} px`);
       if (!f.game) {
         // Denetim 2: kartın altındaki her öğe ya tümüyle örtülü ya tümüyle görünür; nokta yazıya ya da simgeye binmiyor
         const pl = places[i];
@@ -335,8 +421,11 @@ body{width:${PW}px;height:${d.FH}px;overflow:hidden;font-family:Inter,system-ui,
         if (c.y < 0) bad.push(`${name}: kart durum çubuğuna taşıyor`);
         const dc = { x: ((F.dot.x + F.dot.x2) / 2 - ox - g.X(0)) / k, y: ((F.dot.y + F.dot.y2) / 2 - g.Y(0)) / k, r: (F.dot.x2 - F.dot.x) / 2 / k + 1 };
         let covered = 0;
-        for (const it of meta[f.shot].items) {
-          if (it.x2 <= 0 || it.x >= d.pt || it.y2 <= 0 || it.y >= d.ptH) continue;
+        for (const it0 of meta[f.shot].items) {
+          if (it0.x2 <= 0 || it0.x >= d.pt || it0.y2 <= 0 || it0.y >= d.ptH) continue;
+          // Çekim ekranın kenarında kırpılır: ekranın dışına taşan kutunun yalnız görünen parçası sayılır (2 Aralık 2026)
+          const it = { ...it0, x: Math.max(it0.x, 0), x2: Math.min(it0.x2, d.pt), y: Math.max(it0.y, 0), y2: Math.min(it0.y2, d.ptH) };
+          it.w = it.x2 - it.x; it.h = it.y2 - it.y;
           const lab = `${it.k} "${it.t || it.l || it.c || ''}" [${Math.round(it.x)}–${Math.round(it.x2)}, ${Math.round(it.y)}–${Math.round(it.y2)}]`;
           if (it.k !== 'b') { // nokta
             const nx = Math.max(it.x, Math.min(dc.x, it.x2)), ny = Math.max(it.y, Math.min(dc.y, it.y2));

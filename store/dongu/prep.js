@@ -5,7 +5,7 @@
 //   state 'pending'  : bugün "Sabah yatağını topla" onaylı, "Dişlerini fırçala" 08:10'da yapıldı, onay bekliyor (1, 3, 5, 6. kare)
 //   state 'approved' : "Dişlerini fırçala" da onaylandı, +1 Güneş Taşı (7. kare)
 //   state 'all'      : sabah rutininin 4 adımı da onaylı (4. kare, haftalık görünüm)
-// Saat: capture.js tarayıcı saatini 19 Kasım 2026 Perşembe 09:41'e (Europe/Istanbul) sabitler; tarihler buna göre.
+// Saat: capture.js tarayıcı saatini 22 Kasım 2026 Pazar 09:41'e (Europe/Istanbul) sabitler; tarihler buna göre (bu hafta Pzt 16 – Paz 22 Kasım).
 //   wide (iPad)      : Davranış kayıtlarında dördüncü kayıt, Ödüller'de iki ödül daha (uzun ekranda liste boş kalmasın)
 module.exports.prep = async (p, { clinic = false, state = 'pending', wide = false } = {}) => {
   await p.goto('file://' + (process.env.PREVIEW_APP_HTML || require('path').resolve(__dirname, '../../preview/out/app.html')));
@@ -61,7 +61,7 @@ module.exports.prep = async (p, { clinic = false, state = 'pending', wide = fals
     done('s-yatak', C, 0, 'approved', 7, 34);
     done('s-dis', C, 0, state === 'pending' ? 'pending' : 'approved', 8, 10);
     if (state === 'all') { done('s-el', C, 0, 'approved', 8, 14); done('s-canta', C, 0, 'approved', 8, 21); }
-    // Son 6 gün: "Dişlerini fırçala" 7 günün 6'sında (4. gün, yani 3 gün önce, yapılmadı); öteki adımlar da o gün eksik
+    // Son 6 gün: "Dişlerini fırçala" 7 günün 6'sında (3 gün önce, Perşembe, yapılmadı; "Okul çantanı kaldır" da)
     for (let d = -6; d <= -1; d++) {
       STEPS.forEach(([id, , , , rem], i) => {
         if (d === -3 && (id === 's-dis' || id === 's-canta')) return;

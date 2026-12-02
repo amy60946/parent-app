@@ -65,3 +65,20 @@ Denetimde bulunan iki uygulama hatası düzeltildi: Gelişim'de haftalık tamaml
 - Seçilen tasarımın iPad 13" seti (gerçek iPad düzeni: ortada sütun, yatayda iki sütun).
 - 3. karedeki oyun görseli şimdilik oyunun yükleme görseli (`site/public/img/iskele.jpg`). Görev panelli gerçek oyun ekranı GameApp penceresinden gelince değiştirilir.
 - Yüklemeden önce `hukuk/45` §7.1 kontrolü; Türkçe yerelleştirmeye yükleme; App Review notu (deneme kayıtla başlar, ortak DURUM 2 Kasım).
+
+## A · Döngü (seçilen yön; `store/dongu/`)
+
+Kullanıcı kararı 21 Kasım 2026 ("A · Döngü"), sıra ve metinler 24 Kasım 2026 (kullanıcı). Üretim: `bash preview/build.sh && bash store/dongu/build.sh` → `store/out/dongu/iphone/01–07.png` (1206×2622), `ipad/01–07.png` (2064×2752), `onizleme/`. Ayrıntılı kurallar `store/dongu/render.js` başında; her derlemede kendiliğinden denetlenir (kart metni ekranda var mı, kart bir öğeyi yarım örtüyor mu, nokta yazıya biniyor mu, kesik çizgi kartın yanından geçiyor mu, başlık satırları).
+
+| Kare | Ekran | Başlık · alt başlık |
+|---|---|---|
+| 1 | Rutinler | Çocuğunuzun sorumluluklarını planlayın · Hazır şablonlardan rutin seçin veya kendiniz oluşturun. |
+| 2 | Moyo Oyun (iki görsel) | Çocuğunuz oyunda işaretler · Rutinleri gerçek hayatta yapar, Moyo Oyun'da "Yaptım" der. |
+| 3 | Adımı incele | Çocuğunuz oyunda işaretler, onayı size düşer · Onaylayın ya da eksik yaptığını gördüyseniz tekrar denemesini söyleyin. |
+| 4 | Ödüller | Ödülleri siz belirlersiniz · Onayladığınız adımlar çocuğunuza 'Güneş Taşı' kazandırır. |
+| 5 | Uzmanım | Uzmanınızla paylaşın · Dilerseniz uzmanınızı sürece dahil edersiniz, takip etmesini kolaylaştırırsınız. Dipnot: Uzman takibini istediğiniz zaman sonlandırabilirsiniz. |
+| 6 | Davranış kayıtları | Davranış kaydı yapın, uzmanınız da değerlendirsin · Öncesinde ve sonrasında ne oldu? Kısa bir not yeter. |
+| 7 | Gelişim | Haftayı bir bakışta görün · Hangi rutin ne kadar düzenli? Bütün süreci tek ekranda görün. |
+
+- **2 Aralık 2026:** 24 Kasım sürümü Moyo Mercek penceresinin kopyasından (`clinic-app/tools/store-shots/moyo-dongu`) buraya alındı. 7. kare Gelişim A'ya göre: kart haftanın gün şeridini (pasta + "tamamlanan / planlı") ve geçen haftayla kıyası büyütür. Çekim günü Pazar 22 Kasım 2026 (haftanın yedi günü dolu; önce Perşembe 19 Kasım). 5. karede öneri kartındaki ödül artık inci simgesiyle ("coin" yazısı yok). Ekranlar ebeveyn eğitimi bayrağı kapalıyken (uygulamanın varsayılanı).
+- Yüklemeden önce: metinler Marketing §7.1 kontrolü; Türkçe yerelleştirmeye yükleme.
