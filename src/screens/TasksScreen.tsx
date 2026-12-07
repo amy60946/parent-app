@@ -248,7 +248,7 @@ export default function TasksScreen({ navigation, route }: any) {
       <View style={styles.parts}>
         {(['all', 'morning', 'noon', 'evening', 'any'] as PartFilter[]).filter((p) => p !== 'any' || hasAnyPart).map((p) => {
           const on = part === p;
-          const label = p === 'all' ? 'Tümü' : p === 'any' ? 'Herhangi' : dayPartLabel[p];
+          const label = p === 'all' ? 'Tümü' : p === 'any' ? 'Serbest' : dayPartLabel[p];
           return (
             <Pressable key={p} onPress={() => setPart(p)} style={[styles.part, on && styles.partOn]}
               accessibilityRole="button" accessibilityState={{ selected: on }}>

@@ -337,12 +337,12 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 20, marginBottom: 8 }}>
           <Text style={{ fontSize: 13, fontWeight: '600', color: colors.muted }}>Günün bölümü</Text>
-          <Info title="Günün bölümü" text={'Rutinler ekranındaki Sabah / Öğlen / Akşam süzgeci için. Belli bir saati yoksa "Herhangi" kalsın.'} />
+          <Info title="Günün bölümü" text={'Rutinler ekranındaki Sabah / Öğlen / Akşam süzgeci için. Belli bir saati yoksa "Serbest" kalsın.'} />
         </View>
         <Segmented<TaskDayPart | 'any'>
           options={[
             { id: 'morning', label: dayPartLabel.morning }, { id: 'noon', label: dayPartLabel.noon },
-            { id: 'evening', label: dayPartLabel.evening }, { id: 'any', label: 'Herhangi' },
+            { id: 'evening', label: dayPartLabel.evening }, { id: 'any', label: 'Serbest' },
           ]}
           value={dayPart}
           onChange={setDayPart}
