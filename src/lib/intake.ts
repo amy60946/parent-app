@@ -20,6 +20,9 @@ export async function myAnswers(userId: string, childId: string | null): Promise
   return Object.fromEntries((data ?? []).map((r: any) => [r.question_key, r.answer as string[]]));
 }
 
+// Bellek anahtarı (yalnız bellekte; "Moyo Mercek: G2"): Ben sekmesi her öne gelişte beklemeden eldeki yanıtı gösterir
+export const intakeKey = (userId: string) => `intake-status:${userId}`;
+
 // Hangi tanışma soruları yanıtlanmış: aile (child_id boş) ve yanıtı olan çocuklar. Okunamazsa "eksik yok" sayılır.
 export async function intakeStatus(userId: string): Promise<{ family: boolean; children: string[] }> {
   const { data, error } = await supabase.from('intake_answers').select('child_id').eq('user_id', userId);

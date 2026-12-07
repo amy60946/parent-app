@@ -24,7 +24,8 @@ import { track } from '../lib/track';
 import { afterModal } from '../lib/modal';
 import { useTabBarScroll } from '../lib/tabBarScroll';
 import SessionsSection from '../components/SessionsSection';
-import { familySessions, syncSessionReminders } from '../lib/sessions';
+import { SESSIONS_KEY, Session, refreshSessions } from '../lib/sessions';
+import { peekCached } from '../lib/cached';
 import { PARENT_TRAINING_FLAG, useTrainings } from '../lib/trainings';
 import { reportable, useTargetBehaviors } from '../lib/incidents';
 import { errorText } from '../lib/errors';
@@ -42,12 +43,14 @@ export default function ClinicianScreen({ navigation, route }: any) {
   // Seans bildiriminden yalnız seans kimliği gelir (data.session_id): paylaşımı randevulardan bul
   const sessionId: string | undefined = route.params?.sessionId;
   // undefined: aranıyor · null: bulunamadı (uzman randevuyu sildi; session_cancelled) ya da okunamadı
-  const [sessionLink, setSessionLink] = useState<string | null | undefined>();
+  // Randevular önbellekte varsa paylaşım hemen bulunur (bekleme göstergesi yok), liste arkada tazelenir ("Moyo Mercek: G2")
+  const known = () => peekCached<Session[] | null>(SESSIONS_KEY)?.find((s) => s.id === sessionId)?.linkId;
+  const [sessionLink, setSessionLink] = useState<string | null | undefined>(known);
   const lookup = !!sessionId && !route.params?.linkId && !route.params?.clinicId;
   useEffect(() => {
     if (!lookup) return;
-    setSessionLink(undefined);
-    familySessions().then((l) => setSessionLink(l?.find((s) => s.id === sessionId)?.linkId ?? null)).catch(() => setSessionLink(null));
+    setSessionLink(known());
+    refreshSessions().then((l) => setSessionLink(l?.find((s) => s.id === sessionId)?.linkId ?? null)).catch(() => setSessionLink((x) => x ?? null));
   }, [sessionId]); // eslint-disable-line react-hooks/exhaustive-deps
   const linkId = route.params?.linkId ?? sessionLink ?? undefined;
   const clinicians = groupClinicians(state.care?.links ?? []);
@@ -170,7 +173,7 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
       setBusy(l.linkId);
       try {
         await stopSharing(l.linkId);
-        syncSessionReminders();
+        refreshSessions().catch(() => {}); // paylaşım bitince randevular kalkar; hatırlatmalar da (ortak randevu önbelleği tazelenir)
         track('clinic.unlink', { all: links.length === 1 });
         // Son çocuk da ayrıldı: sayfa kapanır (alttaki sayfa kapanınca; iOS'ta kapanırken geri gitmek dokunuşu kilitleyebilir)
         if (links.length === 1) { setManage(false); afterModal(leave); } else reload();
@@ -183,7 +186,7 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
       setBusy('all');
       try {
         for (const l of links) await stopSharing(l.linkId);
-        syncSessionReminders(); // paylaşım bitince randevular kalkar; hatırlatmalar da
+        refreshSessions().catch(() => {}); // paylaşım bitince randevular kalkar; hatırlatmalar da
         track('clinic.remove', { n: links.length });
         setManage(false);
         afterModal(leave);

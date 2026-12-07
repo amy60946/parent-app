@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, TextInput, Pressable, ScrollView, Alert, StyleSheet, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -13,7 +13,8 @@ import { useStore } from '../store';
 import { useAuth } from '../lib/auth';
 import { addDays, formatTR, toISO, todayISO } from '../dates';
 import { AbcEvent, addAbc, deleteAbc, listAbc } from '../lib/abc';
-import { ClinicLink, listLinks } from '../lib/clinic';
+import { ClinicLink } from '../lib/clinic';
+import { useCached } from '../lib/cached';
 import { DayPart, dayPartLabel, dayPartOf } from '../data/dayParts';
 import { Voice, mmss } from './ChatScreen';
 import { useBilling } from '../billing';
@@ -25,8 +26,9 @@ import { tick, tap } from '../lib/haptics';
 
 // Uzmanın bu çocuk için aileye gönderdiği hedefler (çocuk → hedefler); davranış kaydı isteğe bağlı olarak birine bağlanır
 // (kullanıcı kararı 3 Kasım 2026; ortak proposed/20261103120000_abc_goal.sql)
+const NO_LINKS: ClinicLink[] = [];
 type ChildGoals = Record<string, (CareGoal & { clinician: string })[]>;
-function useChildGoals(familyId: string | null): { goals: ChildGoals; title: (id: string) => string | undefined } {
+function useChildGoals(familyId: string | null): { goals: ChildGoals; title: (id: string) => string | undefined; links: ClinicLink[] } {
   const { care } = useCare(familyId);
   return useMemo(() => {
     const goals: ChildGoals = {};
@@ -37,7 +39,7 @@ function useChildGoals(familyId: string | null): { goals: ChildGoals; title: (id
         if (g.status === 'active') (goals[l.childId] ??= []).push({ ...g, clinician: l.clinician || l.clinic });
       }
     }
-    return { goals, title: (id: string) => all.get(id) };
+    return { goals, title: (id: string) => all.get(id), links: care?.links ?? NO_LINKS };
   }, [care]);
 }
 
@@ -45,24 +47,21 @@ function useChildGoals(familyId: string | null): { goals: ChildGoals; title: (id
 // Rızalı paylaşım varsa kayıt o çocuğun uzmanına gider; olmasa da ailenin raporunda kalır.
 export default function AbcScreen({ navigation, route }: any) {
   const { children, familyId } = useStore();
-  const [events, setEvents] = useState<AbcEvent[] | null>(null);
-  const [links, setLinks] = useState<ClinicLink[]>([]);
   const [childFilter, setChildFilter] = useState<string | 'all'>(route.params?.childId ?? 'all');
   const [form, setForm] = useState<boolean>(!!route.params?.new);
   const goals = useChildGoals(familyId);
-
-  const load = useCallback(async () => {
-    if (!familyId) return;
-    try {
-      const [ev, ln] = await Promise.all([listAbc(familyId), listLinks().catch(() => [] as ClinicLink[])]);
-      setEvents(ev);
-      setLinks(ln);
-    } catch (e) {
-      setEvents([]);
-      Alert.alert('Yüklenemedi', errorText(e));
-    }
-  }, [familyId]);
-  useEffect(() => { load(); }, [load]);
+  // Paylaşımlar Uzmanım özetinden (aynı bellek; ayrıca okunmaz). Kayıtlar önce eldeki, öne gelişte arkada yenilenir ("Moyo Mercek: G2").
+  const links = goals.links;
+  const abc = useCached(familyId ? `abc:${familyId}` : null, () => listAbc(familyId!));
+  // İlk okuma başarısızsa liste boş görünür; her yeni hata bugünkü gibi uyarı verir
+  const events: AbcEvent[] | null = abc.data ?? (abc.error && !abc.refreshing ? [] : null);
+  const seenError = useRef(abc.error);
+  useEffect(() => {
+    if (!abc.error || abc.error === seenError.current) return;
+    seenError.current = abc.error;
+    Alert.alert('Yüklenemedi', errorText(abc.error));
+  }, [abc.error]);
+  const load = abc.reload;
 
   const name = (id: string) => children.find((c) => c.id === id)?.name ?? '';
   const shown = (events ?? []).filter((e) => childFilter === 'all' || e.childIds.includes(childFilter));
