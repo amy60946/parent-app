@@ -40,13 +40,23 @@ export default function ClinicianScreen({ navigation, route }: any) {
   const state = useCare(familyId);
   // Seans bildiriminden yalnız seans kimliği gelir (data.session_id): paylaşımı randevulardan bul
   const sessionId: string | undefined = route.params?.sessionId;
-  const [sessionLink, setSessionLink] = useState<string | undefined>();
+  // undefined: aranıyor · null: bulunamadı (uzman randevuyu sildi; session_cancelled) ya da okunamadı
+  const [sessionLink, setSessionLink] = useState<string | null | undefined>();
+  const lookup = !!sessionId && !route.params?.linkId && !route.params?.clinicId;
   useEffect(() => {
-    if (!sessionId || route.params?.linkId || route.params?.clinicId) return;
-    familySessions().then((l) => setSessionLink(l?.find((s) => s.id === sessionId)?.linkId)).catch(() => {});
+    if (!lookup) return;
+    setSessionLink(undefined);
+    familySessions().then((l) => setSessionLink(l?.find((s) => s.id === sessionId)?.linkId ?? null)).catch(() => setSessionLink(null));
   }, [sessionId]); // eslint-disable-line react-hooks/exhaustive-deps
-  const linkId = route.params?.linkId ?? sessionLink;
-  const clinicId: string | undefined = route.params?.clinicId ?? state.care?.links.find((l) => l.linkId === linkId)?.clinicId;
+  const linkId = route.params?.linkId ?? sessionLink ?? undefined;
+  const clinicians = groupClinicians(state.care?.links ?? []);
+  // Randevu bulunamazsa "paylaşım yok" yerine ilk uzmanın sayfası (bildirim verisinde paylaşım kimliği yok; tek uzmanlı ailede doğru yer)
+  const clinicId: string | undefined = route.params?.clinicId ?? state.care?.links.find((l) => l.linkId === linkId)?.clinicId
+    ?? (lookup && sessionLink === null ? clinicians[0]?.clinicId : undefined);
+  // Randevu aranırken "Bu uzmanla paylaşım yok." bir an görünmesin
+  if (lookup && sessionLink === undefined) {
+    return <SafeAreaView style={styles.safe}><ActivityIndicator color={colors.navy} style={{ marginTop: 60 }} /></SafeAreaView>;
+  }
   // Toplu öneri bildiriminden (clinic_suggestion data.routine_group; akislar.md 7.1) gelince o rutin paketi
   return <ClinicianView navigation={navigation} clinicId={clinicId} sessionId={sessionId} routineGroup={route.params?.routineGroup} {...state} />;
 }

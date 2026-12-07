@@ -27,6 +27,8 @@ const icon: Record<string, keyof typeof Ionicons.glyphMap> = {
 export function notificationTarget(n: Pick<AppNotification, 'kind' | 'data'>): [string, object?] | null {
   const childId = n.data?.child_id;
   if (n.kind === 'task_done' || n.kind === 'day_complete') return ['Review']; // day_complete: günün özeti (akislar.md 25 "5a")
+  // Çocuk "Yapamam" dedi: onay beklemez, o günün adımları (satırda "Yapamadı")
+  if (n.kind === 'task_declined') return ['Tabs', { screen: 'Maceralar', params: n.data?.date ? { date: n.data.date } : undefined }];
   // "Bir daha denedi" (akislar.md 7.1, Moyo Ebeveyn 3): o adımın inceleme ayrıntısı; adım artık beklemiyorsa liste
   if (n.kind === 'retry_done') {
     const d = n.data ?? {};
@@ -42,7 +44,10 @@ export function notificationTarget(n: Pick<AppNotification, 'kind' | 'data'>): [
     return ['Clinician', n.kind === 'clinic_suggestion' && n.data?.routine_group ? { linkId, routineGroup: n.data.routine_group } : { linkId }];
   }
   if (n.kind === 'clinic_suggestion') {
-    return ['Tabs', { screen: 'Uzmanım', params: n.data?.routine_group ? { routineGroup: n.data.routine_group, at: Date.now() } : undefined }];
+    // Tek öneri (suggestions_notify_insert): link_id yok, öneri kimliğiyle uzmanı Uzmanım seçer
+    const sid = n.data?.suggestion_id ?? (Array.isArray(n.data?.suggestion_ids) ? n.data.suggestion_ids[0] : undefined);
+    const params = { ...(n.data?.routine_group ? { routineGroup: n.data.routine_group } : {}), ...(sid ? { suggestionId: sid } : {}) };
+    return ['Tabs', { screen: 'Uzmanım', params: Object.keys(params).length ? { ...params, at: Date.now() } : undefined }];
   }
   // Aile davet et: davet kullanıldı / davet ödülü (akislar.md 19) → davet sayfası (özet ve Apple hediye kodu)
   if (n.kind === 'guest_pass_used' || n.kind === 'referral_reward') return flagOn(PARENT_PAYWALL_FLAG) ? ['GuestPass'] : null;

@@ -119,7 +119,7 @@ export default function InviteScreen({ navigation, route }: any) {
       setStage(smsOn && !session?.user.phone ? 'phone' : 'done');
     } catch (e) {
       const hint = hintOf(e);
-      if (hint === 'premium_required') requestPremium((e as Error).message);
+      if (hint === 'premium_required' && requestPremium((e as Error).message)) { /* üyelik ekranı açıldı */ }
       else if (hint && INVITE_FINAL.includes(hint)) {
         Alert.alert(inviteErrorTitle(hint), errorText(e), [{ text: 'Tamam', onPress: close }]);
       } else Alert.alert('Bağlanamadı', errorText(e));

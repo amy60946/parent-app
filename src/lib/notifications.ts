@@ -100,9 +100,11 @@ export async function setBadge(n: number) {
 }
 
 // Bildirime dokununca: data.kind'a göre hangi ekran açılacak
+// Görülen dokunuşlar uygulama boyunca tutulur: dinleyici yeniden kurulunca son bildirim ikinci kez açılmasın
+const seenTaps = new Set<string>();
 export function onNotificationTap(handler: (data: Record<string, any>) => void) {
   if (Platform.OS === 'web') return () => {};
-  const seen = new Set<string>();
+  const seen = seenTaps;
   const handle = (r: Notifications.NotificationResponse | null) => {
     if (!r || seen.has(r.notification.request.identifier)) return;
     seen.add(r.notification.request.identifier);

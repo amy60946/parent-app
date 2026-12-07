@@ -122,7 +122,7 @@ export default function RewardsScreen({ navigation }: any) {
   const act = async (op: () => Promise<void>, title: string) => {
     try { await op(); await load(); return true; }
     catch (e) {
-      if (hintOf(e) === 'premium_required') requestPremium((e as Error).message);
+      if (hintOf(e) === 'premium_required' && requestPremium((e as Error).message)) { /* üyelik ekranı açıldı */ }
       else Alert.alert(title, errorText(e));
       await load();
       return false;

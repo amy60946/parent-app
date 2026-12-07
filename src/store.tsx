@@ -12,6 +12,7 @@ import { AgeBand, toAgeBand } from './data/ageBands';
 import { childAvatarId } from './data/avatars';
 import { toAppError, errorText } from './lib/errors';
 import { requestPremium } from './lib/billing';
+import { afterModal, SCREEN_MODAL_GAP } from './lib/modal';
 
 export type Child = {
   id: string;
@@ -126,24 +127,8 @@ const Ctx = createContext<Store | null>(null);
 export const completionKey = (taskId: string, childId: string, date: string) =>
   `${taskId}|${childId}|${date}`;
 
-export const taskOccursOn = (task: Task, date: string) => {
-  if (date < task.startDate) return false;
-  if (!task.recurring) return date === task.startDate;
-  if (task.endDate && date > task.endDate) return false;
-  const d = fromISO(date);
-  if (task.repeatKind === 'weekly') {
-    const dow = ((d.getDay() + 6) % 7) + 1; // 1 = Pzt … 7 = Paz
-    const days = task.repeatDays.length ? task.repeatDays : [((fromISO(task.startDate).getDay() + 6) % 7) + 1];
-    return days.includes(dow);
-  }
-  if (task.repeatKind === 'monthly') {
-    const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
-    const days = task.repeatDays.length ? task.repeatDays : [fromISO(task.startDate).getDate()];
-    // Ayda olmayan günler (ör. 31) ayın son gününe düşer
-    return days.some((x) => Math.min(x, last) === d.getDate());
-  }
-  return true;
-};
+// Tekrar kuralı tek yerde (saf modül, testli): lib/taskSchedule.ts
+export { taskOccursOn } from './lib/taskSchedule';
 
 /* ---------- Veritabanı satırı <-> uygulama nesnesi ---------- */
 
@@ -409,13 +394,18 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
   /* --- yazma --- */
 
   // Sunucu hatasında kullanıcıyı uyar ve ekranı sunucudaki gerçek veriyle eşitle.
+  // afterScreen: işlemi başlatan ekran kendini kapatıyorsa (Adım ekle → popToTop) uyarı kapanma animasyonundan sonra gösterilir;
+  // iOS'ta kapanan modal ekranın üstüne açılan uyarı görünmeden kaybolur ve kullanıcı "hiçbir şey olmadı" görür (geri bildirim 7 Aralık 2026).
   const run = useCallback(
-    async (op: () => PromiseLike<{ error: { message: string; hint?: string | null } | null }>) => {
+    async (op: () => PromiseLike<{ error: { message: string; hint?: string | null } | null }>, opts?: { afterScreen?: boolean }) => {
       const { error } = await op();
       if (error) {
-        // Ücretsiz plan sınırı: üyelik ekranı (ortak/sozlesme/durumlar.md 12)
-        if (error.hint === 'premium_required') requestPremium(error.message);
-        else Alert.alert('Kaydedilemedi', errorText(error));
+        const show = () => {
+          // Ücretsiz plan sınırı: üyelik ekranı (ortak/sozlesme/durumlar.md 12); üyelik ekranı kapalıysa (parent_paywall) düz uyarı
+          if (error.hint === 'premium_required' && requestPremium(error.message)) return;
+          Alert.alert('Kaydedilemedi', errorText(error));
+        };
+        if (opts?.afterScreen) afterModal(show, SCREEN_MODAL_GAP); else show();
         refresh();
       }
     },
@@ -506,7 +496,7 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
       const a = rows.length ? await supabase.from('task_assignments').insert(rows) : { error: null };
       if (!a.error) onSaved?.(created.map((t) => t.id));
       return a;
-    });
+    }, { afterScreen: true });
   }, [run, userId]);
 
   const updateTask = useCallback((id: string, patch: Partial<Task>) => {
@@ -528,7 +518,7 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
         return supabase.from('task_assignments').upsert(assignmentRows(f, id, patch.assignments));
       }
       return { error: null };
-    });
+    }, { afterScreen: true });
   }, [run]);
 
   // Sürükle-bırak: bu görevlerin mevcut sıra değerleri yeni sıraya göre yeniden dağıtılır;
@@ -702,8 +692,8 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
       }
     } catch (e) {
       setMessages((p) => p.filter((x) => x.id !== id));
-      if ((e as { hint?: string }).hint === 'premium_required') requestPremium((e as Error).message);
-      else Alert.alert('Gönderilemedi', errorText(e));
+      if ((e as { hint?: string }).hint === 'premium_required' && requestPremium((e as Error).message)) return;
+      Alert.alert('Gönderilemedi', errorText(e));
     } finally {
       sendingIds.current.delete(id);
     }

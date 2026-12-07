@@ -40,6 +40,15 @@ export default function CareScreen({ navigation, route }: any) {
     setFocusGroup(askedGroup);
     navigation.setParams({ routineGroup: undefined });
   }, [askedGroup, care]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Tek öneri bildirimi (clinic_suggestion data.suggestion_id, link_id yok): önerinin uzmanı seçilir
+  const askedSuggestion: string | undefined = route?.params?.suggestionId;
+  useEffect(() => {
+    if (!askedSuggestion || !care) return;
+    const s = care.suggestions.find((x) => x.id === askedSuggestion);
+    const c = s && groupClinicians(care.links).find((g) => g.links.some((l) => l.linkId === s.linkId));
+    if (c) setSel(c.clinicId);
+    navigation.setParams({ suggestionId: undefined });
+  }, [askedSuggestion, care]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const invites = (care?.invites ?? []).map((inv) => (
     <Pressable key={inv.code} onPress={() => navigation.navigate('Invite', { invite: inv })} style={styles.invite} accessibilityRole="button"

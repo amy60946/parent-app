@@ -5,7 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import './src/lib/webAlert';
 import { NavigationContainer, DefaultTheme, createNavigationContainerRef } from '@react-navigation/native';
 import { startTracking, trackScreen } from './src/lib/track';
-import { ClientConfigProvider } from './src/clientConfig';
+import { ClientConfigProvider, configLoaded } from './src/clientConfig';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -270,13 +270,22 @@ function Main() {
       afterModal(() => setGuide('full'));
     }
   };
-  // Telefon bildirimine dokununca ilgili ekranı aç (uygulama kapalıyken açıldıysa da)
-  React.useEffect(() => {
-    if (!ready) return;
-    return onNotificationTap((data) => {
-      if (navRef.isReady()) openNotification(navRef, { kind: data.kind, data });
-    });
+  // Telefon bildirimine dokununca ilgili ekranı aç (uygulama kapalıyken açıldıysa da). Dokunuş hemen dinlenir, ekran ancak
+  // kurulum bitip gezinme kurulunca ve uzaktan ayar okununca açılır: önceden soğuk açılışta gezinme henüz yokken (açılış ekranı)
+  // dokunuş düşüyor, uygulama yalnız ana ekranla açılıyordu (geri bildirim 7 Aralık 2026). Açık bir pencere varsa kapanınca açılır.
+  const pendingTap = React.useRef<Record<string, any> | null>(null);
+  const flushTap = React.useCallback(async () => {
+    const data = pendingTap.current;
+    if (!data || !ready || setupRef.current !== 'done') return;
+    pendingTap.current = null;
+    await configLoaded();
+    for (let i = 0; i < 20 && !navRef.isReady(); i++) await new Promise((res) => setTimeout(res, 150));
+    if (!navRef.isReady()) return;
+    // Yeri olmayan tür (ör. clinic_revoked, bayrağı kapalı eğitim) bildirim listesini açar; dokunuş boşa gitmesin
+    whenNoModal(() => { if (!openNotification(navRef, { kind: data.kind, data })) navRef.navigate('Notifications' as never); });
   }, [ready]);
+  React.useEffect(() => onNotificationTap((data) => { pendingTap.current = data; flushTap(); }), [flushTap]);
+  React.useEffect(() => { if (ready && setup === 'done') flushTap(); }, [ready, setup, flushTap]);
   const paywall = React.useCallback((reason?: string) => {
     // Açık bir pencere (ör. Aile › Çocuk ekle) varken iOS ekranı açmaz: pencere kapanınca aç (lib/modal)
     whenNoModal(() => { if (navRef.isReady()) navRef.navigate('Paywall', { reason }); });

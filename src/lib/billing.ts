@@ -52,4 +52,5 @@ export const PARENT_PAYWALL_FLAG = 'parent_paywall';
 type Listener = (reason?: string) => void;
 const listeners = new Set<Listener>();
 export const onPremiumRequired = (fn: Listener) => { listeners.add(fn); return () => { listeners.delete(fn); }; };
-export const requestPremium = (reason?: string) => listeners.forEach((fn) => fn(reason));
+// Dinleyen yoksa (bayrak parent_paywall kapalı: üyelik ekranı yok) false döner; çağıran kullanıcıya düz uyarı gösterir (sessiz kalmasın).
+export const requestPremium = (reason?: string) => { listeners.forEach((fn) => fn(reason)); return listeners.size > 0; };

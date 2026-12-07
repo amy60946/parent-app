@@ -55,14 +55,16 @@ export default function TasksScreen({ navigation, route }: any) {
   const [selected, setSelected] = useState(todayISO());
   const [childFilter, setChildFilter] = useState<string | 'all'>('all');
   // Ben › Bugünün ilerlemesi / Senin görevlerin: kişi ve gün süzgeciyle açılır ('me' = ebeveynin kendisi)
+  // reset: yeni adım eklendi (TaskDetails): o gün süzgeçsiz açılır, yeni adım kişi ya da günün bölümü süzgecinde gizli kalmaz
+  const [part, setPart] = useState<PartFilter>('all');
   React.useEffect(() => {
-    const p = route?.params as { filter?: string; date?: string } | undefined;
+    const p = route?.params as { filter?: string; date?: string; reset?: boolean } | undefined;
     if (!p?.filter && !p?.date) return;
+    if (p.reset) { setChildFilter('all'); setPart('all'); }
     if (p.filter) setChildFilter(p.filter);
     if (p.date) setSelected(p.date);
-    navigation.setParams({ filter: undefined, date: undefined });
+    navigation.setParams({ filter: undefined, date: undefined, reset: undefined });
   }, [route?.params?.filter, route?.params?.date]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [part, setPart] = useState<PartFilter>('all');
   // + düğmesi: kısa bas → görev oluştur; basılı tut → "Ödül" ve "Davranış kaydı" düğmeleri (ilk seferde ipucu)
   const [dial, setDial] = useState<'menu' | null>(null);
   const [hint, setHint] = useState(false);
@@ -94,6 +96,11 @@ export default function TasksScreen({ navigation, route }: any) {
     const i = Math.max(0, Math.min(weeks.length - 1, weekIndex));
     requestAnimationFrame(() => listRef.current?.scrollToOffset({ offset: i * width, animated: false }));
   }, [width]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Gün dışarıdan değişince (yeni adımın ilk günü, Ben › kısa yol) şerit o haftaya kayar
+  React.useEffect(() => {
+    const i = Math.max(0, Math.min(weeks.length - 1, weekIndex));
+    requestAnimationFrame(() => listRef.current?.scrollToOffset({ offset: i * width, animated: true }));
+  }, [weekIndex]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // tasks zaten sıra değerine göre dizili geliyor
   const dayTasks = useMemo<DayItem[]>(() => {

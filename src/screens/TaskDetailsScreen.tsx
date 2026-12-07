@@ -11,6 +11,7 @@ import { DAY_SHORT, fromISO, todayISO } from '../dates';
 import { TaskDayPart, dayPartLabel, taskDayPartOf } from '../data/dayParts';
 import { Category, categories, categorySkill, skillLabels } from '../data/templates';
 import { useParentTasks, memberName } from '../parentTasks';
+import { dayToShow, scheduleProblem } from '../lib/taskSchedule';
 
 type Row = { on: boolean; difficulty: Difficulty; coins: string };
 
@@ -90,10 +91,10 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
     const parentList = pt.members.filter((m) => prows[m.id]?.on).map((m) => ({ userId: m.id, difficulty: prows[m.id].difficulty }));
     if (assignments.length === 0 && parentList.length === 0) return Alert.alert('En az bir kişi seçin');
     if (canTitle && !title.trim()) return Alert.alert('Adım adı gerekli');
-    if (recurring && endDate && endDate < startDate) return Alert.alert('Son tarih başlangıçtan önce olamaz');
-    if (recurring && repeatKind !== 'daily' && repeatDays.length === 0) {
-      return Alert.alert(repeatKind === 'weekly' ? 'Haftanın en az bir gününü seç' : 'Ayın en az bir gününü seç');
-    }
+    // Tarih ve tekrar denetimi (lib/taskSchedule.ts, testli): son tarih başlangıçtan önce (iOS çarkında yıl ilerlemez),
+    // gün seçilmemiş ya da seçilen günler tarih aralığına hiç düşmüyor
+    const problem = scheduleProblem({ startDate, recurring, repeatKind, repeatDays, endDate: recurring ? endDate : undefined });
+    if (problem) return Alert.alert(problem.title, problem.message);
 
     const saveParents = parentList.length ? (ids: string[]) => ids.forEach((id) => pt.saveAssigns(id, parentList)) : undefined;
     const common = {
@@ -122,6 +123,11 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
       addTasks(picked.map((t: any) => ({ ...common, title: t.title, emoji: t.emoji, skill: t.skill })), saveParents);
     }
     navigation.popToTop();
+    // Yeni adım: Rutinler, adımın düştüğü ilk günde ve süzgeçsiz açılır. Önceden seçili gün (çoğu zaman bugün) kalıyordu;
+    // "her Cumartesi" gibi bugüne düşmeyen adım görünmüyor, "eklenmedi" sanılıyordu (geri bildirim 7 Aralık 2026).
+    if (!editing) {
+      navigation.navigate('Tabs', { screen: 'Maceralar', params: { date: dayToShow(common, todayISO()), reset: true } });
+    }
   };
 
   const confirmDelete = () => {
@@ -319,7 +325,7 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
               </Text>
             </View>
             <Text style={[styles.sub, { marginTop: 4 }]}>Son tarih (isteğe bağlı · boş bırakırsan sürekli tekrar eder)</Text>
-            <DateField mode="date" value={endDate} onChange={setEndDate} placeholder="Son tarih seç" clearable />
+            <DateField mode="date" value={endDate} onChange={setEndDate} placeholder="Son tarih seç" clearable minimumDate={fromISO(startDate)} />
           </View>
         )}
 
