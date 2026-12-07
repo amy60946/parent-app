@@ -1429,8 +1429,43 @@ const storage = {
 
 /* ---------- Dışa açılan istemci ---------- */
 
+// Önizlemede canlı bildirim ("Moyo Mercek: G1"). Gerçek uygulamada Realtime'ın INSERT olayı gelir; burada öteki pencere (Mercek) ortak depoya
+// yazınca tarayıcının `storage` olayı düşer: depodan tazelenir, yeni bildirim satırları dinleyenlere iletilir. Yalnız yeni satır (gerçek
+// uygulama da yalnız INSERT dinler; üstüne yazılan bildirimin metni ekran yenilenince güncellenir).
+type InsertListener = { filter?: string; cb: (p: { new: Row }) => void };
+const insertListeners = new Set<InsertListener>();
+let seenNotifications: Set<unknown> | null = null;
+const pumpNotifications = () => {
+  sync();
+  const rows: Row[] = db.notifications ?? [];
+  if (!seenNotifications) { seenNotifications = new Set(rows.map((r) => r.id)); return; }
+  for (const r of rows) {
+    if (seenNotifications.has(r.id)) continue;
+    seenNotifications.add(r.id);
+    insertListeners.forEach((l) => {
+      const m = /^(\w+)=eq\.(.+)$/.exec(l.filter ?? '');
+      if (!m || String(r[m[1]]) === m[2]) l.cb({ new: r });
+    });
+  }
+};
+try {
+  (globalThis as any).addEventListener?.('storage', (e: any) => { if (e?.key === KEY && insertListeners.size) pumpNotifications(); });
+} catch { /* yok say */ }
+
 const channel = () => {
-  const c: any = { on: () => c, subscribe: () => c };
+  const mine: InsertListener[] = [];
+  const c: any = {
+    on: (type: string, opt: any, cb: any) => {
+      if (type === 'postgres_changes' && opt?.table === 'notifications' && opt?.event === 'INSERT' && typeof cb === 'function') {
+        if (!seenNotifications) seenNotifications = new Set((db.notifications ?? []).map((r: Row) => r.id));
+        const l = { filter: opt.filter as string | undefined, cb };
+        insertListeners.add(l); mine.push(l);
+      }
+      return c;
+    },
+    subscribe: () => c,
+    off: () => mine.forEach((l) => insertListeners.delete(l)),
+  };
   return c;
 };
 
@@ -1443,7 +1478,7 @@ export const supabase = {
   rpc,
   storage,
   channel,
-  removeChannel() {},
+  removeChannel(c: any) { c?.off?.(); },
 } as unknown as SupabaseClient;
 
 // Önizlemeyi baştan başlatmak için (tarayıcı konsolunda): parentappSifirla()
