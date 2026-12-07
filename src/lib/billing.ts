@@ -44,8 +44,9 @@ export const purchase = (plan: PlanId): Promise<PurchaseResult> => storePurchase
 export const restorePurchases = (): Promise<PurchaseResult> => storeRestore();
 
 // Moyo Ebeveyn ücretsiz (kullanıcı kararı 30 Kasım 2026; ortak akislar.md 5 "Moyo Ebeveyn", ekonomi.md 9): uzaktan ayar bayrağı
-// parent_paywall tanımlı değilse KAPALI. Kapalıyken üyelik ekranı, deneme bandı, kilitler, aile daveti ve davet kodu ödül metinleri
+// parent_paywall tanımlı değilse KAPALI. Kapalıyken üyelik ekranı, ücretsiz plan bandı, kilitler, aile daveti ve davet kodu ödül metinleri
 // görünmez; family_access kısıt için kullanılmaz. Kod silinmez (döküm docs/UYELIK_ENVANTERI.md).
+// Deneme sayacı ve deneme metinleri bayraktan bağımsız kalktı (kullanıcı kararı 7 Aralık 2026): sunucu 'trial' dönse de ekranda gün sayısı yok.
 export const PARENT_PAYWALL_FLAG = 'parent_paywall';
 
 // Ücretsiz planda kapalı bir şeye dokunulunca (ya da sunucu premium_required dönünce) üyelik ekranı açılır.

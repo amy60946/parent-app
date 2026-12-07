@@ -5,21 +5,19 @@ import { useNavigation } from '@react-navigation/native';
 import { colors, radius } from '../theme';
 import { useBilling } from '../billing';
 
-// Görevler ve Ben ekranında üyelik durumu: deneme süresi / ücretsiz plan. Üyelerde görünmez.
+// Görevler ve Ben ekranında üyelik durumu: yalnız ücretsiz plan bandı. Deneme sayacı yok (kullanıcı kararı 7 Aralık 2026: deneme düzeni kalktı).
+// Üyelerde ve bayrak parent_paywall kapalıyken görünmez.
 export default function TrialBanner({ style }: { style?: ViewStyle }) {
   const { access, paywall } = useBilling();
   const navigation = useNavigation<any>();
-  if (!paywall || !access || (access.state !== 'trial' && access.state !== 'expired')) return null; // Moyo ücretsiz: bant yok
-  const expired = access.state === 'expired';
-  const text = !expired
-    ? `Ücretsiz deneme · ${access.daysLeft ?? 0} gün kaldı`
-    : access.enforced ? 'Ücretsiz plandasın' : 'Ücretsiz deneme süresi bitti';
+  if (!paywall || !access || access.state !== 'expired' || !access.enforced) return null; // Moyo ücretsiz: bant yok
+  const text = 'Ücretsiz plandasın';
   return (
-    <Pressable onPress={() => navigation.navigate('Paywall')} style={[styles.bar, expired && { backgroundColor: '#FFF6DE' }, style]}
+    <Pressable onPress={() => navigation.navigate('Paywall')} style={[styles.bar, { backgroundColor: '#FFF6DE' }, style]}
       accessibilityLabel={`${text}. Planları gör`}>
-      <Ionicons name={expired ? 'lock-open-outline' : 'time-outline'} size={15} color={colors.navy} />
+      <Ionicons name="lock-open-outline" size={15} color={colors.navy} />
       <Text style={styles.text}>{text}</Text>
-      <Text style={styles.link}>{expired ? 'Premium\'a geç ›' : 'Planlar ›'}</Text>
+      <Text style={styles.link}>Premium'a geç ›</Text>
     </Pressable>
   );
 }
