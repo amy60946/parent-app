@@ -83,14 +83,20 @@ export function useCare(familyId: string | null) {
   // Ekran içi iyimser güncelleme (öneri karara bağlandı, "Bugün uyguladım"): parçalar ayrı ayrı belleğe yazılır
   const careRef = useRef(care);
   careRef.current = care;
+  const planLoaded = useRef(false);
+  planLoaded.current = plan.data !== undefined;
   const setBase = base.set;
   const setPlan = plan.set;
   const setCare = useCallback((v: CareState | null | ((p: CareState | null) => CareState | null)) => {
-    const next = typeof v === 'function' ? v(careRef.current) : v;
-    if (!next) return;
+    const cur = careRef.current;
+    const next = typeof v === 'function' ? v(cur) : v;
+    if (!next || !cur) return;
     careRef.current = next;
-    setBase({ links: next.links, invites: next.invites, suggestions: next.suggestions });
-    if (planOn) setPlan({ todos: next.todos, plans: next.plans });
+    // Yalnız değişen parça yazılır (yazmak o parçanın süren okumasını geçersiz kılar); plan henüz okunmadıysa boşla doldurulmaz
+    if (next.links !== cur.links || next.invites !== cur.invites || next.suggestions !== cur.suggestions) {
+      setBase({ links: next.links, invites: next.invites, suggestions: next.suggestions });
+    }
+    if (planOn && planLoaded.current && (next.todos !== cur.todos || next.plans !== cur.plans)) setPlan({ todos: next.todos, plans: next.plans });
   }, [setBase, setPlan, planOn]);
   // Öneriler başka yerde değişince (uzman gönderdi, eş kabul etti) ekran açıkken de yenilenir (öneriler özet parçasında)
   useEffect(() => (familyId ? onSuggestionsChange(familyId, () => { reloadBase(); }) : undefined), [familyId, reloadBase]);
