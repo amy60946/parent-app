@@ -5,6 +5,7 @@ import { colors, radius } from '../theme';
 import { BehaviorDays, BehaviorLink, DayMark, noneError, stripDays } from '../lib/incidents';
 import { DAY_SHORT, formatTR, fromISO } from '../dates';
 import { track } from '../lib/track';
+import { tick, tap } from '../lib/haptics';
 
 // "Bugün olmadı" (rapor Aşama 2 adım 7, ortak akislar.md 24; kullanıcı kararı 2 Aralık 2026: ana ekranda kart, düğme bütün gün).
 // Her hedef davranış için son 7 günün şeridi: boş = kayıt yok, ✓ = "olmadı" (dokununca geri alınır), ● = o gün olay bildirildi.
@@ -59,7 +60,7 @@ export default function BehaviorDaysCard({ links, days, mark, onReport }: Props)
                   const label = `${isToday ? 'Bugün' : formatTR(d)}: ${STATE_TEXT[m ?? 'empty']}`;
                   const hint = m === 'incident' ? undefined : m === 'none' ? 'Geri almak için dokun' : '"Olmadı" diye işaretlemek için dokun';
                   return (
-                    <Pressable key={d} onPress={() => toggle(l.linkId, b.id, d, m !== 'none')} disabled={m === 'incident' || !!busy}
+                    <Pressable key={d} onPress={() => { tick(); toggle(l.linkId, b.id, d, m !== 'none'); }} disabled={m === 'incident' || !!busy}
                       style={styles.cell} hitSlop={4} accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint}
                       accessibilityState={{ disabled: m === 'incident', selected: m === 'none' }}>
                       <Text style={[styles.day, isToday && styles.dayToday]}>{isToday ? 'Bugün' : dayName(d)}</Text>
@@ -83,7 +84,7 @@ export default function BehaviorDaysCard({ links, days, mark, onReport }: Props)
                 </View>
               ) : (
                 <View style={styles.actions}>
-                  <Pressable onPress={() => toggle(l.linkId, b.id, today, true)} disabled={!!busy} style={[styles.btn, styles.btnMain]} accessibilityRole="button">
+                  <Pressable onPress={() => { tap(); toggle(l.linkId, b.id, today, true); }} disabled={!!busy} style={[styles.btn, styles.btnMain]} accessibilityRole="button">
                     <Text style={styles.btnMainText}>Bugün olmadı</Text>
                   </Pressable>
                   <Pressable onPress={() => onReport(l.linkId, b.id)} style={styles.btn} accessibilityRole="button">

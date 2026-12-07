@@ -12,6 +12,7 @@ import { useChildConsent } from '../legal';
 import { genitive, joinNames } from '../lib/tr';
 import { useModalOpen } from '../lib/modal';
 import { errorText } from '../lib/errors';
+import { tap } from '../lib/haptics';
 
 // Kurulumdan sonra ilk iş: çocuğun cihazını kur (kullanıcı kararı 27 Ekim 2026; ortak/sozlesme/akislar.md 16 adım 13).
 // "Başka cihaz": indirme bağlantısını paylaş + giriş kodu (QR + yazılı). "Bu cihaz": App Store + kod. Çocuk bağlanınca ✓.
@@ -58,7 +59,7 @@ export default function DeviceSetupScreen({ navigation }: any) {
             {c.linked ? (
               <View style={styles.done}><Ionicons name="checkmark" size={14} color={colors.easy.fg} /><Text style={styles.doneText}>Bağlandı</Text></View>
             ) : (
-              <Pressable onPress={() => start(c)} disabled={!!starting} style={styles.start} accessibilityRole="button" accessibilityLabel={`${c.name} için başla`}>
+              <Pressable onPress={() => { tap(); start(c); }} disabled={!!starting} style={styles.start} accessibilityRole="button" accessibilityLabel={`${c.name} için başla`}>
                 {starting === c.id ? <ActivityIndicator color="#fff" size="small" /> : (
                   <>
                     <Text style={{ color: '#fff', fontWeight: '700' }}>Başla</Text>

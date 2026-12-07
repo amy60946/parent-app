@@ -16,6 +16,7 @@ import {
 import { shareCalendarFile } from '../lib/calendarFile';
 import { track } from '../lib/track';
 import { afterModal } from '../lib/modal';
+import { tick, tap } from '../lib/haptics';
 
 // Uzmanım › <uzman> › Randevular (ortak akislar.md 20, ParentApp 1–9). Sunucuda işlev yoksa ya da gösterilecek randevu
 // ve alınabilecek saat yoksa bölüm hiç görünmez. Not, gündem ve paket gelmez (aile görmez).
@@ -146,7 +147,7 @@ export default function SessionsSection({ links, childName, highlight }: {
           {!!feeLabel(s) && <Text style={styles.cap}>{feeLabel(s)}</Text>}
           {!!s.offerExpiresAt && <Text style={styles.cap}>Yanıt için son: {whenLabel(s.offerExpiresAt)}</Text>}
           <View style={styles.btnRow}>
-            <Pressable onPress={() => offer(s, true)} disabled={!!busy} style={[styles.small, styles.smallOn]} accessibilityRole="button">
+            <Pressable onPress={() => { tap(); offer(s, true); }} disabled={!!busy} style={[styles.small, styles.smallOn]} accessibilityRole="button">
               {busy === `${s.id}:offer` ? <ActivityIndicator size="small" color="#fff" /> : <Text style={[styles.smallText, { color: '#fff' }]}>Kabul et</Text>}
             </Pressable>
             <Pressable onPress={() => offer(s, false)} disabled={!!busy} style={styles.small} accessibilityRole="button">
@@ -200,7 +201,7 @@ export default function SessionsSection({ links, childName, highlight }: {
                     </View>
                   ) : (
                     <View style={styles.btnRow}>
-                      <Pressable onPress={() => respond(s, 'ok')} disabled={!!busy} style={[styles.small, styles.smallSoft]} accessibilityRole="button">
+                      <Pressable onPress={() => { tap(); respond(s, 'ok'); }} disabled={!!busy} style={[styles.small, styles.smallSoft]} accessibilityRole="button">
                         {busy === `${s.id}:ok` ? <ActivityIndicator size="small" color={colors.navy} /> : <Text style={styles.smallText}>Geleceğiz</Text>}
                       </Pressable>
                       <Pressable onPress={() => setChangeFor(s)} disabled={!!busy} style={styles.small} accessibilityRole="button">
@@ -230,7 +231,7 @@ export default function SessionsSection({ links, childName, highlight }: {
                     </View>
                   ) : (
                     <View style={styles.btnRow}>
-                      <Pressable onPress={() => respond(s, 'ok')} disabled={!!busy} style={[styles.small, styles.smallSoft]} accessibilityRole="button">
+                      <Pressable onPress={() => { tap(); respond(s, 'ok'); }} disabled={!!busy} style={[styles.small, styles.smallSoft]} accessibilityRole="button">
                         {busy === `${s.id}:ok` ? <ActivityIndicator size="small" color={colors.navy} /> : <Text style={styles.smallText}>Geleceğiz</Text>}
                       </Pressable>
                       <Pressable onPress={() => { setNote(''); setNoteFor(s); }} disabled={!!busy} style={styles.small} accessibilityRole="button">
@@ -286,6 +287,7 @@ export default function SessionsSection({ links, childName, highlight }: {
           <View style={{ paddingTop: 12 }}>
             <Pressable style={styles.btn} disabled={!!busy} accessibilityRole="button" onPress={() => {
               const s = noteFor; if (!s) return;
+              tap();
               setNoteFor(null);
               afterModal(() => respond(s, 'unavailable', note.trim() || undefined));
             }}>
@@ -350,7 +352,7 @@ function BookingSheet({ linkId, slots, onClose, onBooked }: { linkId: string | n
       footer={(
         <View style={{ paddingTop: 12, gap: 8 }}>
           {pick && <Text style={[styles.cap, { textAlign: 'center' }]}>{whenLabel(pick.startsAt)} · {pick.durationMin} dk</Text>}
-          <Pressable style={[styles.btn, !pick && styles.btnOff]} disabled={!pick || busy} onPress={book} accessibilityRole="button">
+          <Pressable style={[styles.btn, !pick && styles.btnOff]} disabled={!pick || busy} onPress={() => { tap(); book(); }} accessibilityRole="button">
             {busy ? <ActivityIndicator color="#fff" /> : <Text style={[styles.btnText, !pick && { color: '#5F6678' }]}>{pick ? 'Randevuyu al' : 'Bir saat seç'}</Text>}
           </Pressable>
         </View>
@@ -358,7 +360,7 @@ function BookingSheet({ linkId, slots, onClose, onBooked }: { linkId: string | n
       <Text style={styles.h}>Gün</Text>
       <View style={styles.chips}>
         {days.map((x) => (
-          <Pressable key={x} onPress={() => { setDay(x); setPick(null); }} style={[styles.pick, x === d && styles.pickOn]} accessibilityRole="button">
+          <Pressable key={x} onPress={() => { if (x !== d) tick(); setDay(x); setPick(null); }} style={[styles.pick, x === d && styles.pickOn]} accessibilityRole="button">
             <Text style={[styles.pickText, x === d && { color: '#fff' }]}>{dayLabel(new Date(x).toISOString())}</Text>
           </Pressable>
         ))}
@@ -366,7 +368,7 @@ function BookingSheet({ linkId, slots, onClose, onBooked }: { linkId: string | n
       <Text style={[styles.h, { marginTop: 12 }]}>Saat</Text>
       <View style={styles.chips}>
         {times.map((s) => (
-          <Pressable key={s.startsAt} onPress={() => setPick(s)} style={[styles.pick, pick?.startsAt === s.startsAt && styles.pickOn]} accessibilityRole="button">
+          <Pressable key={s.startsAt} onPress={() => { if (pick?.startsAt !== s.startsAt) tick(); setPick(s); }} style={[styles.pick, pick?.startsAt === s.startsAt && styles.pickOn]} accessibilityRole="button">
             <Text style={[styles.pickText, pick?.startsAt === s.startsAt && { color: '#fff' }]}>{hhmm(s.startsAt)}</Text>
           </Pressable>
         ))}

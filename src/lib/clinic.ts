@@ -63,11 +63,14 @@ export async function stopSharing(linkId: string) {
   fail(error);
 }
 
-export async function pendingSuggestions(familyId: string): Promise<Suggestion[]> {
-  const { data, error } = await supabase
-    .from('clinic_task_suggestions').select('*').eq('family_id', familyId).eq('status', 'pending').order('created_at');
+// `known`: çağıran paylaşımları zaten okuyorsa (Uzmanım özeti) aynı yanıt kullanılır, ikinci kez okunmaz ("Moyo Mercek: G2").
+// Öneriler ve paylaşımlar aynı anda istenir (önce sırayla gidiyordu).
+export async function pendingSuggestions(familyId: string, known?: ClinicLink[] | Promise<ClinicLink[]>): Promise<Suggestion[]> {
+  const [{ data, error }, links] = await Promise.all([
+    supabase.from('clinic_task_suggestions').select('*').eq('family_id', familyId).eq('status', 'pending').order('created_at'),
+    known ?? listLinks().catch(() => [] as ClinicLink[]),
+  ]);
   fail(error);
-  const links = await listLinks().catch(() => [] as ClinicLink[]);
   return (data ?? [])
     // Paylaşım durdurulduysa eski öneriler gösterilmez
     .filter((r: any) => links.some((l) => l.linkId === r.link_id))

@@ -15,6 +15,7 @@ import { useStore } from '../store';
 import { CARE_PLAN_FLAG } from '../lib/care';
 import { useFlag } from '../clientConfig';
 import { errorText } from '../lib/errors';
+import { tick, tap } from '../lib/haptics';
 
 // Uzmanım › çocuk › Takip planı (ortak/sozlesme/akislar.md 12): uzmanın aileyle paylaştığı hedefler ve aile programı.
 // Ebeveyn modülde günde bir kez "Bugün uyguladım" der; zorluk kendi bildirimidir, puan ya da ölçek değildir.
@@ -232,12 +233,12 @@ function Module({ m, log, onSave, flat }: { m: CareModule; log?: CareLog; onSave
       {active && (
         <View style={{ gap: 10 }}>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Pressable onPress={() => onSave({ moduleId: m.id, practiced: true, difficulty: log?.practiced ? log.difficulty : undefined })}
+            <Pressable onPress={() => { tap(); onSave({ moduleId: m.id, practiced: true, difficulty: log?.practiced ? log.difficulty : undefined }); }}
               style={[styles.btn, log?.practiced && styles.btnOn]} accessibilityState={{ selected: !!log?.practiced }}>
               <Ionicons name="checkmark" size={16} color={log?.practiced ? '#fff' : colors.navy} />
               <Text style={[styles.btnText, log?.practiced && { color: '#fff' }]}>Bugün uyguladım</Text>
             </Pressable>
-            <Pressable onPress={() => onSave({ moduleId: m.id, practiced: false, barrier: log && !log.practiced ? log.barrier : undefined })}
+            <Pressable onPress={() => { if (!log || log.practiced) tick(); onSave({ moduleId: m.id, practiced: false, barrier: log && !log.practiced ? log.barrier : undefined }); }}
               style={[styles.btn, log && !log.practiced && styles.btnMuted]} accessibilityState={{ selected: !!log && !log.practiced }}>
               <Text style={styles.btnText}>Uygulayamadım</Text>
             </Pressable>
@@ -247,7 +248,7 @@ function Module({ m, log, onSave, flat }: { m: CareModule; log?: CareLog; onSave
               <Text style={styles.cap}>Nasıl geçti? (isteğe bağlı)</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                 {ease.map((t, i) => (
-                  <Pressable key={t} onPress={() => onSave({ ...log, difficulty: log.difficulty === i + 1 ? undefined : i + 1 })}
+                  <Pressable key={t} onPress={() => { tick(); onSave({ ...log, difficulty: log.difficulty === i + 1 ? undefined : i + 1 }); }}
                     style={[styles.chip, log.difficulty === i + 1 && styles.chipOn]}>
                     <Text style={[styles.chipText, log.difficulty === i + 1 && { color: '#fff' }]}>{t}</Text>
                   </Pressable>
@@ -260,7 +261,7 @@ function Module({ m, log, onSave, flat }: { m: CareModule; log?: CareLog; onSave
               <Text style={styles.cap}>Ne engel oldu? (isteğe bağlı)</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                 {barriers.map((b) => (
-                  <Pressable key={b.id} onPress={() => onSave({ ...log, barrier: log.barrier === b.id ? undefined : b.id })}
+                  <Pressable key={b.id} onPress={() => { tick(); onSave({ ...log, barrier: log.barrier === b.id ? undefined : b.id }); }}
                     style={[styles.chip, log.barrier === b.id && styles.chipOn]}>
                     <Text style={[styles.chipText, log.barrier === b.id && { color: '#fff' }]}>{b.label}</Text>
                   </Pressable>

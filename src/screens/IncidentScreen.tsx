@@ -6,9 +6,10 @@ import { colors, radius } from '../theme';
 import { IconButton } from '../components/ui';
 import DateField from '../components/DateField';
 import { Bar, Field, Footer, Radio, Scale, s as p } from '../components/TrainingParts';
-import { OTHER_CHOICE, RESPONSES, incidentError, noneError, reportIncident, reportable, useBehaviorDays, useTargetBehaviors } from '../lib/incidents';
+import { OTHER_CHOICE, RESPONSES, incidentError, noneError, reportIncident, reportable, useBehaviorDays, useTargetBehaviorsState } from '../lib/incidents';
 import { fromISO, todayISO } from '../dates';
 import { track } from '../lib/track';
+import { tick, tap } from '../lib/haptics';
 
 // Davranış olayı bildir (ortak akislar.md 24 adım 2; rakibin aile uygulamasına sadık, ClinicApp behaviors/IncidentPreview.tsx ile aynı):
 // 1 "Hangi davranış oldu?" (uzmanın hedef davranışları + Hiçbiri) → 2 kayıt türüne göre ayrıntı (sıklık: tarih + kaç kez; ABC: tarih +
@@ -22,7 +23,8 @@ const NONE = '__none__';
 const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
 export default function IncidentScreen({ navigation, route }: any) {
-  const all = useTargetBehaviors();
+  // Önce eldeki liste (ekran beklemeden açılır), arkada yenileme ("Moyo Mercek: G2")
+  const { list: all, refreshing } = useTargetBehaviorsState();
   const links = useMemo(() => reportable(all).filter((l) => !route.params?.clinicId || l.clinicId === route.params.clinicId), [all, route.params?.clinicId]);
   const [linkId, setLinkId] = useState<string | null>(route.params?.linkId ?? null);
   const link = links.find((l) => l.linkId === linkId) ?? (links.length === 1 ? links[0] : undefined);
@@ -100,7 +102,11 @@ export default function IncidentScreen({ navigation, route }: any) {
     } catch (e) { Alert.alert('Gönderilemedi', incidentError(e)); } finally { setBusy(false); }
   };
 
-  if (all === undefined) {
+  // Bildirimden gelindiyse (yeni eklenen hedef davranış) eldeki liste o paylaşımı ya da davranışı henüz içermeyebilir:
+  // "davranış yok" demeden önce süren yenileme beklenir
+  const wanted = route.params?.behaviorId ?? null;
+  const awaited = refreshing && (!links.length || (!!wanted && !links.some((l) => l.behaviors.some((x) => x.id === wanted))));
+  if (all === undefined || awaited) {
     return <SafeAreaView style={styles.safe}><ActivityIndicator color={colors.navy} style={{ marginTop: 60 }} /></SafeAreaView>;
   }
   if (!links.length) {
@@ -141,7 +147,7 @@ export default function IncidentScreen({ navigation, route }: any) {
               {links.map((l) => {
                 const on = link?.linkId === l.linkId;
                 return (
-                  <Pressable key={l.linkId} onPress={() => { setLinkId(l.linkId); setPick(null); }} style={[styles.chip, on && styles.chipOn]}
+                  <Pressable key={l.linkId} onPress={() => { if (!on) tick(); setLinkId(l.linkId); setPick(null); }} style={[styles.chip, on && styles.chipOn]}
                     accessibilityRole="radio" accessibilityState={{ selected: on }}>
                     <Text style={[styles.chipText, on && { color: '#fff' }]}>{l.childName || 'Çocuk'}</Text>
                   </Pressable>
@@ -159,7 +165,7 @@ export default function IncidentScreen({ navigation, route }: any) {
             {!!b && !!none.days && !none.days[b.id]?.[todayISO()] && (
               <View style={styles.noneRow}>
                 <Text style={styles.noneText}>Bugün hiç olmadıysa:</Text>
-                <Pressable onPress={() => markNone(b.id, b.title)} disabled={noneBusy} hitSlop={12} accessibilityRole="button"
+                <Pressable onPress={() => { tap(); markNone(b.id, b.title); }} disabled={noneBusy} hitSlop={12} accessibilityRole="button"
                   accessibilityHint="Olay bildirmeden, bu davranışın bugün hiç olmadığını kaydeder">
                   {noneBusy ? <ActivityIndicator color={colors.navy} /> : <Text style={styles.noneLink}>"Bugün olmadı" diye işaretle</Text>}
                 </Pressable>
@@ -252,7 +258,7 @@ function Choices({ label, list, value, onChange, text, onText, placeholder }: {
         {[...list, OTHER_CHOICE].map((o) => {
           const on = value === o;
           return (
-            <Pressable key={o} onPress={() => onChange(on ? null : o)} style={[styles.chip, on && styles.chipOn, { maxWidth: '100%' }]}
+            <Pressable key={o} onPress={() => { tick(); onChange(on ? null : o); }} style={[styles.chip, on && styles.chipOn, { maxWidth: '100%' }]}
               accessibilityRole="radio" accessibilityState={{ selected: on }}>
               <Text style={[styles.chipText, on && { color: '#fff' }]}>{o}</Text>
             </Pressable>

@@ -7,6 +7,7 @@ import { CommonActions } from '@react-navigation/native';
 import { BottomTabBarHeightCallbackContext, type BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { colors } from '../theme';
 import { TAB_BAR_GAP, TAB_BAR_HEIGHT, setTabBarCompact, subscribeTabBarCompact } from '../lib/tabBarScroll';
+import { tick } from '../lib/haptics';
 
 // Yüzen "liquid" sekme çubuğu (kullanıcı isteği 17 Kasım 2026: "instagram gibi liquid menü; ekran kullanımı yapılınca küçülsün
 // hafif, kullanım durunca büyüsün"; 19 Kasım 2026: "Liquid Glass gibi, referans videodaki gibi aynı tasarım/renk ile yap.
@@ -142,6 +143,7 @@ export default function LiquidTabBar({ state, descriptors, navigation, insets }:
               data: { behavior: { scrollToTop: focused, popToTop: focused } },
             });
             if (!focused && !event.defaultPrevented) {
+              tick();
               navigation.dispatch({ ...CommonActions.navigate(route.name, route.params), target: state.key });
             }
           };

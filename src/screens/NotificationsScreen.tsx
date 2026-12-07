@@ -20,6 +20,7 @@ const icon: Record<string, keyof typeof Ionicons.glyphMap> = {
   session_scheduled: 'calendar-outline', session_changed: 'calendar-outline', session_cancelled: 'calendar-outline', session_offer: 'calendar-outline',
   session_change_kept: 'calendar-outline', session_change_expired: 'calendar-outline', session_note: 'chatbox-ellipses-outline',
   day_complete: 'checkmark-done-outline', nudge: 'bulb-outline', report_shared: 'document-text-outline',
+  target_behavior_added: 'pulse-outline',
 };
 
 // Bildirime dokununca ilgili ekran. Gösterilecek bir ekran yoksa hiçbir şey olmaz (false döner):
@@ -35,6 +36,13 @@ export function notificationTarget(n: Pick<AppNotification, 'kind' | 'data'>): [
     return ['Review', d.task_id && d.child_id && d.date ? { open: `${d.task_id}|${d.child_id}|${d.date}`, at: Date.now() } : undefined];
   }
   if (n.kind === 'nudge') return nudgeTarget(n.data?.nudge);
+  // Uzman hedef davranış ekledi (akislar.md 24 adım 1a; "Moyo Mercek: G1"): olay bildirme ekranı. Tek hedefse o davranış seçili gelir;
+  // birkaç hedef tek bildirimde toplandıysa o paylaşımın listesi. Paylaşım kimliği yoksa (beklenmez) ekran kendi seçtirir.
+  if (n.kind === 'target_behavior_added') {
+    const d = n.data ?? {};
+    const one = !!d.behavior_id && Number(d.count ?? 1) <= 1;
+    return ['Incident', d.link_id ? { linkId: d.link_id, ...(one ? { behaviorId: d.behavior_id } : {}) } : undefined];
+  }
   if (n.kind === 'message' && childId) return ['Chat', { childId }];
   if (n.kind === 'reward_request') return ['Rewards', { childId }];
   // Uzmanın tek gönderimi (plan + öneriler) ya da öneri: uzmanın sayfası (akislar.md 12, 12.1; data.link_id ya da davetle ilk paylaşım)

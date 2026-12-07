@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, Difficulty, difficultyMeta } from '../theme';
 import { findAvatar } from '../data/avatars';
 import { isPhoto, usePhotoUrl } from '../lib/avatarPhoto';
+import { tick } from '../lib/haptics';
 
 export function Avatar({ id, size = 44, ring = false }: { id: string; size?: number; ring?: boolean }) {
   const a = findAvatar(id);
@@ -86,7 +87,7 @@ export function Segmented<T extends string>({
   return (
     <View style={styles.seg}>
       {options.map((o) => (
-        <Pressable key={o.id} onPress={() => onChange(o.id)} style={[styles.segItem, value === o.id && styles.segActive]}>
+        <Pressable key={o.id} onPress={() => { if (o.id !== value) tick(); onChange(o.id); }} style={[styles.segItem, value === o.id && styles.segActive]}>
           <Text style={{ fontSize: 13, fontWeight: value === o.id ? '700' : '500', color: value === o.id ? colors.navy : colors.muted }}>
             {o.label}
           </Text>
@@ -99,7 +100,7 @@ export function Segmented<T extends string>({
 export function Toggle({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) {
   return (
     <Pressable
-      onPress={() => onChange(!value)}
+      onPress={() => { tick(); onChange(!value); }}
       style={{ width: 46, height: 28, borderRadius: 14, backgroundColor: value ? colors.navy : '#D7DAE2', padding: 3, justifyContent: 'center' }}
     >
       <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: '#fff', alignSelf: value ? 'flex-end' : 'flex-start' }} />

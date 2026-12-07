@@ -16,6 +16,7 @@ import { reportDate, reportPeriod } from './ReportScreen';
 import { useFlag } from '../clientConfig';
 import { PARENT_TRAINING_FLAG } from '../lib/trainings';
 import { useTabBarScroll } from '../lib/tabBarScroll';
+import { tick } from '../lib/haptics';
 
 // Gelişim: çocuklar + aile üyesi "Ben" (ebeveyn eğitimi; ortak akislar.md 22, kullanıcı kararları 5 Kasım 2026)
 // Çocuğun görünümü "A · haftanın tek cümlesi" (bug fixings "Moyo Ebeveyn 6", kullanıcı kararı 1 Aralık 2026): bir cümle +
@@ -133,13 +134,13 @@ export default function ProgressScreen({ navigation, route }: any) {
 
         <View style={{ flexDirection: 'row', gap: 16 }}>
           {children.map((c) => (
-            <Pressable key={c.id} onPress={() => setChildId(c.id)} style={{ alignItems: 'center', gap: 4, opacity: c.id === child?.id ? 1 : 0.5 }}
+            <Pressable key={c.id} onPress={() => { if (c.id !== child?.id) tick(); setChildId(c.id); }} style={{ alignItems: 'center', gap: 4, opacity: c.id === child?.id ? 1 : 0.5 }}
               accessibilityRole="button" accessibilityLabel={`${c.name} gelişimi`}>
               <Avatar id={c.avatar} size={48} ring={c.id === child?.id} />
               <Text style={{ fontSize: 11, color: colors.navy, fontWeight: '600' }}>{c.name}</Text>
             </Pressable>
           ))}
-          {lessonsOn && <Pressable onPress={() => setChildId('me')} style={{ alignItems: 'center', gap: 4, opacity: me ? 1 : 0.5 }}
+          {lessonsOn && <Pressable onPress={() => { if (!me) tick(); setChildId('me'); }} style={{ alignItems: 'center', gap: 4, opacity: me ? 1 : 0.5 }}
             accessibilityRole="button" accessibilityLabel="Ben: senin gelişimin">
             <Avatar id={parent.avatar} size={48} ring={me} />
             <Text style={{ fontSize: 11, color: colors.navy, fontWeight: '600' }}>Ben</Text>
@@ -157,11 +158,11 @@ export default function ProgressScreen({ navigation, route }: any) {
         <>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Text style={[styles.title, { flex: 1 }]}>{genitive(child.name)} haftası</Text>
-          <Pressable onPress={() => setWeek((w) => Math.max(-WEEKS_BACK, w - 1))} disabled={week <= -WEEKS_BACK} hitSlop={8}
+          <Pressable onPress={() => { tick(); setWeek((w) => Math.max(-WEEKS_BACK, w - 1)); }} disabled={week <= -WEEKS_BACK} hitSlop={8}
             style={[styles.weekBtn, week <= -WEEKS_BACK && { opacity: 0.35 }]} accessibilityRole="button" accessibilityLabel="Önceki hafta">
             <Ionicons name="chevron-back" size={18} color={colors.navy} />
           </Pressable>
-          <Pressable onPress={() => setWeek((w) => Math.min(0, w + 1))} disabled={week >= 0} hitSlop={8}
+          <Pressable onPress={() => { tick(); setWeek((w) => Math.min(0, w + 1)); }} disabled={week >= 0} hitSlop={8}
             style={[styles.weekBtn, week >= 0 && { opacity: 0.35 }]} accessibilityRole="button" accessibilityLabel="Sonraki hafta">
             <Ionicons name="chevron-forward" size={18} color={colors.navy} />
           </Pressable>

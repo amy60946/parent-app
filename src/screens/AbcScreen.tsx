@@ -21,6 +21,7 @@ import { useCare } from '../lib/care';
 import { CareGoal } from '../lib/clinic';
 import { track } from '../lib/track';
 import { errorText } from '../lib/errors';
+import { tick, tap } from '../lib/haptics';
 
 // Uzmanın bu çocuk için aileye gönderdiği hedefler (çocuk → hedefler); davranış kaydı isteğe bağlı olarak birine bağlanır
 // (kullanıcı kararı 3 Kasım 2026; ortak proposed/20261103120000_abc_goal.sql)
@@ -87,7 +88,7 @@ export default function AbcScreen({ navigation, route }: any) {
         <AbcForm onDone={() => { setForm(false); load(); }} defaultChild={childFilter === 'all' ? undefined : childFilter} links={links} goals={goals.goals} />
       ) : (
         <ScrollView contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 40 }}>
-          <Pressable style={styles.cta} onPress={() => setForm(true)}>
+          <Pressable style={styles.cta} onPress={() => { tap(); setForm(true); }}>
             <Ionicons name="add" size={20} color="#fff" />
             <Text style={styles.ctaText}>Davranış kaydı ekle</Text>
           </Pressable>
@@ -155,7 +156,7 @@ function Line({ k, v }: { k: string; v: string }) {
 
 function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={[styles.chip, on && { backgroundColor: colors.navy, borderColor: colors.navy }]}>
+    <Pressable onPress={() => { if (!on) tick(); onPress(); }} style={[styles.chip, on && { backgroundColor: colors.navy, borderColor: colors.navy }]}>
       <Text style={{ fontSize: 13, fontWeight: '600', color: on ? '#fff' : colors.navy }}>{label}</Text>
     </Pressable>
   );
@@ -256,7 +257,7 @@ function AbcForm({ onDone, defaultChild, links, goals }: { onDone: () => void; d
           {children.map((x) => {
             const on = childIds.includes(x.id);
             return (
-              <Pressable key={x.id} onPress={() => toggleChild(x.id)} accessibilityState={{ selected: on }}
+              <Pressable key={x.id} onPress={() => { tick(); toggleChild(x.id); }} accessibilityState={{ selected: on }}
                 style={{ alignItems: 'center', gap: 4, opacity: on ? 1 : 0.45 }}>
                 <Avatar id={x.avatar} size={48} ring={on} />
                 <Text style={{ fontSize: 11, fontWeight: '600', color: colors.navy }}>{on ? '✓ ' : ''}{x.name}</Text>
@@ -305,7 +306,7 @@ function AbcForm({ onDone, defaultChild, links, goals }: { onDone: () => void; d
         )}
         <View style={styles.parts}>
           {PARTS.map((p) => (
-            <Pressable key={p} onPress={() => setPart(p)} style={[styles.part, part === p && styles.partOn]}
+            <Pressable key={p} onPress={() => { if (part !== p) tick(); setPart(p); }} style={[styles.part, part === p && styles.partOn]}
               accessibilityState={{ selected: part === p }}>
               <Text style={{ fontSize: 12, fontWeight: '600', color: part === p ? colors.navy : colors.muted }}>{dayPartLabel[p]}</Text>
             </Pressable>
@@ -348,7 +349,7 @@ function AbcForm({ onDone, defaultChild, links, goals }: { onDone: () => void; d
         <Text style={styles.section}>Ne kadar zordu?</Text>
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
           {[1, 2, 3, 4, 5].map((n) => (
-            <Pressable key={n} onPress={() => setIntensity(n)} accessibilityLabel={`Şiddet ${n}`}
+            <Pressable key={n} onPress={() => { if (intensity !== n) tick(); setIntensity(n); }} accessibilityLabel={`Şiddet ${n}`}
               style={[styles.dot, intensity === n && { backgroundColor: colors.navy }]}>
               <Text style={{ fontWeight: '700', color: intensity === n ? '#fff' : colors.navy }}>{n}</Text>
             </Pressable>
@@ -357,7 +358,7 @@ function AbcForm({ onDone, defaultChild, links, goals }: { onDone: () => void; d
         <Text style={[styles.cap, { marginTop: 4 }]}>1 hafif · 5 çok zor</Text>
       </View>
 
-      <Pressable style={[styles.cta, busy && { opacity: 0.6 }]} disabled={busy} onPress={save}>
+      <Pressable style={[styles.cta, busy && { opacity: 0.6 }]} disabled={busy} onPress={() => { tap(); save(); }}>
         {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.ctaText}>Kaydet</Text>}
       </Pressable>
       {/* Acil durum notu kullanıcı isteğiyle kalktı (24 Kasım 2026, hukuk/50 §9); kayıt onay satırı değişmedi */}

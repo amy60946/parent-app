@@ -16,6 +16,7 @@ import { clearPendingClinicInvite, getPendingClinicInvite, isInviteToken, setPen
 import { GUEST_CODE, setPendingGuestCode } from '../lib/guestPass';
 import { InviteInfo, inviteInfo } from '../lib/clinic';
 import { markSignupConsent } from '../lib/legal';
+import { tick, tap } from '../lib/haptics';
 
 const MIN_PASSWORD = 8;
 const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim());
@@ -67,7 +68,7 @@ function Input({ secure, ...props }: TextInputProps & { secure?: boolean }) {
 
 function Cta({ label, onPress, busy, disabled }: { label: string; onPress: () => void; busy?: boolean; disabled?: boolean }) {
   return (
-    <Pressable style={[styles.cta, (busy || disabled) && { opacity: busy ? 0.7 : 0.45 }]} onPress={onPress} disabled={busy || disabled}
+    <Pressable style={[styles.cta, (busy || disabled) && { opacity: busy ? 0.7 : 0.45 }]} onPress={() => { tap(); onPress(); }} disabled={busy || disabled}
       accessibilityRole="button" accessibilityState={{ disabled: !!(busy || disabled) }}>
       {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.ctaText}>{label}</Text>}
     </Pressable>
@@ -325,7 +326,7 @@ export function SignUpScreen({ navigation, route }: any) {
         autoComplete="new-password" textContentType="newPassword" onSubmitEditing={submit} />
       {/* Hukuki satır (hukuk/50 §1.1; kullanıcı isteği 28 Ekim 2026: tek küçük satır, ayrıntı bağlantılarda): koşullar kutulu;
           aydınlatma ve gizlilik kutusuz bağlantı; açık rıza bu ekranda yok */}
-      <Pressable onPress={() => setTerms(!terms)} style={styles.legalRow} accessibilityRole="checkbox" accessibilityState={{ checked: terms }}
+      <Pressable onPress={() => { tick(); setTerms(!terms); }} style={styles.legalRow} accessibilityRole="checkbox" accessibilityState={{ checked: terms }}
         accessibilityLabel="Kullanım Koşulları'nı kabul ediyorum">
         <Ionicons name={terms ? 'checkbox' : 'square-outline'} size={20} color={colors.navy} />
         <Text style={styles.legalText}>

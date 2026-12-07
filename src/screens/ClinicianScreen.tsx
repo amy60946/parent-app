@@ -28,6 +28,7 @@ import { familySessions, syncSessionReminders } from '../lib/sessions';
 import { PARENT_TRAINING_FLAG, useTrainings } from '../lib/trainings';
 import { reportable, useTargetBehaviors } from '../lib/incidents';
 import { errorText } from '../lib/errors';
+import { tap } from '../lib/haptics';
 
 // Uzmanım › uzman (kullanıcı isteği 28 Ekim 2026, Joon "Care › therapist" örneğinden): bugün yapılacaklar (uzmanın aile
 // programındaki uygulamalar + davranış kaydı), çocuk başına program (takip planı), görev önerileri, paylaşılan çocuklar.
@@ -232,7 +233,7 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
                 <Text style={styles.kicker}>{childName(t.childId)} · uygulama</Text>
                 <Text style={styles.rowTitle}>{t.module.title}</Text>
               </Pressable>
-              <Pressable onPress={() => practice(t)} hitSlop={8} accessibilityRole="checkbox" accessibilityState={{ checked: t.doneToday }}
+              <Pressable onPress={() => { tap(); practice(t); }} hitSlop={8} accessibilityRole="checkbox" accessibilityState={{ checked: t.doneToday }}
                 accessibilityLabel={`${t.module.title}: bugün uyguladım`} style={[styles.box, t.doneToday && styles.boxOn]}>
                 {t.doneToday && <Ionicons name="checkmark" size={18} color="#fff" />}
               </Pressable>
