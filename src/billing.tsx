@@ -87,7 +87,7 @@ export function BillingProvider({ children, onPaywall }: { children: React.React
   const access = useMemo<Access | null>(() => (server && entitled && !member(server) && server.state !== 'unknown'
     ? { ...server, state: 'premium', full: true } : server), [server, entitled]);
 
-  // Deneme bitti ve ödeme açık: günde bir kez açılışta üyelik ekranı
+  // Ücretsiz plan ve ödeme açık (bayrak parent_paywall): günde bir kez açılışta üyelik ekranı
   useEffect(() => {
     if (!paywall || access?.state !== 'expired' || !access.enforced) return;
     const today = todayISO();

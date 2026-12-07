@@ -27,8 +27,8 @@
 | Yer | Dosya | Ne gösterir |
 |---|---|---|
 | Üyelik ekranı | `src/screens/PaywallScreen.tsx` (`App.tsx` 55, 280–286, 315) | planlar, fiyat, "Devam et", "Satın alımları geri yükle", "Aboneliği yönet", Apple yenileme metni, "Şimdilik ücretsiz devam et" |
-| Deneme bandı | `src/components/TrialBanner.tsx` (Rutinler 179, Ben 142) | "Ücretsiz deneme · N gün kaldı", "Ücretsiz plandasın", "Ücretsiz deneme süresi bitti", "Premium'a geç ›" |
-| Aile › Hesap › Üyelik satırı | `FamilyScreen` 401, 423–428 | "Yıllık" / "Aylık" / "Klinik" / "Deneme · N gün" / "Ücretsiz" |
+| Ücretsiz plan bandı (deneme sayacı 7 Aralık 2026'da kalktı) | `src/components/TrialBanner.tsx` (Rutinler, Ben) | "Ücretsiz plandasın", "Premium'a geç ›" (yalnız bayrak açık + kısıt açık + plan ücretsizken) |
+| Aile › Hesap › Üyelik satırı | `FamilyScreen` 401, 423–428 | "Yıllık" / "Aylık" / "Klinik" / "Ücretsiz" ("Deneme · N gün" 7 Aralık 2026'da kalktı) |
 | Aile davet et | `src/screens/GuestPassScreen.tsx`, `MeScreen` 134–138, 161–173, `src/lib/guestPass.ts` | "onlara +1 hafta, sana 1 ay", Apple hediye kodu, "Kodu kullan" |
 | Davet kodu girişi | `AuthScreens` 200–235, `SetupScreen` 50–56, 119, 159, `FamilyScreen` 467, 475, `CodeStep` 25 | "ücretsiz deneme süresi 7 gün uzar" |
 | Hesap silme | `DeleteAccountScreen` 27–36, 73–80, 105 | "Aboneliğin Apple'da devam ediyor", "Aboneliği yönet", deneme hakkı için e-posta özeti notu |
@@ -59,3 +59,7 @@
 3. Etkin aboneliği olan aile varsa: Üyelik satırı ve "Aboneliği yönet" onlara görünmeye devam etmeli (karar koordinatörle).
 4. Hesap silmedeki abonelik uyarısı, etkin aboneliği olan aileler bitene kadar kalmalı.
 5. App Privacy'de "Purchases" beyanı ve mağaza metnindeki fiyat bilgisi güncellenir.
+
+## 7 Aralık 2026: deneme sayacı kalktı
+
+Kullanıcı kararı (Moyo Mercek penceresinden; ortak `akislar.md` 5.8a): ücretsiz kullanım olduğu için deneme sayacı ve deneme metinleri bayraktan bağımsız kalktı: bant ("Ücretsiz deneme · N gün kaldı", "Ücretsiz deneme süresi bitti"), Aile › Hesap › Üyelik satırındaki "Deneme · N gün", Üyelik ekranındaki "Ücretsiz deneme süren bitti" başlığı ve "denemende N gün kaldı" cümlesi. Sunucu `family_access` hâlâ `trial` ve `days_left` döndürebilir; ekranda kullanılmaz. Duranlar (aile davet programı kapalı, bayrak arkasında): davet kodundaki "deneme süresi 7 gün uzar" metinleri ve hesap silmedeki deneme hakkı notu (yasal metin; Koordinatör `hukuk/50` ile birlikte).

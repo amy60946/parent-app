@@ -428,8 +428,7 @@ function Account({ onLogout }: { onLogout?: () => void }) {
     : id === 'clinic' ? navigation.navigate('Uzmanım')
     : id === 'legal' ? navigation.navigate('LegalDocs') : setOpen(id));
   const memberText = !access ? '' : access.state === 'premium' ? (access.plan === 'yearly' ? 'Yıllık' : 'Aylık')
-    : access.state === 'clinic' ? 'Klinik' : access.state === 'trial' ? `Deneme · ${access.daysLeft ?? 0} gün`
-    : access.state === 'expired' ? 'Ücretsiz' : '';
+    : access.state === 'clinic' ? 'Klinik' : access.state === 'expired' ? 'Ücretsiz' : ''; // deneme sayacı yok (7 Aralık 2026)
   return (
     <ScrollView {...bar.scrollProps} contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: bar.contentInsetBottom }}>
       <Card style={{ padding: 0 }}>

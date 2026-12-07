@@ -40,7 +40,7 @@ function planView(id: PlanId, prices: StorePrices | null) {
   };
 }
 
-// Üyelik: deneme bitince açılır; Aile > Hesap > Üyelik'ten ve kapalı bir özelliğe dokununca da açılır.
+// Üyelik: Aile > Hesap > Üyelik'ten ve kapalı bir özelliğe dokununca açılır. Deneme sayacı ve deneme metni yok (kullanıcı kararı 7 Aralık 2026).
 export default function PaywallScreen({ navigation, route }: any) {
   const reason: string | undefined = route.params?.reason;
   const { access, refreshAfterPurchase, prices } = useBilling();
@@ -76,14 +76,11 @@ export default function PaywallScreen({ navigation, route }: any) {
     }
   };
 
-  const title = member ? 'Üyeliğin' : state === 'expired' ? 'Ücretsiz deneme süren bitti' : 'Premium\'a geç';
-  // Deneme kartsız ve kendiliğinden ücretlenmez (hukuk/50 §7)
+  const title = member ? 'Üyeliğin' : 'Premium\'a geç';
   const sub = reason
-    ?? (state === 'trial' && access?.daysLeft !== undefined
-      ? `Ücretsiz denemende ${access.daysLeft} gün kaldı. Bittiğinde ücretsiz planla devam edersin; senden kendiliğinden ücret alınmaz.`
-      : state === 'expired'
-        ? 'Ücretsiz planda 1 çocuk ve 3 etkin adımla devam edebilirsin; ödüller, mesajlar ve davranış kayıtları kapanır. Verilerin silinmez.'
-        : 'Ailenin bütün özellikleri tek üyelikte. İki ebeveyn birlikte kullanır.');
+    ?? (state === 'expired'
+      ? 'Ücretsiz planda 1 çocuk ve 3 etkin adımla devam edebilirsin; ödüller, mesajlar ve davranış kayıtları kapanır. Verilerin silinmez.'
+      : 'Ailenin bütün özellikleri tek üyelikte. İki ebeveyn birlikte kullanır.');
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>

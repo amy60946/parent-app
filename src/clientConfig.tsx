@@ -45,11 +45,15 @@ export const useFlag = (key: string) => useContext(Ctx).flags[key] === true;
 // Kanca dışında (ör. telefon bildirimine dokununca yönlendirme): son okunan ayar
 let current: Config = empty;
 export const flagOn = (key: string) => current.flags[key] === true;
+// İlk okuma bitti mi (başarılı ya da değil): soğuk açılışta bildirime dokunulunca bayraklar okunmadan yönlendirme yapılmasın
+let markLoaded: () => void = () => {};
+const loaded = new Promise<void>((r) => { markLoaded = r; });
+export const configLoaded = (ms = 3000) => Promise.race([loaded, new Promise<void>((r) => setTimeout(r, ms))]);
 
 export function ClientConfigProvider({ children }: { children: React.ReactNode }) {
   const [cfg, setCfg] = useState<Config>(empty);
   const [dismissed, setDismissed] = useState<string | null>(null);
-  const load = useCallback(() => { fetchConfig().then((c) => { current = c; setCfg(c); }).catch(() => {}); }, []);
+  const load = useCallback(() => { fetchConfig().then((c) => { current = c; setCfg(c); }).catch(() => {}).finally(() => markLoaded()); }, []);
   useEffect(() => {
     load();
     AsyncStorage.getItem(DISMISS_KEY).then(setDismissed).catch(() => {});

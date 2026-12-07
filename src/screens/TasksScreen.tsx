@@ -55,14 +55,16 @@ export default function TasksScreen({ navigation, route }: any) {
   const [selected, setSelected] = useState(todayISO());
   const [childFilter, setChildFilter] = useState<string | 'all'>('all');
   // Ben › Bugünün ilerlemesi / Senin görevlerin: kişi ve gün süzgeciyle açılır ('me' = ebeveynin kendisi)
+  // reset: yeni adım eklendi (TaskDetails): o gün süzgeçsiz açılır, yeni adım kişi ya da günün bölümü süzgecinde gizli kalmaz
+  const [part, setPart] = useState<PartFilter>('all');
   React.useEffect(() => {
-    const p = route?.params as { filter?: string; date?: string } | undefined;
+    const p = route?.params as { filter?: string; date?: string; reset?: boolean } | undefined;
     if (!p?.filter && !p?.date) return;
+    if (p.reset) { setChildFilter('all'); setPart('all'); }
     if (p.filter) setChildFilter(p.filter);
     if (p.date) setSelected(p.date);
-    navigation.setParams({ filter: undefined, date: undefined });
+    navigation.setParams({ filter: undefined, date: undefined, reset: undefined });
   }, [route?.params?.filter, route?.params?.date]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [part, setPart] = useState<PartFilter>('all');
   // + düğmesi: kısa bas → görev oluştur; basılı tut → "Ödül" ve "Davranış kaydı" düğmeleri (ilk seferde ipucu)
   const [dial, setDial] = useState<'menu' | null>(null);
   const [hint, setHint] = useState(false);
@@ -94,12 +96,17 @@ export default function TasksScreen({ navigation, route }: any) {
     const i = Math.max(0, Math.min(weeks.length - 1, weekIndex));
     requestAnimationFrame(() => listRef.current?.scrollToOffset({ offset: i * width, animated: false }));
   }, [width]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Gün dışarıdan değişince (yeni adımın ilk günü, Ben › kısa yol) şerit o haftaya kayar
+  React.useEffect(() => {
+    const i = Math.max(0, Math.min(weeks.length - 1, weekIndex));
+    requestAnimationFrame(() => listRef.current?.scrollToOffset({ offset: i * width, animated: true }));
+  }, [weekIndex]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // tasks zaten sıra değerine göre dizili geliyor
-  const dayTasks = useMemo<DayItem[]>(() => {
+  // Günün (ve kişi süzgecinin) adımları; günün bölümü süzgeci bunun üstüne uygulanır
+  const dayAll = useMemo<DayItem[]>(() => {
     return tasks
       .filter((t) => taskOccursOn(t, selected))
-      .filter((t) => part === 'all' || (part === 'any' ? !partOf(t) : partOf(t) === part))
       .map((t) => ({
         task: t,
         assigns: childFilter === 'me' ? [] : t.assignments.filter((a) => childFilter === 'all' || a.childId === childFilter),
@@ -107,7 +114,14 @@ export default function TasksScreen({ navigation, route }: any) {
         parents: (pt.assigns[t.id] ?? []).filter((x) => childFilter === 'all' || (childFilter === 'me' && x.userId === pt.me)),
       }))
       .filter((x) => x.assigns.length > 0 || x.parents.length > 0);
-  }, [tasks, selected, childFilter, part, pt.assigns, pt.me]);
+  }, [tasks, selected, childFilter, pt.assigns, pt.me]);
+  // Günün bölümü olmayan adım yoksa o süzgeç görünmez (kullanıcı kararı 7 Aralık 2026); böyle bir adım eklenince kendiliğinden gelir
+  const hasAnyPart = useMemo(() => dayAll.some((x) => !partOf(x.task)), [dayAll]);
+  React.useEffect(() => { if (part === 'any' && !hasAnyPart) setPart('all'); }, [part, hasAnyPart]);
+  const dayTasks = useMemo<DayItem[]>(
+    () => dayAll.filter((x) => part === 'all' || (part === 'any' ? !partOf(x.task) : partOf(x.task) === part)),
+    [dayAll, part],
+  );
 
   // Üst süzgeçler (hafta şeridi, günün bölümü, kişi) kaydırınca gizlenir, yukarı kaydırınca geri gelir (kullanıcı isteği 3 Kasım 2026;
   // "quick return" deseni). Süzgeçler listenin üstünde ayrı katmanda durur, liste aynı yükseklikte boşlukla başlar: gizlenip
@@ -232,9 +246,9 @@ export default function TasksScreen({ navigation, route }: any) {
 
       {/* Günün bölümüne göre hızlı süzgeç */}
       <View style={styles.parts}>
-        {(['all', 'morning', 'noon', 'evening', 'any'] as PartFilter[]).map((p) => {
+        {(['all', 'morning', 'noon', 'evening', 'any'] as PartFilter[]).filter((p) => p !== 'any' || hasAnyPart).map((p) => {
           const on = part === p;
-          const label = p === 'all' ? 'Tümü' : p === 'any' ? 'Herhangi' : dayPartLabel[p];
+          const label = p === 'all' ? 'Tümü' : p === 'any' ? 'Serbest' : dayPartLabel[p];
           return (
             <Pressable key={p} onPress={() => setPart(p)} style={[styles.part, on && styles.partOn]}
               accessibilityRole="button" accessibilityState={{ selected: on }}>

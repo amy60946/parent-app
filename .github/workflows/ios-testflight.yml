@@ -6,10 +6,10 @@ on:
   workflow_dispatch:
     inputs:
       runner:
-        description: "Mac makinesi (macos-15 = Apple işlemci; kuyrukta kalırsa macos-15-intel)"
+        description: "Mac makinesi (xcode-27 = Xcode 27, iOS 27 SDK, varsayılan; yedek: macos-15 = Xcode 26, kuyrukta kalırsa macos-15-intel)"
         type: choice
-        options: [macos-15, macos-15-intel]
-        default: macos-15
+        options: [xcode-27, macos-15, macos-15-intel]
+        default: xcode-27
   push:
     branches: [claude/zen-noether-nlt3wm, main]
 
@@ -22,7 +22,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[ios]')
     # GitHub'da Apple işlemcili (arm64) Mac kapasitesi dolunca iş 15 dk sonra "not acquired" ile düşer (28 Ekim, 2 Kasım 2026);
     # o zaman elle başlatmada macos-15-intel seçilir.
-    runs-on: ${{ inputs.runner || 'macos-15' }}
+    runs-on: ${{ inputs.runner || 'xcode-27' }}
     timeout-minutes: 120
     # App Store Connect gizli değerleri iş düzeyinde değil, yalnız denetim ve imza adımlarında (güvenlik denetimi 22 Kasım 2026)
     env:
