@@ -6,6 +6,7 @@ import { colors, radius } from '../theme';
 import { LegalDoc, isNotice, legalAccept } from '../lib/legal';
 import { track } from '../lib/track';
 import { errorText } from '../lib/errors';
+import { tick, tap } from '../lib/haptics';
 
 // Yeniden onay (hukuk/50 §2): açılışta legal_pending boş değilse. Kullanıcı isteği 28 Ekim 2026: büyük sayfa yerine küçük
 // kart; metin adları tek satırda bağlantı, ayrıntı metinde. Koşullar için tek kutu (önceden işaretli değil); veli olarak
@@ -71,13 +72,13 @@ export default function LegalUpdateScreen({ navigation, route }: any) {
           )}
 
           {parentBox.length > 0 && (
-            <Pressable onPress={() => setOkParent(!okParent)} style={styles.row} accessibilityRole="checkbox" accessibilityState={{ checked: okParent }}>
+            <Pressable onPress={() => { tick(); setOkParent(!okParent); }} style={styles.row} accessibilityRole="checkbox" accessibilityState={{ checked: okParent }}>
               <Ionicons name={okParent ? 'checkbox' : 'square-outline'} size={20} color={colors.navy} />
               <Text style={styles.line}><Links docs={parentBox} /> {parentBox.length > 1 ? 'metinlerini' : 'metnini'} kabul ediyorum.</Text>
             </Pressable>
           )}
           {childBox.length > 0 && (
-            <Pressable onPress={() => setOkChild(!okChild)} style={styles.row} accessibilityRole="checkbox" accessibilityState={{ checked: okChild }}>
+            <Pressable onPress={() => { tick(); setOkChild(!okChild); }} style={styles.row} accessibilityRole="checkbox" accessibilityState={{ checked: okChild }}>
               <Ionicons name={okChild ? 'checkbox' : 'square-outline'} size={20} color={colors.navy} />
               <Text style={styles.line}>Velisi olarak <Links docs={childBox} /> {childBox.length > 1 ? 'metinlerini' : 'metnini'} {kids ? `${kids} adına` : 'çocuğum adına'} kabul ediyorum.</Text>
             </Pressable>
@@ -86,7 +87,7 @@ export default function LegalUpdateScreen({ navigation, route }: any) {
             <Text style={styles.cap}>Verilerinin nasıl işlendiği: <Links docs={notices} /></Text>
           )}
 
-          <Pressable onPress={done} disabled={!all || busy} style={[styles.cta, (!all || busy) && { opacity: 0.45 }]} accessibilityRole="button">
+          <Pressable onPress={() => { tap(); done(); }} disabled={!all || busy} style={[styles.cta, (!all || busy) && { opacity: 0.45 }]} accessibilityRole="button">
             {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.ctaText}>Devam et</Text>}
           </Pressable>
           <Text style={[styles.cap, { textAlign: 'center' }]}>

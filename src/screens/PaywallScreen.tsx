@@ -10,6 +10,7 @@ import { purchase, restorePurchases } from '../lib/billing';
 import { storeManage, StorePrices } from '../lib/purchases';
 import { formatTR, toISO } from '../dates';
 import { errorText } from '../lib/errors';
+import { tick, tap } from '../lib/haptics';
 
 const NOT_CONNECTED = 'Ödeme henüz açık değil. Uygulama App Store\'da yayınlanınca üyelik buradan alınabilecek.';
 const UNAVAILABLE = 'Üyelik seçenekleri şu an App Store\'dan yüklenemedi. Biraz sonra tekrar dene.';
@@ -118,7 +119,7 @@ export default function PaywallScreen({ navigation, route }: any) {
                 const p = planView(id, prices);
                 const on = plan === id;
                 return (
-                  <Pressable key={id} onPress={() => setPlan(id)} style={[styles.plan, on && styles.planOn]}
+                  <Pressable key={id} onPress={() => { if (!on) tick(); setPlan(id); }} style={[styles.plan, on && styles.planOn]}
                     accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`${p.title} ${p.price} / ${p.period}`}>
                     <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={22} color={colors.navy} />
                     <View style={{ flex: 1, gap: 2 }}>
@@ -134,7 +135,7 @@ export default function PaywallScreen({ navigation, route }: any) {
               })}
             </View>
 
-            <Pressable style={[styles.cta, busy && { opacity: 0.6 }]} disabled={busy} onPress={buy} accessibilityLabel="Üyeliği başlat">
+            <Pressable style={[styles.cta, busy && { opacity: 0.6 }]} disabled={busy} onPress={() => { tap(); buy(); }} accessibilityLabel="Üyeliği başlat">
               {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.ctaText}>Devam et</Text>}
             </Pressable>
             <Pressable onPress={restore} disabled={busy} hitSlop={8} style={{ alignSelf: 'center' }}>

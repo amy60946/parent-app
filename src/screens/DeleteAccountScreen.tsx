@@ -13,6 +13,7 @@ import { storeManage, storeSubscription } from '../lib/purchases';
 import { errorText, hintOf } from '../lib/errors';
 import { supabase } from '../lib/supabase';
 import Sheet from '../components/Sheet';
+import { tap } from '../lib/haptics';
 
 // Hesabımı sil (hukuk/50 §5.1; ortak delete_account()). Etkin App Store aboneliği varsa önce uyarı (Apple 5.1.1(v):
 // ödeme Apple'da sürer, önce iptal; silme yine serbest). Abonelik sunucudan ve bu Apple Kimliği'nden (RevenueCat) okunur. Ailede tek ebeveynse
@@ -116,7 +117,7 @@ export default function DeleteAccountScreen({ navigation }: any) {
       </ScrollView>
       <Sheet visible={askPw} title="Hesabını silmek için şifreni gir" onClose={() => { if (!busy) setAskPw(false); }}
         footer={(
-          <Pressable onPress={del} disabled={!pw || busy} style={[styles.cta, { marginTop: 12 }, (!pw || busy) && { opacity: 0.4 }]} accessibilityRole="button">
+          <Pressable onPress={() => { tap(); del(); }} disabled={!pw || busy} style={[styles.cta, { marginTop: 12 }, (!pw || busy) && { opacity: 0.4 }]} accessibilityRole="button">
             {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.ctaText}>Hesabımı sil</Text>}
           </Pressable>
         )}>

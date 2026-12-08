@@ -12,6 +12,7 @@ import { TaskDayPart, dayPartLabel, taskDayPartOf } from '../data/dayParts';
 import { Category, categories, categorySkill, skillLabels } from '../data/templates';
 import { useParentTasks, memberName } from '../parentTasks';
 import { dayToShow, scheduleProblem } from '../lib/taskSchedule';
+import { tick, tap } from '../lib/haptics';
 
 type Row = { on: boolean; difficulty: Difficulty; coins: string };
 
@@ -176,7 +177,7 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
                   {categories.map((c) => {
                     const on = c.id === category;
                     return (
-                      <Pressable key={c.id} onPress={() => setCategory(c.id)} accessibilityState={{ selected: on }}
+                      <Pressable key={c.id} onPress={() => { if (!on) tick(); setCategory(c.id); }} accessibilityState={{ selected: on }}
                         style={{ height: 38, paddingHorizontal: 14, borderRadius: 19, justifyContent: 'center', borderWidth: 1,
                           borderColor: on ? colors.navy : colors.line, backgroundColor: on ? colors.navy : '#fff' }}>
                         <Text style={{ fontSize: 13, fontWeight: '600', color: on ? '#fff' : colors.navy }}>{c.label}</Text>
@@ -374,7 +375,7 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
       </ScrollView>
 
       <View style={styles.bottom}>
-        <Pressable style={styles.cta} onPress={submit}>
+        <Pressable style={styles.cta} onPress={() => { tap(); submit(); }}>
           <Text style={styles.ctaText}>{editing ? 'Kaydet' : 'Adımı ekle'}</Text>
         </Pressable>
       </View>
@@ -385,7 +386,7 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
 function DayDot({ label, on, onPress, size }: { label: string; on: boolean; onPress: () => void; size: number }) {
   return (
     <Pressable
-      onPress={onPress}
+      onPress={() => { tick(); onPress(); }}
       accessibilityLabel={label}
       accessibilityState={{ selected: on }}
       style={{

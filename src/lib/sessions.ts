@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from './supabase';
 import { isMissingRpc } from './clinic';
 import { genitive } from './tr';
+import { refreshCached } from './cacheCore';
 
 // Seans planlama, ebeveyn tarafı (ortak/sozlesme/akislar.md 20 ParentApp 1–9; öneri 20261105100000_sessions.sql, durumlar.md P18).
 // Uzmanım › <uzman> › Randevular. Sunucuda işlev yoksa (öneri uygulanmadı) null: bölüm görünmez.
@@ -56,6 +57,12 @@ export async function familySessions(): Promise<Session[] | null> {
   if (error) { if (isMissingRpc(error)) return null; throw new Error(error.message); }
   return ((data as any[]) ?? []).map(toSession);
 }
+
+// Randevular tek önbellekte ("Moyo Mercek: G2"): Uzmanım › Randevular, bildirimden açılan uzman sayfası ve cihazdaki hatırlatmalar
+// aynı yanıtı kullanır, aynı anda tek istek gider. Her okumadan sonra cihazdaki hatırlatmalar yeniden kurulur.
+export const SESSIONS_KEY = 'family-sessions';
+export const readSessions = () => familySessions().then((l) => { syncSessionReminders(l); return l; });
+export const refreshSessions = () => refreshCached(SESSIONS_KEY, readSessions);
 
 export async function respondSession(id: string, response: 'ok' | 'unavailable', note?: string) {
   const { error } = await supabase.rpc('family_session_respond', { p_id: id, p_response: response, p_note: note ?? null });

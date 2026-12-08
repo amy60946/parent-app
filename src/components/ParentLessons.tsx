@@ -10,6 +10,7 @@ import { listLinks, ClinicLink } from '../lib/clinic';
 import { clinicianName } from '../lib/care';
 import { useParentTasks } from '../parentTasks';
 import { track } from '../lib/track';
+import { tap } from '../lib/haptics';
 
 // Gelişim › Ben: ebeveyn eğitimi (ortak akislar.md 22; kullanıcı kararları 5 Kasım 2026).
 // "Bu haftanın becerisi" kartı (ders + Bu hafta dene + 5 nokta + Bugün uyguladım), Uzmanının önerisi, kütüphane, Öğrendiğin beceriler.
@@ -137,7 +138,7 @@ export default function ParentLessons({ navigation }: { navigation: any }) {
             </View>
             <Text style={styles.cap}>Bu hafta {current.weekDays.length}/{WEEK_DOTS} gün</Text>
           </View>
-          <Pressable onPress={practice} disabled={busy === 'practice'} style={[styles.btn, doneToday && styles.btnDone]}
+          <Pressable onPress={() => { tap(); practice(); }} disabled={busy === 'practice'} style={[styles.btn, doneToday && styles.btnDone]}
             accessibilityRole="button" accessibilityLabel={doneToday ? 'Bugün uygulandı, geri almak için dokun' : 'Bugün uyguladım'}>
             {busy === 'practice' ? <ActivityIndicator color={doneToday ? colors.navy : '#fff'} /> : (
               <>
@@ -176,7 +177,7 @@ export default function ParentLessons({ navigation }: { navigation: any }) {
             {!!l.summary && <Text style={styles.sub}>{l.summary}</Text>}
             {!!a.note && <Text style={styles.note}>“{a.note}”</Text>}
             <View style={[styles.row, { marginTop: 4 }]}>
-              <Pressable onPress={() => start(l)} disabled={busy === l.key} style={[styles.btn, { flex: 1 }]}>
+              <Pressable onPress={() => { tap(); start(l); }} disabled={busy === l.key} style={[styles.btn, { flex: 1 }]}>
                 {busy === l.key ? <ActivityIndicator color="#fff" /> : <Text style={styles.btnText}>{current ? 'Bu haftanın becerisi yap' : 'Başla'}</Text>}
               </Pressable>
               <Pressable onPress={() => open(l.key)} style={styles.btnGhost}><Text style={styles.ghostText}>{l.minutes} dk · Oku</Text></Pressable>
@@ -195,7 +196,7 @@ export default function ParentLessons({ navigation }: { navigation: any }) {
                 <Text style={styles.libTitle}>{l.title}</Text>
                 <Text style={styles.cap} numberOfLines={2}>{[`${l.minutes} dk`, l.summary].filter(Boolean).join(' · ')}</Text>
               </Pressable>
-              <Pressable onPress={() => start(l)} disabled={busy === l.key} style={styles.small} accessibilityRole="button" accessibilityLabel={`${l.title}: başla`}>
+              <Pressable onPress={() => { tap(); start(l); }} disabled={busy === l.key} style={styles.small} accessibilityRole="button" accessibilityLabel={`${l.title}: başla`}>
                 {busy === l.key ? <ActivityIndicator size="small" color={colors.navy} /> : <Text style={styles.smallText}>Başla</Text>}
               </Pressable>
             </View>

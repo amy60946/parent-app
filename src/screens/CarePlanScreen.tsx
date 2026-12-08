@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, Pressable, ScrollView, Alert, StyleSheet, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -12,9 +12,11 @@ import { CareBarrier, CareGoal, CareLog, CareModule, CareRoutine, carePlan, list
 import { genitive } from '../lib/tr';
 import { addDays, fromISO, toISO } from '../dates';
 import { useStore } from '../store';
-import { CARE_PLAN_FLAG } from '../lib/care';
+import { CARE_PLAN_FLAG, LINKS_KEY } from '../lib/care';
+import { useCached } from '../lib/cached';
 import { useFlag } from '../clientConfig';
 import { errorText } from '../lib/errors';
+import { tick, tap } from '../lib/haptics';
 
 // Uzmanım › çocuk › Takip planı (ortak/sozlesme/akislar.md 12): uzmanın aileyle paylaştığı hedefler ve aile programı.
 // Ebeveyn modülde günde bir kez "Bugün uyguladım" der; zorluk kendi bildirimidir, puan ya da ölçek değildir.
@@ -25,6 +27,7 @@ const barriers: { id: CareBarrier; label: string }[] = [
   { id: 'child_resisted', label: 'Çocuk istemedi' },
   { id: 'unsure', label: 'Nasıl yapacağımı bilemedim' },
 ];
+const NO_LOGS: Record<string, CareLog> = {};
 const ease = ['Çok kolaydı', 'Kolaydı', 'Orta', 'Zorlandım', 'Çok zorlandım'];
 
 // Bayrak kapalıyken (ortak akislar.md 12.2) bu ekrana giden yol yok; eski bir bildirim ya da bağlantıyla gelinirse kısa not.
@@ -46,32 +49,31 @@ function CarePlanInner({ navigation, route }: any) {
   const { session } = useAuth();
   const { children, completions } = useStore();
   // Bildirimden açılınca yalnız paylaşım kimliği gelir: çocuk ve uzman adını paylaşımdan bul (rutin satırı için çocuk kimliği de)
-  const [names, setNames] = useState({ childName: route.params.childName as string | undefined, clinician: route.params.clinician as string | undefined, childId: undefined as string | undefined });
-  useEffect(() => {
-    listLinks().then((ls) => {
-      const l = ls.find((x) => x.linkId === linkId);
-      if (l) setNames({ childName: children.find((c) => c.id === l.childId)?.name, clinician: l.clinician || l.clinic, childId: l.childId });
-    }).catch(() => {});
-  }, [linkId]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Paylaşım listesi Uzmanım'la aynı bellekten: oradan gelindiyse adlar beklemeden bulunur ("Moyo Mercek: G2")
+  const shared = useCached(LINKS_KEY, listLinks).data?.find((x) => x.linkId === linkId);
+  const names = shared
+    ? { childName: children.find((c) => c.id === shared.childId)?.name, clinician: shared.clinician || shared.clinic, childId: shared.childId as string | undefined }
+    : { childName: route.params.childName as string | undefined, clinician: route.params.clinician as string | undefined, childId: undefined as string | undefined };
   const { childName, clinician, childId } = names;
-  const [plan, setPlan] = useState<{ goals: CareGoal[]; modules: CareModule[]; routines: CareRoutine[] } | null | undefined>();
-  const [logs, setLogs] = useState<Record<string, CareLog>>({});
   const today = todayISO();
-
-  const load = useCallback(async () => {
-    try {
-      const p = await carePlan(linkId);
-      setPlan(p);
-      if (p?.modules.length) {
-        const l = await todayLogs(p.modules.map((m) => m.id), today);
-        setLogs(Object.fromEntries(l.map((x) => [x.moduleId, x])));
-      }
-    } catch (e) {
-      setPlan(null);
-      Alert.alert('Yüklenemedi', errorText(e));
-    }
-  }, [linkId, today]);
-  useEffect(() => { load(); }, [load]);
+  // Plan ve bugünkü kayıtlar: önce eldeki, öne gelişte arkada yenileme. Kayıtlar planın modüllerine bağlı (sırayla gider).
+  type PlanData = { plan: { goals: CareGoal[]; modules: CareModule[]; routines: CareRoutine[] } | null; logs: Record<string, CareLog> };
+  const cached = useCached<PlanData>(`care-plan-link:${linkId}:${today}`, async () => {
+    const p = await carePlan(linkId);
+    const l = p?.modules.length ? await todayLogs(p.modules.map((m) => m.id), today) : [];
+    return { plan: p, logs: Object.fromEntries(l.map((x) => [x.moduleId, x])) };
+  });
+  // undefined: ilk okuma sürüyor; ilk okuma başarısızsa null (bugünkü gibi "açık değil" notu + uyarı)
+  const plan = cached.data ? cached.data.plan : cached.error && !cached.refreshing ? null : undefined;
+  const logs = cached.data?.logs ?? NO_LOGS;
+  const seenError = useRef(cached.error);
+  useEffect(() => {
+    if (!cached.error || cached.error === seenError.current) return;
+    seenError.current = cached.error;
+    Alert.alert('Yüklenemedi', errorText(cached.error));
+  }, [cached.error]);
+  const setLogs = (fn: (p: Record<string, CareLog>) => Record<string, CareLog>) => cached.set((d) => ({ plan: d?.plan ?? null, logs: fn(d?.logs ?? {}) }));
+  const setPlan = (fn: (p: PlanData['plan']) => PlanData['plan']) => cached.set((d) => ({ plan: fn(d?.plan ?? null), logs: d?.logs ?? {} }));
 
   const save = async (log: CareLog) => {
     if (!session) return;
@@ -232,12 +234,12 @@ function Module({ m, log, onSave, flat }: { m: CareModule; log?: CareLog; onSave
       {active && (
         <View style={{ gap: 10 }}>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Pressable onPress={() => onSave({ moduleId: m.id, practiced: true, difficulty: log?.practiced ? log.difficulty : undefined })}
+            <Pressable onPress={() => { tap(); onSave({ moduleId: m.id, practiced: true, difficulty: log?.practiced ? log.difficulty : undefined }); }}
               style={[styles.btn, log?.practiced && styles.btnOn]} accessibilityState={{ selected: !!log?.practiced }}>
               <Ionicons name="checkmark" size={16} color={log?.practiced ? '#fff' : colors.navy} />
               <Text style={[styles.btnText, log?.practiced && { color: '#fff' }]}>Bugün uyguladım</Text>
             </Pressable>
-            <Pressable onPress={() => onSave({ moduleId: m.id, practiced: false, barrier: log && !log.practiced ? log.barrier : undefined })}
+            <Pressable onPress={() => { if (!log || log.practiced) tick(); onSave({ moduleId: m.id, practiced: false, barrier: log && !log.practiced ? log.barrier : undefined }); }}
               style={[styles.btn, log && !log.practiced && styles.btnMuted]} accessibilityState={{ selected: !!log && !log.practiced }}>
               <Text style={styles.btnText}>Uygulayamadım</Text>
             </Pressable>
@@ -247,7 +249,7 @@ function Module({ m, log, onSave, flat }: { m: CareModule; log?: CareLog; onSave
               <Text style={styles.cap}>Nasıl geçti? (isteğe bağlı)</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                 {ease.map((t, i) => (
-                  <Pressable key={t} onPress={() => onSave({ ...log, difficulty: log.difficulty === i + 1 ? undefined : i + 1 })}
+                  <Pressable key={t} onPress={() => { tick(); onSave({ ...log, difficulty: log.difficulty === i + 1 ? undefined : i + 1 }); }}
                     style={[styles.chip, log.difficulty === i + 1 && styles.chipOn]}>
                     <Text style={[styles.chipText, log.difficulty === i + 1 && { color: '#fff' }]}>{t}</Text>
                   </Pressable>
@@ -260,7 +262,7 @@ function Module({ m, log, onSave, flat }: { m: CareModule; log?: CareLog; onSave
               <Text style={styles.cap}>Ne engel oldu? (isteğe bağlı)</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                 {barriers.map((b) => (
-                  <Pressable key={b.id} onPress={() => onSave({ ...log, barrier: log.barrier === b.id ? undefined : b.id })}
+                  <Pressable key={b.id} onPress={() => { tick(); onSave({ ...log, barrier: log.barrier === b.id ? undefined : b.id }); }}
                     style={[styles.chip, log.barrier === b.id && styles.chipOn]}>
                     <Text style={[styles.chipText, log.barrier === b.id && { color: '#fff' }]}>{b.label}</Text>
                   </Pressable>

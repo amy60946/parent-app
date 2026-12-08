@@ -1,7 +1,7 @@
-import React, { useCallback, useState } from 'react';
+import React from 'react';
 import { View, Text, ScrollView, StyleSheet, ActivityIndicator, Pressable, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useFocusEffect } from '@react-navigation/native';
+import { useCached } from '../lib/cached';
 import { colors, radius } from '../theme';
 import { IconButton } from '../components/ui';
 import { COLUMN } from '../components/Column';
@@ -19,16 +19,14 @@ export const reportDate = (createdAt: string) => formatTR(toISO(new Date(created
 
 export default function ReportScreen({ navigation, route }: any) {
   const id: string | undefined = route.params?.reportId;
-  const [report, setReport] = useState<Report | null | undefined>(undefined);
-  const [error, setError] = useState('');
   const wide = Math.min(useWindowDimensions().width, COLUMN) >= 600; // sütun genişliği (iPad'de en çok 720)
-
-  const load = useCallback(() => {
-    if (!id) { setReport(null); setError('Rapor bulunamadı.'); return; }
-    setError('');
-    familyReport(id).then(setReport).catch((e) => { setReport(null); setError(errorText(e, 'Rapor açılamadı. Biraz sonra tekrar dene.')); });
-  }, [id]);
-  useFocusEffect(load);
+  // Önce eldeki rapor, öne gelişte arkada yenileme ("Moyo Mercek: G2"). Rapor gönderildikten sonra değişmez; açılış yine sunucuya
+  // gider. Okunamazsa ve elde rapor yoksa hata metni + "Tekrar dene".
+  const r = useCached<Report>(id ? `report:${id}` : null, () => familyReport(id!));
+  const failed = r.data === undefined && !!r.error && !r.refreshing;
+  const report: Report | null | undefined = !id || failed ? null : r.data;
+  const error = !id ? 'Rapor bulunamadı.' : failed ? errorText(r.error, 'Rapor açılamadı. Biraz sonra tekrar dene.') : '';
+  const load = r.reload;
 
   const c = report?.content;
   return (

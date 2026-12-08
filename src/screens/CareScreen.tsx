@@ -10,6 +10,7 @@ import { TELL_CLINICIAN } from '../data/clinicTexts';
 import { ClinicianView } from './ClinicianScreen';
 import { ClinicianAvatar } from '../components/ClinicianAvatar';
 import { useTabBarScroll } from '../lib/tabBarScroll';
+import { tick } from '../lib/haptics';
 
 // Uzmanım sekmesi (kullanıcı isteği 28 Ekim 2026, Joon "Care" örneğinden; yapay zekâ asistanı şimdilik yok).
 // 3 Kasım 2026 (kullanıcı isteği): uzman bağlıysa sekme doğrudan uzmanın sayfasıyla açılır (program, öneriler, bugün
@@ -75,7 +76,7 @@ export default function CareScreen({ navigation, route }: any) {
               const on = c.clinicId === cur.clinicId;
               const n = count(c);
               return (
-                <Pressable key={c.clinicId} onPress={() => setSel(c.clinicId)} style={[styles.pick, on && styles.pickOn]}
+                <Pressable key={c.clinicId} onPress={() => { if (!on) tick(); setSel(c.clinicId); }} style={[styles.pick, on && styles.pickOn]}
                   accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${c.name}${n ? `, ${n} bekleyen` : ''}`}>
                   <ClinicianAvatar name={c.name} size={26} light={on} />
                   <Text style={[styles.pickText, on && { color: '#fff' }]} numberOfLines={1}>{c.name}</Text>

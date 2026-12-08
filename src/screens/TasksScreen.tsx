@@ -20,6 +20,7 @@ import { useParentTasks, doneKey, ParentAssign, Member } from '../parentTasks';
 import { difficultyMeta } from '../theme';
 import { COLUMN } from '../components/Column';
 import { useTabBarScroll } from '../lib/tabBarScroll';
+import { tick, tap } from '../lib/haptics';
 
 const HINT_KEY = 'hint-plus-longpress-v2';
 const NEW_REWARD_KEY = 'hint-reward-new';
@@ -224,7 +225,7 @@ export default function TasksScreen({ navigation, route }: any) {
               const isSel = iso === selected;
               const isToday = iso === today;
               return (
-                <Pressable key={iso} style={styles.dayCell} onPress={() => setSelected(iso)}>
+                <Pressable key={iso} style={styles.dayCell} onPress={() => { if (selected !== iso) tick(); setSelected(iso); }}>
                   <Text style={styles.dayName}>{DAY_SHORT[i]}</Text>
                   <View
                     style={[
@@ -250,7 +251,7 @@ export default function TasksScreen({ navigation, route }: any) {
           const on = part === p;
           const label = p === 'all' ? 'Tümü' : p === 'any' ? 'Serbest' : dayPartLabel[p];
           return (
-            <Pressable key={p} onPress={() => setPart(p)} style={[styles.part, on && styles.partOn]}
+            <Pressable key={p} onPress={() => { if (!on) tick(); setPart(p); }} style={[styles.part, on && styles.partOn]}
               accessibilityRole="button" accessibilityState={{ selected: on }}>
               <Text numberOfLines={1} style={{ fontSize: 12, fontWeight: '600', color: on ? colors.navy : colors.muted }}>{label}</Text>
             </Pressable>
@@ -352,7 +353,7 @@ export default function TasksScreen({ navigation, route }: any) {
       <Pressable
         style={[styles.fab, { bottom: bar.barSpace + 16 }]}
         accessibilityLabel="Rutin ekle. Ödül ve davranış kaydı için basılı tut."
-        onPress={() => { if (dial) setDial(null); else if (allow('task')) navigation.navigate('CreateTask', { date: selected }); }}
+        onPress={() => { if (dial) setDial(null); else if (allow('task')) { tap(); navigation.navigate('CreateTask', { date: selected }); } }}
         onLongPress={() => { setDial('menu'); seenHint(); }}
         delayLongPress={350}
       >
@@ -459,7 +460,7 @@ function TaskRow({ item, date, kids, completions, members, me, done, onDone, act
             ))}
           </View>
           {myPart && (
-            <Pressable onPress={() => markable && onDone(!myDone)} disabled={!markable} hitSlop={8}
+            <Pressable onPress={() => { if (markable) { tap(); onDone(!myDone); } }} disabled={!markable} hitSlop={8}
               accessibilityRole="checkbox" accessibilityState={{ checked: myDone, disabled: !markable }}
               accessibilityLabel={myDone ? 'Yaptım işaretini kaldır' : 'Yaptım'}
               style={[styles.myDone, myDone && styles.myDoneOn, !markable && { opacity: 0.35 }]}>
@@ -492,7 +493,7 @@ const addDaysISO = (iso: string, n: number) => toISO(addDays(fromISO(iso), n));
 
 function Chip({ label, active, onPress, avatar }: { label: string; active: boolean; onPress: () => void; avatar?: string }) {
   return (
-    <Pressable onPress={onPress} style={[styles.chip, active && { backgroundColor: colors.navy }]}>
+    <Pressable onPress={() => { if (!active) tick(); onPress(); }} style={[styles.chip, active && { backgroundColor: colors.navy }]}>
       {avatar && <Avatar id={avatar} size={20} />}
       <Text style={{ fontSize: 13, fontWeight: '600', color: active ? '#fff' : colors.navy }}>{label}</Text>
     </Pressable>

@@ -1,8 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ActivityIndicator, Alert, TextInput, AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNotifications } from '../notifications';
-import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius } from '../theme';
 import Info from './Info';
@@ -10,12 +9,16 @@ import Sheet from './Sheet';
 import SessionChangeSheet from './SessionChangeSheet';
 import { ClinicLink } from '../lib/clinic';
 import {
-  Session, Slot, familySessions, respondSession, respondOffer, bookingSlots, bookSlot, sessionError, syncSessionReminders,
+  Session, Slot, SESSIONS_KEY, readSessions, refreshSessions, respondSession, respondOffer, bookingSlots, bookSlot, sessionError, syncSessionReminders,
   whenLabel, dayLabel, hhmm, placeLabel, STATUS_LABEL, sessionIcs, feeLabel, FEE_NOTE, withdrawSessionChange, optionLabel, ChangeRequest,
 } from '../lib/sessions';
 import { shareCalendarFile } from '../lib/calendarFile';
 import { track } from '../lib/track';
 import { afterModal } from '../lib/modal';
+import { tick, tap } from '../lib/haptics';
+import { useCached } from '../lib/cached';
+import { cacheOwner } from '../lib/cacheCore';
+import { useAuth } from '../lib/auth';
 
 // Uzmanım › <uzman> › Randevular (ortak akislar.md 20, ParentApp 1–9). Sunucuda işlev yoksa ya da gösterilecek randevu
 // ve alınabilecek saat yoksa bölüm hiç görünmez. Not, gündem ve paket gelmez (aile görmez).
@@ -33,29 +36,31 @@ const RESULT: Partial<Record<ChangeRequest['status'], string>> = {
 };
 
 // Cihazdaki seans hatırlatmaları: açılışta, öne gelişte ve yeni seans bildiriminde yeniden kurulur; çıkışta silinir.
+// Randevular ortak önbellekten okunur (SESSIONS_KEY): bu okuma Uzmanım'daki listeyi de tazeler, hatırlatmalar okumayla kurulur.
 export function SessionReminderSync() {
   const { items } = useNotifications();
+  cacheOwner(useAuth().session?.user.id); // bellek bu hesabın (ekran kancası henüz çizilmediyse)
   const latest = items.find((n) => n.kind.startsWith('session_'))?.id;
-  useEffect(() => { syncSessionReminders(); }, [latest]);
+  useEffect(() => { refreshSessions().catch(() => {}); }, [latest]);
   useEffect(() => {
-    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') syncSessionReminders(); });
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') refreshSessions().catch(() => {}); });
     return () => { sub.remove(); syncSessionReminders(null); };
   }, []);
   return null;
 }
 
+// Önce eldeki liste, ekran her öne geldiğinde arkada yenileme ("Moyo Mercek: G2"). undefined: ilk okuma sürüyor, null: sunucuda yok
+// ya da ilk okuma başarısız (bölüm görünmez).
 export function useSessions() {
-  const [list, setList] = useState<Session[] | null | undefined>(undefined);
-  const reload = useCallback(() => familySessions().then((l) => { setList(l); syncSessionReminders(l); }).catch(() => setList((x) => x ?? null)), []);
-  useFocusEffect(useCallback(() => { reload(); }, [reload]));
-  return { list, reload };
+  const r = useCached(SESSIONS_KEY, readSessions);
+  const list = r.data === undefined && r.error && !r.refreshing ? null : r.data;
+  return { list, reload: r.reload };
 }
 
 export default function SessionsSection({ links, childName, highlight }: {
   links: ClinicLink[]; childName: (id: string) => string; highlight?: string;
 }) {
   const { list, reload } = useSessions();
-  const [slots, setSlots] = useState<Record<string, Slot[]>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [showPast, setShowPast] = useState(false);
   const [noteFor, setNoteFor] = useState<Session | null>(null);
@@ -68,13 +73,11 @@ export default function SessionsSection({ links, childName, highlight }: {
   useEffect(() => { AsyncStorage.getItem(OPEN_KEY).then((v) => { if (v === '1' || v === '0') setExpanded((x) => x ?? v === '1'); }).catch(() => {}); }, []);
   const toggle = (v: boolean) => { setExpanded(v); AsyncStorage.setItem(OPEN_KEY, v ? '1' : '0').catch(() => {}); };
   const ids = links.map((l) => l.linkId).join(',');
-  useFocusEffect(useCallback(() => {
-    let live = true;
-    Promise.all(links.map(async (l) => [l.linkId, await bookingSlots(l.linkId).catch(() => [])] as const))
-      .then((r) => { if (live) setSlots(Object.fromEntries(r)); });
-    return () => { live = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ids]));
+  // Alınabilecek saatler de önce eldeki, öne gelişte arkada yenilenir (paylaşım listesi kimlikleriyle)
+  const slotsCache = useCached(ids ? `booking-slots:${ids}` : null, () =>
+    Promise.all(links.map(async (l) => [l.linkId, await bookingSlots(l.linkId).catch(() => [] as Slot[])] as const)).then((r) => Object.fromEntries(r) as Record<string, Slot[]>));
+  const slots = slotsCache.data ?? {};
+  const setSlots = slotsCache.set;
 
   const mine = useMemo(() => (list ?? []).filter((s) => links.some((l) => l.linkId === s.linkId)), [list, ids]); // eslint-disable-line react-hooks/exhaustive-deps
   const now = Date.now();
@@ -146,7 +149,7 @@ export default function SessionsSection({ links, childName, highlight }: {
           {!!feeLabel(s) && <Text style={styles.cap}>{feeLabel(s)}</Text>}
           {!!s.offerExpiresAt && <Text style={styles.cap}>Yanıt için son: {whenLabel(s.offerExpiresAt)}</Text>}
           <View style={styles.btnRow}>
-            <Pressable onPress={() => offer(s, true)} disabled={!!busy} style={[styles.small, styles.smallOn]} accessibilityRole="button">
+            <Pressable onPress={() => { tap(); offer(s, true); }} disabled={!!busy} style={[styles.small, styles.smallOn]} accessibilityRole="button">
               {busy === `${s.id}:offer` ? <ActivityIndicator size="small" color="#fff" /> : <Text style={[styles.smallText, { color: '#fff' }]}>Kabul et</Text>}
             </Pressable>
             <Pressable onPress={() => offer(s, false)} disabled={!!busy} style={styles.small} accessibilityRole="button">
@@ -200,7 +203,7 @@ export default function SessionsSection({ links, childName, highlight }: {
                     </View>
                   ) : (
                     <View style={styles.btnRow}>
-                      <Pressable onPress={() => respond(s, 'ok')} disabled={!!busy} style={[styles.small, styles.smallSoft]} accessibilityRole="button">
+                      <Pressable onPress={() => { tap(); respond(s, 'ok'); }} disabled={!!busy} style={[styles.small, styles.smallSoft]} accessibilityRole="button">
                         {busy === `${s.id}:ok` ? <ActivityIndicator size="small" color={colors.navy} /> : <Text style={styles.smallText}>Geleceğiz</Text>}
                       </Pressable>
                       <Pressable onPress={() => setChangeFor(s)} disabled={!!busy} style={styles.small} accessibilityRole="button">
@@ -230,7 +233,7 @@ export default function SessionsSection({ links, childName, highlight }: {
                     </View>
                   ) : (
                     <View style={styles.btnRow}>
-                      <Pressable onPress={() => respond(s, 'ok')} disabled={!!busy} style={[styles.small, styles.smallSoft]} accessibilityRole="button">
+                      <Pressable onPress={() => { tap(); respond(s, 'ok'); }} disabled={!!busy} style={[styles.small, styles.smallSoft]} accessibilityRole="button">
                         {busy === `${s.id}:ok` ? <ActivityIndicator size="small" color={colors.navy} /> : <Text style={styles.smallText}>Geleceğiz</Text>}
                       </Pressable>
                       <Pressable onPress={() => { setNote(''); setNoteFor(s); }} disabled={!!busy} style={styles.small} accessibilityRole="button">
@@ -286,6 +289,7 @@ export default function SessionsSection({ links, childName, highlight }: {
           <View style={{ paddingTop: 12 }}>
             <Pressable style={styles.btn} disabled={!!busy} accessibilityRole="button" onPress={() => {
               const s = noteFor; if (!s) return;
+              tap();
               setNoteFor(null);
               afterModal(() => respond(s, 'unavailable', note.trim() || undefined));
             }}>
@@ -303,7 +307,7 @@ export default function SessionsSection({ links, childName, highlight }: {
         onDone={(msg) => { setChangeFor(null); reload(); afterModal(() => Alert.alert(msg)); }} />
 
       <BookingSheet linkId={booking} slots={booking ? slots[booking] ?? [] : []} onClose={() => setBooking(null)}
-        onBooked={() => { setBooking(null); reload(); bookingSlots(booking!).then((s) => setSlots((x) => ({ ...x, [booking!]: s }))).catch(() => {}); }} />
+        onBooked={() => { setBooking(null); reload(); bookingSlots(booking!).then((s) => setSlots((x) => ({ ...(x ?? {}), [booking!]: s }))).catch(() => {}); }} />
     </View>
   );
 }
@@ -350,7 +354,7 @@ function BookingSheet({ linkId, slots, onClose, onBooked }: { linkId: string | n
       footer={(
         <View style={{ paddingTop: 12, gap: 8 }}>
           {pick && <Text style={[styles.cap, { textAlign: 'center' }]}>{whenLabel(pick.startsAt)} · {pick.durationMin} dk</Text>}
-          <Pressable style={[styles.btn, !pick && styles.btnOff]} disabled={!pick || busy} onPress={book} accessibilityRole="button">
+          <Pressable style={[styles.btn, !pick && styles.btnOff]} disabled={!pick || busy} onPress={() => { tap(); book(); }} accessibilityRole="button">
             {busy ? <ActivityIndicator color="#fff" /> : <Text style={[styles.btnText, !pick && { color: '#5F6678' }]}>{pick ? 'Randevuyu al' : 'Bir saat seç'}</Text>}
           </Pressable>
         </View>
@@ -358,7 +362,7 @@ function BookingSheet({ linkId, slots, onClose, onBooked }: { linkId: string | n
       <Text style={styles.h}>Gün</Text>
       <View style={styles.chips}>
         {days.map((x) => (
-          <Pressable key={x} onPress={() => { setDay(x); setPick(null); }} style={[styles.pick, x === d && styles.pickOn]} accessibilityRole="button">
+          <Pressable key={x} onPress={() => { if (x !== d) tick(); setDay(x); setPick(null); }} style={[styles.pick, x === d && styles.pickOn]} accessibilityRole="button">
             <Text style={[styles.pickText, x === d && { color: '#fff' }]}>{dayLabel(new Date(x).toISOString())}</Text>
           </Pressable>
         ))}
@@ -366,7 +370,7 @@ function BookingSheet({ linkId, slots, onClose, onBooked }: { linkId: string | n
       <Text style={[styles.h, { marginTop: 12 }]}>Saat</Text>
       <View style={styles.chips}>
         {times.map((s) => (
-          <Pressable key={s.startsAt} onPress={() => setPick(s)} style={[styles.pick, pick?.startsAt === s.startsAt && styles.pickOn]} accessibilityRole="button">
+          <Pressable key={s.startsAt} onPress={() => { if (pick?.startsAt !== s.startsAt) tick(); setPick(s); }} style={[styles.pick, pick?.startsAt === s.startsAt && styles.pickOn]} accessibilityRole="button">
             <Text style={[styles.pickText, pick?.startsAt === s.startsAt && { color: '#fff' }]}>{hhmm(s.startsAt)}</Text>
           </Pressable>
         ))}

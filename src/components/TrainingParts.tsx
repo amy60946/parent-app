@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, Pressable, TextInput, StyleSheet, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius } from '../theme';
+import { tap, tick } from '../lib/haptics';
 
 // Ebeveyn eğitimi ve davranış olayı ekranlarının ortak parçaları (rakibin aile uygulamasındaki düzen; ClinicApp
 // "Ebeveyn deneyimini önizle" ekranlarıyla aynı: training/ParentPreview.tsx, behaviors/IncidentPreview.tsx).
@@ -28,7 +29,7 @@ export function Footer({ back, onBack, next, onNext, disabled, busy }: {
       {!!back && onBack && (
         <Pressable onPress={onBack} style={s.ghost} accessibilityRole="button"><Text style={s.ghostText}>{back}</Text></Pressable>
       )}
-      <Pressable onPress={onNext} disabled={disabled || busy} style={[s.primary, { flex: 1 }, (disabled || busy) && { opacity: 0.45 }]}
+      <Pressable onPress={() => { tap(); onNext(); }} disabled={disabled || busy} style={[s.primary, { flex: 1 }, (disabled || busy) && { opacity: 0.45 }]}
         accessibilityRole="button" accessibilityState={{ disabled: !!disabled || !!busy }}>
         {busy ? <ActivityIndicator color="#fff" /> : <Text style={s.primaryText}>{next}</Text>}
       </Pressable>
@@ -38,7 +39,7 @@ export function Footer({ back, onBack, next, onNext, disabled, busy }: {
 
 export function Radio({ label, on, onPress, disabled }: { label: string; on: boolean; onPress: () => void; disabled?: boolean }) {
   return (
-    <Pressable onPress={onPress} disabled={disabled} style={[s.opt, on && s.optOn]} accessibilityRole="radio" accessibilityState={{ selected: on }}>
+    <Pressable onPress={() => { if (!on) tick(); onPress(); }} disabled={disabled} style={[s.opt, on && s.optOn]} accessibilityRole="radio" accessibilityState={{ selected: on }}>
       <Text style={[s.p, { flex: 1 }]}>{label}</Text>
       <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={20} color={on ? colors.navy : colors.faint} />
     </Pressable>
@@ -68,7 +69,7 @@ export function Scale({ value, onChange, low, high, labels }: { value: number | 
         {labels.map((l, i) => {
           const on = value === i + 1;
           return (
-            <Pressable key={l} onPress={() => onChange(i + 1)} style={[s.scale, on && s.scaleOn]} accessibilityRole="radio"
+            <Pressable key={l} onPress={() => { if (!on) tick(); onChange(i + 1); }} style={[s.scale, on && s.scaleOn]} accessibilityRole="radio"
               accessibilityState={{ selected: on }} accessibilityLabel={`${i + 1}: ${l}`}>
               <Text style={[s.scaleText, on && { color: '#fff' }]}>{i + 1}</Text>
             </Pressable>

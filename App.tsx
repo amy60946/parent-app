@@ -107,8 +107,7 @@ function Tabs() {
       tabBar={(props) => <LiquidTabBar {...props} />}
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarActiveTintColor: '#fff',
-        tabBarInactiveTintColor: '#fff', // simgeler iki durumda da beyaz; seçili olan dolu glif (LiquidTabBar)
+        // simge rengini LiquidTabBar verir (açık cam: seçili koyu dolu glif, ötekiler gri)
         tabBarStyle: { position: 'absolute' }, // çubuk içeriğin üstünde yüzer
         tabBarIcon: ({ focused, color, size }) => (
           <Ionicons name={icons[route.name][focused ? 1 : 0]} size={size} color={color} />
@@ -139,7 +138,7 @@ function Tabs() {
 const Loading = Splash;
 
 function Main() {
-  const { ready, children } = useStore();
+  const { ready, children, setupCompleted } = useStore();
   const { session } = useAuth();
   // İlk kurulum (kullanıcı kararları 27 Ekim 2026; ortak/sozlesme/akislar.md 16): bitmemişse uygulama "Setup" ile açılır.
   // Sunucuda kurulum alanı yoksa (öneri uygulanmadı) bitmiş sayılır ve aşağıdaki "Kodun var mı?" akışı sürer.
@@ -147,6 +146,8 @@ function Main() {
   const afterDevice = React.useRef(false);
   React.useEffect(() => {
     if (!ready || !session) return;
+    // Açılışta store profili zaten okudu: ikinci istek yok ("Moyo Mercek: G2"); okunmadıysa eskisi gibi sor
+    if (setupCompleted != null) { setSetup(setupCompleted ? 'done' : 'needed'); return; }
     setupDone(session.user.id).then((d) => setSetup(d ? 'done' : 'needed')).catch(() => setSetup('done'));
   }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
   // Yasal metinler (hukuk/50 §1.1, §2; ortak proposed/20261027200000_legal.sql): kayıtta işaretlenen koşullar oturum açılınca

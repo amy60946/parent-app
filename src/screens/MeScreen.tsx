@@ -1,7 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import NotificationBell from '../components/NotificationBell';
@@ -17,7 +16,8 @@ import { useStore, taskOccursOn } from '../store';
 import { useParentTasks, doneKey } from '../parentTasks';
 import { useAuth } from '../lib/auth';
 import { useCare } from '../lib/care';
-import { intakeStatus } from '../lib/intake';
+import { intakeKey, intakeStatus } from '../lib/intake';
+import { useCached } from '../lib/cached';
 import { countSuggestions } from '../lib/clinic';
 import TrialBanner from '../components/TrialBanner';
 import { KEPT_NOTE, openTaskCount, trainingPct, useTrainings } from '../lib/trainings';
@@ -46,7 +46,6 @@ export default function MeScreen({ navigation }: any) {
   const bar = useTabBarScroll(); // yüzen sekme çubuğu: kaydırınca küçülür; alt boşluk
   const [guestHidden, setGuestHidden] = useState<boolean | null>(null);
   const referral = useFlag(PARENT_PAYWALL_FLAG); // kapalıyken "Aile davet et" kartı ve hediye simgesi yok (Moyo ücretsiz, 30 Kasım 2026)
-  const [intakeMissing, setIntakeMissing] = useState(false);
   const [guide, setGuide] = useState(false);
   // Ebeveyn eğitimi ve davranış olayı (ortak akislar.md 23–24; rakibin "Görevlerin" / "Derslere devam et" bölümleri).
   // Sunucuda işlev yoksa (SQL uygulanmadı) ya da uzman bir şey vermediyse bölümler görünmez.
@@ -65,11 +64,11 @@ export default function MeScreen({ navigation }: any) {
   };
 
   useEffect(() => { AsyncStorage.getItem(GUEST_HIDDEN).then((v) => setGuestHidden(v === '1')).catch(() => setGuestHidden(false)); }, []);
-  // Tanışma soruları atlandıysa (uzman davetiyle gelen aile) burada tamamlanır
-  useFocusEffect(useCallback(() => {
-    if (!session) return;
-    intakeStatus(session.user.id).then((st) => setIntakeMissing(!st.family)).catch(() => {});
-  }, [session]));
+  // Tanışma soruları atlandıysa (uzman davetiyle gelen aile) burada tamamlanır. Önce eldeki yanıt, öne gelişte arkada yenileme
+  // ("Moyo Mercek: G2"); Tanışma ekranı kapanınca bu ekran öne gelir ve yanıt yeniden okunur.
+  const uid = session?.user.id;
+  const intake = useCached(uid ? intakeKey(uid) : null, () => intakeStatus(uid!));
+  const intakeMissing = intake.data ? !intake.data.family : false;
   const hideGuest = () => { setGuestHidden(true); AsyncStorage.setItem(GUEST_HIDDEN, '1').catch(() => {}); };
 
   const pending = Object.values(completions).filter((s) => s === 'pending').length;

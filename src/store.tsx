@@ -85,6 +85,9 @@ export type IssuedCode = { code: string; expiresAt: string };
 type Store = {
   ready: boolean;
   familyId: string | null;
+  // İlk kurulum bitti mi: açılışta okunan profilden (App ikinci kez okumasın; "Moyo Mercek: G2"). null = henüz okunmadı.
+  // Profil yoksa bitmiş sayılır (intake.ts setupDone ile aynı kural); alan yanıtta yoksa null kalır, App eskisi gibi ayrıca okur.
+  setupCompleted?: boolean | null;
   parent: Parent;
   children: Child[];
   tasks: Task[];
@@ -233,6 +236,7 @@ const emptyParent: Parent = { id: '', nickname: 'Ben', name: '', avatar: 'erkek'
 export function StoreProvider({ userId, children: kids }: { userId: string | null; children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [familyId, setFamilyId] = useState<string | null>(null);
+  const [setupCompleted, setSetupCompleted] = useState<boolean | null>(null);
   const [parent, setParent] = useState<Parent>(emptyParent);
   const [children, setChildren] = useState<Child[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -305,7 +309,9 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
       await new Promise((r) => setTimeout(r, 800));
       ({ data: profile } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle());
     }
-    if (!profile) { setReady(true); return; }
+    if (!profile) { setSetupCompleted(true); setReady(true); return; }
+    // Alan yanıtta yoksa (eski sunucu, önizleme) karar App'teki ayrı okumaya kalır (null)
+    setSetupCompleted('setup_completed_at' in profile ? !!(profile as any).setup_completed_at : null);
     setParent({ id: profile.id, nickname: profile.nickname, name: profile.name, avatar: profile.avatar });
     const f: string | null = profile.family_id;
     fid.current = f;
@@ -330,7 +336,7 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
 
   // Oturum değişince sıfırla ve yeniden yükle
   useEffect(() => {
-    setReady(false);
+    setReady(false); setSetupCompleted(null);
     setFamilyId(null); fid.current = null;
     setParent(emptyParent); setChildren([]); setTasks([]); setCompletions({});
     setMessages([]); setSavedRows([]); setInviteCodes([]);
@@ -791,7 +797,7 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
   const allTemplates = useMemo(() => [...customTemplates, ...baseTemplates], [customTemplates]);
 
   const value: Store = {
-    ready, familyId,
+    ready, familyId, setupCompleted,
     parent, children, tasks, completions, messages, savedIds, customTemplates, inviteCodes,
     addChild, renameChild, setChildAvatar, setChildAgeBand, childBalance, unlinkChildDevice, updateParent, addTasks, reorderTasks, updateTask, deleteTask, toggleCompletion, review,
     toggleSaved, addCustomTemplate, allTemplates, sendMessage, sendSticker, markThreadRead, sendPhoto, sendVoice, createInviteCode, createChildCode, joinFamily, refresh,

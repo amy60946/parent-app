@@ -9,6 +9,7 @@ import { Chip, LESSON_NOTE, lessonByKey, useLessons } from '../components/Parent
 import { lessonBody, openLesson, startLesson, practiceLesson, lessonError } from '../lib/lessons';
 import { useParentTasks } from '../parentTasks';
 import { track } from '../lib/track';
+import { tap } from '../lib/haptics';
 
 // Ders sayfası (ortak akislar.md 22 adım 6): başlık, süre, metin, "Bu hafta dene", sınır notu.
 // Başlanmış derste ilk açılış kaydedilir (taş yok). Uzmanın önerdiği derste uzmanın uygulama günlerini gördüğü yazılır.
@@ -88,7 +89,7 @@ export default function LessonScreen({ navigation, route }: any) {
           </ScrollView>
           {!lesson.retired && (
             <View style={styles.bar}>
-              <Pressable onPress={act} disabled={busy} style={[styles.btn, doneToday && styles.btnDone]} accessibilityRole="button">
+              <Pressable onPress={() => { tap(); act(); }} disabled={busy} style={[styles.btn, doneToday && styles.btnDone]} accessibilityRole="button">
                 {busy ? <ActivityIndicator color={doneToday ? colors.navy : '#fff'} /> : (
                   <>
                     {mine?.status === 'current' && <Ionicons name={doneToday ? 'checkmark-circle' : 'checkmark-circle-outline'} size={18} color={doneToday ? colors.easy.fg : '#fff'} />}

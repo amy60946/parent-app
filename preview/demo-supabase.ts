@@ -327,7 +327,45 @@ let db = load();
 // Aynı sayfadaki öteki uygulama yazmış olabilir: her işlemden önce depodan tazele
 const sync = () => {
   try { if (localStorage.getItem(KEY)) db = load(); } catch { /* yok say */ }
+  if (deriveParentNotifications(db)) save();
 };
+// Hedef davranış eklenince aileye bildirim (ortak öneri 20261207200000_target_behavior_notify; "Moyo Mercek: G1"). Gerçekte sunucu tetikleyicisi
+// yazar; önizlemede Mercek penceresinin eklediği satırdan türetilir. Kural aynı: davranış aileye ilk kez görünür olunca (ebeveyn kaydı açık,
+// arşivli değil, paylaşım açık) ailenin her ebeveynine tek bildirim; okunmamış ve 10 dakikadan yeni bildirim varsa yenisi onun üstüne yazılır;
+// metinde davranışın adı yok. İlk çalışmada örnek verinin (bir saatten eski) davranışları bildirilmiş sayılır.
+function deriveParentNotifications(x: Db): boolean {
+  const list: Row[] = x.clinic_target_behaviors ?? [];
+  let changed = false;
+  if (!x.behaviorNotifySeeded) {
+    x.behaviorNotifySeeded = true;
+    list.forEach((b) => { if (b.family_notified_at == null && Date.parse(b.created_at) < Date.now() - 3600e3) b.family_notified_at = b.created_at; });
+    changed = true;
+  }
+  let nextId = (x.notifications ?? []).reduce((a: number, n: Row) => Math.max(a, Number(n.id) || 0), 0) + 1;
+  for (const b of list) {
+    if (b.family_notified_at != null || b.archived || !b.parent_logging) continue;
+    const l = (x.clinic_links ?? []).find((k: Row) => k.id === b.link_id);
+    if (!l || l.status !== 'active') continue;
+    const child = (x.children ?? []).find((c: Row) => c.id === l.child_id)?.name ?? 'Çocuk';
+    for (const p of (x.profiles ?? []).filter((r: Row) => r.family_id === l.family_id)) {
+      const open = [...x.notifications].reverse().find((n: Row) => n.user_id === p.id && n.app === 'parent' && n.kind === 'target_behavior_added'
+        && !n.read_at && Date.parse(n.created_at) > Date.now() - 600e3 && n.data?.link_id === b.link_id);
+      if (open) {
+        const ids = [...(open.data.behavior_ids ?? []), b.id];
+        open.title = `Uzmanın ${child} için ${ids.length} hedef davranış ekledi`;
+        open.data = { ...open.data, behavior_ids: ids, count: ids.length };
+      } else {
+        x.notifications.push({ id: nextId++, user_id: p.id, app: 'parent', kind: 'target_behavior_added',
+          title: `Uzmanın ${child} için bir hedef davranış ekledi`, body: "Olay olduğunda Moyo'dan bildirebilirsin.",
+          data: { behavior_id: b.id, behavior_ids: [b.id], link_id: b.link_id, count: 1 }, family_id: l.family_id, child_id: l.child_id,
+          created_at: now(), read_at: null });
+      }
+    }
+    b.family_notified_at = now();
+    changed = true;
+  }
+  return changed;
+}
 const sess = () => db.sessions[APP] ?? null;
 const setSess = (s: Row | null) => { db.sessions[APP] = s; };
 const save = () => {
@@ -1391,8 +1429,43 @@ const storage = {
 
 /* ---------- Dışa açılan istemci ---------- */
 
+// Önizlemede canlı bildirim ("Moyo Mercek: G1"). Gerçek uygulamada Realtime'ın INSERT olayı gelir; burada öteki pencere (Mercek) ortak depoya
+// yazınca tarayıcının `storage` olayı düşer: depodan tazelenir, yeni bildirim satırları dinleyenlere iletilir. Yalnız yeni satır (gerçek
+// uygulama da yalnız INSERT dinler; üstüne yazılan bildirimin metni ekran yenilenince güncellenir).
+type InsertListener = { filter?: string; cb: (p: { new: Row }) => void };
+const insertListeners = new Set<InsertListener>();
+let seenNotifications: Set<unknown> | null = null;
+const pumpNotifications = () => {
+  sync();
+  const rows: Row[] = db.notifications ?? [];
+  if (!seenNotifications) { seenNotifications = new Set(rows.map((r) => r.id)); return; }
+  for (const r of rows) {
+    if (seenNotifications.has(r.id)) continue;
+    seenNotifications.add(r.id);
+    insertListeners.forEach((l) => {
+      const m = /^(\w+)=eq\.(.+)$/.exec(l.filter ?? '');
+      if (!m || String(r[m[1]]) === m[2]) l.cb({ new: r });
+    });
+  }
+};
+try {
+  (globalThis as any).addEventListener?.('storage', (e: any) => { if (e?.key === KEY && insertListeners.size) pumpNotifications(); });
+} catch { /* yok say */ }
+
 const channel = () => {
-  const c: any = { on: () => c, subscribe: () => c };
+  const mine: InsertListener[] = [];
+  const c: any = {
+    on: (type: string, opt: any, cb: any) => {
+      if (type === 'postgres_changes' && opt?.table === 'notifications' && opt?.event === 'INSERT' && typeof cb === 'function') {
+        if (!seenNotifications) seenNotifications = new Set((db.notifications ?? []).map((r: Row) => r.id));
+        const l = { filter: opt.filter as string | undefined, cb };
+        insertListeners.add(l); mine.push(l);
+      }
+      return c;
+    },
+    subscribe: () => c,
+    off: () => mine.forEach((l) => insertListeners.delete(l)),
+  };
   return c;
 };
 
@@ -1405,7 +1478,7 @@ export const supabase = {
   rpc,
   storage,
   channel,
-  removeChannel() {},
+  removeChannel(c: any) { c?.off?.(); },
 } as unknown as SupabaseClient;
 
 // Önizlemeyi baştan başlatmak için (tarayıcı konsolunda): parentappSifirla()
