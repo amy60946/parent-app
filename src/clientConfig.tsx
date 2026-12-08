@@ -103,10 +103,10 @@ function Banner({ text, onClose }: { text: string; onClose: () => void }) {
 
 const styles = StyleSheet.create({
   blocker: { flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 14 },
-  blockIcon: { width: 64, height: 64, borderRadius: 32, backgroundColor: '#FFF6DE', alignItems: 'center', justifyContent: 'center' },
+  blockIcon: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.amberBg, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 22, fontWeight: '800', color: colors.navy, textAlign: 'center' },
   body: { fontSize: 15, lineHeight: 22, color: colors.muted, textAlign: 'center', maxWidth: 360 },
   cta: { marginTop: 8, height: 52, minWidth: 200, paddingHorizontal: 24, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
-  ctaText: { color: '#fff', fontSize: 15, fontWeight: '700' },
-  banner: { position: 'absolute', left: 12, right: 12, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: radius.md, backgroundColor: '#FFF6DE', borderWidth: 1, borderColor: colors.gold, shadowColor: '#0F1B3D', shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
+  ctaText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
+  banner: { position: 'absolute', left: 12, right: 12, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: radius.md, backgroundColor: colors.amberBg, borderWidth: 1, borderColor: colors.gold, shadowColor: '#0F1B3D', shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
 });

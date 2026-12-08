@@ -56,7 +56,7 @@ export default function SuggestionCard({ s, childName, goal, onDecided }: { s: S
         </View>
       </View>
       <Text style={styles.cap}>{scheduleText(s)}</Text>
-      {!!goal && <Text style={[styles.cap, { color: '#2F6B5E', fontWeight: '600' }]}>Davranış hedefi: {goal}</Text>}
+      {!!goal && <Text style={[styles.cap, { color: colors.teal, fontWeight: '600' }]}>Davranış hedefi: {goal}</Text>}
       {!!s.description && <Text style={styles.body}>{s.description}</Text>}
       {!!s.note && <Text style={[styles.body, { fontStyle: 'italic' }]}>Uzmanın notu: {s.note}</Text>}
       <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -88,11 +88,11 @@ export function scheduleText(s: Suggestion) {
 }
 
 const styles = StyleSheet.create({
-  card: { gap: 12, backgroundColor: '#fff', borderRadius: radius.md, padding: 16 },
+  card: { gap: 12, backgroundColor: colors.card, borderRadius: radius.md, padding: 16 },
   h: { fontSize: 15, fontWeight: '600', color: colors.navy },
   cap: { fontSize: 12, color: colors.muted },
   body: { fontSize: 13, color: colors.navy, lineHeight: 19 },
   cta: { height: 48, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
-  ctaText: { color: '#fff', fontSize: 15, fontWeight: '700' },
-  ghost: { height: 48, borderRadius: radius.md, backgroundColor: '#F1F2F6', alignItems: 'center', justifyContent: 'center' },
+  ctaText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
+  ghost: { height: 48, borderRadius: radius.md, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
 });

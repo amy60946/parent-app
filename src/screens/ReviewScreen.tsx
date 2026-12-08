@@ -85,7 +85,7 @@ export default function ReviewScreen({ navigation, route }: any) {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 16, gap: 16 }}>
         <Pressable onPress={() => setFilter('all')} style={{ alignItems: 'center', gap: 4 }}>
           <View style={[styles.all, filter === 'all' && { borderWidth: 2, borderColor: colors.navy }]}>
-            <Text style={{ color: '#fff', fontWeight: '700', fontSize: 12 }}>Tümü</Text>
+            <Text style={{ color: colors.onInk, fontWeight: '700', fontSize: 12 }}>Tümü</Text>
           </View>
         </Pressable>
         {children.map((c) => (
@@ -131,7 +131,7 @@ export default function ReviewScreen({ navigation, route }: any) {
               {/* Ok belirgin: ipucu kapandıktan sonra da "dokununca ayrıntı açılır" anlaşılsın */}
               <Ionicons name="chevron-forward" size={18} color={colors.muted} />
               <Pressable onPress={() => { tapLight(); decide(x, 'approved'); }} style={[styles.btn, { backgroundColor: colors.navy }]} accessibilityLabel="Hızlı onayla" hitSlop={6}>
-                <Ionicons name="checkmark" size={20} color="#fff" />
+                <Ionicons name="checkmark" size={20} color={colors.onInk} />
               </Pressable>
             </Pressable>
           ))}
@@ -192,8 +192,8 @@ function ReviewSheet({ item, onClose, onDecide }: {
           <ActionButton icon="thumbs-down-outline" label="Reddet" color={colors.danger} onPress={() => go('rejected')} disabled={busy} />
           <ActionButton icon="refresh" label="Tekrar dene" color={colors.navy} onPress={() => go('retry')} disabled={busy} dim={!today} />
           <Pressable onPress={() => go('approved')} disabled={busy} style={[styles.approve, busy && { opacity: 0.6 }]} accessibilityRole="button" accessibilityLabel="Onayla">
-            <Ionicons name="thumbs-up" size={20} color="#fff" />
-            <Text style={{ color: '#fff', fontSize: 15, fontWeight: '700' }}>Onayla</Text>
+            <Ionicons name="thumbs-up" size={20} color={colors.onInk} />
+            <Text style={{ color: colors.onInk, fontSize: 15, fontWeight: '700' }}>Onayla</Text>
           </Pressable>
         </View>
       }
@@ -237,14 +237,14 @@ function ReviewSheet({ item, onClose, onDecide }: {
         </View>
         <View style={styles.stepper}>
           <Pressable onPress={() => setStones((n) => Math.max(0, n - 1))} disabled={stones <= 0} style={[styles.step, stones <= 0 && { opacity: 0.35 }]} accessibilityLabel="Azalt">
-            <Ionicons name="remove" size={20} color="#fff" />
+            <Ionicons name="remove" size={20} color={colors.onInk} />
           </Pressable>
           <View style={styles.stepVal}>
             <View style={styles.stone} />
             <Text style={{ fontSize: 18, fontWeight: '800', color: colors.navy }}>{stones}</Text>
           </View>
           <Pressable onPress={() => setStones((n) => Math.min(MAX_STONES, n + 1))} disabled={stones >= MAX_STONES} style={[styles.step, stones >= MAX_STONES && { opacity: 0.35 }]} accessibilityLabel="Artır">
-            <Ionicons name="add" size={20} color="#fff" />
+            <Ionicons name="add" size={20} color={colors.onInk} />
           </Pressable>
         </View>
         {stones !== base && <Text style={[styles.cap, { textAlign: 'center' }]}>Zorluğa göre {base}</Text>}
@@ -285,9 +285,9 @@ const styles = StyleSheet.create({
   all: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8 },
   title: { fontSize: 20, fontWeight: '800', color: colors.navy },
-  empty: { backgroundColor: '#fff', borderRadius: radius.lg, padding: 24 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#fff', borderRadius: radius.md, padding: 14 },
-  btn: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#F1F2F6', alignItems: 'center', justifyContent: 'center' },
+  empty: { backgroundColor: colors.card, borderRadius: radius.lg, padding: 24 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radius.md, padding: 14 },
+  btn: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
   tip: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, backgroundColor: colors.today, borderRadius: radius.md, paddingVertical: 12, paddingHorizontal: 14 },
   tipText: { flex: 1, fontSize: 13, lineHeight: 19, color: colors.navy },
   taskCard: { gap: 4, paddingBottom: 14, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
@@ -295,16 +295,16 @@ const styles = StyleSheet.create({
   h: { fontSize: 14, fontWeight: '700', color: colors.navy },
   headRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   scale: { height: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4 },
-  track: { position: 'absolute', left: 12, right: 12, height: 6, borderRadius: 3, backgroundColor: '#E3E6EF' },
-  dot: { width: 24, height: 24, borderRadius: 12, backgroundColor: '#fff', borderWidth: 2, borderColor: '#C9CEDC' },
+  track: { position: 'absolute', left: 12, right: 12, height: 6, borderRadius: 3, backgroundColor: colors.inset },
+  dot: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.card, borderWidth: 2, borderColor: colors.faint },
   dotOn: { backgroundColor: colors.today, borderColor: colors.navy },
   dotSel: { backgroundColor: colors.navy, transform: [{ scale: 1.15 }] },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   step: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
   stepVal: { flex: 1, height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  stone: { width: 14, height: 14, borderRadius: 7, backgroundColor: colors.gold, borderWidth: 2, borderColor: '#F6D77A' },
-  input: { letterSpacing: 0, backgroundColor: '#F3F4F8', borderRadius: radius.sm, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: colors.navy, minHeight: 64, textAlignVertical: 'top' },
+  stone: { width: 14, height: 14, borderRadius: 7, backgroundColor: colors.gold, borderWidth: 2, borderColor: colors.amberEdge },
+  input: { letterSpacing: 0, backgroundColor: colors.inset, borderRadius: radius.sm, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: colors.navy, minHeight: 64, textAlignVertical: 'top' },
   actions: { flexDirection: 'row', gap: 8, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, marginTop: 10 },
-  action: { flex: 1, height: 56, borderRadius: radius.md, backgroundColor: '#F1F2F6', alignItems: 'center', justifyContent: 'center', gap: 2 },
+  action: { flex: 1, height: 56, borderRadius: radius.md, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center', gap: 2 },
   approve: { flex: 1.6, height: 56, borderRadius: radius.md, backgroundColor: colors.navy, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
 });

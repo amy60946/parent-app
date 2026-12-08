@@ -83,7 +83,7 @@ export default function RoutineScreen({ navigation, route }: any) {
                 return (
                   <Pressable key={c.id} onPress={() => toggleKid(c.id)} style={[styles.kid, on && styles.kidOn]} accessibilityRole="checkbox" accessibilityState={{ checked: on }}>
                     <Avatar id={c.avatar} size={26} />
-                    <Text style={{ fontSize: 14, fontWeight: '600', color: on ? '#fff' : colors.navy }}>{c.name}</Text>
+                    <Text style={{ fontSize: 14, fontWeight: '600', color: on ? colors.onInk : colors.navy }}>{c.name}</Text>
                   </Pressable>
                 );
               })}
@@ -111,7 +111,7 @@ export default function RoutineScreen({ navigation, route }: any) {
               <View key={t.id} style={[styles.item, !row.on && { opacity: 0.5 }]}>
                 <Pressable onPress={() => set(i, { on: !row.on })} hitSlop={8} accessibilityRole="checkbox" accessibilityState={{ checked: row.on }}
                   accessibilityLabel={row.title} style={[styles.check, row.on && styles.checkOn]}>
-                  {row.on && <Ionicons name="checkmark" size={14} color="#fff" />}
+                  {row.on && <Ionicons name="checkmark" size={14} color={colors.onInk} />}
                 </Pressable>
                 <View style={{ flex: 1 }}>
                   {/* Uzun ad alt satıra geçer: rutin tek bakışta okunur */}
@@ -167,15 +167,15 @@ const styles = StyleSheet.create({
   title: { fontSize: 18, fontWeight: '800', color: colors.navy },
   cap: { fontSize: 12, color: colors.muted },
   h: { fontSize: 14, fontWeight: '700', color: colors.navy },
-  kid: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 4, paddingRight: 12, height: 36, borderRadius: radius.pill, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.line },
+  kid: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 4, paddingRight: 12, height: 36, borderRadius: radius.pill, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
   kidOn: { backgroundColor: colors.navy, borderColor: colors.navy },
-  timedRow: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 10 },
-  item: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 10 },
+  timedRow: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 10 },
+  item: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 10 },
   check: { width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: colors.faint, alignItems: 'center', justifyContent: 'center' },
   checkOn: { backgroundColor: colors.navy, borderColor: colors.navy },
   itemTitle: { fontSize: 15, lineHeight: 20, fontWeight: '600', color: colors.navy, padding: 0, paddingTop: 0, letterSpacing: 0, textAlignVertical: 'top' },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#F1F2F6', borderRadius: radius.pill, paddingHorizontal: 10, height: 30 },
-  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: '#fff', paddingHorizontal: 20, paddingTop: 14, paddingBottom: 28 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.inset, borderRadius: radius.pill, paddingHorizontal: 10, height: 30 },
+  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.card, paddingHorizontal: 20, paddingTop: 14, paddingBottom: 28 },
   cta: { height: 52, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
-  ctaText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  ctaText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
 });

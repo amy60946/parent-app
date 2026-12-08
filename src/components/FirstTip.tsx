@@ -59,12 +59,12 @@ export function useFirstTip() {
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(15,27,61,0.45)', alignItems: 'center', justifyContent: 'center', padding: 24 },
-  card: { width: '100%', maxWidth: 420, backgroundColor: '#fff', borderRadius: radius.lg, padding: 22, gap: 14 },
-  icon: { width: 48, height: 48, borderRadius: 24, backgroundColor: '#FFF6DE', alignItems: 'center', justifyContent: 'center' },
+  backdrop: { flex: 1, backgroundColor: colors.scrim, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  card: { width: '100%', maxWidth: 420, backgroundColor: colors.card, borderRadius: radius.lg, padding: 22, gap: 14 },
+  icon: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.amberBg, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 19, fontWeight: '800', color: colors.navy },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.gold, marginTop: 8 },
   line: { flex: 1, fontSize: 15, lineHeight: 21, color: colors.navy },
   cta: { height: 52, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
-  ctaText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  ctaText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
 });

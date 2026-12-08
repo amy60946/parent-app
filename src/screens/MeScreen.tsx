@@ -160,7 +160,7 @@ export default function MeScreen({ navigation }: any) {
             <Text style={[styles.catchLabel, !pending && { color: colors.muted }]}>Onay bekleyen</Text>
             <Text style={[styles.catchTitle, !pending && styles.catchTitleIdle]}>{pending ? `${pending} adım onayını bekliyor` : 'Onay bekleyen adım yok'}</Text>
           </View>
-          <View style={[styles.catchGo, !pending && { backgroundColor: '#F1F2F6' }]}><Ionicons name="chevron-forward" size={20} color={pending ? colors.navy : colors.muted} /></View>
+          <View style={[styles.catchGo, !pending && { backgroundColor: colors.inset }]}><Ionicons name="chevron-forward" size={20} color={pending ? colors.navy : colors.muted} /></View>
         </Pressable>
 
         {referral && guestHidden === false && (
@@ -347,29 +347,29 @@ const styles = StyleSheet.create({
   keptHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   hello: { fontSize: 26, fontWeight: '800', color: colors.navy },
   cap: { fontSize: 12, lineHeight: 16, color: colors.muted },
-  text: { fontSize: 14, lineHeight: 20, color: '#4A5165' },
+  text: { fontSize: 14, lineHeight: 20, color: colors.muted },
   h: { fontSize: 16, fontWeight: '800', color: colors.navy },
   section: { fontSize: 16, fontWeight: '800', color: colors.navy },
-  gift: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFF4D6', alignItems: 'center', justifyContent: 'center' },
-  catch: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#DDF1EC', borderRadius: radius.lg, padding: 18 },
-  catchLabel: { fontSize: 12, fontWeight: '700', color: '#2F6B5E' },
+  gift: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.amberBg, alignItems: 'center', justifyContent: 'center' },
+  catch: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.tealBg, borderRadius: radius.lg, padding: 18 },
+  catchLabel: { fontSize: 12, fontWeight: '700', color: colors.teal },
   catchTitle: { fontSize: 18, fontWeight: '800', color: colors.navy },
-  catchIdle: { backgroundColor: '#fff', borderWidth: 1, borderColor: colors.line },
-  catchTitleIdle: { fontSize: 17, fontWeight: '700', color: '#3D4559' },
+  catchIdle: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
+  catchTitleIdle: { fontSize: 17, fontWeight: '700', color: colors.text },
   catchGo: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.7)', alignItems: 'center', justifyContent: 'center' },
-  guest: { backgroundColor: '#FFF4D6', borderRadius: radius.lg, padding: 16, gap: 10 },
+  guest: { backgroundColor: colors.amberBg, borderRadius: radius.lg, padding: 16, gap: 10 },
   guestBtn: { height: 46, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
-  guestBtnText: { color: '#fff', fontSize: 15, fontWeight: '700' },
-  card: { backgroundColor: '#fff', borderRadius: radius.md, paddingHorizontal: 16 },
+  guestBtnText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
+  card: { backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13 },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   rowIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.today, alignItems: 'center', justifyContent: 'center' },
   rowTitle: { fontSize: 15, fontWeight: '600', color: colors.navy },
-  bar: { height: 6, borderRadius: 3, backgroundColor: '#EEF0F5', overflow: 'hidden' },
+  bar: { height: 6, borderRadius: 3, backgroundColor: colors.inset, overflow: 'hidden' },
   barFill: { height: 6, borderRadius: 3, backgroundColor: '#3FA98D' },
   pct: { fontSize: 15, fontWeight: '800', color: colors.navy, minWidth: 44, textAlign: 'right' },
   setUp: { borderWidth: 1, borderColor: colors.navy, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 5 },
   setUpText: { fontSize: 13, fontWeight: '700', color: colors.navy },
-  quick: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4, height: 60, borderRadius: radius.md, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.line },
+  quick: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4, height: 60, borderRadius: radius.md, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
   quickText: { fontSize: 13, fontWeight: '700', color: colors.navy },
 });

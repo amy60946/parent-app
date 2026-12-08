@@ -95,7 +95,7 @@ export default function FirstSteps({ navigation, hasClinician }: { navigation: a
         <Pressable onPress={() => go(i)} disabled={i.done} style={styles.row}
           accessibilityRole="button" accessibilityState={{ disabled: i.done, checked: i.done }} accessibilityLabel={`${i.title}${i.done ? ', tamam' : ''}`}>
           <View style={[styles.dot, i.done && styles.dotOn]}>
-            {i.done && <Ionicons name="checkmark" size={14} color="#fff" />}
+            {i.done && <Ionicons name="checkmark" size={14} color={colors.onInk} />}
           </View>
           <View style={{ flex: 1, gap: 1 }}>
             <Text style={[styles.title, i.done && styles.titleDone]}>{i.title}</Text>
@@ -110,11 +110,11 @@ export default function FirstSteps({ navigation, hasClinician }: { navigation: a
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: '#fff', borderRadius: radius.lg, padding: 16, gap: 8, borderWidth: 1.5, borderColor: '#F3DFA6' },
+  card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: 16, gap: 8, borderWidth: 1.5, borderColor: colors.amberEdge },
   h: { fontSize: 17, fontWeight: '800', color: colors.navy },
-  toggle: { width: 30, height: 30, borderRadius: 15, backgroundColor: '#FFF6DE', alignItems: 'center', justifyContent: 'center' },
-  count: { fontSize: 12, fontWeight: '700', color: '#6B5300', backgroundColor: '#FFF6DE', borderRadius: 10, paddingVertical: 3, paddingHorizontal: 9, overflow: 'hidden' },
-  bar: { height: 6, borderRadius: 3, backgroundColor: '#EEF0F5', overflow: 'hidden', marginBottom: 2 },
+  toggle: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.amberBg, alignItems: 'center', justifyContent: 'center' },
+  count: { fontSize: 12, fontWeight: '700', color: colors.amber, backgroundColor: colors.amberBg, borderRadius: 10, paddingVertical: 3, paddingHorizontal: 9, overflow: 'hidden' },
+  bar: { height: 6, borderRadius: 3, backgroundColor: colors.inset, overflow: 'hidden', marginBottom: 2 },
   barFill: { height: 6, borderRadius: 3, backgroundColor: colors.gold },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
   dot: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },

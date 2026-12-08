@@ -100,7 +100,7 @@ export default function SessionChangeSheet({ session, onClose, onDone }: {
       {mode === 'change' ? (
         <Pressable onPress={send} disabled={!ready || busy} style={[styles.btn, (!ready || busy) && styles.btnOff]} accessibilityRole="button"
           accessibilityState={{ disabled: !ready || busy }}>
-          {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.btnText}>Öneriyi uzmanıma gönder</Text>}
+          {busy ? <ActivityIndicator color={colors.onInk} /> : <Text style={styles.btnText}>Öneriyi uzmanıma gönder</Text>}
         </Pressable>
       ) : (
         <Pressable onPress={cancel} disabled={busy} style={[styles.btn, styles.btnDanger, busy && { opacity: 0.6 }]} accessibilityRole="button">
@@ -169,8 +169,8 @@ export default function SessionChangeSheet({ session, onClose, onDone }: {
 function Note({ text }: { text: string }) {
   return (
     <View style={styles.note}>
-      <Ionicons name="information-circle-outline" size={18} color="#7A5400" />
-      <Text style={[styles.cap, { flex: 1, color: '#7A5400' }]}>{text}</Text>
+      <Ionicons name="information-circle-outline" size={18} color={colors.amber} />
+      <Text style={[styles.cap, { flex: 1, color: colors.amber }]}>{text}</Text>
     </View>
   );
 }
@@ -191,11 +191,11 @@ function Choice({ on, disabled, danger, onPress, title, text }: {
 }
 
 const styles = StyleSheet.create({
-  cap: { fontSize: 12, lineHeight: 17, color: '#5F6678' },
+  cap: { fontSize: 12, lineHeight: 17, color: colors.muted },
   h: { fontSize: 13, fontWeight: '700', color: colors.navy },
-  note: { flexDirection: 'row', gap: 8, alignItems: 'flex-start', backgroundColor: '#FFF3D6', borderRadius: radius.sm, padding: 10 },
+  note: { flexDirection: 'row', gap: 8, alignItems: 'flex-start', backgroundColor: colors.amberBg, borderRadius: radius.sm, padding: 10 },
   choice: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', borderWidth: 1.5, borderColor: colors.line, borderRadius: radius.md, padding: 12 },
-  choiceOn: { borderColor: colors.navy, backgroundColor: '#F7F8FC' },
+  choiceOn: { borderColor: colors.navy, backgroundColor: colors.inset },
   choiceTitle: { fontSize: 15, fontWeight: '700', color: colors.navy },
   dot: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: colors.faint, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   dotOn: { borderColor: colors.navy },
@@ -208,6 +208,6 @@ const styles = StyleSheet.create({
   input: { minHeight: 70, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.line, padding: 12, fontSize: 15, color: colors.navy, textAlignVertical: 'top' },
   btn: { height: 48, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   btnOff: { backgroundColor: colors.faint },
-  btnDanger: { backgroundColor: '#FDE7EA' },
-  btnText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  btnDanger: { backgroundColor: colors.dangerBg },
+  btnText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
 });

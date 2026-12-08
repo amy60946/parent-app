@@ -98,9 +98,9 @@ export default function StonesScreen({ navigation, route }: any) {
         </View>
         {!childId && (
           <Pressable onPress={() => navigation.navigate('GiftShop')} style={styles.shop} accessibilityRole="button">
-            <Ionicons name="gift-outline" size={18} color="#fff" />
-            <Text style={{ flex: 1, fontSize: 15, fontWeight: '700', color: '#fff' }}>Hediye dükkânı</Text>
-            <Ionicons name="chevron-forward" size={18} color="#fff" />
+            <Ionicons name="gift-outline" size={18} color={colors.onInk} />
+            <Text style={{ flex: 1, fontSize: 15, fontWeight: '700', color: colors.onInk }}>Hediye dükkânı</Text>
+            <Ionicons name="chevron-forward" size={18} color={colors.onInk} />
           </Pressable>
         )}
         <View style={styles.list}>
@@ -135,12 +135,12 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6 },
   topTitle: { fontSize: 16, fontWeight: '700', color: colors.navy },
   cap: { fontSize: 12, color: colors.muted },
-  balance: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderRadius: radius.md, padding: 16 },
-  stone: { width: 18, height: 18, borderRadius: 9, backgroundColor: colors.gold, borderWidth: 3, borderColor: '#F6D77A' },
+  balance: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: radius.md, padding: 16 },
+  stone: { width: 18, height: 18, borderRadius: 9, backgroundColor: colors.gold, borderWidth: 3, borderColor: colors.amberEdge },
   box: { flex: 1, borderRadius: radius.md, padding: 14, gap: 2 },
   big: { fontSize: 20, fontWeight: '800' },
   shop: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.navy, borderRadius: radius.md, paddingHorizontal: 16, height: 52 },
-  list: { backgroundColor: '#fff', borderRadius: radius.md, paddingHorizontal: 12 },
+  list: { backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 12 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   th: { fontSize: 11, fontWeight: '700', color: colors.muted },
   td: { fontSize: 13, color: colors.navy },

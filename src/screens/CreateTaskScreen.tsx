@@ -183,7 +183,7 @@ export default function CreateTaskScreen({ navigation, route }: any) {
           return (
             <Pressable onPress={() => toggle(t.id)} style={[styles.card, { marginHorizontal: 20 }, on && { borderColor: colors.navy }]}>
               <View style={[styles.radio, on && { backgroundColor: colors.navy, borderColor: colors.navy }]}>
-                {on && <Ionicons name="checkmark" size={14} color="#fff" />}
+                {on && <Ionicons name="checkmark" size={14} color={colors.onInk} />}
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.cardTitle}>{t.title}</Text>
@@ -230,7 +230,7 @@ export default function CreateTaskScreen({ navigation, route }: any) {
           Aradığını bulamadın mı?
         </Text>
         <Pressable
-          style={[styles.cta, picked.length > 0 && { backgroundColor: '#fff', borderWidth: 1, borderColor: colors.line }]}
+          style={[styles.cta, picked.length > 0 && { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line }]}
           onPress={() => navigation.navigate('TaskDetails', { custom: true, date })}
         >
           <Text style={[styles.ctaText, picked.length > 0 && { color: colors.navy }]}>
@@ -253,8 +253,8 @@ function Chip({ label, active, onPress, icon, iconColor }: {
       accessibilityState={{ selected: active }}
       style={[styles.chip, active && { backgroundColor: colors.navy, borderColor: colors.navy }]}
     >
-      {icon && <Ionicons name={icon} size={16} color={iconColor ?? (active ? '#fff' : colors.navy)} />}
-      <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: '600', color: active ? '#fff' : colors.navy }}>{label}</Text>
+      {icon && <Ionicons name={icon} size={16} color={iconColor ?? (active ? colors.onInk : colors.navy)} />}
+      <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: '600', color: active ? colors.onInk : colors.navy }}>{label}</Text>
     </Pressable>
   );
 }
@@ -264,31 +264,31 @@ const styles = StyleSheet.create({
   // Alttan açılan pencerede (modal) üst güvenli alan yok: başlık kenara yapışmasın
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 18, paddingBottom: 6 },
   topTitle: { fontSize: 16, fontWeight: '700', color: colors.navy },
-  search: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderRadius: radius.md, marginHorizontal: 20, marginTop: 14, paddingHorizontal: 14, height: 46 },
-  dropdown: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 48, paddingHorizontal: 14, borderRadius: radius.md, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.line },
-  menu: { marginTop: 6, borderRadius: radius.md, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.line, overflow: 'hidden' },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.card, borderRadius: radius.md, marginHorizontal: 20, marginTop: 14, paddingHorizontal: 14, height: 46 },
+  dropdown: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 48, paddingHorizontal: 14, borderRadius: radius.md, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
+  menu: { marginTop: 6, borderRadius: radius.md, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, overflow: 'hidden' },
   menuRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, height: 46 },
   chip: {
     flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 16,
-    borderRadius: radius.pill, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.line,
+    borderRadius: radius.pill, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line,
   },
   hint: { fontSize: 12, color: colors.muted, paddingHorizontal: 20, marginTop: 10, marginBottom: 2 },
   section: { fontSize: 13, fontWeight: '700', color: colors.navy, paddingHorizontal: 20 },
   routine: { width: 140, minHeight: 104, borderRadius: radius.md, padding: 12, gap: 4, justifyContent: 'space-between' }, // iki satırlık adda alt yazı taşmasın
   routineTitle: { fontSize: 14, fontWeight: '700', color: colors.navy },
-  routineSub: { fontSize: 11, color: '#4A5165' },
+  routineSub: { fontSize: 11, color: colors.muted },
   strip: { position: 'absolute', left: 0, right: 0, top: 0, height: 50, justifyContent: 'center', backgroundColor: colors.bg,
     borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
   forYou: { fontSize: 10, fontWeight: '800', color: colors.navy, backgroundColor: 'rgba(255,255,255,0.75)', borderRadius: 999, paddingHorizontal: 7, paddingVertical: 2, overflow: 'hidden' },
   routineMini: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, borderRadius: radius.pill, paddingHorizontal: 12 },
   routineMiniTitle: { fontSize: 13, fontWeight: '700', color: colors.navy },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#fff', borderRadius: radius.md, padding: 16, borderWidth: 1.5, borderColor: 'transparent' },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radius.md, padding: 16, borderWidth: 1.5, borderColor: 'transparent' },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: colors.faint, alignItems: 'center', justifyContent: 'center' },
   cardTitle: { fontSize: 15, fontWeight: '600', color: colors.navy },
   used: { fontSize: 13, fontWeight: '600', color: colors.navy },
-  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: '#fff', paddingHorizontal: 20, paddingTop: 14, paddingBottom: 28 },
+  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.card, paddingHorizontal: 20, paddingTop: 14, paddingBottom: 28 },
   cta: { height: 52, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
-  ctaText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  ctaText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
 });
 
 const Gap = () => <View style={{ height: 14 }} />;

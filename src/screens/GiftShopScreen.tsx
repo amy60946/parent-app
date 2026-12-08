@@ -123,7 +123,7 @@ export default function GiftShopScreen({ navigation }: any) {
           <TextInput value={note} onChangeText={(v) => setNote(v.slice(0, NOTE_MAX))} placeholder={`${child.name} için kısa bir not (isteğe bağlı)`}
             placeholderTextColor={colors.muted} style={styles.input} />
           <Pressable onPress={send} disabled={busy || chosen.stones > bal} style={[styles.cta, (busy || chosen.stones > bal) && { opacity: 0.5 }]} accessibilityRole="button">
-            <Ionicons name="gift-outline" size={18} color="#fff" />
+            <Ionicons name="gift-outline" size={18} color={colors.onInk} />
             <Text style={styles.ctaText}>{chosen.stones > bal ? `Güneş Taşı yetmiyor · ${chosen.stones - bal} eksik` : `Hediye gönder · ${chosen.stones} Güneş Taşı`}</Text>
           </Pressable>
         </View>
@@ -138,18 +138,18 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6 },
   topTitle: { fontSize: 16, fontWeight: '700', color: colors.navy },
   cap: { fontSize: 12, color: colors.muted },
-  bal: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#fff', borderRadius: radius.pill, paddingHorizontal: 12, height: 36 },
-  stone: { width: 14, height: 14, borderRadius: 7, backgroundColor: colors.gold, borderWidth: 2, borderColor: '#F6D77A' },
-  stoneSm: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.gold, borderWidth: 2, borderColor: '#F6D77A' },
+  bal: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.card, borderRadius: radius.pill, paddingHorizontal: 12, height: 36 },
+  stone: { width: 14, height: 14, borderRadius: 7, backgroundColor: colors.gold, borderWidth: 2, borderColor: colors.amberEdge },
+  stoneSm: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.gold, borderWidth: 2, borderColor: colors.amberEdge },
   kids: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, paddingTop: 6, paddingBottom: 4 },
   kidsLabel: { fontSize: 13, fontWeight: '700', color: colors.muted },
-  kid: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 4, paddingRight: 12, height: 38, borderRadius: radius.pill, backgroundColor: '#fff', borderWidth: 1.5, borderColor: colors.line },
-  kidOn: { backgroundColor: '#FFF4D6', borderColor: colors.gold },
-  item: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#fff', borderRadius: radius.md, padding: 12, borderWidth: 1.5, borderColor: 'transparent' },
+  kid: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 4, paddingRight: 12, height: 38, borderRadius: radius.pill, backgroundColor: colors.card, borderWidth: 1.5, borderColor: colors.line },
+  kidOn: { backgroundColor: colors.amberBg, borderColor: colors.gold },
+  item: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radius.md, padding: 12, borderWidth: 1.5, borderColor: 'transparent' },
   icon: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.today, alignItems: 'center', justifyContent: 'center' },
-  price: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#FFF6DF', borderRadius: radius.pill, paddingHorizontal: 10, height: 28 },
-  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: '#fff', paddingHorizontal: 20, paddingTop: 14, paddingBottom: 28, gap: 10 },
-  input: { letterSpacing: 0, backgroundColor: '#F3F4F8', borderRadius: radius.sm, paddingHorizontal: 14, height: 46, fontSize: 15, color: colors.navy },
+  price: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: colors.amberBg, borderRadius: radius.pill, paddingHorizontal: 10, height: 28 },
+  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.card, paddingHorizontal: 20, paddingTop: 14, paddingBottom: 28, gap: 10 },
+  input: { letterSpacing: 0, backgroundColor: colors.inset, borderRadius: radius.sm, paddingHorizontal: 14, height: 46, fontSize: 15, color: colors.navy },
   cta: { flexDirection: 'row', gap: 8, height: 52, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
-  ctaText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  ctaText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
 });

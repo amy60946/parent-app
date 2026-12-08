@@ -234,8 +234,8 @@ function Module({ m, log, onSave, flat }: { m: CareModule; log?: CareLog; onSave
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Pressable onPress={() => onSave({ moduleId: m.id, practiced: true, difficulty: log?.practiced ? log.difficulty : undefined })}
               style={[styles.btn, log?.practiced && styles.btnOn]} accessibilityState={{ selected: !!log?.practiced }}>
-              <Ionicons name="checkmark" size={16} color={log?.practiced ? '#fff' : colors.navy} />
-              <Text style={[styles.btnText, log?.practiced && { color: '#fff' }]}>Bugün uyguladım</Text>
+              <Ionicons name="checkmark" size={16} color={log?.practiced ? colors.onInk : colors.navy} />
+              <Text style={[styles.btnText, log?.practiced && { color: colors.onInk }]}>Bugün uyguladım</Text>
             </Pressable>
             <Pressable onPress={() => onSave({ moduleId: m.id, practiced: false, barrier: log && !log.practiced ? log.barrier : undefined })}
               style={[styles.btn, log && !log.practiced && styles.btnMuted]} accessibilityState={{ selected: !!log && !log.practiced }}>
@@ -249,7 +249,7 @@ function Module({ m, log, onSave, flat }: { m: CareModule; log?: CareLog; onSave
                 {ease.map((t, i) => (
                   <Pressable key={t} onPress={() => onSave({ ...log, difficulty: log.difficulty === i + 1 ? undefined : i + 1 })}
                     style={[styles.chip, log.difficulty === i + 1 && styles.chipOn]}>
-                    <Text style={[styles.chipText, log.difficulty === i + 1 && { color: '#fff' }]}>{t}</Text>
+                    <Text style={[styles.chipText, log.difficulty === i + 1 && { color: colors.onInk }]}>{t}</Text>
                   </Pressable>
                 ))}
               </View>
@@ -262,7 +262,7 @@ function Module({ m, log, onSave, flat }: { m: CareModule; log?: CareLog; onSave
                 {barriers.map((b) => (
                   <Pressable key={b.id} onPress={() => onSave({ ...log, barrier: log.barrier === b.id ? undefined : b.id })}
                     style={[styles.chip, log.barrier === b.id && styles.chipOn]}>
-                    <Text style={[styles.chipText, log.barrier === b.id && { color: '#fff' }]}>{b.label}</Text>
+                    <Text style={[styles.chipText, log.barrier === b.id && { color: colors.onInk }]}>{b.label}</Text>
                   </Pressable>
                 ))}
               </View>
@@ -283,15 +283,15 @@ const styles = StyleSheet.create({
   body: { fontSize: 13, color: colors.navy, lineHeight: 19 },
   section: { fontSize: 13, fontWeight: '600', color: colors.muted },
   tag: { fontSize: 11, fontWeight: '700', color: colors.navy, backgroundColor: colors.today, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
-  btn: { flex: 1, height: 44, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: '#fff', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  btn: { flex: 1, height: 44, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   btnOn: { backgroundColor: colors.easy.fg, borderColor: colors.easy.fg },
-  btnMuted: { backgroundColor: '#F1F2F6' },
+  btnMuted: { backgroundColor: colors.inset },
   btnText: { fontSize: 14, fontWeight: '700', color: colors.navy },
-  chip: { paddingHorizontal: 12, height: 34, borderRadius: 17, borderWidth: 1, borderColor: colors.line, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  chip: { paddingHorizontal: 12, height: 34, borderRadius: 17, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   chipOn: { backgroundColor: colors.navy, borderColor: colors.navy },
   chipText: { fontSize: 12, fontWeight: '600', color: colors.navy },
   sub: { fontSize: 12, fontWeight: '800', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.4, marginTop: 4 },
-  flat: { backgroundColor: '#F7F8FB', padding: 12 },
+  flat: { backgroundColor: colors.inset, padding: 12 },
   rt: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
-  rtIcon: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#FFF1D6', alignItems: 'center', justifyContent: 'center' },
+  rtIcon: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.amberBg, alignItems: 'center', justifyContent: 'center' },
 });

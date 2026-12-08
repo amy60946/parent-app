@@ -89,9 +89,9 @@ export default function LessonScreen({ navigation, route }: any) {
           {!lesson.retired && (
             <View style={styles.bar}>
               <Pressable onPress={act} disabled={busy} style={[styles.btn, doneToday && styles.btnDone]} accessibilityRole="button">
-                {busy ? <ActivityIndicator color={doneToday ? colors.navy : '#fff'} /> : (
+                {busy ? <ActivityIndicator color={doneToday ? colors.navy : colors.onInk} /> : (
                   <>
-                    {mine?.status === 'current' && <Ionicons name={doneToday ? 'checkmark-circle' : 'checkmark-circle-outline'} size={18} color={doneToday ? colors.easy.fg : '#fff'} />}
+                    {mine?.status === 'current' && <Ionicons name={doneToday ? 'checkmark-circle' : 'checkmark-circle-outline'} size={18} color={doneToday ? colors.easy.fg : colors.onInk} />}
                     <Text style={[styles.btnText, doneToday && { color: colors.easy.fg }]}>
                       {mine?.status === 'current' ? (doneToday ? 'Bugün uygulandı' : 'Bugün uyguladım') : 'Bu haftanın becerisi yap'}
                     </Text>
@@ -111,7 +111,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 12, paddingTop: 4 },
   title: { fontSize: 22, fontWeight: '700', color: colors.navy },
   sub: { fontSize: 14, lineHeight: 20, color: colors.muted },
-  cap: { fontSize: 12, color: '#5F6678' },
+  cap: { fontSize: 12, color: colors.muted },
   tryBox: { backgroundColor: colors.today, borderRadius: radius.sm, padding: 14, gap: 4 },
   tryLabel: { fontSize: 11, fontWeight: '700', color: colors.navy, letterSpacing: 0.4 },
   tryText: { fontSize: 15, lineHeight: 21, color: colors.navy },
@@ -119,5 +119,5 @@ const styles = StyleSheet.create({
   bar: { padding: 16, paddingTop: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, backgroundColor: colors.bg },
   btn: { height: 50, borderRadius: radius.md, backgroundColor: colors.navy, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },
   btnDone: { backgroundColor: colors.easy.bg },
-  btnText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  btnText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
 });

@@ -78,7 +78,7 @@ export default function CareScreen({ navigation, route }: any) {
                 <Pressable key={c.clinicId} onPress={() => setSel(c.clinicId)} style={[styles.pick, on && styles.pickOn]}
                   accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${c.name}${n ? `, ${n} bekleyen` : ''}`}>
                   <ClinicianAvatar name={c.name} size={26} light={on} />
-                  <Text style={[styles.pickText, on && { color: '#fff' }]} numberOfLines={1}>{c.name}</Text>
+                  <Text style={[styles.pickText, on && { color: colors.onInk }]} numberOfLines={1}>{c.name}</Text>
                   {n > 0 && <View style={styles.badge}><Text style={styles.badgeText}>{n}</Text></View>}
                 </Pressable>
               );
@@ -136,19 +136,19 @@ const styles = StyleSheet.create({
   title: { fontSize: 26, fontWeight: '800', color: colors.navy },
   h: { fontSize: 15, fontWeight: '700', color: colors.navy },
   cap: { fontSize: 12, lineHeight: 16, color: colors.muted },
-  text: { fontSize: 14, lineHeight: 20, color: '#4A5165' },
-  card: { backgroundColor: '#fff', borderRadius: radius.md, paddingHorizontal: 16 },
+  text: { fontSize: 14, lineHeight: 20, color: colors.muted },
+  card: { backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   rowTitle: { fontSize: 16, fontWeight: '700', color: colors.navy },
   plus: { width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: colors.line, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
   badge: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center' },
   badgeText: { fontSize: 12, fontWeight: '800', color: colors.navy },
-  pick: { flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: 240, height: 40, paddingLeft: 7, paddingRight: 12, borderRadius: radius.pill, backgroundColor: '#fff' },
+  pick: { flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: 240, height: 40, paddingLeft: 7, paddingRight: 12, borderRadius: radius.pill, backgroundColor: colors.card },
   pickOn: { backgroundColor: colors.navy },
   pickText: { flexShrink: 1, fontSize: 14, fontWeight: '700', color: colors.navy },
-  invite: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFF6DE', borderRadius: radius.md, padding: 14, borderWidth: 1, borderColor: '#F3DFA2' },
-  tip: { backgroundColor: '#FFF4D6', borderRadius: radius.lg, padding: 16, gap: 8 },
-  tipBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 4, paddingHorizontal: 14, height: 40, borderRadius: radius.pill, backgroundColor: '#fff' },
+  invite: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.amberBg, borderRadius: radius.md, padding: 14, borderWidth: 1, borderColor: colors.amberEdge },
+  tip: { backgroundColor: colors.amberBg, borderRadius: radius.lg, padding: 16, gap: 8 },
+  tipBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 4, paddingHorizontal: 14, height: 40, borderRadius: radius.pill, backgroundColor: colors.card },
   tipBtnText: { fontSize: 14, fontWeight: '700', color: colors.navy },
 });

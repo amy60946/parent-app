@@ -1,6 +1,7 @@
 // Web önizlemesinde Alert.alert hiçbir şey göstermez (react-native-web).
 // Uyarı ve onay pencerelerini telefondakine benzer bir kutuyla gösterir.
 import { Alert, AlertButton } from 'react-native';
+import { colors } from '../theme';
 
 function show(title: string, message?: string, buttons?: AlertButton[]) {
   if (typeof document === 'undefined') return;
@@ -29,7 +30,7 @@ function show(title: string, message?: string, buttons?: AlertButton[]) {
   list.forEach((b, i) => {
     const btn = document.createElement('button');
     btn.textContent = b.text ?? 'Tamam';
-    const color = b.style === 'destructive' ? '#B3263E' : '#0F1B3D';
+    const color = b.style === 'destructive' ? colors.danger : colors.text;
     const sep = i === 0 ? '' : list.length > 2 ? 'border-top:1px solid #E8EAEF;' : 'border-left:1px solid #E8EAEF;';
     btn.style.cssText =
       `flex:1;padding:13px 8px;border:0;${sep}background:#fff;cursor:pointer;font-size:15px;` +

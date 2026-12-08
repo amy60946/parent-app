@@ -233,7 +233,7 @@ export default function TasksScreen({ navigation, route }: any) {
                       isSel && { backgroundColor: colors.navy },
                     ]}
                   >
-                    <Text style={{ fontSize: 15, fontWeight: isSel || isToday ? '700' : '500', color: isSel ? '#fff' : colors.navy }}>
+                    <Text style={{ fontSize: 15, fontWeight: isSel || isToday ? '700' : '500', color: isSel ? colors.onInk : colors.navy }}>
                       {d.getDate()}
                     </Text>
                   </View>
@@ -328,7 +328,7 @@ export default function TasksScreen({ navigation, route }: any) {
         <View style={[styles.dial, { bottom: bar.barSpace + 88 }]}>
           {newReward && (
             <Pressable onPress={seenNewReward} style={styles.newTip} accessibilityLabel="İpucunu kapat">
-              <Text style={{ fontSize: 12, fontWeight: '700', color: '#fff' }}>Yeni: Ödüller</Text>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: colors.onInk }}>Yeni: Ödüller</Text>
               <Text style={{ fontSize: 12, color: '#D6DBEA' }}>Adımlardan Güneş Taşı kazanılır; ödülü sen belirlersin.</Text>
             </Pressable>
           )}
@@ -346,7 +346,7 @@ export default function TasksScreen({ navigation, route }: any) {
       )}
       {hint && !dial && (
         <Pressable style={[styles.hintBubble, { bottom: bar.barSpace + 28 }]} onPress={seenHint} accessibilityLabel="İpucunu kapat">
-          <Text style={{ fontSize: 12, color: '#fff' }}>Ödül ve davranış kaydı için + düğmesini basılı tut</Text>
+          <Text style={{ fontSize: 12, color: colors.onInk }}>Ödül ve davranış kaydı için + düğmesini basılı tut</Text>
         </Pressable>
       )}
       <Pressable
@@ -356,7 +356,7 @@ export default function TasksScreen({ navigation, route }: any) {
         onLongPress={() => { setDial('menu'); seenHint(); }}
         delayLongPress={350}
       >
-        <Ionicons name={dial ? 'close' : 'add'} size={32} color="#fff" />
+        <Ionicons name={dial ? 'close' : 'add'} size={32} color={colors.onInk} />
       </Pressable>
     </SafeAreaView>
   );
@@ -409,8 +409,8 @@ function TaskRow({ item, date, kids, completions, members, me, done, onDone, act
             accessibilityLabel="Adımı sil"
             style={styles.deleteAction}
           >
-            <Ionicons name="trash-outline" size={22} color="#fff" />
-            <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700', marginTop: 2 }}>Sil</Text>
+            <Ionicons name="trash-outline" size={22} color={colors.onInk} />
+            <Text style={{ color: colors.onInk, fontSize: 12, fontWeight: '700', marginTop: 2 }}>Sil</Text>
           </Pressable>
         )}
       >
@@ -454,7 +454,7 @@ function TaskRow({ item, date, kids, completions, members, me, done, onDone, act
             ].filter((x) => x.avatar).slice(0, 4).map((x, i) => (
               <View key={x.key} style={{ marginLeft: i === 0 ? 0 : -10 }}>
                 <Avatar id={x.avatar!} size={28} />
-                {x.ok && <View style={styles.doneDot}><Ionicons name="checkmark" size={9} color="#fff" /></View>}
+                {x.ok && <View style={styles.doneDot}><Ionicons name="checkmark" size={9} color={colors.onInk} /></View>}
               </View>
             ))}
           </View>
@@ -463,7 +463,7 @@ function TaskRow({ item, date, kids, completions, members, me, done, onDone, act
               accessibilityRole="checkbox" accessibilityState={{ checked: myDone, disabled: !markable }}
               accessibilityLabel={myDone ? 'Yaptım işaretini kaldır' : 'Yaptım'}
               style={[styles.myDone, myDone && styles.myDoneOn, !markable && { opacity: 0.35 }]}>
-              <Ionicons name="checkmark" size={18} color={myDone ? '#fff' : colors.faint} />
+              <Ionicons name="checkmark" size={18} color={myDone ? colors.onInk : colors.faint} />
             </Pressable>
           )}
           <Pressable onPress={onEdit} hitSlop={8} accessibilityLabel="Adımı düzenle" style={styles.editBtn}>
@@ -494,22 +494,22 @@ function Chip({ label, active, onPress, avatar }: { label: string; active: boole
   return (
     <Pressable onPress={onPress} style={[styles.chip, active && { backgroundColor: colors.navy }]}>
       {avatar && <Avatar id={avatar} size={20} />}
-      <Text style={{ fontSize: 13, fontWeight: '600', color: active ? '#fff' : colors.navy }}>{label}</Text>
+      <Text style={{ fontSize: 13, fontWeight: '600', color: active ? colors.onInk : colors.navy }}>{label}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  starter: { backgroundColor: '#fff', borderRadius: radius.lg, padding: 16, gap: 10, marginTop: 12 },
+  starter: { backgroundColor: colors.card, borderRadius: radius.lg, padding: 16, gap: 10, marginTop: 12 },
 forYou: { fontSize: 11, fontWeight: '700', color: colors.navy, backgroundColor: 'rgba(255,255,255,0.7)', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
     starterRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: radius.md, paddingHorizontal: 14, height: 48 },
-  suggest: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 20, marginBottom: 12, paddingHorizontal: 16, paddingVertical: 12, borderRadius: radius.md, backgroundColor: '#FFF6DE' },
+  suggest: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 20, marginBottom: 12, paddingHorizontal: 16, paddingVertical: 12, borderRadius: radius.md, backgroundColor: colors.amberBg },
   safe: { flex: 1, backgroundColor: colors.bg },
   header: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 10 },
   filters: { position: 'absolute', left: 0, right: 0, top: 0, zIndex: 2, backgroundColor: colors.bg, paddingBottom: 4 },
-  parts: { flexDirection: 'row', marginHorizontal: 20, marginTop: 10, padding: 3, borderRadius: radius.pill, backgroundColor: '#E9EBF0' },
+  parts: { flexDirection: 'row', marginHorizontal: 20, marginTop: 10, padding: 3, borderRadius: radius.pill, backgroundColor: colors.inset },
   part: { flex: 1, height: 38, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
-  partOn: { backgroundColor: '#fff' },
+  partOn: { backgroundColor: colors.card },
   badge: { position: 'absolute', top: -6, right: -8, minWidth: 16, height: 16, borderRadius: 8, paddingHorizontal: 3, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center' },
   badgeText: { fontSize: 10, fontWeight: '800', color: colors.navy },
   title: { fontSize: 17, fontWeight: '700', color: colors.navy },
@@ -517,14 +517,14 @@ forYou: { fontSize: 11, fontWeight: '700', color: colors.navy, backgroundColor: 
   dayCell: { flex: 1, alignItems: 'center', gap: 6 },
   dayName: { fontSize: 11, color: colors.muted, fontWeight: '500' },
   dayNum: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 10, borderRadius: radius.pill, backgroundColor: '#fff' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderRadius: radius.md, paddingVertical: 16, paddingLeft: 8, paddingRight: 12 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 10, borderRadius: radius.pill, backgroundColor: colors.card },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: radius.md, paddingVertical: 16, paddingLeft: 8, paddingRight: 12 },
   rowActive: { shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
   handle: { width: 28, alignItems: 'center', justifyContent: 'center', alignSelf: 'stretch' },
-  doneDot: { position: 'absolute', right: -2, bottom: -2, width: 14, height: 14, borderRadius: 7, backgroundColor: colors.easy.fg, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#fff' },
+  doneDot: { position: 'absolute', right: -2, bottom: -2, width: 14, height: 14, borderRadius: 7, backgroundColor: colors.easy.fg, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: colors.card },
   myDone: { width: 36, height: 36, borderRadius: 18, borderWidth: 1.5, borderColor: colors.faint, alignItems: 'center', justifyContent: 'center' },
   myDoneOn: { backgroundColor: colors.easy.fg, borderColor: colors.easy.fg },
-  editBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#F1F2F6', alignItems: 'center', justifyContent: 'center' },
+  editBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
   deleteAction: { width: 84, marginLeft: 10, borderRadius: radius.md, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center' },
   status: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill },
   hint: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 4, marginBottom: 10 },
@@ -534,9 +534,9 @@ forYou: { fontSize: 11, fontWeight: '700', color: colors.navy, backgroundColor: 
   meta: { fontSize: 11, color: colors.muted },
   dial: { position: 'absolute', right: 20, bottom: 96, alignItems: 'flex-end', gap: 12 },
   dialItem: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  dialLabel: { fontSize: 14, fontWeight: '700', color: colors.navy, backgroundColor: '#fff', paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.sm, overflow: 'hidden' },
+  dialLabel: { fontSize: 14, fontWeight: '700', color: colors.navy, backgroundColor: colors.card, paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.sm, overflow: 'hidden' },
   dialIcon: {
-    width: 48, height: 48, borderRadius: 24, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', marginRight: 6,
+    width: 48, height: 48, borderRadius: 24, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', marginRight: 6,
     shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 5,
   },
   newTip: { maxWidth: 250, gap: 2, padding: 12, borderRadius: radius.md, backgroundColor: colors.navy, marginRight: 6 },

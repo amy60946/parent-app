@@ -29,7 +29,7 @@ export function LegalTextView({ docKey, version, onClose }: { docKey: string; ve
 
   return (
     <OpenDoc.Provider value={open}>
-    <View style={{ flex: 1, backgroundColor: '#fff' }}>
+    <View style={{ flex: 1, backgroundColor: colors.card }}>
       <View style={styles.head}>
         {stack.length > 1 && (
           <Pressable onPress={back} hitSlop={10} accessibilityRole="button" accessibilityLabel="Önceki metin" style={styles.close}>
@@ -146,14 +146,14 @@ function Table({ rows }: { rows: string[][] }) {
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
   headTitle: { flex: 1, fontSize: 16, fontWeight: '700', color: colors.navy },
-  close: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#F1F2F6', alignItems: 'center', justifyContent: 'center' },
-  draft: { backgroundColor: '#FFF4D6', borderRadius: radius.sm, padding: 10 },
-  draftText: { fontSize: 12, fontWeight: '700', color: '#6B4D00' },
+  close: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
+  draft: { backgroundColor: colors.amberBg, borderRadius: radius.sm, padding: 10 },
+  draftText: { fontSize: 12, fontWeight: '700', color: colors.amber },
   h1: { fontSize: 20, fontWeight: '800', color: colors.navy, marginTop: 4 },
   h2: { fontSize: 17, fontWeight: '800', color: colors.navy, marginTop: 12 },
   h3: { fontSize: 15, fontWeight: '700', color: colors.navy, marginTop: 8 },
-  p: { fontSize: 14, lineHeight: 21, color: '#2E3446' },
+  p: { fontSize: 14, lineHeight: 21, color: colors.text },
   quote: { borderLeftWidth: 3, borderLeftColor: colors.line, paddingLeft: 12, gap: 8 },
   link: { color: colors.navy, fontWeight: '700', textDecorationLine: 'underline' },
-  row: { backgroundColor: '#F6F7FB', borderRadius: radius.sm, paddingHorizontal: 12, paddingVertical: 10, gap: 2 },
+  row: { backgroundColor: colors.inset, borderRadius: radius.sm, paddingHorizontal: 12, paddingVertical: 10, gap: 2 },
 });

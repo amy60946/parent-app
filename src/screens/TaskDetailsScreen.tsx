@@ -178,8 +178,8 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
                     return (
                       <Pressable key={c.id} onPress={() => setCategory(c.id)} accessibilityState={{ selected: on }}
                         style={{ height: 38, paddingHorizontal: 14, borderRadius: 19, justifyContent: 'center', borderWidth: 1,
-                          borderColor: on ? colors.navy : colors.line, backgroundColor: on ? colors.navy : '#fff' }}>
-                        <Text style={{ fontSize: 13, fontWeight: '600', color: on ? '#fff' : colors.navy }}>{c.label}</Text>
+                          borderColor: on ? colors.navy : colors.line, backgroundColor: on ? colors.navy : colors.card }}>
+                        <Text style={{ fontSize: 13, fontWeight: '600', color: on ? colors.onInk : colors.navy }}>{c.label}</Text>
                       </Pressable>
                     );
                   })}
@@ -204,7 +204,7 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
         />
 
         <Label>Atanan çocuklar ve ödül</Label>
-        <View style={{ backgroundColor: '#fff', borderRadius: radius.md }}>
+        <View style={{ backgroundColor: colors.card, borderRadius: radius.md }}>
           {children.map((c, i) => {
             const r = rows[c.id];
             return (
@@ -247,7 +247,7 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
               <View style={{ flex: 1 }}><Label>Ebeveynler (isteğe bağlı)</Label></View>
               <Info title="Ebeveynler" text="Ailece ya da senin yapacağın adımlarda kendini ya da eşini de seç. Ebeveyn 'Yaptım' deyince zorluğa göre Güneş Taşı kazanır (Kolay 1, Orta 2, Zor 3). Güneş Taşlarınla Aile › Ben › Hediye dükkânından çocuğuna oyunda hediye gönderirsin." />
             </View>
-            <View style={{ backgroundColor: '#fff', borderRadius: radius.md }}>
+            <View style={{ backgroundColor: colors.card, borderRadius: radius.md }}>
               {pt.members.map((m, i) => {
                 const r = prows[m.id] ?? { on: false, difficulty: initialDifficulty };
                 return (
@@ -267,7 +267,7 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
                           />
                         </View>
                         <View style={styles.coinBox}>
-                          <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.gold, borderWidth: 2, borderColor: '#F6D77A' }} />
+                          <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.gold, borderWidth: 2, borderColor: colors.amberEdge }} />
                           <Text style={{ fontSize: 14, fontWeight: '700', color: colors.navy }}>{({ easy: 1, medium: 2, hard: 3 } as const)[r.difficulty]} Güneş Taşı</Text>
                         </View>
                       </View>
@@ -390,10 +390,10 @@ function DayDot({ label, on, onPress, size }: { label: string; on: boolean; onPr
       accessibilityState={{ selected: on }}
       style={{
         width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center',
-        backgroundColor: on ? colors.navy : '#F1F2F6',
+        backgroundColor: on ? colors.navy : colors.inset,
       }}
     >
-      <Text style={{ fontSize: label.length > 2 ? 11 : 13, fontWeight: '700', color: on ? '#fff' : colors.navy }}>{label}</Text>
+      <Text style={{ fontSize: label.length > 2 ? 11 : 13, fontWeight: '700', color: on ? colors.onInk : colors.navy }}>{label}</Text>
     </Pressable>
   );
 }
@@ -409,7 +409,7 @@ function repeatSummary(kind: RepeatKind, days: number[]) {
 }
 
 const styles = StyleSheet.create({
-  repeatBox: { backgroundColor: '#fff', borderRadius: radius.md, padding: 14, marginTop: 10, gap: 10 },
+  repeatBox: { backgroundColor: colors.card, borderRadius: radius.md, padding: 14, marginTop: 10, gap: 10 },
   repeatHint: { fontSize: 12, color: colors.muted },
   summary: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.today, borderRadius: radius.sm, padding: 10 },
   safe: { flex: 1, backgroundColor: colors.bg },
@@ -417,11 +417,11 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 18, paddingBottom: 6 },
   topTitle: { fontSize: 16, fontWeight: '700', color: colors.navy },
   banner: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.medium.bg, marginHorizontal: 20, marginTop: 12, padding: 12, borderRadius: radius.sm },
-  input: { letterSpacing: 0, backgroundColor: '#fff', borderRadius: radius.md, padding: 14, fontSize: 15, color: colors.navy },
-  coinBox: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#ECEEF3', borderRadius: radius.sm, paddingHorizontal: 12, height: 40 },
+  input: { letterSpacing: 0, backgroundColor: colors.card, borderRadius: radius.md, padding: 14, fontSize: 15, color: colors.navy },
+  coinBox: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.inset, borderRadius: radius.sm, paddingHorizontal: 12, height: 40 },
   sub: { fontSize: 12, color: colors.muted, marginTop: 6, marginBottom: 6 },
-  switchRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: radius.md, padding: 14 },
+  switchRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: radius.md, padding: 14 },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.bg, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 28 },
   cta: { height: 52, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
-  ctaText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  ctaText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
 });

@@ -85,7 +85,7 @@ export default function PaywallScreen({ navigation, route }: any) {
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <View style={styles.head}>
-        <IconButton name="close" label="Kapat" onPress={() => navigation.goBack()} style={{ backgroundColor: '#F1F2F6' }} />
+        <IconButton name="close" label="Kapat" onPress={() => navigation.goBack()} style={{ backgroundColor: colors.inset }} />
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 28, gap: 18 }}>
         <View style={{ gap: 8 }}>
@@ -135,7 +135,7 @@ export default function PaywallScreen({ navigation, route }: any) {
             </View>
 
             <Pressable style={[styles.cta, busy && { opacity: 0.6 }]} disabled={busy} onPress={buy} accessibilityLabel="Üyeliği başlat">
-              {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.ctaText}>Devam et</Text>}
+              {busy ? <ActivityIndicator color={colors.onInk} /> : <Text style={styles.ctaText}>Devam et</Text>}
             </Pressable>
             <Pressable onPress={restore} disabled={busy} hitSlop={8} style={{ alignSelf: 'center' }}>
               <Text style={{ fontSize: 14, fontWeight: '600', color: colors.navy }}>Satın alımları geri yükle</Text>
@@ -174,17 +174,17 @@ function memberText(a: ReturnType<typeof useBilling>['access']) {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#fff' },
+  safe: { flex: 1, backgroundColor: colors.card },
   head: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 16, paddingVertical: 8 },
-  mark: { width: 52, height: 52, borderRadius: 26, backgroundColor: '#FFF6DE', alignItems: 'center', justifyContent: 'center' },
+  mark: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.amberBg, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 24, fontWeight: '800', color: colors.navy },
   sub: { fontSize: 15, lineHeight: 21, color: colors.muted },
   plan: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.line },
-  planOn: { borderColor: colors.navy, backgroundColor: '#F6F7FB' },
+  planOn: { borderColor: colors.navy, backgroundColor: colors.inset },
   badge: { backgroundColor: colors.easy.bg, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2 },
   badgeText: { fontSize: 11, fontWeight: '700', color: colors.easy.fg },
   cta: { height: 54, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
-  ctaText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  ctaText: { color: colors.onInk, fontSize: 16, fontWeight: '700' },
   secondary: { height: 50, borderRadius: radius.md, borderWidth: 1, borderColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
   secondaryText: { color: colors.navy, fontSize: 15, fontWeight: '700' },
   legal: { fontSize: 11, lineHeight: 16, color: colors.muted, textAlign: 'center' },

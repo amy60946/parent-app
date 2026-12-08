@@ -88,7 +88,7 @@ export default function AbcScreen({ navigation, route }: any) {
       ) : (
         <ScrollView contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 40 }}>
           <Pressable style={styles.cta} onPress={() => setForm(true)}>
-            <Ionicons name="add" size={20} color="#fff" />
+            <Ionicons name="add" size={20} color={colors.onInk} />
             <Text style={styles.ctaText}>Davranış kaydı ekle</Text>
           </Pressable>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -156,7 +156,7 @@ function Line({ k, v }: { k: string; v: string }) {
 function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} style={[styles.chip, on && { backgroundColor: colors.navy, borderColor: colors.navy }]}>
-      <Text style={{ fontSize: 13, fontWeight: '600', color: on ? '#fff' : colors.navy }}>{label}</Text>
+      <Text style={{ fontSize: 13, fontWeight: '600', color: on ? colors.onInk : colors.navy }}>{label}</Text>
     </Pressable>
   );
 }
@@ -325,7 +325,7 @@ function AbcForm({ onDone, defaultChild, links, goals }: { onDone: () => void; d
               <View style={styles.recDot} />
               <Text style={{ flex: 1, color: colors.navy, fontVariant: ['tabular-nums'] }}>Kaydediliyor · {mmss(recMs)}</Text>
               <Pressable onPress={stopRec} style={styles.recBtn} accessibilityLabel="Kaydı bitir">
-                <Ionicons name="stop" size={18} color="#fff" />
+                <Ionicons name="stop" size={18} color={colors.onInk} />
               </Pressable>
             </>
           ) : audio ? (
@@ -337,7 +337,7 @@ function AbcForm({ onDone, defaultChild, links, goals }: { onDone: () => void; d
             <>
               <Text style={{ flex: 1, color: colors.muted, fontSize: 13 }}>Yazmak yerine konuşarak da anlatabilirsin. Uzmanın dinleyebilir.</Text>
               <Pressable onPress={startRec} style={styles.recBtn} accessibilityLabel="Sesli kayda başla">
-                <Ionicons name="mic" size={18} color="#fff" />
+                <Ionicons name="mic" size={18} color={colors.onInk} />
               </Pressable>
             </>
           )}
@@ -350,7 +350,7 @@ function AbcForm({ onDone, defaultChild, links, goals }: { onDone: () => void; d
           {[1, 2, 3, 4, 5].map((n) => (
             <Pressable key={n} onPress={() => setIntensity(n)} accessibilityLabel={`Şiddet ${n}`}
               style={[styles.dot, intensity === n && { backgroundColor: colors.navy }]}>
-              <Text style={{ fontWeight: '700', color: intensity === n ? '#fff' : colors.navy }}>{n}</Text>
+              <Text style={{ fontWeight: '700', color: intensity === n ? colors.onInk : colors.navy }}>{n}</Text>
             </Pressable>
           ))}
         </View>
@@ -358,7 +358,7 @@ function AbcForm({ onDone, defaultChild, links, goals }: { onDone: () => void; d
       </View>
 
       <Pressable style={[styles.cta, busy && { opacity: 0.6 }]} disabled={busy} onPress={save}>
-        {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.ctaText}>Kaydet</Text>}
+        {busy ? <ActivityIndicator color={colors.onInk} /> : <Text style={styles.ctaText}>Kaydet</Text>}
       </Pressable>
       {/* Acil durum notu kullanıcı isteğiyle kalktı (24 Kasım 2026, hukuk/50 §9); kayıt onay satırı değişmedi */}
     </ScrollView>
@@ -384,18 +384,18 @@ const styles = StyleSheet.create({
   body: { fontSize: 13, color: colors.navy, lineHeight: 19 },
   section: { fontSize: 13, fontWeight: '600', color: colors.muted },
   badge: { fontSize: 11, fontWeight: '700', color: colors.hard.fg, backgroundColor: colors.hard.bg, paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.pill, overflow: 'hidden' },
-  chip: { minHeight: 34, paddingHorizontal: 14, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.line, justifyContent: 'center' },
-  goalHint: { fontSize: 12, lineHeight: 17, color: '#4A5165', backgroundColor: '#fff', borderRadius: radius.sm, padding: 10 },
-  goalTag: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', maxWidth: '100%', backgroundColor: '#EEF1F8', borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
+  chip: { minHeight: 34, paddingHorizontal: 14, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, justifyContent: 'center' },
+  goalHint: { fontSize: 12, lineHeight: 17, color: colors.muted, backgroundColor: colors.card, borderRadius: radius.sm, padding: 10 },
+  goalTag: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', maxWidth: '100%', backgroundColor: colors.inset, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
   goalTagText: { flexShrink: 1, fontSize: 12, fontWeight: '600', color: colors.navy },
   parts: { flexDirection: 'row', gap: 8, marginTop: 10 },
-  part: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 8, borderRadius: radius.md, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.line },
+  part: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 8, borderRadius: radius.md, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
   partOn: { borderColor: colors.navy, borderWidth: 1.5 },
-  input: { letterSpacing: 0, backgroundColor: '#fff', borderRadius: radius.sm, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: colors.navy, marginTop: 6 },
-  recBox: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderRadius: radius.md, padding: 12 },
+  input: { letterSpacing: 0, backgroundColor: colors.card, borderRadius: radius.sm, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: colors.navy, marginTop: 6 },
+  recBox: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: radius.md, padding: 12 },
   recBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
   recDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.danger },
-  dot: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  dot: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   cta: { flexDirection: 'row', gap: 6, height: 52, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
-  ctaText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  ctaText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
 });

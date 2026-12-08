@@ -84,7 +84,7 @@ export default function PhoneStep({ onDone }: { onDone: (verified: boolean) => v
       </View>
 
       <Pressable onPress={sentTo ? verify : send} disabled={busy} style={[styles.cta, busy && { opacity: 0.6 }]} accessibilityRole="button">
-        {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.ctaText}>{sentTo ? 'Doğrula' : 'Kod gönder'}</Text>}
+        {busy ? <ActivityIndicator color={colors.onInk} /> : <Text style={styles.ctaText}>{sentTo ? 'Doğrula' : 'Kod gönder'}</Text>}
       </Pressable>
       {sentTo && (
         <Pressable onPress={() => { setSentTo(null); setToken(''); }} hitSlop={8} style={{ alignSelf: 'center' }} accessibilityRole="button">
@@ -112,15 +112,15 @@ export default function PhoneStep({ onDone }: { onDone: (verified: boolean) => v
 const styles = StyleSheet.create({
   art: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.today, alignItems: 'center', justifyContent: 'center', alignSelf: 'center' },
   title: { fontSize: 22, fontWeight: '800', color: colors.navy, textAlign: 'center' },
-  text: { fontSize: 14, lineHeight: 20, color: '#4A5165', textAlign: 'center' },
+  text: { fontSize: 14, lineHeight: 20, color: colors.muted, textAlign: 'center' },
   cap: { fontSize: 12, lineHeight: 17, color: colors.muted },
-  dial: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, height: 50, borderRadius: radius.sm, backgroundColor: '#F3F4F8' },
+  dial: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, height: 50, borderRadius: radius.sm, backgroundColor: colors.inset },
   dialText: { fontSize: 16, fontWeight: '700', color: colors.navy },
-  input: { height: 50, borderRadius: radius.sm, backgroundColor: '#F3F4F8', paddingHorizontal: 14, fontSize: 17, color: colors.navy },
+  input: { height: 50, borderRadius: radius.sm, backgroundColor: colors.inset, paddingHorizontal: 14, fontSize: 17, color: colors.navy },
   code: { textAlign: 'center', fontSize: 26, fontWeight: '800', letterSpacing: 10 },
-  note: { backgroundColor: '#F7F8FB', borderRadius: radius.sm, padding: 12 },
+  note: { backgroundColor: colors.inset, borderRadius: radius.sm, padding: 12 },
   cta: { height: 52, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
-  ctaText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  ctaText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
   link: { fontSize: 14, fontWeight: '700', color: colors.navy },
   countryRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },

@@ -23,12 +23,12 @@ export default function Sheet({ visible, title, onClose, children, header, foote
       <View style={{ flex: 1 }}>
         {/* Karartma bütün ekranı kaplar: iPad'de sayfa en çok 640 nokta olduğundan iki yanı karartılmadan kalıyordu
             (21 Kasım 2026, mağaza görselleri denetiminde görüldü). Üstteki boşluk dokunuşu arkadaki karartmaya bırakır. */}
-        <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(15,27,61,0.35)' }]} onPress={onClose} accessibilityLabel="Kapat" />
+        <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]} onPress={onClose} accessibilityLabel="Kapat" />
         <View style={{ flex: 1 }} pointerEvents="none" />
         <View style={[styles.sheet, { paddingBottom: kb ? kb + 12 : Math.max(insets.bottom, 20) + 14 }]}>
           <View style={styles.head}>
             <Text style={styles.title}>{title}</Text>
-            <IconButton name="close" label="Kapat" onPress={onClose} style={{ backgroundColor: '#F1F2F6' }} />
+            <IconButton name="close" label="Kapat" onPress={onClose} style={{ backgroundColor: colors.inset }} />
           </View>
           {header}
           <ScrollView
@@ -48,7 +48,7 @@ export default function Sheet({ visible, title, onClose, children, header, foote
 
 const styles = StyleSheet.create({
   // iPad'de ortada en çok 640 nokta (telefonda tam genişlik)
-  sheet: { width: '100%', maxWidth: 640, alignSelf: 'center', backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20 },
+  sheet: { width: '100%', maxWidth: 640, alignSelf: 'center', backgroundColor: colors.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
   title: { fontSize: 16, fontWeight: '700', color: colors.navy },
 });

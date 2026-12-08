@@ -147,7 +147,7 @@ export default function SessionsSection({ links, childName, highlight }: {
           {!!s.offerExpiresAt && <Text style={styles.cap}>Yanıt için son: {whenLabel(s.offerExpiresAt)}</Text>}
           <View style={styles.btnRow}>
             <Pressable onPress={() => offer(s, true)} disabled={!!busy} style={[styles.small, styles.smallOn]} accessibilityRole="button">
-              {busy === `${s.id}:offer` ? <ActivityIndicator size="small" color="#fff" /> : <Text style={[styles.smallText, { color: '#fff' }]}>Kabul et</Text>}
+              {busy === `${s.id}:offer` ? <ActivityIndicator size="small" color={colors.onInk} /> : <Text style={[styles.smallText, { color: colors.onInk }]}>Kabul et</Text>}
             </Pressable>
             <Pressable onPress={() => offer(s, false)} disabled={!!busy} style={styles.small} accessibilityRole="button">
               <Text style={styles.smallText}>İstemiyorum</Text>
@@ -351,7 +351,7 @@ function BookingSheet({ linkId, slots, onClose, onBooked }: { linkId: string | n
         <View style={{ paddingTop: 12, gap: 8 }}>
           {pick && <Text style={[styles.cap, { textAlign: 'center' }]}>{whenLabel(pick.startsAt)} · {pick.durationMin} dk</Text>}
           <Pressable style={[styles.btn, !pick && styles.btnOff]} disabled={!pick || busy} onPress={book} accessibilityRole="button">
-            {busy ? <ActivityIndicator color="#fff" /> : <Text style={[styles.btnText, !pick && { color: '#5F6678' }]}>{pick ? 'Randevuyu al' : 'Bir saat seç'}</Text>}
+            {busy ? <ActivityIndicator color={colors.onInk} /> : <Text style={[styles.btnText, !pick && { color: colors.muted }]}>{pick ? 'Randevuyu al' : 'Bir saat seç'}</Text>}
           </Pressable>
         </View>
       )}>
@@ -359,7 +359,7 @@ function BookingSheet({ linkId, slots, onClose, onBooked }: { linkId: string | n
       <View style={styles.chips}>
         {days.map((x) => (
           <Pressable key={x} onPress={() => { setDay(x); setPick(null); }} style={[styles.pick, x === d && styles.pickOn]} accessibilityRole="button">
-            <Text style={[styles.pickText, x === d && { color: '#fff' }]}>{dayLabel(new Date(x).toISOString())}</Text>
+            <Text style={[styles.pickText, x === d && { color: colors.onInk }]}>{dayLabel(new Date(x).toISOString())}</Text>
           </Pressable>
         ))}
       </View>
@@ -367,7 +367,7 @@ function BookingSheet({ linkId, slots, onClose, onBooked }: { linkId: string | n
       <View style={styles.chips}>
         {times.map((s) => (
           <Pressable key={s.startsAt} onPress={() => setPick(s)} style={[styles.pick, pick?.startsAt === s.startsAt && styles.pickOn]} accessibilityRole="button">
-            <Text style={[styles.pickText, pick?.startsAt === s.startsAt && { color: '#fff' }]}>{hhmm(s.startsAt)}</Text>
+            <Text style={[styles.pickText, pick?.startsAt === s.startsAt && { color: colors.onInk }]}>{hhmm(s.startsAt)}</Text>
           </Pressable>
         ))}
       </View>
@@ -378,18 +378,18 @@ function BookingSheet({ linkId, slots, onClose, onBooked }: { linkId: string | n
 
 const styles = StyleSheet.create({
   section: { fontSize: 16, fontWeight: '800', color: colors.navy },
-  card: { backgroundColor: '#fff', borderRadius: radius.md, paddingHorizontal: 16, borderWidth: 1.5, borderColor: 'transparent' },
+  card: { backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 16, borderWidth: 1.5, borderColor: 'transparent' },
   offer: { paddingVertical: 14, gap: 4, borderWidth: 1.5, borderColor: colors.gold },
   hl: { borderColor: colors.navy },
-  hlRow: { backgroundColor: '#F7F8FB', marginHorizontal: -16, paddingHorizontal: 16 },
+  hlRow: { backgroundColor: colors.inset, marginHorizontal: -16, paddingHorizontal: 16 },
   item: { paddingVertical: 16, gap: 12 },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 13 },
   rowTitle: { fontSize: 15, fontWeight: '600', color: colors.navy },
-  kicker: { fontSize: 11, fontWeight: '700', color: '#5F6678', textTransform: 'uppercase', letterSpacing: 0.3 },
+  kicker: { fontSize: 11, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.3 },
   when: { fontSize: 16, fontWeight: '700', color: colors.navy },
   pastWhen: { fontSize: 14, fontWeight: '600', color: colors.navy },
-  cap: { fontSize: 12, lineHeight: 17, color: '#5F6678' },
+  cap: { fontSize: 12, lineHeight: 17, color: colors.muted },
   resp: { fontSize: 14, fontWeight: '600', color: colors.navy },
   link: { fontSize: 13, fontWeight: '600', color: colors.navy, textDecorationLine: 'underline' },
   ics: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingVertical: 10 },
@@ -397,10 +397,10 @@ const styles = StyleSheet.create({
   btnOff: { backgroundColor: colors.line },
   btnRow: { flexDirection: 'row', gap: 8, marginTop: 4 },
   btn: { height: 46, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
-  btnText: { color: '#fff', fontSize: 15, fontWeight: '700' },
-  small: { flex: 1, height: 46, borderRadius: radius.md, backgroundColor: '#F1F2F6', alignItems: 'center', justifyContent: 'center' },
+  btnText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
+  small: { flex: 1, height: 46, borderRadius: radius.md, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
   smallOn: { backgroundColor: colors.navy },
-  smallInline: { height: 46, paddingHorizontal: 16, borderRadius: radius.md, backgroundColor: '#F1F2F6', alignItems: 'center', justifyContent: 'center' },
+  smallInline: { height: 46, paddingHorizontal: 16, borderRadius: radius.md, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
   smallSoft: { backgroundColor: colors.today },
   smallText: { fontSize: 14, fontWeight: '700', color: colors.navy },
   chip: { borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
@@ -408,12 +408,12 @@ const styles = StyleSheet.create({
   input: { minHeight: 80, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.line, padding: 12, fontSize: 15, color: colors.navy, textAlignVertical: 'top', marginVertical: 10 },
   h: { fontSize: 13, fontWeight: '600', color: colors.navy, marginBottom: 6 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  pick: { minWidth: 64, height: 38, paddingHorizontal: 12, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
+  pick: { minWidth: 64, height: 38, paddingHorizontal: 12, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card },
   pickOn: { backgroundColor: colors.navy, borderColor: colors.navy },
   pickText: { fontSize: 14, fontWeight: '600', color: colors.navy },
-  toggle: { marginLeft: 'auto', width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
-  req: { gap: 6, backgroundColor: '#FFF8E6', borderRadius: radius.sm, padding: 10 },
-  reqTag: { alignSelf: 'flex-start', fontSize: 11, fontWeight: '700', color: '#7A5400', backgroundColor: '#FFE9B0', borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
+  toggle: { marginLeft: 'auto', width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card },
+  req: { gap: 6, backgroundColor: colors.amberBg, borderRadius: radius.sm, padding: 10 },
+  reqTag: { alignSelf: 'flex-start', fontSize: 11, fontWeight: '700', color: colors.amber, backgroundColor: '#FFE9B0', borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
   reqText: { fontSize: 13, lineHeight: 18, color: colors.navy },
-  cnote: { flexDirection: 'row', gap: 8, alignItems: 'flex-start', backgroundColor: '#F1F4FA', borderRadius: radius.sm, padding: 10 },
+  cnote: { flexDirection: 'row', gap: 8, alignItems: 'flex-start', backgroundColor: colors.inset, borderRadius: radius.sm, padding: 10 },
 });

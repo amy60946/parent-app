@@ -46,6 +46,6 @@ const styles = StyleSheet.create({
   body: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, gap: 8 },
   icon: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.today, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
   title: { fontSize: 26, fontWeight: '800', color: colors.navy },
-  sub: { fontSize: 15, color: '#4A5165', textAlign: 'center' },
-  skip: { height: 52, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  sub: { fontSize: 15, color: colors.muted, textAlign: 'center' },
+  skip: { height: 52, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
 });

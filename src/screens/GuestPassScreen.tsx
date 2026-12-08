@@ -66,7 +66,7 @@ export default function GuestPassScreen({ navigation }: any) {
           <Text style={styles.big}>+1 hafta</Text>
           <Text style={styles.cardSub}>Davet edilen aileye · 7 gün daha ücretsiz</Text>
           <View style={styles.codeRow}>
-            {pass === undefined ? <ActivityIndicator color="#fff" /> : pass ? (
+            {pass === undefined ? <ActivityIndicator color={colors.onInk} /> : pass ? (
               <>
                 <Text style={styles.code} selectable accessibilityLabel={`Kod ${pass.code.split('').join(' ')}`}>{pretty(pass.code)}</Text>
                 <Pressable onPress={() => copy(pass.code)} hitSlop={8} accessibilityRole="button" accessibilityLabel="Kodu kopyala" style={styles.copy}>
@@ -103,11 +103,11 @@ export default function GuestPassScreen({ navigation }: any) {
         {ref?.codes.map((c) => (
           <View key={c.code} style={styles.offer}>
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={{ fontSize: 12, fontWeight: '700', color: '#6B5300' }}>1 ay Apple hediye kodu</Text>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: colors.amber }}>1 ay Apple hediye kodu</Text>
               <Text style={{ fontSize: 17, fontWeight: '800', color: colors.navy, letterSpacing: 1 }} selectable>{c.code}</Text>
             </View>
             <Pressable onPress={() => redeem(c.code)} style={styles.offerBtn} accessibilityRole="button" accessibilityLabel="Apple hediye kodunu kullan">
-              <Text style={{ fontSize: 13, fontWeight: '700', color: '#fff' }}>{copied === c.code ? 'Kopyalandı' : 'Kodu kullan'}</Text>
+              <Text style={{ fontSize: 13, fontWeight: '700', color: colors.onInk }}>{copied === c.code ? 'Kopyalandı' : 'Kodu kullan'}</Text>
             </Pressable>
           </View>
         ))}
@@ -117,7 +117,7 @@ export default function GuestPassScreen({ navigation }: any) {
       </ScrollView>
       <View style={{ paddingHorizontal: 24, paddingBottom: 8, gap: 10 }}>
         <Pressable onPress={share} disabled={!pass} style={[styles.cta, !pass && { opacity: 0.45 }]} accessibilityRole="button">
-          <Ionicons name="share-outline" size={18} color="#fff" />
+          <Ionicons name="share-outline" size={18} color={colors.onInk} />
           <Text style={styles.ctaText}>Davet kodunu paylaş</Text>
         </Pressable>
         <Pressable onPress={() => navigation.goBack()} hitSlop={8} style={{ alignSelf: 'center', paddingVertical: 6 }} accessibilityRole="button">
@@ -134,7 +134,7 @@ function Perk({ icon, title, text }: { icon: keyof typeof Ionicons.glyphMap; tit
       <View style={styles.perkIcon}><Ionicons name={icon} size={20} color={colors.navy} /></View>
       <View style={{ flex: 1, gap: 1 }}>
         <Text style={{ fontSize: 13, fontWeight: '800', color: colors.navy }}>{title}</Text>
-        <Text style={{ fontSize: 14, lineHeight: 19, color: '#4A5165' }}>{text}</Text>
+        <Text style={{ fontSize: 14, lineHeight: 19, color: colors.muted }}>{text}</Text>
       </View>
     </View>
   );
@@ -150,25 +150,25 @@ function Stat({ n, label }: { n: number; label: string }) {
 }
 
 const styles = StyleSheet.create({
-  perks: { backgroundColor: '#fff', borderRadius: radius.md, padding: 14, gap: 12 },
+  perks: { backgroundColor: colors.card, borderRadius: radius.md, padding: 14, gap: 12 },
   perkSep: { height: StyleSheet.hairlineWidth, backgroundColor: colors.line },
-  perkIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFF4D6', alignItems: 'center', justifyContent: 'center' },
-  stats: { flexDirection: 'row', backgroundColor: '#fff', borderRadius: radius.md, paddingVertical: 14 },
-  offer: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFF6DE', borderRadius: radius.md, padding: 14 },
+  perkIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.amberBg, alignItems: 'center', justifyContent: 'center' },
+  stats: { flexDirection: 'row', backgroundColor: colors.card, borderRadius: radius.md, paddingVertical: 14 },
+  offer: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.amberBg, borderRadius: radius.md, padding: 14 },
   offerBtn: { height: 38, paddingHorizontal: 14, borderRadius: 19, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
   safe: { flex: 1, backgroundColor: colors.bg },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 8 },
   title: { fontSize: 24, fontWeight: '800', color: colors.navy, textAlign: 'center' },
   card: { height: 210, borderRadius: 22, backgroundColor: colors.navy, padding: 20, overflow: 'hidden' },
   glow: { position: 'absolute', right: -70, top: -70, width: 220, height: 220, borderRadius: 110, borderWidth: 26, borderColor: 'rgba(233,178,43,0.14)' },
-  big: { fontSize: 38, fontWeight: '800', color: '#fff' },
+  big: { fontSize: 38, fontWeight: '800', color: colors.onInk },
   cardSub: { fontSize: 13, color: 'rgba(255,255,255,0.72)' },
   codeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12, minHeight: 34 },
   code: { fontSize: 22, fontWeight: '800', color: colors.gold, letterSpacing: 3 },
-  copy: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#fff', borderRadius: radius.pill, paddingHorizontal: 12, height: 32 },
+  copy: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: colors.card, borderRadius: radius.pill, paddingHorizontal: 12, height: 32 },
   copyText: { fontSize: 13, fontWeight: '700', color: colors.navy },
   cap: { fontSize: 12, lineHeight: 17, color: colors.muted },
   cta: { flexDirection: 'row', gap: 8, height: 52, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
-  ctaText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  ctaText: { color: colors.onInk, fontSize: 16, fontWeight: '700' },
   link: { fontSize: 15, fontWeight: '700', color: colors.navy },
 });

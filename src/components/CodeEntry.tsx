@@ -83,15 +83,15 @@ export default function CodeEntry({ onResult, autoFocus }: { onResult: (r: CodeR
       />
       {!!error && <Text style={{ fontSize: 13, color: colors.danger }}>{error}</Text>}
       <Pressable style={[styles.cta, (busy || (code.length !== 6 && code.length !== 8)) && { opacity: 0.5 }]} disabled={busy} onPress={submit} accessibilityRole="button">
-        {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.ctaText}>Devam</Text>}
+        {busy ? <ActivityIndicator color={colors.onInk} /> : <Text style={styles.ctaText}>Devam</Text>}
       </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  input: { backgroundColor: '#F3F4F8', borderRadius: radius.sm, borderWidth: 1.5, borderColor: 'transparent', paddingVertical: 14,
+  input: { backgroundColor: colors.inset, borderRadius: radius.sm, borderWidth: 1.5, borderColor: 'transparent', paddingVertical: 14,
     fontSize: 26, fontWeight: '800', letterSpacing: 8, textAlign: 'center', color: colors.navy },
   cta: { height: 52, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
-  ctaText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  ctaText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
 });

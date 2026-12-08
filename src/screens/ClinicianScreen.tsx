@@ -196,19 +196,19 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
         {/* Sekmede: düğmeler üst satırda sağda (Uzman bağla + yönet), ad ve unvan alt satırda tam genişlik (telefonda kesilmesin) */}
         {tab && (
           <View style={{ flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingTop: 6 }}>
-            <IconButton name="settings-outline" label="Uzmanı yönet" onPress={() => setManage(true)} color="#fff" style={styles.heroBtn} />
+            <IconButton name="settings-outline" label="Uzmanı yönet" onPress={() => setManage(true)} color={colors.onInk} style={styles.heroBtn} />
             {/* Uzman bağlıyken yalnız "+" (kullanıcı isteği 24 Kasım 2026); başka çocuk için başka uzman bağlanabilir */}
             <IconButton name="add" label="Yeni uzman bağla" onPress={tab.onConnect} color={colors.navy} style={styles.connect} />
           </View>
         )}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: tab ? 16 : 12, paddingTop: tab ? 4 : 6, paddingBottom: 18 }}>
-          {!tab && <IconButton name="chevron-back" label="Geri" onPress={() => navigation.goBack()} color="#fff" style={styles.heroBtn} />}
+          {!tab && <IconButton name="chevron-back" label="Geri" onPress={() => navigation.goBack()} color={colors.onInk} style={styles.heroBtn} />}
           <ClinicianAvatar name={c.name} size={46} light />
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={styles.heroName} numberOfLines={1}>{c.name}</Text>
             <Text style={styles.heroCap} numberOfLines={2}>{[c.title, c.clinic !== c.name ? c.clinic : ''].filter(Boolean).join(' · ') || 'Uzman'}</Text>
           </View>
-          {!tab && <IconButton name="settings-outline" label="Uzmanı yönet" onPress={() => setManage(true)} color="#fff" style={styles.heroBtn} />}
+          {!tab && <IconButton name="settings-outline" label="Uzmanı yönet" onPress={() => setManage(true)} color={colors.onInk} style={styles.heroBtn} />}
         </View>
       </SafeAreaView>
 
@@ -234,7 +234,7 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
               </Pressable>
               <Pressable onPress={() => practice(t)} hitSlop={8} accessibilityRole="checkbox" accessibilityState={{ checked: t.doneToday }}
                 accessibilityLabel={`${t.module.title}: bugün uyguladım`} style={[styles.box, t.doneToday && styles.boxOn]}>
-                {t.doneToday && <Ionicons name="checkmark" size={18} color="#fff" />}
+                {t.doneToday && <Ionicons name="checkmark" size={18} color={colors.onInk} />}
               </Pressable>
             </View>
           ))}
@@ -339,7 +339,7 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
                 <Text style={styles.cap}>Paylaşılmıyor</Text>
               </View>
               <Pressable onPress={() => add(k.id)} hitSlop={8} accessibilityLabel={`${k.name} çocuğunu da paylaş`}
-                style={{ height: 36, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: '#F1F2F6', alignItems: 'center', justifyContent: 'center' }}>
+                style={{ height: 36, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' }}>
                 <Text style={{ color: colors.navy, fontSize: 14, fontWeight: '700' }}>Ekle</Text>
               </Pressable>
             </View>
@@ -391,23 +391,23 @@ const styles = StyleSheet.create({
   hero: { backgroundColor: colors.navy, borderBottomLeftRadius: 24, borderBottomRightRadius: 24 },
   heroBtn: { backgroundColor: 'rgba(255,255,255,0.14)' },
   heroWide: { marginHorizontal: 20, marginTop: 12, borderRadius: 24 },
-  heroName: { fontSize: 20, fontWeight: '800', color: '#fff' },
+  heroName: { fontSize: 20, fontWeight: '800', color: colors.onInk },
   heroCap: { fontSize: 13, color: 'rgba(255,255,255,0.75)' },
-  connect: { backgroundColor: '#fff' },
+  connect: { backgroundColor: colors.card },
   section: { fontSize: 16, fontWeight: '800', color: colors.navy },
-  text: { fontSize: 14, lineHeight: 20, color: '#4A5165' },
+  text: { fontSize: 14, lineHeight: 20, color: colors.muted },
   cap: { fontSize: 12, lineHeight: 16, color: colors.muted },
   kicker: { fontSize: 11, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.3 },
-  card: { backgroundColor: '#fff', borderRadius: radius.md, paddingHorizontal: 16 },
-  manageCard: { backgroundColor: '#F7F8FB', borderRadius: radius.md, paddingHorizontal: 16 },
+  card: { backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 16 },
+  manageCard: { backgroundColor: colors.inset, borderRadius: radius.md, paddingHorizontal: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13 },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   rowTitle: { fontSize: 15, fontWeight: '600', color: colors.navy },
-  box: { width: 28, height: 28, borderRadius: 8, borderWidth: 1.5, borderColor: colors.navy, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
+  box: { width: 28, height: 28, borderRadius: 8, borderWidth: 1.5, borderColor: colors.navy, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card },
   boxOn: { backgroundColor: colors.easy.fg, borderColor: colors.easy.fg },
-  bar: { height: 6, borderRadius: 3, backgroundColor: '#EEF0F5', overflow: 'hidden' },
+  bar: { height: 6, borderRadius: 3, backgroundColor: colors.inset, overflow: 'hidden' },
   barFill: { height: 6, borderRadius: 3, backgroundColor: '#3FA98D' },
   unlink: { fontSize: 14, fontWeight: '700', color: colors.navy },
-  remove: { height: 48, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#F2C9D0', backgroundColor: '#FDF3F5' },
+  remove: { height: 48, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#F2C9D0', backgroundColor: colors.dangerBg },
   removeText: { fontSize: 15, fontWeight: '700', color: colors.danger },
 });

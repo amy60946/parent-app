@@ -11,7 +11,7 @@ export const TRAINING_NOTE = 'Bu içerikler bilgi amaçlıdır; tanı ya da teda
 export function Check({ on, size = 22 }: { on: boolean; size?: number }) {
   return (
     <View style={[s.box, { width: size, height: size }, on && s.boxOn]}>
-      {on && <Ionicons name="checkmark" size={size - 7} color="#fff" />}
+      {on && <Ionicons name="checkmark" size={size - 7} color={colors.onInk} />}
     </View>
   );
 }
@@ -30,7 +30,7 @@ export function Footer({ back, onBack, next, onNext, disabled, busy }: {
       )}
       <Pressable onPress={onNext} disabled={disabled || busy} style={[s.primary, { flex: 1 }, (disabled || busy) && { opacity: 0.45 }]}
         accessibilityRole="button" accessibilityState={{ disabled: !!disabled || !!busy }}>
-        {busy ? <ActivityIndicator color="#fff" /> : <Text style={s.primaryText}>{next}</Text>}
+        {busy ? <ActivityIndicator color={colors.onInk} /> : <Text style={s.primaryText}>{next}</Text>}
       </Pressable>
     </View>
   );
@@ -54,7 +54,7 @@ export function Field({ label, value, onChange, placeholder, numeric, multiline,
       <TextInput value={value} onChangeText={(v) => onChange?.(numeric ? v.replace(/[^0-9]/g, '').slice(0, 4) : max ? v.slice(0, max) : v)}
         placeholder={placeholder} placeholderTextColor={colors.muted} accessibilityLabel={label} editable={editable}
         keyboardType={numeric ? 'number-pad' : 'default'} multiline={multiline}
-        style={[s.input, multiline && { minHeight: 84, textAlignVertical: 'top', paddingTop: 12 }, !editable && { backgroundColor: '#F7F8FA' }]} />
+        style={[s.input, multiline && { minHeight: 84, textAlignVertical: 'top', paddingTop: 12 }, !editable && { backgroundColor: colors.inset }]} />
       {!!max && editable && <Text style={[s.tiny, { alignSelf: 'flex-end' }]}>{value.length}/{max}</Text>}
     </View>
   );
@@ -70,7 +70,7 @@ export function Scale({ value, onChange, low, high, labels }: { value: number | 
           return (
             <Pressable key={l} onPress={() => onChange(i + 1)} style={[s.scale, on && s.scaleOn]} accessibilityRole="radio"
               accessibilityState={{ selected: on }} accessibilityLabel={`${i + 1}: ${l}`}>
-              <Text style={[s.scaleText, on && { color: '#fff' }]}>{i + 1}</Text>
+              <Text style={[s.scaleText, on && { color: colors.onInk }]}>{i + 1}</Text>
             </Pressable>
           );
         })}
@@ -81,20 +81,20 @@ export function Scale({ value, onChange, low, high, labels }: { value: number | 
 }
 
 export const s = StyleSheet.create({
-  box: { borderRadius: 6, borderWidth: 2, borderColor: colors.faint, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
+  box: { borderRadius: 6, borderWidth: 2, borderColor: colors.faint, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card },
   boxOn: { backgroundColor: colors.easy.fg, borderColor: colors.easy.fg },
-  bar: { height: 8, borderRadius: 4, backgroundColor: '#ECEEF3', overflow: 'hidden' },
+  bar: { height: 8, borderRadius: 4, backgroundColor: colors.inset, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: 4 },
-  footer: { flexDirection: 'row', gap: 10, padding: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, backgroundColor: '#fff' },
+  footer: { flexDirection: 'row', gap: 10, padding: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, backgroundColor: colors.card },
   primary: { height: 50, borderRadius: radius.pill, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18 },
-  primaryText: { color: '#fff', fontSize: 15, fontWeight: '700' },
-  ghost: { height: 50, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18, backgroundColor: '#fff' },
+  primaryText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
+  ghost: { height: 50, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18, backgroundColor: colors.card },
   ghostText: { color: colors.navy, fontSize: 15, fontWeight: '600' },
-  opt: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: colors.line, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, backgroundColor: '#fff' },
-  optOn: { borderColor: colors.navy, backgroundColor: '#EEF1F8' },
+  opt: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: colors.line, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, backgroundColor: colors.card },
+  optOn: { borderColor: colors.navy, backgroundColor: colors.inset },
   label: { fontSize: 14, fontWeight: '600', color: colors.navy },
-  input: { borderWidth: 1, borderColor: colors.line, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, minHeight: 48, fontSize: 15, color: colors.text, backgroundColor: '#fff' },
-  scale: { flex: 1, minWidth: 0, height: 46, borderRadius: 12, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
+  input: { borderWidth: 1, borderColor: colors.line, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, minHeight: 48, fontSize: 15, color: colors.text, backgroundColor: colors.card },
+  scale: { flex: 1, minWidth: 0, height: 46, borderRadius: 12, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card },
   scaleOn: { backgroundColor: colors.navy, borderColor: colors.navy },
   scaleText: { fontSize: 16, fontWeight: '700', color: colors.navy },
   big: { fontSize: 22, fontWeight: '800', color: colors.navy, flexShrink: 1 },
@@ -102,8 +102,8 @@ export const s = StyleSheet.create({
   p: { fontSize: 15, lineHeight: 22, color: colors.text, flexShrink: 1 },
   tiny: { fontSize: 12, color: colors.muted, fontWeight: '600' },
   sec: { fontSize: 13, fontWeight: '700', color: colors.muted },
-  yellow: { backgroundColor: '#FFF1C9', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, gap: 4 },
-  yellowTitle: { fontSize: 16, fontWeight: '800', color: '#5C4300', textTransform: 'uppercase', letterSpacing: 0.3 },
-  intro: { alignItems: 'center', justifyContent: 'center', gap: 10, borderWidth: 1, borderColor: colors.line, borderRadius: 18, padding: 26, backgroundColor: '#fff' },
+  yellow: { backgroundColor: colors.amberBg, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, gap: 4 },
+  yellowTitle: { fontSize: 16, fontWeight: '800', color: colors.amber, textTransform: 'uppercase', letterSpacing: 0.3 },
+  intro: { alignItems: 'center', justifyContent: 'center', gap: 10, borderWidth: 1, borderColor: colors.line, borderRadius: 18, padding: 26, backgroundColor: colors.card },
   note: { fontSize: 11, lineHeight: 16, color: colors.muted, textAlign: 'center' },
 });

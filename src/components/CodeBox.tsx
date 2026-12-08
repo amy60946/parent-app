@@ -29,9 +29,9 @@ export function CodeBox({ code, shareText, onRenew, busy, qr }: { code: IssuedCo
         <Text style={{ flex: 1, fontSize: 28, fontWeight: '800', letterSpacing: 6, color: colors.navy, textDecorationLine: expired ? 'line-through' : 'none' }}>{code.code}</Text>
         {!expired && (
           <>
-            <IconButton name="copy-outline" label="Kopyala" style={{ backgroundColor: '#fff' }}
+            <IconButton name="copy-outline" label="Kopyala" style={{ backgroundColor: colors.card }}
               onPress={async () => { await Clipboard.setStringAsync(code.code); Alert.alert('Kod kopyalandı'); }} />
-            <IconButton name="share-outline" label="Paylaş" style={{ backgroundColor: '#fff' }}
+            <IconButton name="share-outline" label="Paylaş" style={{ backgroundColor: colors.card }}
               onPress={() => Share.share({ message: shareText })} />
           </>
         )}
@@ -40,7 +40,7 @@ export function CodeBox({ code, shareText, onRenew, busy, qr }: { code: IssuedCo
         <View style={{ gap: 8 }}>
           <Text style={{ fontSize: 13, fontWeight: '600', color: colors.danger }}>Kodun süresi doldu. Kullanmak için yeni kod al.</Text>
           <Pressable style={[styles.cta, busy && { opacity: 0.6 }]} disabled={busy} onPress={onRenew} accessibilityLabel="Yeni kod al">
-            {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.ctaText}>Yeni kod al</Text>}
+            {busy ? <ActivityIndicator color={colors.onInk} /> : <Text style={styles.ctaText}>Yeni kod al</Text>}
           </Pressable>
         </View>
       ) : (
@@ -63,7 +63,7 @@ export function CodeBox({ code, shareText, onRenew, busy, qr }: { code: IssuedCo
 const styles = StyleSheet.create({
   cap: { fontSize: 12, color: colors.muted },
   cta: { height: 52, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
-  ctaText: { color: '#fff', fontSize: 15, fontWeight: '700' },
-  qrWrap: { alignItems: 'center', gap: 8, backgroundColor: '#fff', borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, paddingVertical: 16, paddingHorizontal: 12 },
-  codeBox: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#F3F4F8', borderRadius: radius.md, padding: 14 },
+  ctaText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
+  qrWrap: { alignItems: 'center', gap: 8, backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, paddingVertical: 16, paddingHorizontal: 12 },
+  codeBox: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.inset, borderRadius: radius.md, padding: 14 },
 });

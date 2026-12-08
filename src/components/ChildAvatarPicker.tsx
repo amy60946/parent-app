@@ -44,6 +44,6 @@ export default function ChildAvatarPicker({ avatar, photo, onAvatar, onPhoto, si
 }
 
 const styles = StyleSheet.create({
-  pick: { overflow: 'hidden', backgroundColor: '#EEF0F5', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.faint, borderStyle: 'dashed' },
+  pick: { overflow: 'hidden', backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.faint, borderStyle: 'dashed' },
   on: { borderWidth: 2, borderColor: colors.navy, borderStyle: 'solid' },
 });

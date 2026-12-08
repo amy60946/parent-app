@@ -21,7 +21,7 @@ export default function DateField({ mode, value, onChange, clearable, maximumDat
   const min = minimumDate ? minimumDate.toISOString().slice(0, 10) : undefined;
   return (
     <View style={{
-      backgroundColor: '#fff', borderRadius: radius.md, paddingHorizontal: compact ? 12 : 14, minHeight: compact ? 40 : 48,
+      backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: compact ? 12 : 14, minHeight: compact ? 40 : 48,
       borderWidth: compact ? 1 : 1.5, borderColor: colors.line, // telefondaki DateField ile aynı çerçeve
       flexDirection: 'row', alignItems: 'center', gap: 8,
     }}>

@@ -129,7 +129,7 @@ const styles = StyleSheet.create({
   pad: { padding: 20, paddingTop: 4, gap: 16, paddingBottom: 48 },
   title: { fontSize: 24, lineHeight: 30, fontWeight: '800', color: colors.navy },
   meta: { fontSize: 14, color: colors.muted },
-  card: { backgroundColor: '#fff', borderRadius: radius.md, padding: 16, gap: 10 },
+  card: { backgroundColor: colors.card, borderRadius: radius.md, padding: 16, gap: 10 },
   h: { fontSize: 18, fontWeight: '700', color: colors.navy },
   body: { fontSize: 17, lineHeight: 25, color: colors.navy },
   bodySmall: { fontSize: 16, lineHeight: 22, color: colors.navy },
@@ -139,7 +139,7 @@ const styles = StyleSheet.create({
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   rowCard: { backgroundColor: colors.bg, borderRadius: radius.md, padding: 12, gap: 6 },
   cellLine: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 },
-  cellLabel: { fontSize: 15, color: '#5A6178' }, // satır kartında sütun adı: açık zeminde okunur gri
+  cellLabel: { fontSize: 15, color: colors.muted }, // satır kartında sütun adı: açık zeminde okunur gri
   table: { borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, borderRadius: radius.md, overflow: 'hidden' },
   tr: { flexDirection: 'row', paddingHorizontal: 12, paddingVertical: 10, gap: 10 },
   thRow: { backgroundColor: colors.bg },
@@ -147,5 +147,5 @@ const styles = StyleSheet.create({
   td: { fontSize: 16, lineHeight: 22, color: colors.navy },
   footer: { fontSize: 13, lineHeight: 19, color: colors.muted, textAlign: 'center' },
   retry: { backgroundColor: colors.navy, borderRadius: radius.pill, paddingHorizontal: 16, paddingVertical: 10 },
-  retryText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  retryText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
 });

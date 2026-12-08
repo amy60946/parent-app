@@ -76,10 +76,10 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6 },
   topTitle: { fontSize: 16, fontWeight: '700', color: colors.navy },
-  list: { backgroundColor: '#fff', borderRadius: radius.md, paddingHorizontal: 14 },
+  list: { backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 14 },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   h: { fontSize: 15, fontWeight: '600', color: colors.navy },
   cap: { fontSize: 12, lineHeight: 17, color: colors.muted },
-  kvkk: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderRadius: radius.md, padding: 14 },
+  kvkk: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: radius.md, padding: 14 },
 });

@@ -143,7 +143,7 @@ export default function IncidentScreen({ navigation, route }: any) {
                 return (
                   <Pressable key={l.linkId} onPress={() => { setLinkId(l.linkId); setPick(null); }} style={[styles.chip, on && styles.chipOn]}
                     accessibilityRole="radio" accessibilityState={{ selected: on }}>
-                    <Text style={[styles.chipText, on && { color: '#fff' }]}>{l.childName || 'Çocuk'}</Text>
+                    <Text style={[styles.chipText, on && { color: colors.onInk }]}>{l.childName || 'Çocuk'}</Text>
                   </Pressable>
                 );
               })}
@@ -254,7 +254,7 @@ function Choices({ label, list, value, onChange, text, onText, placeholder }: {
           return (
             <Pressable key={o} onPress={() => onChange(on ? null : o)} style={[styles.chip, on && styles.chipOn, { maxWidth: '100%' }]}
               accessibilityRole="radio" accessibilityState={{ selected: on }}>
-              <Text style={[styles.chipText, on && { color: '#fff' }]}>{o}</Text>
+              <Text style={[styles.chipText, on && { color: colors.onInk }]}>{o}</Text>
             </Pressable>
           );
         })}
@@ -267,14 +267,14 @@ function Choices({ label, list, value, onChange, text, onText, placeholder }: {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   top: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 },
-  chip: { borderWidth: 1, borderColor: colors.line, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: '#fff' },
+  chip: { borderWidth: 1, borderColor: colors.line, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: colors.card },
   chipOn: { backgroundColor: colors.navy, borderColor: colors.navy },
   chipText: { fontSize: 14, fontWeight: '700', color: colors.navy },
   noneRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 4, marginTop: 16, minHeight: 32 },
-  noneText: { fontSize: 14, color: '#5A6178', flexShrink: 1 },
+  noneText: { fontSize: 14, color: colors.muted, flexShrink: 1 },
   noneLink: { fontSize: 14, fontWeight: '700', color: colors.navy, textDecorationLine: 'underline' },
   primary: { height: 52, borderRadius: radius.pill, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
-  primaryText: { color: '#fff', fontSize: 16, fontWeight: '700' },
-  ghost: { height: 50, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
+  primaryText: { color: colors.onInk, fontSize: 16, fontWeight: '700' },
+  ghost: { height: 50, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card },
   ghostText: { color: colors.navy, fontSize: 15, fontWeight: '600' },
 });

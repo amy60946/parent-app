@@ -13,7 +13,7 @@ export default function TrialBanner({ style }: { style?: ViewStyle }) {
   if (!paywall || !access || access.state !== 'expired' || !access.enforced) return null; // Moyo ücretsiz: bant yok
   const text = 'Ücretsiz plandasın';
   return (
-    <Pressable onPress={() => navigation.navigate('Paywall')} style={[styles.bar, { backgroundColor: '#FFF6DE' }, style]}
+    <Pressable onPress={() => navigation.navigate('Paywall')} style={[styles.bar, { backgroundColor: colors.amberBg }, style]}
       accessibilityLabel={`${text}. Planları gör`}>
       <Ionicons name="lock-open-outline" size={15} color={colors.navy} />
       <Text style={styles.text}>{text}</Text>

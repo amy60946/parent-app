@@ -18,7 +18,7 @@ export default function Dialog({ visible, icon, badge, title, text, primary, onP
           <View style={styles.art}>
             <Ionicons name={icon} size={46} color={colors.navy} />
             {badge && (
-              <View style={styles.badge}><Ionicons name={badge} size={16} color="#fff" /></View>
+              <View style={styles.badge}><Ionicons name={badge} size={16} color={colors.onInk} /></View>
             )}
           </View>
           <Text style={styles.title} accessibilityRole="header">{title}</Text>
@@ -38,13 +38,13 @@ export default function Dialog({ visible, icon, badge, title, text, primary, onP
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(15,27,61,0.45)', justifyContent: 'center', padding: 24 },
-  card: { width: '100%', maxWidth: 440, alignSelf: 'center', backgroundColor: '#fff', borderRadius: radius.lg, padding: 22, gap: 12, alignItems: 'center' },
+  backdrop: { flex: 1, backgroundColor: colors.scrim, justifyContent: 'center', padding: 24 },
+  card: { width: '100%', maxWidth: 440, alignSelf: 'center', backgroundColor: colors.card, borderRadius: radius.lg, padding: 22, gap: 12, alignItems: 'center' },
   art: { width: 88, height: 88, borderRadius: 44, backgroundColor: colors.today, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
-  badge: { position: 'absolute', top: 6, right: 6, width: 28, height: 28, borderRadius: 14, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#fff' },
+  badge: { position: 'absolute', top: 6, right: 6, width: 28, height: 28, borderRadius: 14, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.card },
   title: { fontSize: 19, fontWeight: '800', color: colors.navy, textAlign: 'center' },
-  text: { fontSize: 14, color: '#4A5165', textAlign: 'center', lineHeight: 20 },
+  text: { fontSize: 14, color: colors.muted, textAlign: 'center', lineHeight: 20 },
   cta: { alignSelf: 'stretch', height: 50, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
-  ctaText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  ctaText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
   link: { fontSize: 14, fontWeight: '600', color: colors.navy },
 });

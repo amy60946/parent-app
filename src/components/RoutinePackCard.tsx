@@ -86,7 +86,7 @@ export default function RoutinePackCard({ items, childName, goal, onDecided, hig
       </View>
       {!!goal && (
         <View style={styles.goal}>
-          <Ionicons name="flag-outline" size={13} color="#2F6B5E" />
+          <Ionicons name="flag-outline" size={13} color={colors.teal} />
           <Text style={styles.goalText} numberOfLines={2}>Davranış hedefi: {goal}</Text>
         </View>
       )}
@@ -109,7 +109,7 @@ export default function RoutinePackCard({ items, childName, goal, onDecided, hig
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             {REPEATS.map((x) => (
               <Pressable key={x.id} onPress={() => setRepeat(x.id)} style={[styles.chip, repeat === x.id && styles.chipOn]} accessibilityState={{ selected: repeat === x.id }}>
-                <Text style={[styles.chipText, repeat === x.id && { color: '#fff' }]}>{x.label}</Text>
+                <Text style={[styles.chipText, repeat === x.id && { color: colors.onInk }]}>{x.label}</Text>
               </Pressable>
             ))}
           </View>
@@ -139,20 +139,20 @@ export default function RoutinePackCard({ items, childName, goal, onDecided, hig
 }
 
 const styles = StyleSheet.create({
-  card: { gap: 14, backgroundColor: '#fff', borderRadius: radius.md, padding: 16 },
+  card: { gap: 14, backgroundColor: colors.card, borderRadius: radius.md, padding: 16 },
   hl: { borderWidth: 2, borderColor: colors.gold },
-  icon: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFF1D6', alignItems: 'center', justifyContent: 'center' },
+  icon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.amberBg, alignItems: 'center', justifyContent: 'center' },
   h: { fontSize: 16, fontWeight: '700', color: colors.navy },
   cap: { fontSize: 12, color: colors.muted },
-  goal: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: '#DDF1EC', borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4, maxWidth: '100%' },
-  goalText: { fontSize: 12, fontWeight: '600', color: '#2F6B5E', flexShrink: 1 },
+  goal: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: colors.tealBg, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4, maxWidth: '100%' },
+  goalText: { fontSize: 12, fontWeight: '600', color: colors.teal, flexShrink: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
   item: { flex: 1, fontSize: 14, color: colors.navy },
-  chip: { paddingHorizontal: 12, height: 32, borderRadius: 16, borderWidth: 1, borderColor: colors.line, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  chip: { paddingHorizontal: 12, height: 32, borderRadius: 16, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   chipOn: { backgroundColor: colors.navy, borderColor: colors.navy },
   chipText: { fontSize: 12, fontWeight: '600', color: colors.navy },
   cta: { height: 48, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
-  ctaText: { color: '#fff', fontSize: 15, fontWeight: '700' },
-  ghost: { height: 48, borderRadius: radius.md, backgroundColor: '#F1F2F6', alignItems: 'center', justifyContent: 'center' },
+  ctaText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
+  ghost: { height: 48, borderRadius: radius.md, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
   ghostText: { color: colors.navy, fontWeight: '600' },
 });

@@ -59,10 +59,10 @@ export default function DeviceSetupScreen({ navigation }: any) {
               <View style={styles.done}><Ionicons name="checkmark" size={14} color={colors.easy.fg} /><Text style={styles.doneText}>Bağlandı</Text></View>
             ) : (
               <Pressable onPress={() => start(c)} disabled={!!starting} style={styles.start} accessibilityRole="button" accessibilityLabel={`${c.name} için başla`}>
-                {starting === c.id ? <ActivityIndicator color="#fff" size="small" /> : (
+                {starting === c.id ? <ActivityIndicator color={colors.onInk} size="small" /> : (
                   <>
-                    <Text style={{ color: '#fff', fontWeight: '700' }}>Başla</Text>
-                    <Ionicons name="chevron-forward" size={14} color="#fff" />
+                    <Text style={{ color: colors.onInk, fontWeight: '700' }}>Başla</Text>
+                    <Ionicons name="chevron-forward" size={14} color={colors.onInk} />
                   </>
                 )}
               </Pressable>
@@ -139,8 +139,8 @@ function DeviceSheet({ child, onClose }: { child: Child; onClose: () => void }) 
             </ScrollView>
           )}
           <Pressable onPress={onClose} style={styles.cta} accessibilityRole="button">
-            <Ionicons name="checkmark" size={18} color="#fff" />
-            <Text style={{ color: '#fff', fontSize: 15, fontWeight: '700' }}>{child.linked ? 'Bitti' : 'Kurdum'}</Text>
+            <Ionicons name="checkmark" size={18} color={colors.onInk} />
+            <Text style={{ color: colors.onInk, fontSize: 15, fontWeight: '700' }}>{child.linked ? 'Bitti' : 'Kurdum'}</Text>
           </Pressable>
         </View>
       </View>
@@ -152,19 +152,19 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   icon: { width: 84, height: 84, borderRadius: 42, backgroundColor: colors.today, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 22, fontWeight: '800', color: colors.navy, textAlign: 'center' },
-  text: { fontSize: 14, color: '#4A5165' },
+  text: { fontSize: 14, color: colors.muted },
   cap: { fontSize: 12, color: colors.muted },
   h: { fontSize: 15, fontWeight: '700', color: colors.navy },
   section: { fontSize: 13, fontWeight: '600', color: colors.muted, marginTop: 12 },
   link: { fontSize: 14, fontWeight: '600', color: colors.navy },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#fff', borderRadius: radius.md, padding: 14 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radius.md, padding: 14 },
   start: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.navy, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 8 },
   done: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.easy.bg, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6 },
   doneText: { color: colors.easy.fg, fontWeight: '700', fontSize: 13 },
-  backdrop: { flex: 1, backgroundColor: 'rgba(15,27,61,0.45)', justifyContent: 'center', padding: 16 },
-  sheet: { width: '100%', maxWidth: 480, alignSelf: 'center', backgroundColor: '#fff', borderRadius: radius.lg, padding: 18, gap: 14 },
-  store: { backgroundColor: '#F3F4F8', borderRadius: radius.md, padding: 14, gap: 10, alignItems: 'center' },
-  storeBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#fff', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1, borderColor: colors.line },
+  backdrop: { flex: 1, backgroundColor: colors.scrim, justifyContent: 'center', padding: 16 },
+  sheet: { width: '100%', maxWidth: 480, alignSelf: 'center', backgroundColor: colors.card, borderRadius: radius.lg, padding: 18, gap: 14 },
+  store: { backgroundColor: colors.inset, borderRadius: radius.md, padding: 14, gap: 10, alignItems: 'center' },
+  storeBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.card, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1, borderColor: colors.line },
   storeText: { color: colors.navy, fontWeight: '700' },
   cta: { flexDirection: 'row', gap: 6, height: 50, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
 });

@@ -109,15 +109,15 @@ export default function DeleteAccountScreen({ navigation }: any) {
         <TextInput value={typed} onChangeText={setTyped} autoCapitalize="characters" placeholder="SİL" placeholderTextColor={colors.faint}
           style={styles.input} accessibilityLabel="Onay için SİL yaz" />
         <Pressable onPress={openPw} disabled={!ok} style={[styles.cta, !ok && { opacity: 0.4 }]} accessibilityRole="button">
-          {busy ? <ActivityIndicator color="#fff" /> : (
-            <><Ionicons name="trash-outline" size={18} color="#fff" /><Text style={styles.ctaText}>Hesabımı kalıcı olarak sil</Text></>
+          {busy ? <ActivityIndicator color={colors.onInk} /> : (
+            <><Ionicons name="trash-outline" size={18} color={colors.onInk} /><Text style={styles.ctaText}>Hesabımı kalıcı olarak sil</Text></>
           )}
         </Pressable>
       </ScrollView>
       <Sheet visible={askPw} title="Hesabını silmek için şifreni gir" onClose={() => { if (!busy) setAskPw(false); }}
         footer={(
           <Pressable onPress={del} disabled={!pw || busy} style={[styles.cta, { marginTop: 12 }, (!pw || busy) && { opacity: 0.4 }]} accessibilityRole="button">
-            {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.ctaText}>Hesabımı sil</Text>}
+            {busy ? <ActivityIndicator color={colors.onInk} /> : <Text style={styles.ctaText}>Hesabımı sil</Text>}
           </Pressable>
         )}>
         <TextInput value={pw} onChangeText={(v) => { setPw(v); setPwErr(''); }} secureTextEntry autoFocus autoCapitalize="none" autoComplete="password"
@@ -133,14 +133,14 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6 },
   topTitle: { fontSize: 16, fontWeight: '700', color: colors.navy },
-  card: { backgroundColor: '#fff', borderRadius: radius.md, padding: 16, gap: 8 },
-  red: { backgroundColor: '#FDECEC', borderRadius: radius.md, padding: 16, gap: 8, borderWidth: 1, borderColor: '#F3C2C2' },
-  redBtn: { alignSelf: 'flex-start', backgroundColor: '#fff', borderRadius: radius.sm, paddingHorizontal: 14, paddingVertical: 8 },
+  card: { backgroundColor: colors.card, borderRadius: radius.md, padding: 16, gap: 8 },
+  red: { backgroundColor: colors.dangerBg, borderRadius: radius.md, padding: 16, gap: 8, borderWidth: 1, borderColor: '#F3C2C2' },
+  redBtn: { alignSelf: 'flex-start', backgroundColor: colors.card, borderRadius: radius.sm, paddingHorizontal: 14, paddingVertical: 8 },
   h: { fontSize: 15, fontWeight: '700', color: colors.navy },
-  text: { fontSize: 14, lineHeight: 20, color: '#4A5165' },
+  text: { fontSize: 14, lineHeight: 20, color: colors.muted },
   cap: { fontSize: 12, lineHeight: 17, color: colors.muted },
   link: { color: colors.navy, fontWeight: '700', textDecorationLine: 'underline' },
-  input: { letterSpacing: 0, backgroundColor: '#fff', borderRadius: radius.sm, paddingHorizontal: 14, height: 48, fontSize: 16, fontWeight: '700', color: colors.navy, borderWidth: 1, borderColor: colors.line },
+  input: { letterSpacing: 0, backgroundColor: colors.card, borderRadius: radius.sm, paddingHorizontal: 14, height: 48, fontSize: 16, fontWeight: '700', color: colors.navy, borderWidth: 1, borderColor: colors.line },
   cta: { flexDirection: 'row', gap: 8, height: 52, borderRadius: radius.md, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center' },
-  ctaText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  ctaText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
 });

@@ -181,7 +181,7 @@ export default function ChatScreen({ navigation, route }: any) {
               <Text style={{ fontSize: 12, color: colors.muted }}>Kaydediliyor…</Text>
             </View>
             <Pressable accessibilityLabel="Sesli mesajı gönder" onPress={() => stopRecording(true)} style={styles.send}>
-              <Ionicons name="send" size={18} color="#fff" />
+              <Ionicons name="send" size={18} color={colors.onInk} />
             </Pressable>
           </>
         ) : (
@@ -201,11 +201,11 @@ export default function ChatScreen({ navigation, route }: any) {
             </View>
             {hasText ? (
               <Pressable accessibilityLabel="Gönder" onPress={send} style={styles.send}>
-                <Ionicons name="send" size={18} color="#fff" />
+                <Ionicons name="send" size={18} color={colors.onInk} />
               </Pressable>
             ) : (
               <Pressable accessibilityLabel="Sesli mesaj kaydet" onPress={startRecording} style={styles.send}>
-                <Ionicons name="mic" size={20} color="#fff" />
+                <Ionicons name="mic" size={20} color={colors.onInk} />
               </Pressable>
             )}
           </>
@@ -227,8 +227,8 @@ function Bubble({ m, onImage }: { m: Message; onImage: (uri: string) => void }) 
   const fg = mine ? '#fff' : colors.navy;
   const time = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, alignSelf: 'flex-end', marginTop: 2 }}>
-      <Text style={[styles.time, { color: mine ? '#AEB6D1' : colors.muted }]}>{hhmm(m.at)}</Text>
-      {mine && m.readAt && <Ionicons name="checkmark-done" size={13} color="#AEB6D1" accessibilityLabel="Okundu" />}
+      <Text style={[styles.time, { color: mine ? colors.faint : colors.muted }]}>{hhmm(m.at)}</Text>
+      {mine && m.readAt && <Ionicons name="checkmark-done" size={13} color={colors.faint} accessibilityLabel="Okundu" />}
     </View>
   );
   if (m.kind === 'sticker') {
@@ -302,29 +302,29 @@ export function Voice({ uri, durationMs, color }: { uri?: string; durationMs?: n
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#EEF0F5' },
+  safe: { flex: 1, backgroundColor: colors.inset },
   header: {
     flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10, paddingVertical: 8,
-    backgroundColor: '#fff', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line,
+    backgroundColor: colors.card, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line,
   },
   name: { fontSize: 16, fontWeight: '700', color: colors.navy },
   sub: { fontSize: 12, color: colors.muted },
-  dayPill: { alignSelf: 'center', backgroundColor: '#fff', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4, marginVertical: 10 },
+  dayPill: { alignSelf: 'center', backgroundColor: colors.card, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4, marginVertical: 10 },
   dayText: { fontSize: 11, fontWeight: '600', color: colors.muted },
   bubble: { maxWidth: '80%', borderRadius: 18, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 6, marginVertical: 2 },
   bubbleOut: { alignSelf: 'flex-end', backgroundColor: colors.navy, borderBottomRightRadius: 6 },
-  bubbleIn: { alignSelf: 'flex-start', backgroundColor: '#fff', borderBottomLeftRadius: 6 },
+  bubbleIn: { alignSelf: 'flex-start', backgroundColor: colors.card, borderBottomLeftRadius: 6 },
   time: { fontSize: 10 },
-  sticker: { alignItems: 'center', gap: 2, paddingHorizontal: 14, paddingVertical: 10, marginVertical: 4, borderRadius: 18, backgroundColor: '#fff' },
-  picker: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 8, paddingVertical: 8, backgroundColor: '#fff', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
+  sticker: { alignItems: 'center', gap: 2, paddingHorizontal: 14, paddingVertical: 10, marginVertical: 4, borderRadius: 18, backgroundColor: colors.card },
+  picker: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 8, paddingVertical: 8, backgroundColor: colors.card, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   pick: { width: '16.66%', alignItems: 'center', gap: 2, paddingVertical: 8 },
   photo: { width: 220, height: 220, borderRadius: 14, backgroundColor: colors.navySoft },
   bar: {
     flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 10, paddingTop: 8,
-    backgroundColor: '#fff', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line,
+    backgroundColor: colors.card, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line,
   },
-  barBtn: { backgroundColor: '#F1F2F6', width: 42, height: 42, borderRadius: 21 },
-  inputWrap: { flex: 1, minHeight: 42, maxHeight: 120, borderRadius: 21, backgroundColor: '#F1F2F6', paddingHorizontal: 14, justifyContent: 'center' },
+  barBtn: { backgroundColor: colors.inset, width: 42, height: 42, borderRadius: 21 },
+  inputWrap: { flex: 1, minHeight: 42, maxHeight: 120, borderRadius: 21, backgroundColor: colors.inset, paddingHorizontal: 14, justifyContent: 'center' },
   input: { letterSpacing: 0, fontSize: 15, color: colors.navy, paddingTop: 10, paddingBottom: 10, maxHeight: 116 },
   send: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
   recPill: { flexDirection: 'row', alignItems: 'center', gap: 8 },

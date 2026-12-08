@@ -66,7 +66,7 @@ export default function FamilyScreen({ onLogout }: { onLogout?: () => void }) {
         ))}
         <View style={{ alignItems: 'center', gap: 4 }}>
           <Pressable onPress={() => setSheet(true)} accessibilityLabel="Ekle" style={styles.plus}>
-            <Ionicons name="add" size={26} color="#fff" />
+            <Ionicons name="add" size={26} color={colors.onInk} />
           </Pressable>
           <Text style={{ fontSize: 11, color: 'transparent' }}>.</Text>
         </View>
@@ -331,11 +331,11 @@ function EditPencil({ label, onPress }: { label: string; onPress: () => void }) 
 function EditButtons({ onCancel, onSave, busy, disabled }: { onCancel: () => void; onSave: () => void; busy?: boolean; disabled?: boolean }) {
   return (
     <View style={{ flexDirection: 'row', gap: 10 }}>
-      <Pressable onPress={onCancel} style={[styles.editBtn, { backgroundColor: '#F1F2F6' }]} accessibilityRole="button">
+      <Pressable onPress={onCancel} style={[styles.editBtn, { backgroundColor: colors.inset }]} accessibilityRole="button">
         <Text style={{ fontSize: 15, fontWeight: '600', color: colors.navy }}>Vazgeç</Text>
       </Pressable>
       <Pressable onPress={onSave} disabled={busy || disabled} style={[styles.editBtn, { backgroundColor: colors.navy }, (busy || disabled) && { opacity: 0.45 }]} accessibilityRole="button">
-        {busy ? <ActivityIndicator color="#fff" /> : <Text style={{ fontSize: 15, fontWeight: '700', color: '#fff' }}>Kaydet</Text>}
+        {busy ? <ActivityIndicator color={colors.onInk} /> : <Text style={{ fontSize: 15, fontWeight: '700', color: colors.onInk }}>Kaydet</Text>}
       </Pressable>
     </View>
   );
@@ -643,8 +643,8 @@ function AgeBandPicker({ value, birthday, onChange }: { value?: AgeBand; birthda
   const chip = (on: boolean, label: string, onPress: () => void) => (
     <Pressable key={label} onPress={onPress} accessibilityState={{ selected: on }}
       style={{ height: 38, paddingHorizontal: 14, borderRadius: 19, justifyContent: 'center', borderWidth: 1,
-        borderColor: on ? colors.navy : colors.line, backgroundColor: on ? colors.navy : '#fff' }}>
-      <Text style={{ fontSize: 13, fontWeight: '600', color: on ? '#fff' : colors.navy }}>{label}</Text>
+        borderColor: on ? colors.navy : colors.line, backgroundColor: on ? colors.navy : colors.card }}>
+      <Text style={{ fontSize: 13, fontWeight: '600', color: on ? colors.onInk : colors.navy }}>{label}</Text>
     </Pressable>
   );
   return (
@@ -661,28 +661,28 @@ function AgeBandPicker({ value, birthday, onChange }: { value?: AgeBand; birthda
 }
 
 const styles = StyleSheet.create({
-  pencil: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#F1F2F6', alignItems: 'center', justifyContent: 'center' },
+  pencil: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
   editBtn: { flex: 1, height: 46, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
   link: { fontSize: 13, fontWeight: '600', color: colors.navy },
-  stoneDot: { width: 16, height: 16, borderRadius: 8, backgroundColor: colors.gold, borderWidth: 3, borderColor: '#F6D77A' },
-  shopBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 48, borderRadius: radius.md, backgroundColor: '#FFF6DF' },
+  stoneDot: { width: 16, height: 16, borderRadius: 8, backgroundColor: colors.gold, borderWidth: 3, borderColor: colors.amberEdge },
+  shopBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 48, borderRadius: radius.md, backgroundColor: colors.amberBg },
   stats: { flexDirection: 'row', alignItems: 'stretch', paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   statsSep: { width: StyleSheet.hairlineWidth, backgroundColor: colors.line },
   mini: { fontSize: 17, fontWeight: '800' },
-  abcRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: radius.md, backgroundColor: '#fff' },
+  abcRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: radius.md, backgroundColor: colors.card },
   safe: { flex: 1, backgroundColor: colors.bg },
   dot: { position: 'absolute', right: 1, top: 0, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.gold },
   plus: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
   tabs: { flexDirection: 'row', justifyContent: 'center', gap: 36, paddingVertical: 4, flexShrink: 0 },
   h: { fontSize: 16, fontWeight: '700', color: colors.navy },
   cap: { fontSize: 12, color: colors.muted },
-  input: { letterSpacing: 0, backgroundColor: '#F3F4F8', borderRadius: radius.sm, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: colors.navy, marginTop: 4 },
+  input: { letterSpacing: 0, backgroundColor: colors.inset, borderRadius: radius.sm, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: colors.navy, marginTop: 4 },
   convRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 14 },
   accRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 16 },
   logout: { height: 50, borderRadius: radius.md, borderWidth: 1, borderColor: colors.danger, alignItems: 'center', justifyContent: 'center' },
   cta: { height: 52, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
-  ctaText: { color: '#fff', fontSize: 15, fontWeight: '700' },
-  coins: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FFF6DE', borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 6 },
+  ctaText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
+  coins: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.amberBg, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 6 },
   coinDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.gold },
   count: { minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 5, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center' },
   countText: { fontSize: 11, fontWeight: '800', color: colors.navy },

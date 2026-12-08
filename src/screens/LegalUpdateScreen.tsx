@@ -87,7 +87,7 @@ export default function LegalUpdateScreen({ navigation, route }: any) {
           )}
 
           <Pressable onPress={done} disabled={!all || busy} style={[styles.cta, (!all || busy) && { opacity: 0.45 }]} accessibilityRole="button">
-            {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.ctaText}>Devam et</Text>}
+            {busy ? <ActivityIndicator color={colors.onInk} /> : <Text style={styles.ctaText}>Devam et</Text>}
           </Pressable>
           <Text style={[styles.cap, { textAlign: 'center' }]}>
             Kabul etmek istemiyorsan <Text style={styles.link} onPress={() => navigation.navigate('DeleteAccount')}>hesabını silebilir</Text> ya da{' '}
@@ -101,13 +101,13 @@ export default function LegalUpdateScreen({ navigation, route }: any) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
-  card: { backgroundColor: '#fff', borderRadius: radius.lg, padding: 18, gap: 12 },
+  card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: 18, gap: 12 },
   title: { fontSize: 18, fontWeight: '800', color: colors.navy, flex: 1 },
   small: { fontSize: 13, fontWeight: '600', color: colors.navy },
-  line: { flex: 1, fontSize: 13, lineHeight: 19, color: '#4A5165' },
+  line: { flex: 1, fontSize: 13, lineHeight: 19, color: colors.muted },
   cap: { fontSize: 12, lineHeight: 17, color: colors.muted },
   link: { color: colors.navy, fontWeight: '600', textDecorationLine: 'underline' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   cta: { height: 50, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
-  ctaText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  ctaText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
 });

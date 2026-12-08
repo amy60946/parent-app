@@ -270,7 +270,7 @@ function Cta({ label, onPress, busy, disabled, ghost }: Btn & { ghost?: boolean 
   return (
     <Pressable onPress={onPress} disabled={busy || disabled} accessibilityRole="button" accessibilityState={{ disabled: !!(busy || disabled) }}
       style={[ghost ? styles.ghost : styles.cta, (busy || disabled) && { opacity: 0.45 }]}>
-      {busy ? <ActivityIndicator color={ghost ? colors.navy : '#fff'} /> : <Text style={ghost ? styles.ghostText : styles.ctaText}>{label}</Text>}
+      {busy ? <ActivityIndicator color={ghost ? colors.navy : colors.onInk} /> : <Text style={ghost ? styles.ghostText : styles.ctaText}>{label}</Text>}
     </Pressable>
   );
 }
@@ -359,7 +359,7 @@ export function Questionnaire({ steps, childId, onDone, onBackFirst }: {
                 accessibilityRole={step.multi ? 'checkbox' : 'button'} accessibilityState={{ checked: on, selected: on }}
                 style={[styles.option, on && styles.optionOn]}>
                 <Text style={[styles.optionText, on && { color: colors.navy, fontWeight: '700' }]}>{o.label}</Text>
-                {step.multi && <View style={[styles.box, on && styles.boxOn]}>{on && <Ionicons name="checkmark" size={14} color="#fff" />}</View>}
+                {step.multi && <View style={[styles.box, on && styles.boxOn]}>{on && <Ionicons name="checkmark" size={14} color={colors.onInk} />}</View>}
               </Pressable>
             );
           })}
@@ -422,7 +422,7 @@ function ChildForm({ first, onSaved, onBack }: { first: boolean; onSaved: (id: s
           {([['kız', 'Kız'], ['erkek', 'Erkek']] as const).map(([k, l]) => (
             <Pressable key={k} onPress={() => pickGender(gender === k ? undefined : k)} style={[styles.chip, gender === k && styles.chipOn]}
               accessibilityState={{ selected: gender === k }}>
-              <Text style={[styles.chipText, gender === k && { color: '#fff' }]}>{l}</Text>
+              <Text style={[styles.chipText, gender === k && { color: colors.onInk }]}>{l}</Text>
             </Pressable>
           ))}
         </View>
@@ -588,27 +588,27 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   top: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10, minHeight: 48 },
   skip: { fontSize: 15, fontWeight: '600', color: colors.muted },
-  track: { flex: 1, height: 8, borderRadius: 4, backgroundColor: '#DDE1EA', overflow: 'hidden' },
+  track: { flex: 1, height: 8, borderRadius: 4, backgroundColor: colors.inset, overflow: 'hidden' },
   fill: { height: 8, borderRadius: 4, backgroundColor: colors.navy },
   icon: { width: 84, height: 84, borderRadius: 42, backgroundColor: colors.today, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 22, fontWeight: '800', color: colors.navy, lineHeight: 29 },
-  points: { alignSelf: 'stretch', gap: 14, backgroundColor: '#fff', borderRadius: radius.md, padding: 16, marginTop: 8 },
+  points: { alignSelf: 'stretch', gap: 14, backgroundColor: colors.card, borderRadius: radius.md, padding: 16, marginTop: 8 },
   pointIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.today, alignItems: 'center', justifyContent: 'center' },
-  text: { fontSize: 15, color: '#4A5165', lineHeight: 21 },
+  text: { fontSize: 15, color: colors.muted, lineHeight: 21 },
   cap: { fontSize: 12, color: colors.muted },
   label: { fontSize: 13, fontWeight: '600', color: colors.muted, marginBottom: 6 },
-  option: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54, paddingHorizontal: 16, paddingVertical: 12, borderRadius: radius.md, backgroundColor: '#fff', borderWidth: 1.5, borderColor: '#fff' },
-  optionOn: { borderColor: colors.navy, backgroundColor: '#F1F3FA' },
+  option: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54, paddingHorizontal: 16, paddingVertical: 12, borderRadius: radius.md, backgroundColor: colors.card, borderWidth: 1.5, borderColor: colors.card },
+  optionOn: { borderColor: colors.navy, backgroundColor: colors.inset },
   optionText: { flex: 1, fontSize: 15, color: colors.navy },
   box: { width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: colors.faint, alignItems: 'center', justifyContent: 'center' },
   boxOn: { backgroundColor: colors.navy, borderColor: colors.navy },
-  input: { backgroundColor: '#fff', borderRadius: radius.sm, paddingHorizontal: 14, paddingVertical: 13, fontSize: 16, color: colors.navy },
-  chip: { paddingHorizontal: 18, height: 40, borderRadius: 20, borderWidth: 1, borderColor: colors.line, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  input: { backgroundColor: colors.card, borderRadius: radius.sm, paddingHorizontal: 14, paddingVertical: 13, fontSize: 16, color: colors.navy },
+  chip: { paddingHorizontal: 18, height: 40, borderRadius: 20, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   chipOn: { backgroundColor: colors.navy, borderColor: colors.navy },
   chipText: { fontSize: 14, fontWeight: '600', color: colors.navy },
   cta: { height: 52, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
-  ctaText: { color: '#fff', fontSize: 16, fontWeight: '700' },
-  ghost: { height: 52, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  ctaText: { color: colors.onInk, fontSize: 16, fontWeight: '700' },
+  ghost: { height: 52, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   ghostText: { color: colors.navy, fontSize: 16, fontWeight: '700' },
   scene: { borderRadius: radius.lg, padding: 20 },
   quote: { fontSize: 18, fontWeight: '700', color: '#4A2B12', textAlign: 'center', lineHeight: 25 },

@@ -69,7 +69,7 @@ function Cta({ label, onPress, busy, disabled }: { label: string; onPress: () =>
   return (
     <Pressable style={[styles.cta, (busy || disabled) && { opacity: busy ? 0.7 : 0.45 }]} onPress={onPress} disabled={busy || disabled}
       accessibilityRole="button" accessibilityState={{ disabled: !!(busy || disabled) }}>
-      {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.ctaText}>{label}</Text>}
+      {busy ? <ActivityIndicator color={colors.onInk} /> : <Text style={styles.ctaText}>{label}</Text>}
     </Pressable>
   );
 }
@@ -420,18 +420,18 @@ const fairy = StyleSheet.create({
   },
   tagline: { fontSize: 15, color: '#EDE6FF', marginTop: 6, opacity: 0.9 },
   card: {
-    backgroundColor: 'rgba(22,16,58,0.55)', borderRadius: 28, padding: 22,
+    backgroundColor: colors.scrim, borderRadius: 28, padding: 22,
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)',
   },
-  cardTitle: { fontSize: 20, fontWeight: '800', color: '#FFFFFF', textAlign: 'center' },
+  cardTitle: { fontSize: 20, fontWeight: '800', color: colors.onInk, textAlign: 'center' },
   boxes: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginTop: 18 },
   box: {
     width: 44, height: 56, borderRadius: 14, alignItems: 'center', justifyContent: 'center',
     backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.25)',
   },
   boxFilled: { backgroundColor: 'rgba(255,255,255,0.18)', borderColor: 'rgba(255,230,163,0.7)' },
-  boxFocus: { borderColor: '#FFE6A3', borderWidth: 2 },
-  boxText: { fontSize: 26, fontWeight: '800', color: '#FFFFFF' },
+  boxFocus: { borderColor: colors.amberEdge, borderWidth: 2 },
+  boxText: { fontSize: 26, fontWeight: '800', color: colors.onInk },
   hidden: { position: 'absolute', width: 1, height: 1, opacity: 0 },
   cta: {
     height: 56, borderRadius: 18, backgroundColor: '#FFD36E', alignItems: 'center', justifyContent: 'center', marginTop: 20,
@@ -442,7 +442,7 @@ const fairy = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
-  inviteBand: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#fff', borderRadius: radius.md, padding: 14, borderWidth: 1, borderColor: colors.gold },
+  inviteBand: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radius.md, padding: 14, borderWidth: 1, borderColor: colors.gold },
   safe: { flex: 1, backgroundColor: colors.bg },
   scroll: { padding: 24, paddingTop: 8, flexGrow: 1 },
   narrow: { width: '100%', maxWidth: 420, alignSelf: 'center' }, // geniş ekranda form ve düğmeler ortada (24 Kasım 2026)
@@ -450,20 +450,20 @@ const styles = StyleSheet.create({
   title: { fontSize: 24, fontWeight: '700', color: colors.navy, marginTop: 6 },
   subtitle: { fontSize: 13, color: colors.muted, marginTop: 6, lineHeight: 19 },
   inputWrap: {
-    flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderRadius: radius.sm,
+    flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.card, borderRadius: radius.sm,
     paddingHorizontal: 14,
   },
   input: { letterSpacing: 0, flex: 1, paddingVertical: 14, fontSize: 15, color: colors.navy },
   cta: { height: 52, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
-  ghost: { height: 52, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  ghost: { height: 52, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   ghostText: { color: colors.navy, fontSize: 15, fontWeight: '700' },
   hero: { width: 96, height: 96, borderRadius: 48, backgroundColor: colors.today, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
-  bigCode: { height: 64, borderRadius: radius.sm, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.line, fontSize: 28, fontWeight: '800', letterSpacing: 8, textAlign: 'center', color: colors.navy },
-  ctaText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  bigCode: { height: 64, borderRadius: radius.sm, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, fontSize: 28, fontWeight: '800', letterSpacing: 8, textAlign: 'center', color: colors.navy },
+  ctaText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
   link: { fontSize: 13, fontWeight: '600', color: colors.navy },
   small: { fontSize: 12, color: colors.muted },
   legalRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  legalText: { flex: 1, fontSize: 12, lineHeight: 17, color: '#4A5165' },
+  legalText: { flex: 1, fontSize: 12, lineHeight: 17, color: colors.muted },
   legalLink: { color: colors.navy, fontWeight: '600', textDecorationLine: 'underline' },
-  sent: { flexDirection: 'row', gap: 12, backgroundColor: '#fff', borderRadius: radius.md, padding: 16, alignItems: 'center' },
+  sent: { flexDirection: 'row', gap: 12, backgroundColor: colors.card, borderRadius: radius.md, padding: 16, alignItems: 'center' },
 });

@@ -119,7 +119,7 @@ export default function ChangeSuggestionCard({ items, childName, onDecided }: { 
 }
 
 const styles = StyleSheet.create({
-  card: { gap: 12, backgroundColor: '#fff', borderRadius: radius.md, padding: 16, borderWidth: 1, borderColor: '#F3DFA2' },
+  card: { gap: 12, backgroundColor: colors.card, borderRadius: radius.md, padding: 16, borderWidth: 1, borderColor: colors.amberEdge },
   h: { fontSize: 15, fontWeight: '700', color: colors.navy },
   pill: { fontSize: 11, fontWeight: '700', color: colors.navy, backgroundColor: colors.today, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
   cap: { fontSize: 12, lineHeight: 17, color: colors.muted },
@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
   diff: { fontSize: 13, color: colors.navy, marginLeft: 26 },
   old: { color: colors.muted, textDecorationLine: 'line-through' },
   cta: { height: 48, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
-  ctaText: { color: '#fff', fontSize: 15, fontWeight: '700' },
-  ghost: { height: 48, borderRadius: radius.md, backgroundColor: '#F1F2F6', alignItems: 'center', justifyContent: 'center' },
+  ctaText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
+  ghost: { height: 48, borderRadius: radius.md, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
   ghostText: { color: colors.navy, fontWeight: '600' },
 });

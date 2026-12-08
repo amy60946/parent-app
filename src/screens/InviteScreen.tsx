@@ -241,7 +241,7 @@ export default function InviteScreen({ navigation, route }: any) {
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                       {ageBands.map((b) => (
                         <Pressable key={b.id} onPress={() => setGroup(b.id)} style={[styles.chip, group === b.id && styles.chipOn]} accessibilityState={{ selected: group === b.id }}>
-                          <Text style={[styles.chipText, group === b.id && { color: '#fff' }]}>{b.label}</Text>
+                          <Text style={[styles.chipText, group === b.id && { color: colors.onInk }]}>{b.label}</Text>
                         </Pressable>
                       ))}
                     </View>
@@ -260,7 +260,7 @@ export default function InviteScreen({ navigation, route }: any) {
                         {(['kız', 'erkek'] as const).map((g) => (
                           <Pressable key={g} onPress={() => { const v = gender === g ? undefined : g; setGender(v); if (!touched.current) setAvatarState(defaultChildAvatar(v)); }}
                             style={[styles.chip, gender === g && styles.chipOn]}>
-                            <Text style={[styles.chipText, gender === g && { color: '#fff' }]}>{g === 'kız' ? 'Kız' : 'Erkek'}</Text>
+                            <Text style={[styles.chipText, gender === g && { color: colors.onInk }]}>{g === 'kız' ? 'Kız' : 'Erkek'}</Text>
                           </Pressable>
                         ))}
                       </View>
@@ -297,9 +297,9 @@ export default function InviteScreen({ navigation, route }: any) {
           {/* Zorunlu uyarı + veli beyanı (uzman-paylasim-v1); rozet olsa da kalır */}
           <View style={styles.warn}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <Ionicons name="alert-circle-outline" size={20} color="#6B5300" />
-              <Text style={[styles.h, { flex: 1, color: '#4A3B00' }]}>{SHARE_WARNING_SHORT}</Text>
-              <Info title="Paylaşmadan önce" text={SHARE_WARNING} color="#6B5300" />
+              <Ionicons name="alert-circle-outline" size={20} color={colors.amber} />
+              <Text style={[styles.h, { flex: 1, color: colors.amber }]}>{SHARE_WARNING_SHORT}</Text>
+              <Info title="Paylaşmadan önce" text={SHARE_WARNING} color={colors.amber} />
             </View>
             <Pressable style={styles.checkRow} onPress={() => setAgreed(!agreed)} accessibilityRole="checkbox" accessibilityState={{ checked: agreed }}>
               <Check on={agreed} />
@@ -309,7 +309,7 @@ export default function InviteScreen({ navigation, route }: any) {
 
           <Pressable style={[styles.cta, !canSend && { opacity: 0.45 }]} disabled={!canSend} onPress={() => send(child(), picked)}
             accessibilityRole="button" accessibilityState={{ disabled: !canSend }}>
-            {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.ctaText}>Uzmanla bağlan</Text>}
+            {busy ? <ActivityIndicator color={colors.onInk} /> : <Text style={styles.ctaText}>Uzmanla bağlan</Text>}
           </Pressable>
           <Pressable onPress={decline} hitSlop={8} style={{ alignSelf: 'center', paddingVertical: 6 }}>
             <Text style={{ fontSize: 14, fontWeight: '600', color: colors.danger }}>Bu davet bana ait değil</Text>
@@ -366,7 +366,7 @@ function Done({ invite, who, done, fromSetup, onClose, createChildCode }: {
       </View>
       <ScrollView contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: 48 }}>
         <View style={styles.doneCard}>
-          <View style={styles.doneIcon}><Ionicons name="checkmark" size={34} color="#fff" /></View>
+          <View style={styles.doneIcon}><Ionicons name="checkmark" size={34} color={colors.onInk} /></View>
           <Text style={[styles.lead, { textAlign: 'center' }]} accessibilityRole="header">Hesaplar başarıyla bağlandı</Text>
           <Text style={[styles.small, { textAlign: 'center' }]}>
             {who} artık {names} için görevleri ve davranış kayıtlarını görebilir{invite.hasPlan ? '; programı Uzmanım sekmesinde' : ''}. Paylaşımı istediğin an Uzmanım sekmesinden durdurabilirsin.
@@ -383,7 +383,7 @@ function Done({ invite, who, done, fromSetup, onClose, createChildCode }: {
                 shareText={`${target.name} için Moyo Oyun giriş kodu: ${code.code} (15 dakika geçerli)`} />
             ) : (
               <Pressable style={[styles.cta, busy && { opacity: 0.6 }]} disabled={busy} onPress={issue}>
-                {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.ctaText}>Giriş kodu üret</Text>}
+                {busy ? <ActivityIndicator color={colors.onInk} /> : <Text style={styles.ctaText}>Giriş kodu üret</Text>}
               </Pressable>
             )}
           </Card>
@@ -402,7 +402,7 @@ function Done({ invite, who, done, fromSetup, onClose, createChildCode }: {
 function Check({ on }: { on: boolean }) {
   return (
     <View style={[styles.box, on && { backgroundColor: colors.navy, borderColor: colors.navy }]}>
-      {on && <Ionicons name="checkmark" size={15} color="#fff" />}
+      {on && <Ionicons name="checkmark" size={15} color={colors.onInk} />}
     </View>
   );
 }
@@ -415,24 +415,24 @@ const styles = StyleSheet.create({
   label: { fontSize: 13, fontWeight: '700', color: colors.navy },
   h: { fontSize: 15, fontWeight: '600', color: colors.navy },
   cap: { fontSize: 12, lineHeight: 17, color: colors.muted },
-  small: { fontSize: 14, color: '#4A5165', lineHeight: 20 },
-  input: { backgroundColor: '#F3F4F8', borderRadius: radius.sm, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: colors.navy, marginTop: 4 },
-  codeWrap: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderRadius: radius.sm, borderWidth: 1.5, borderColor: colors.line, paddingHorizontal: 14, height: 54 },
+  small: { fontSize: 14, color: colors.muted, lineHeight: 20 },
+  input: { backgroundColor: colors.inset, borderRadius: radius.sm, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: colors.navy, marginTop: 4 },
+  codeWrap: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: radius.sm, borderWidth: 1.5, borderColor: colors.line, paddingHorizontal: 14, height: 54 },
   codeInput: { flex: 1, fontSize: 20, fontWeight: '800', letterSpacing: 4, color: colors.navy },
   share: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 2, paddingHorizontal: 14, height: 40, borderRadius: radius.pill, backgroundColor: colors.today },
   pickRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   newIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.today, alignItems: 'center', justifyContent: 'center' },
-  chip: { paddingHorizontal: 14, height: 36, borderRadius: 18, borderWidth: 1, borderColor: colors.line, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  chip: { paddingHorizontal: 14, height: 36, borderRadius: 18, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   chipOn: { backgroundColor: colors.navy, borderColor: colors.navy },
   chipText: { fontSize: 13, fontWeight: '600', color: colors.navy },
   checkRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  box: { width: 24, height: 24, borderRadius: 7, borderWidth: 1.5, borderColor: colors.faint, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  note: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#F1F3F8', borderRadius: radius.sm, padding: 12 },
-  warn: { gap: 12, backgroundColor: '#FFF6DE', borderRadius: radius.md, padding: 14, borderWidth: 1, borderColor: '#F3DFA2' },
+  box: { width: 24, height: 24, borderRadius: 7, borderWidth: 1.5, borderColor: colors.faint, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  note: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.inset, borderRadius: radius.sm, padding: 12 },
+  warn: { gap: 12, backgroundColor: colors.amberBg, borderRadius: radius.md, padding: 14, borderWidth: 1, borderColor: colors.amberEdge },
   cta: { height: 52, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
-  ctaText: { color: '#fff', fontSize: 15, fontWeight: '700' },
-  ghost: { height: 48, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
-  doneCard: { alignItems: 'center', gap: 10, backgroundColor: '#fff', borderRadius: radius.lg, padding: 24 },
+  ctaText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
+  ghost: { height: 48, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card },
+  doneCard: { alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: radius.lg, padding: 24 },
   doneIcon: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.easy.fg, alignItems: 'center', justifyContent: 'center' },
 });

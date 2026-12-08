@@ -118,7 +118,7 @@ export default function TrainingPlayerScreen({ navigation, route }: any) {
                 style={[p.opt, on && !shown && p.optOn, shown && right && styles.rightOpt, shown && on && !right && styles.wrongOpt]}
                 accessibilityRole="radio" accessibilityState={{ selected: on }}>
                 <Text style={[p.p, { flex: 1 }]}>{o}</Text>
-                {shown && right && <Ionicons name="checkmark-circle" size={20} color="#2C4A9A" />}
+                {shown && right && <Ionicons name="checkmark-circle" size={20} color={colors.link} />}
                 {shown && on && !right && <Ionicons name="close-circle" size={20} color={colors.danger} />}
               </Pressable>
             );
@@ -198,8 +198,8 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6 },
   pct: { fontSize: 14, fontWeight: '800', color: colors.navy, minWidth: 40 },
   checkRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14, paddingVertical: 6 },
-  rightOpt: { borderColor: '#2C4A9A', backgroundColor: '#E3EBFA' },
-  wrongOpt: { borderColor: colors.danger, backgroundColor: '#FDE7EA' },
+  rightOpt: { borderColor: '#2C4A9A', backgroundColor: colors.inset },
+  wrongOpt: { borderColor: colors.danger, backgroundColor: colors.dangerBg },
   verdict: { fontSize: 16, fontWeight: '800', textAlign: 'center', marginTop: 4 },
   score: { fontSize: 40, fontWeight: '800', color: colors.navy },
 });

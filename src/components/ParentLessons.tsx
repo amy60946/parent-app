@@ -139,9 +139,9 @@ export default function ParentLessons({ navigation }: { navigation: any }) {
           </View>
           <Pressable onPress={practice} disabled={busy === 'practice'} style={[styles.btn, doneToday && styles.btnDone]}
             accessibilityRole="button" accessibilityLabel={doneToday ? 'Bugün uygulandı, geri almak için dokun' : 'Bugün uyguladım'}>
-            {busy === 'practice' ? <ActivityIndicator color={doneToday ? colors.navy : '#fff'} /> : (
+            {busy === 'practice' ? <ActivityIndicator color={doneToday ? colors.navy : colors.onInk} /> : (
               <>
-                <Ionicons name={doneToday ? 'checkmark-circle' : 'checkmark-circle-outline'} size={18} color={doneToday ? colors.easy.fg : '#fff'} />
+                <Ionicons name={doneToday ? 'checkmark-circle' : 'checkmark-circle-outline'} size={18} color={doneToday ? colors.easy.fg : colors.onInk} />
                 <Text style={[styles.btnText, doneToday && { color: colors.easy.fg }]}>{doneToday ? 'Bugün uygulandı' : 'Bugün uyguladım'}</Text>
               </>
             )}
@@ -177,7 +177,7 @@ export default function ParentLessons({ navigation }: { navigation: any }) {
             {!!a.note && <Text style={styles.note}>“{a.note}”</Text>}
             <View style={[styles.row, { marginTop: 4 }]}>
               <Pressable onPress={() => start(l)} disabled={busy === l.key} style={[styles.btn, { flex: 1 }]}>
-                {busy === l.key ? <ActivityIndicator color="#fff" /> : <Text style={styles.btnText}>{current ? 'Bu haftanın becerisi yap' : 'Başla'}</Text>}
+                {busy === l.key ? <ActivityIndicator color={colors.onInk} /> : <Text style={styles.btnText}>{current ? 'Bu haftanın becerisi yap' : 'Başla'}</Text>}
               </Pressable>
               <Pressable onPress={() => open(l.key)} style={styles.btnGhost}><Text style={styles.ghostText}>{l.minutes} dk · Oku</Text></Pressable>
             </View>
@@ -255,11 +255,11 @@ const styles = StyleSheet.create({
   tryBox: { backgroundColor: colors.today, borderRadius: radius.sm, padding: 12, gap: 4 },
   tryLabel: { fontSize: 11, fontWeight: '700', color: colors.navy, letterSpacing: 0.4 },
   tryText: { fontSize: 14, lineHeight: 20, color: colors.navy },
-  dot: { width: 14, height: 14, borderRadius: 7, borderWidth: 1.5, borderColor: '#A3AABB', backgroundColor: '#fff' },
+  dot: { width: 14, height: 14, borderRadius: 7, borderWidth: 1.5, borderColor: colors.faint, backgroundColor: colors.card },
   dotOn: { backgroundColor: colors.easy.fg, borderColor: colors.easy.fg },
   btn: { height: 48, borderRadius: radius.md, backgroundColor: colors.navy, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   btnDone: { backgroundColor: colors.easy.bg },
-  btnText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  btnText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
   btnGhost: { height: 48, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
   ghostText: { color: colors.navy, fontSize: 14, fontWeight: '600' },
   footRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
@@ -268,9 +268,9 @@ const styles = StyleSheet.create({
   libTitle: { fontSize: 14, fontWeight: '600', color: colors.navy },
   small: { minWidth: 64, height: 34, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.navy, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   smallText: { fontSize: 13, fontWeight: '700', color: colors.navy },
-  cap: { fontSize: 12, color: '#5F6678' },
+  cap: { fontSize: 12, color: colors.muted },
   chip: { backgroundColor: colors.medium.bg, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
   chipText: { fontSize: 11, fontWeight: '700', color: colors.medium.fg },
   soonIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.today, alignItems: 'center', justifyContent: 'center' },
-  foot: { fontSize: 11, lineHeight: 16, color: '#6B7285', textAlign: 'center' },
+  foot: { fontSize: 11, lineHeight: 16, color: colors.muted, textAlign: 'center' },
 });
