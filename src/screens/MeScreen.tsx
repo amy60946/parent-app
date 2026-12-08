@@ -95,7 +95,7 @@ export default function MeScreen({ navigation }: any) {
 
   const todo: Row[] = [];
   for (const inv of care?.invites ?? []) {
-    todo.push({ key: `inv-${inv.code}`, icon: 'mail-unread-outline', tint: colors.amberBg, title: `${inv.clinician || inv.clinic} seni bekliyor`,
+    todo.push({ key: `inv-${inv.code}`, icon: 'mail-unread-outline', title: `${inv.clinician || inv.clinic} seni bekliyor`,
       sub: inv.childName ? `${inv.childName} için bilgileri kontrol et ve paylaş` : 'Daveti kontrol et ve paylaş', onPress: () => navigation.navigate('Invite', { invite: inv }) });
   }
   // Uzmanın programındaki bugünkü uygulamalar tek satır (ayrıntısı aşağıda "Programına devam et" ve uzman sayfasında)
@@ -114,7 +114,7 @@ export default function MeScreen({ navigation }: any) {
   };
   const { tasks: newSug, changes: changeSug } = countSuggestions(care?.suggestions ?? []); // Görevler'deki bantla aynı sayım
   if (changeSug) {
-    todo.push({ key: 'chg', icon: 'swap-horizontal', tint: colors.amberBg, title: `Uzmanından ${changeSug} değişiklik önerisi`, sub: 'Saat ya da gün değişikliği; uygula ya da şimdilik değil',
+    todo.push({ key: 'chg', icon: 'swap-horizontal', title: `Uzmanından ${changeSug} değişiklik önerisi`, sub: 'Saat ya da gün değişikliği; uygula ya da şimdilik değil',
       onPress: () => openSug('change') });
   }
   if (newSug) {
@@ -350,14 +350,14 @@ const styles = StyleSheet.create({
   text: { fontSize: 14, lineHeight: 20, color: colors.muted },
   h: { fontSize: 16, fontWeight: '800', color: colors.text },
   section: { fontSize: 16, fontWeight: '800', color: colors.text },
-  gift: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.amberBg, alignItems: 'center', justifyContent: 'center' },
-  catch: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.tealBg, borderRadius: radius.lg, padding: 18 },
+  gift: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
+  catch: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radius.lg, padding: 18, ...shadow.card },
   catchLabel: { fontSize: 12, fontWeight: '700', color: colors.teal },
   catchTitle: { fontSize: 18, fontWeight: '800', color: colors.text },
   catchIdle: { backgroundColor: colors.card, ...shadow.card },
   catchTitleIdle: { fontSize: 17, fontWeight: '700', color: colors.text },
-  catchGo: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
-  guest: { backgroundColor: colors.amberBg, borderRadius: radius.lg, padding: 16, gap: 10 },
+  catchGo: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
+  guest: { backgroundColor: colors.card, borderRadius: radius.lg, padding: 16, gap: 10, ...shadow.card },
   guestBtn: { height: 46, borderRadius: radius.pill, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   guestBtnText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
   card: { backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 16, ...shadow.card },

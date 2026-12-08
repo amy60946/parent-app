@@ -133,15 +133,15 @@ export default function ProgressScreen({ navigation, route }: any) {
 
         <View style={{ flexDirection: 'row', gap: 16 }}>
           {children.map((c) => (
-            <Pressable key={c.id} onPress={() => setChildId(c.id)} style={{ alignItems: 'center', gap: 4, opacity: c.id === child?.id ? 1 : 0.5 }}
+            <Pressable key={c.id} onPress={() => setChildId(c.id)} style={{ alignItems: 'center', gap: 4 }}
               accessibilityRole="button" accessibilityLabel={`${c.name} gelişimi`}>
-              <Avatar id={c.avatar} size={48} ring={c.id === child?.id} />
+              <View style={{ opacity: c.id === child?.id ? 1 : 0.55 }}><Avatar id={c.avatar} size={48} ring={c.id === child?.id} /></View>
               <Text style={{ fontSize: 11, color: colors.text, fontWeight: '600' }}>{c.name}</Text>
             </Pressable>
           ))}
-          {lessonsOn && <Pressable onPress={() => setChildId('me')} style={{ alignItems: 'center', gap: 4, opacity: me ? 1 : 0.5 }}
+          {lessonsOn && <Pressable onPress={() => setChildId('me')} style={{ alignItems: 'center', gap: 4 }}
             accessibilityRole="button" accessibilityLabel="Ben: senin gelişimin">
-            <Avatar id={parent.avatar} size={48} ring={me} />
+            <View style={{ opacity: me ? 1 : 0.55 }}><Avatar id={parent.avatar} size={48} ring={me} /></View>
             <Text style={{ fontSize: 11, color: colors.text, fontWeight: '600' }}>Ben</Text>
           </Pressable>}
         </View>
@@ -242,7 +242,8 @@ export default function ProgressScreen({ navigation, route }: any) {
             {reports.map((r, i) => (
               <Pressable key={r.id} onPress={() => navigation.navigate('Report', { reportId: r.id })} accessibilityRole="button"
                 accessibilityLabel={`${r.title}${r.seenAt ? '' : ', yeni'}`}
-                style={[styles.reportRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line }]}>
+                style={styles.reportRow}>
+                {i > 0 && <View style={styles.reportSep} />}
                 <Ionicons name="document-text-outline" size={20} color={colors.ink} />
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={[styles.reportTitle, !r.seenAt && { fontWeight: '700' }]} numberOfLines={2}>{r.title}</Text>
@@ -282,7 +283,7 @@ const styles = StyleSheet.create({
   emoji: { fontSize: 22, width: 30, textAlign: 'center' },
   stepTitle: { flex: 1, fontSize: 15, fontWeight: '600', color: colors.text },
   stepNum: { fontSize: 14, fontWeight: '700', color: colors.text },
-  next: { gap: 10, backgroundColor: colors.inset, borderRadius: radius.md, padding: 16 },
+  next: { gap: 10, backgroundColor: colors.card, borderRadius: radius.md, padding: 16, ...shadow.card },
   nextText: { fontSize: 15, lineHeight: 21, color: colors.text },
   nextBtn: { alignSelf: 'flex-start', height: 44, paddingHorizontal: 18, borderRadius: radius.pill, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   nextBtnText: { fontSize: 15, fontWeight: '700', color: colors.onInk },
@@ -290,6 +291,8 @@ const styles = StyleSheet.create({
   cap: { fontSize: 11, color: colors.muted, marginTop: 2 },
   h: { fontSize: 13, fontWeight: '600', color: colors.text },
   reportRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, minHeight: 56 },
+  // Ayırıcı öteki kartlardaki gibi satırın iç boşluğu kadar içeriden başlar
+  reportSep: { position: 'absolute', top: 0, left: 16, right: 0, height: StyleSheet.hairlineWidth, backgroundColor: colors.line },
   reportTitle: { fontSize: 15, fontWeight: '600', color: colors.text },
   newDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: colors.progress },
 });

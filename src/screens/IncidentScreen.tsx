@@ -235,7 +235,8 @@ export default function IncidentScreen({ navigation, route }: any) {
       </View>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={{ padding: 20, gap: 12, flexGrow: 1 }} keyboardShouldPersistTaps="handled">{content}</ScrollView>
-        {footer}
+        {/* Ortak Footer 14 pt içeride; düğmeler sayfa içeriğiyle (20) aynı hizada olsun */}
+        <View style={{ paddingHorizontal: 6, backgroundColor: colors.card }}>{footer}</View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

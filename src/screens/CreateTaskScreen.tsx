@@ -274,9 +274,9 @@ const styles = StyleSheet.create({
   },
   hint: { fontSize: 12, color: colors.muted, paddingHorizontal: 20, marginTop: 10, marginBottom: 2 },
   section: { fontSize: 13, fontWeight: '700', color: colors.text, paddingHorizontal: 20 },
-  routine: { width: 140, minHeight: 104, borderRadius: radius.md, padding: 12, gap: 4, justifyContent: 'space-between', ...shadow.card }, // iki satırlık adda alt yazı taşmasın
+  routine: { width: 140, minHeight: 104, borderRadius: radius.md, padding: 12, gap: 4, justifyContent: 'flex-start', ...shadow.card }, // iki satırlık adda alt yazı taşmasın
   routineTitle: { fontSize: 14, fontWeight: '700', color: colors.text },
-  routineSub: { fontSize: 11, color: colors.muted },
+  routineSub: { marginTop: 'auto', fontSize: 11, color: colors.muted }, // başlıklar üstten aynı hizada, alt yazı dipte
   strip: { position: 'absolute', left: 0, right: 0, top: 0, height: 50, justifyContent: 'center', backgroundColor: colors.bg,
     borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
   forYou: { fontSize: 10, fontWeight: '800', color: colors.text, backgroundColor: colors.inset, borderRadius: 999, paddingHorizontal: 7, paddingVertical: 2, overflow: 'hidden' },
@@ -286,7 +286,7 @@ const styles = StyleSheet.create({
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: colors.faint, alignItems: 'center', justifyContent: 'center' },
   cardTitle: { fontSize: 15, fontWeight: '600', color: colors.text },
   used: { fontSize: 13, fontWeight: '600', color: colors.text },
-  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.card, paddingHorizontal: 20, paddingTop: 14, paddingBottom: 28 },
+  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.bg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, paddingHorizontal: 20, paddingTop: 14, paddingBottom: 28 },
   cta: { height: 52, borderRadius: radius.pill, backgroundColor: colors.cta, alignItems: 'center', justifyContent: 'center' },
   ctaText: { color: colors.onCta, fontSize: 15, fontWeight: '700' },
 });

@@ -95,8 +95,8 @@ export default function FamilyScreen({ onLogout }: { onLogout?: () => void }) {
 
 function Person({ label, avatar, active, onPress }: { label: string; avatar: string; active: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={{ alignItems: 'center', gap: 4, opacity: active ? 1 : 0.55 }}>
-      <Avatar id={avatar} size={52} ring={active} />
+    <Pressable onPress={onPress} style={{ alignItems: 'center', gap: 4 }}>
+      <View style={{ opacity: active ? 1 : 0.55 }}><Avatar id={avatar} size={52} ring={active} /></View>
       <Text style={{ fontSize: 11, fontWeight: '600', color: colors.text }}>{label}</Text>
     </Pressable>
   );
