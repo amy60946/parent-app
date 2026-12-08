@@ -12,7 +12,7 @@ export default function NotificationBell() {
   return (
     <Pressable onPress={() => navigation.navigate('Notifications')} hitSlop={10}
       accessibilityLabel={unread ? `Bildirimler, ${unread} okunmamış` : 'Bildirimler'}>
-      <Ionicons name={unread ? 'notifications' : 'notifications-outline'} size={22} color={colors.navy} />
+      <Ionicons name={unread ? 'notifications' : 'notifications-outline'} size={22} color={colors.ink} />
       {unread > 0 && (
         <View style={styles.badge}><Text style={styles.badgeText}>{unread > 9 ? '9+' : unread}</Text></View>
       )}
@@ -22,5 +22,5 @@ export default function NotificationBell() {
 
 const styles = StyleSheet.create({
   badge: { position: 'absolute', top: -6, right: -8, minWidth: 16, height: 16, borderRadius: 8, paddingHorizontal: 3, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center' },
-  badgeText: { fontSize: 10, fontWeight: '800', color: colors.navy },
+  badgeText: { fontSize: 10, fontWeight: '800', color: colors.black },
 });

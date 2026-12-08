@@ -32,7 +32,7 @@ export default function ChildAvatarPicker({ avatar, photo, onAvatar, onPhoto, si
         style={[styles.pick, { width: size, height: size, borderRadius: size / 2 }, (photo || savedPhoto) && styles.on]}>
         {photo ? <Image source={{ uri: photo.uri }} style={{ width: '100%', height: '100%' }} />
           : savedPhoto ? <Avatar id={avatar} size={size - 4} />
-          : <Ionicons name="image-outline" size={22} color={colors.navy} />}
+          : <Ionicons name="image-outline" size={22} color={colors.ink} />}
       </Pressable>
       {list.map((a) => (
         <Pressable key={a.id} onPress={() => { if (photo || avatar !== a.id) tick(); onAvatar(a.id); onPhoto(null); }} accessibilityLabel={a.name}
@@ -45,6 +45,6 @@ export default function ChildAvatarPicker({ avatar, photo, onAvatar, onPhoto, si
 }
 
 const styles = StyleSheet.create({
-  pick: { overflow: 'hidden', backgroundColor: '#EEF0F5', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.faint, borderStyle: 'dashed' },
-  on: { borderWidth: 2, borderColor: colors.navy, borderStyle: 'solid' },
+  pick: { overflow: 'hidden', backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.faint, borderStyle: 'dashed' },
+  on: { borderWidth: 2, borderColor: colors.sel, borderStyle: 'solid' },
 });

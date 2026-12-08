@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, TextInput, Pressable, ScrollView, StyleSheet, ActivityIndicator, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius } from '../theme';
+import { colors, radius, shadow } from '../theme';
 import { Avatar, IconButton, Segmented } from '../components/ui';
 import { useStore } from '../store';
 import { useAuth } from '../lib/auth';
@@ -76,7 +76,7 @@ export default function KvkkScreen({ navigation, route }: any) {
             <View style={styles.list}>
               {kvkkKinds.map((k, i) => (
                 <Pressable key={k.kind} onPress={() => { if (kind !== k.kind) tick(); setKind(k.kind); }} style={[styles.opt, i > 0 && styles.sep]} accessibilityRole="radio" accessibilityState={{ selected: kind === k.kind }}>
-                  <Ionicons name={kind === k.kind ? 'radio-button-on' : 'radio-button-off'} size={20} color={colors.navy} />
+                  <Ionicons name={kind === k.kind ? 'radio-button-on' : 'radio-button-off'} size={20} color={kind === k.kind ? colors.sel : colors.faint} />
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text style={styles.optText}>{k.label}</Text>
                     {kind === k.kind && k.hint && <Text style={styles.cap}>{k.hint}</Text>}
@@ -94,12 +94,12 @@ export default function KvkkScreen({ navigation, route }: any) {
           </View>
           <Text style={styles.cap}>Başvurun hesabına bağlıdır; kimliğini ayrıca kanıtlaman gerekmez. Bazı taleplerde e-posta adresine bir doğrulama bağlantısı gönderebiliriz.</Text>
           <Pressable onPress={() => { tap(); send(); }} disabled={!can} style={[styles.cta, !can && { opacity: 0.45 }]} accessibilityRole="button">
-            {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.ctaText}>Başvuruyu gönder</Text>}
+            {busy ? <ActivityIndicator color={colors.onCta} /> : <Text style={styles.ctaText}>Başvuruyu gönder</Text>}
           </Pressable>
         </ScrollView>
       ) : (
         <ScrollView contentContainerStyle={{ padding: 20, gap: 10 }}>
-          {list === undefined ? <ActivityIndicator color={colors.navy} /> : list === null ? (
+          {list === undefined ? <ActivityIndicator color={colors.ink} /> : list === null ? (
             <Text style={styles.cap}>Başvurular sunucu güncellenince burada görünecek.</Text>
           ) : list.length === 0 ? (
             <Text style={[styles.cap, { textAlign: 'center', marginTop: 20 }]}>Henüz başvurun yok.</Text>
@@ -129,7 +129,7 @@ function Chip({ label, on, onPress, avatar }: { label: string; on: boolean; onPr
   return (
     <Pressable onPress={() => { if (!on) tick(); onPress(); }} style={[styles.chip, on && styles.chipOn]} accessibilityRole="radio" accessibilityState={{ selected: on }}>
       {avatar && <Avatar id={avatar} size={22} />}
-      <Text style={{ fontSize: 14, fontWeight: '600', color: on ? '#fff' : colors.navy }}>{label}</Text>
+      <Text style={{ fontSize: 14, fontWeight: '600', color: on ? colors.onSel : colors.text }}>{label}</Text>
     </Pressable>
   );
 }
@@ -137,21 +137,21 @@ function Chip({ label, on, onPress, avatar }: { label: string; on: boolean; onPr
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6 },
-  topTitle: { fontSize: 16, fontWeight: '700', color: colors.navy },
-  text: { fontSize: 14, lineHeight: 20, color: '#4A5165' },
-  link: { color: colors.navy, fontWeight: '700', textDecorationLine: 'underline' },
-  h: { fontSize: 14, fontWeight: '700', color: colors.navy },
+  topTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
+  text: { fontSize: 14, lineHeight: 20, color: colors.muted },
+  link: { color: colors.link, fontWeight: '700', textDecorationLine: 'underline' },
+  h: { fontSize: 14, fontWeight: '700', color: colors.text },
   cap: { fontSize: 12, lineHeight: 17, color: colors.muted },
-  list: { backgroundColor: '#fff', borderRadius: radius.md, paddingHorizontal: 12 },
+  list: { backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 12, ...shadow.card },
   opt: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
-  optText: { fontSize: 14, color: colors.navy },
-  input: { letterSpacing: 0, backgroundColor: '#fff', borderRadius: radius.sm, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: colors.navy, minHeight: 100, textAlignVertical: 'top', borderWidth: 1, borderColor: colors.line },
-  cta: { height: 52, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
-  ctaText: { color: '#fff', fontSize: 15, fontWeight: '700' },
-  card: { backgroundColor: '#fff', borderRadius: radius.md, padding: 16, gap: 8 },
+  optText: { fontSize: 14, color: colors.text },
+  input: { letterSpacing: 0, backgroundColor: colors.card, borderRadius: radius.sm, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: colors.text, minHeight: 100, textAlignVertical: 'top' },
+  cta: { height: 52, borderRadius: radius.pill, backgroundColor: colors.cta, alignItems: 'center', justifyContent: 'center' },
+  ctaText: { color: colors.onCta, fontSize: 15, fontWeight: '700' },
+  card: { backgroundColor: colors.card, borderRadius: radius.md, padding: 16, gap: 8, ...shadow.card },
   badge: { backgroundColor: colors.medium.bg, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
-  badgeText: { fontSize: 12, fontWeight: '700', color: colors.navy },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 36, borderRadius: radius.pill, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.line },
-  chipOn: { backgroundColor: colors.navy, borderColor: colors.navy },
+  badgeText: { fontSize: 12, fontWeight: '700', color: colors.text },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 36, borderRadius: radius.pill, backgroundColor: colors.card, borderWidth: 1, borderColor: 'transparent' },
+  chipOn: { backgroundColor: colors.sel, borderColor: colors.sel },
 });

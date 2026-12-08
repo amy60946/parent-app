@@ -179,7 +179,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   top: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 },
   pad: { padding: 20, paddingTop: 8, gap: 14 },
-  primary: { height: 52, borderRadius: radius.pill, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
-  primaryText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  primary: { height: 52, borderRadius: radius.pill, backgroundColor: colors.cta, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
+  primaryText: { color: colors.onCta, fontSize: 16, fontWeight: '700' },
   link: { fontSize: 14, fontWeight: '600', color: colors.muted, textDecorationLine: 'underline', marginTop: 4 },
 });

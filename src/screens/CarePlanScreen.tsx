@@ -37,7 +37,7 @@ export default function CarePlanScreen(props: any) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
         <View style={{ padding: 12 }}><IconButton name="chevron-back" label="Geri" onPress={() => props.navigation.goBack()} /></View>
-        <Text style={{ padding: 24, textAlign: 'center', fontSize: 15, lineHeight: 22, color: colors.navy }}>Takip planı şu an kapalı. Uzmanının önerileri ve randevuların Uzmanım sayfasında.</Text>
+        <Text style={{ padding: 24, textAlign: 'center', fontSize: 15, lineHeight: 22, color: colors.text }}>Takip planı şu an kapalı. Uzmanının önerileri ve randevuların Uzmanım sayfasında.</Text>
       </SafeAreaView>
     );
   }
@@ -118,7 +118,7 @@ function CarePlanInner({ navigation, route }: any) {
         </View>
       </View>
       {plan === undefined ? (
-        <ActivityIndicator color={colors.navy} style={{ marginTop: 40 }} />
+        <ActivityIndicator color={colors.ink} style={{ marginTop: 40 }} />
       ) : plan === null || empty ? (
         <View style={{ padding: 24, gap: 8 }}>
           <Text style={styles.body}>
@@ -197,7 +197,7 @@ function RoutineRow({ r, approved, onPress }: { r: CareRoutine; approved: number
   const icon = r.icon && /^[a-z0-9-]+$/.test(r.icon) ? (r.icon as keyof typeof Ionicons.glyphMap) : undefined;
   return (
     <Pressable onPress={onPress} style={styles.rt} accessibilityRole="button" accessibilityLabel={`${r.title}, rutinler`}>
-      <View style={styles.rtIcon}>{icon ? <Ionicons name={icon} size={16} color={colors.navy} /> : <Text style={{ fontSize: 15 }}>{r.icon ?? '•'}</Text>}</View>
+      <View style={styles.rtIcon}>{icon ? <Ionicons name={icon} size={16} color={colors.ink} /> : <Text style={{ fontSize: 15 }}>{r.icon ?? '•'}</Text>}</View>
       <View style={{ flex: 1, gap: 1 }}>
         <Text style={styles.h}>{r.title}</Text>
         <Text style={styles.cap}>{r.single ? 'Adım' : `${r.taskIds.length} adım`} · bu hafta {approved} onay</Text>
@@ -235,13 +235,13 @@ function Module({ m, log, onSave, flat }: { m: CareModule; log?: CareLog; onSave
         <View style={{ gap: 10 }}>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Pressable onPress={() => { tap(); onSave({ moduleId: m.id, practiced: true, difficulty: log?.practiced ? log.difficulty : undefined }); }}
-              style={[styles.btn, log?.practiced && styles.btnOn]} accessibilityState={{ selected: !!log?.practiced }}>
-              <Ionicons name="checkmark" size={16} color={log?.practiced ? '#fff' : colors.navy} />
-              <Text style={[styles.btnText, log?.practiced && { color: '#fff' }]}>Bugün uyguladım</Text>
+              style={[styles.btn, flat && styles.onInset, log?.practiced && styles.btnOn]} accessibilityState={{ selected: !!log?.practiced }}>
+              <Ionicons name="checkmark" size={16} color={log?.practiced ? colors.white : colors.ink} />
+              <Text style={[styles.btnText, log?.practiced && { color: colors.white }]}>Bugün uyguladım</Text>
             </Pressable>
             <Pressable onPress={() => { if (!log || log.practiced) tick(); onSave({ moduleId: m.id, practiced: false, barrier: log && !log.practiced ? log.barrier : undefined }); }}
-              style={[styles.btn, log && !log.practiced && styles.btnMuted]} accessibilityState={{ selected: !!log && !log.practiced }}>
-              <Text style={styles.btnText}>Uygulayamadım</Text>
+              style={[styles.btn, flat && styles.onInset, log && !log.practiced && styles.btnMuted]} accessibilityState={{ selected: !!log && !log.practiced }}>
+              <Text style={[styles.btnText, log && !log.practiced && { color: colors.onSelSoft }]}>Uygulayamadım</Text>
             </Pressable>
           </View>
           {log?.practiced && (
@@ -250,8 +250,8 @@ function Module({ m, log, onSave, flat }: { m: CareModule; log?: CareLog; onSave
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                 {ease.map((t, i) => (
                   <Pressable key={t} onPress={() => { tick(); onSave({ ...log, difficulty: log.difficulty === i + 1 ? undefined : i + 1 }); }}
-                    style={[styles.chip, log.difficulty === i + 1 && styles.chipOn]}>
-                    <Text style={[styles.chipText, log.difficulty === i + 1 && { color: '#fff' }]}>{t}</Text>
+                    style={[styles.chip, flat && styles.onInset, log.difficulty === i + 1 && styles.chipOn]}>
+                    <Text style={[styles.chipText, log.difficulty === i + 1 && { color: colors.onSel }]}>{t}</Text>
                   </Pressable>
                 ))}
               </View>
@@ -263,8 +263,8 @@ function Module({ m, log, onSave, flat }: { m: CareModule; log?: CareLog; onSave
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                 {barriers.map((b) => (
                   <Pressable key={b.id} onPress={() => { tick(); onSave({ ...log, barrier: log.barrier === b.id ? undefined : b.id }); }}
-                    style={[styles.chip, log.barrier === b.id && styles.chipOn]}>
-                    <Text style={[styles.chipText, log.barrier === b.id && { color: '#fff' }]}>{b.label}</Text>
+                    style={[styles.chip, flat && styles.onInset, log.barrier === b.id && styles.chipOn]}>
+                    <Text style={[styles.chipText, log.barrier === b.id && { color: colors.onSel }]}>{b.label}</Text>
                   </Pressable>
                 ))}
               </View>
@@ -279,21 +279,22 @@ function Module({ m, log, onSave, flat }: { m: CareModule; log?: CareLog; onSave
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 8 },
-  title: { fontSize: 20, fontWeight: '800', color: colors.navy },
-  h: { fontSize: 15, fontWeight: '600', color: colors.navy },
+  title: { fontSize: 20, fontWeight: '800', color: colors.text },
+  h: { fontSize: 15, fontWeight: '600', color: colors.text },
   cap: { fontSize: 12, color: colors.muted },
-  body: { fontSize: 13, color: colors.navy, lineHeight: 19 },
+  body: { fontSize: 13, color: colors.text, lineHeight: 19 },
   section: { fontSize: 13, fontWeight: '600', color: colors.muted },
-  tag: { fontSize: 11, fontWeight: '700', color: colors.navy, backgroundColor: colors.today, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
-  btn: { flex: 1, height: 44, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: '#fff', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  btnOn: { backgroundColor: colors.easy.fg, borderColor: colors.easy.fg },
-  btnMuted: { backgroundColor: '#F1F2F6' },
-  btnText: { fontSize: 14, fontWeight: '700', color: colors.navy },
-  chip: { paddingHorizontal: 12, height: 34, borderRadius: 17, borderWidth: 1, borderColor: colors.line, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  chipOn: { backgroundColor: colors.navy, borderColor: colors.navy },
-  chipText: { fontSize: 12, fontWeight: '600', color: colors.navy },
+  tag: { fontSize: 11, fontWeight: '700', color: colors.text, backgroundColor: colors.inset, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
+  btn: { flex: 1, height: 44, borderRadius: radius.pill, borderWidth: 1, borderColor: 'transparent', backgroundColor: colors.inset, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  btnOn: { backgroundColor: colors.easy.fg },
+  btnMuted: { backgroundColor: colors.selSoft },
+  onInset: { backgroundColor: colors.card }, // gri kutunun (flat) içinde düğme ve çip beyaz
+  btnText: { fontSize: 14, fontWeight: '700', color: colors.text },
+  chip: { paddingHorizontal: 12, height: 34, borderRadius: 17, borderWidth: 1, borderColor: 'transparent', backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
+  chipOn: { backgroundColor: colors.sel },
+  chipText: { fontSize: 12, fontWeight: '600', color: colors.text },
   sub: { fontSize: 12, fontWeight: '800', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.4, marginTop: 4 },
-  flat: { backgroundColor: '#F7F8FB', padding: 12 },
+  flat: { backgroundColor: colors.inset, padding: 12 },
   rt: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
-  rtIcon: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#FFF1D6', alignItems: 'center', justifyContent: 'center' },
+  rtIcon: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.amberBg, alignItems: 'center', justifyContent: 'center' },
 });

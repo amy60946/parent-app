@@ -9,7 +9,7 @@ import Onboarding from '../components/Onboarding';
 import Info from '../components/Info';
 import { COLUMN, WIDE_COLUMN } from '../components/Column';
 import { Avatar } from '../components/ui';
-import { colors, radius } from '../theme';
+import { colors, radius, shadow } from '../theme';
 import { useFlag } from '../clientConfig';
 import { PARENT_PAYWALL_FLAG } from '../lib/billing';
 import { useStore, taskOccursOn } from '../store';
@@ -19,7 +19,6 @@ import { useCare } from '../lib/care';
 import { intakeKey, intakeStatus } from '../lib/intake';
 import { useCached } from '../lib/cached';
 import { countSuggestions } from '../lib/clinic';
-import TrialBanner from '../components/TrialBanner';
 import { KEPT_NOTE, openTaskCount, trainingPct, useTrainings } from '../lib/trainings';
 import { reportable, useBehaviorDays, useTargetBehaviors } from '../lib/incidents';
 import BehaviorDaysCard from '../components/BehaviorDaysCard';
@@ -94,7 +93,7 @@ export default function MeScreen({ navigation }: any) {
 
   const todo: Row[] = [];
   for (const inv of care?.invites ?? []) {
-    todo.push({ key: `inv-${inv.code}`, icon: 'mail-unread-outline', tint: '#FFF4D6', title: `${inv.clinician || inv.clinic} seni bekliyor`,
+    todo.push({ key: `inv-${inv.code}`, icon: 'mail-unread-outline', title: `${inv.clinician || inv.clinic} seni bekliyor`,
       sub: inv.childName ? `${inv.childName} için bilgileri kontrol et ve paylaş` : 'Daveti kontrol et ve paylaş', onPress: () => navigation.navigate('Invite', { invite: inv }) });
   }
   // Uzmanın programındaki bugünkü uygulamalar tek satır (ayrıntısı aşağıda "Programına devam et" ve uzman sayfasında)
@@ -113,7 +112,7 @@ export default function MeScreen({ navigation }: any) {
   };
   const { tasks: newSug, changes: changeSug } = countSuggestions(care?.suggestions ?? []); // Görevler'deki bantla aynı sayım
   if (changeSug) {
-    todo.push({ key: 'chg', icon: 'swap-horizontal', tint: '#FFF4D6', title: `Uzmanından ${changeSug} değişiklik önerisi`, sub: 'Saat ya da gün değişikliği; uygula ya da şimdilik değil',
+    todo.push({ key: 'chg', icon: 'swap-horizontal', title: `Uzmanından ${changeSug} değişiklik önerisi`, sub: 'Saat ya da gün değişikliği; uygula ya da şimdilik değil',
       onPress: () => openSug('change') });
   }
   if (newSug) {
@@ -138,13 +137,11 @@ export default function MeScreen({ navigation }: any) {
           </View>
           {referral && guestHidden && (
             <Pressable onPress={() => navigation.navigate('GuestPass')} hitSlop={8} style={styles.gift} accessibilityRole="button" accessibilityLabel="Aile davet et">
-              <Ionicons name="gift-outline" size={20} color={colors.navy} />
+              <Ionicons name="gift-outline" size={20} color={colors.ink} />
             </Pressable>
           )}
           <NotificationBell />
         </View>
-
-        <TrialBanner style={{ marginHorizontal: 0, marginTop: 0, marginBottom: 0 }} />
 
         {/* Geniş ekranda (yatay iPad) iki sütun: solda yapılacaklar, sağda program ve ilerleme. Dar ekranda aynı sıra alt alta. */}
         <View style={wide ? styles.cols : styles.stack}>
@@ -159,7 +156,7 @@ export default function MeScreen({ navigation }: any) {
             <Text style={[styles.catchLabel, !pending && { color: colors.muted }]}>Onay bekleyen</Text>
             <Text style={[styles.catchTitle, !pending && styles.catchTitleIdle]}>{pending ? `${pending} adım onayını bekliyor` : 'Onay bekleyen adım yok'}</Text>
           </View>
-          <View style={[styles.catchGo, !pending && { backgroundColor: '#F1F2F6' }]}><Ionicons name="chevron-forward" size={20} color={pending ? colors.navy : colors.muted} /></View>
+          <View style={[styles.catchGo, !pending && { backgroundColor: colors.inset }]}><Ionicons name="chevron-forward" size={20} color={pending ? colors.ink : colors.muted} /></View>
         </Pressable>
 
         {referral && guestHidden === false && (
@@ -167,7 +164,7 @@ export default function MeScreen({ navigation }: any) {
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <Text style={[styles.h, { flex: 1 }]}>Aile davet et: onlara +1 hafta, sana 1 ay</Text>
               <Pressable onPress={hideGuest} hitSlop={10} accessibilityRole="button" accessibilityLabel="Kapat">
-                <Ionicons name="close" size={20} color={colors.navy} />
+                <Ionicons name="close" size={20} color={colors.ink} />
               </Pressable>
             </View>
             <Text style={styles.text}>Davet ettiğin ailenin ücretsiz denemesi 7 gün uzar. Abone olurlarsa sen 1 ay ücretsiz kazanırsın.</Text>
@@ -182,7 +179,7 @@ export default function MeScreen({ navigation }: any) {
         {todo.length > 0 && <Section title="Seni bekleyenler">
           {todo.map((r, i) => (
             <Pressable key={r.key} onPress={r.onPress} style={[styles.row, i > 0 && styles.sep]} accessibilityRole="button">
-              <View style={[styles.rowIcon, r.tint ? { backgroundColor: r.tint } : null]}><Ionicons name={r.icon} size={18} color={colors.navy} /></View>
+              <View style={[styles.rowIcon, r.tint ? { backgroundColor: r.tint } : null]}><Ionicons name={r.icon} size={18} color={colors.ink} /></View>
               <View style={{ flex: 1, gap: 1 }}>
                 <Text style={styles.rowTitle} numberOfLines={2}>{r.title}</Text>
                 {!!r.sub && <Text style={styles.cap} numberOfLines={2}>{r.sub}</Text>}
@@ -196,14 +193,14 @@ export default function MeScreen({ navigation }: any) {
         {(taskCount > 0 || canReport) && <Section title={taskCount > 0 ? 'Görevlerin' : 'Uzmanına bildir'}>
           {taskCount > 0 && (
             <Pressable onPress={openTasks} style={styles.row} accessibilityRole="button">
-              <View style={styles.rowIcon}><Ionicons name="clipboard-outline" size={18} color={colors.navy} /></View>
+              <View style={styles.rowIcon}><Ionicons name="clipboard-outline" size={18} color={colors.ink} /></View>
               <Text style={[styles.rowTitle, { flex: 1 }]} numberOfLines={2}>Uzmanından {taskCount} görev</Text>
               <Ionicons name="chevron-forward" size={16} color={colors.faint} />
             </Pressable>
           )}
           {canReport && (
             <Pressable onPress={() => navigation.navigate('Incident')} style={[styles.row, taskCount > 0 && styles.sep]} accessibilityRole="button">
-              <View style={styles.rowIcon}><Ionicons name="pulse-outline" size={18} color={colors.navy} /></View>
+              <View style={styles.rowIcon}><Ionicons name="pulse-outline" size={18} color={colors.ink} /></View>
               <Text style={[styles.rowTitle, { flex: 1 }]} numberOfLines={2}>Çocuğunun davranış olayını bildir</Text>
               <Ionicons name="chevron-forward" size={16} color={colors.faint} />
             </Pressable>
@@ -253,7 +250,7 @@ export default function MeScreen({ navigation }: any) {
             {kept.map((t) => (
               <Pressable key={t.id} onPress={() => navigation.navigate('Training', { trainingId: t.id })} style={[styles.row, styles.sep]}
                 accessibilityRole="button" accessibilityLabel={`${t.title}, yalnızca görüntülenebilir`}>
-                <View style={styles.rowIcon}><Ionicons name="archive-outline" size={18} color={colors.navy} /></View>
+                <View style={styles.rowIcon}><Ionicons name="archive-outline" size={18} color={colors.ink} /></View>
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={styles.rowTitle} numberOfLines={2}>{t.title}</Text>
                   <Text style={styles.cap}>{[t.childName, t.status === 'mastered' ? 'Tamamlandı' : `%${trainingPct(t)}`].filter(Boolean).join(' · ')}</Text>
@@ -306,7 +303,7 @@ export default function MeScreen({ navigation }: any) {
             ['gift-outline', 'Ödül', () => navigation.navigate('Rewards')],
             ['document-text-outline', 'Davranış kaydı', () => navigation.navigate('Abc', { new: true })]] as const).map(([icon, label, go]) => (
             <Pressable key={label} onPress={go} style={styles.quick} accessibilityRole="button">
-              <Ionicons name={icon} size={18} color={colors.navy} />
+              <Ionicons name={icon} size={18} color={colors.ink} />
               <Text style={styles.quickText} numberOfLines={1}>{label}</Text>
             </Pressable>
           ))}
@@ -314,7 +311,7 @@ export default function MeScreen({ navigation }: any) {
 
         {/* Rehber: sayfanın en altında, başlıksız tek satır */}
         <Pressable onPress={() => setGuide(true)} style={[styles.card, styles.row]} accessibilityRole="button">
-          <View style={styles.rowIcon}><Ionicons name="compass-outline" size={18} color={colors.navy} /></View>
+          <View style={styles.rowIcon}><Ionicons name="compass-outline" size={18} color={colors.ink} /></View>
           <View style={{ flex: 1, gap: 1 }}>
             <Text style={styles.rowTitle}>Moyo'yu tanı</Text>
             <Text style={styles.cap}>Adım adım rehber · 1 dakika</Text>
@@ -344,31 +341,31 @@ const styles = StyleSheet.create({
   col: { flex: 1, gap: 18 },
   stack: { gap: 18 },
   keptHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  hello: { fontSize: 26, fontWeight: '800', color: colors.navy },
+  hello: { fontSize: 26, fontWeight: '800', color: colors.text },
   cap: { fontSize: 12, lineHeight: 16, color: colors.muted },
-  text: { fontSize: 14, lineHeight: 20, color: '#4A5165' },
-  h: { fontSize: 16, fontWeight: '800', color: colors.navy },
-  section: { fontSize: 16, fontWeight: '800', color: colors.navy },
-  gift: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFF4D6', alignItems: 'center', justifyContent: 'center' },
-  catch: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#DDF1EC', borderRadius: radius.lg, padding: 18 },
-  catchLabel: { fontSize: 12, fontWeight: '700', color: '#2F6B5E' },
-  catchTitle: { fontSize: 18, fontWeight: '800', color: colors.navy },
-  catchIdle: { backgroundColor: '#fff', borderWidth: 1, borderColor: colors.line },
-  catchTitleIdle: { fontSize: 17, fontWeight: '700', color: '#3D4559' },
-  catchGo: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.7)', alignItems: 'center', justifyContent: 'center' },
-  guest: { backgroundColor: '#FFF4D6', borderRadius: radius.lg, padding: 16, gap: 10 },
-  guestBtn: { height: 46, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
-  guestBtnText: { color: '#fff', fontSize: 15, fontWeight: '700' },
-  card: { backgroundColor: '#fff', borderRadius: radius.md, paddingHorizontal: 16 },
+  text: { fontSize: 14, lineHeight: 20, color: colors.muted },
+  h: { fontSize: 16, fontWeight: '800', color: colors.text },
+  section: { fontSize: 16, fontWeight: '800', color: colors.text },
+  gift: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
+  catch: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radius.lg, padding: 18, ...shadow.card },
+  catchLabel: { fontSize: 12, fontWeight: '700', color: colors.teal },
+  catchTitle: { fontSize: 18, fontWeight: '800', color: colors.text },
+  catchIdle: { backgroundColor: colors.card, ...shadow.card },
+  catchTitleIdle: { fontSize: 17, fontWeight: '700', color: colors.text },
+  catchGo: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
+  guest: { backgroundColor: colors.card, borderRadius: radius.lg, padding: 16, gap: 10, ...shadow.card },
+  guestBtn: { height: 46, borderRadius: radius.pill, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
+  guestBtnText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
+  card: { backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 16, ...shadow.card },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13 },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
-  rowIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.today, alignItems: 'center', justifyContent: 'center' },
-  rowTitle: { fontSize: 15, fontWeight: '600', color: colors.navy },
-  bar: { height: 6, borderRadius: 3, backgroundColor: '#EEF0F5', overflow: 'hidden' },
-  barFill: { height: 6, borderRadius: 3, backgroundColor: '#3FA98D' },
-  pct: { fontSize: 15, fontWeight: '800', color: colors.navy, minWidth: 44, textAlign: 'right' },
-  setUp: { borderWidth: 1, borderColor: colors.navy, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 5 },
-  setUpText: { fontSize: 13, fontWeight: '700', color: colors.navy },
-  quick: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4, height: 60, borderRadius: radius.md, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.line },
-  quickText: { fontSize: 13, fontWeight: '700', color: colors.navy },
+  rowIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
+  rowTitle: { fontSize: 15, fontWeight: '600', color: colors.text },
+  bar: { height: 6, borderRadius: 3, backgroundColor: colors.inset, overflow: 'hidden' },
+  barFill: { height: 6, borderRadius: 3, backgroundColor: colors.progress },
+  pct: { fontSize: 15, fontWeight: '800', color: colors.text, minWidth: 44, textAlign: 'right' },
+  setUp: { borderWidth: 1, borderColor: 'transparent', backgroundColor: colors.inset, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 5 },
+  setUpText: { fontSize: 13, fontWeight: '700', color: colors.text },
+  quick: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4, height: 60, borderRadius: radius.md, backgroundColor: colors.card, ...shadow.card },
+  quickText: { fontSize: 13, fontWeight: '700', color: colors.text },
 });

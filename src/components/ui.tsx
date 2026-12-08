@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, Image, Pressable, StyleSheet, ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius, Difficulty, difficultyMeta } from '../theme';
+import { colors, radius, Difficulty, difficultyMeta, shadow } from '../theme';
 import { findAvatar } from '../data/avatars';
 import { isPhoto, usePhotoUrl } from '../lib/avatarPhoto';
 import { tick } from '../lib/haptics';
@@ -11,8 +11,8 @@ export function Avatar({ id, size = 44, ring = false }: { id: string; size?: num
   const photo = usePhotoUrl(id);
   if (isPhoto(id)) {
     return (
-      <View style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', backgroundColor: '#EEF0F5',
-        borderWidth: ring ? 2 : 0, borderColor: colors.navy }}>
+      <View style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', backgroundColor: colors.inset,
+        borderWidth: ring ? 2 : 0, borderColor: colors.sel }}>
         {photo ? <Image source={{ uri: photo }} style={{ width: '100%', height: '100%' }} resizeMode="cover" /> : null}
       </View>
     );
@@ -20,9 +20,9 @@ export function Avatar({ id, size = 44, ring = false }: { id: string; size?: num
   return (
     <View
       style={{
-        width: size, height: size, borderRadius: size / 2, backgroundColor: '#EEF0F5',
+        width: size, height: size, borderRadius: size / 2, backgroundColor: colors.inset,
         alignItems: 'center', justifyContent: 'center',
-        borderWidth: ring ? 2 : 0, borderColor: colors.navy,
+        borderWidth: ring ? 2 : 0, borderColor: colors.sel,
       }}
     >
       {a.image && a.full ? (
@@ -37,7 +37,7 @@ export function Avatar({ id, size = 44, ring = false }: { id: string; size?: num
 }
 
 export function IconButton({
-  name, onPress, size = 20, style, color = colors.navy, label,
+  name, onPress, size = 20, style, color = colors.ink, label,
 }: {
   name: keyof typeof Ionicons.glyphMap; onPress?: () => void; size?: number;
   style?: ViewStyle; color?: string; label: string;
@@ -47,7 +47,7 @@ export function IconButton({
       onPress={onPress}
       accessibilityLabel={label}
       hitSlop={8}
-      style={[{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }, style]}
+      style={[{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' }, style]}
     >
       <Ionicons name={name} size={size} color={color} />
     </Pressable>
@@ -60,7 +60,7 @@ export function Pearl({ size = 9 }: { size?: number }) {
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: '#FFFDF8', borderWidth: 1, borderColor: '#9C917B' }}
       accessibilityElementsHidden importantForAccessibility="no">
-      <View style={{ position: 'absolute', top: size * 0.12, left: size * 0.16, width: size * 0.3, height: size * 0.3, borderRadius: size, backgroundColor: '#fff' }} />
+      <View style={{ position: 'absolute', top: size * 0.12, left: size * 0.16, width: size * 0.3, height: size * 0.3, borderRadius: size, backgroundColor: colors.card }} />
     </View>
   );
 }
@@ -88,7 +88,7 @@ export function Segmented<T extends string>({
     <View style={styles.seg}>
       {options.map((o) => (
         <Pressable key={o.id} onPress={() => { if (o.id !== value) tick(); onChange(o.id); }} style={[styles.segItem, value === o.id && styles.segActive]}>
-          <Text style={{ fontSize: 13, fontWeight: value === o.id ? '700' : '500', color: value === o.id ? colors.navy : colors.muted }}>
+          <Text style={{ fontSize: 13, fontWeight: value === o.id ? '700' : '500', color: value === o.id ? colors.text : colors.muted }}>
             {o.label}
           </Text>
         </Pressable>
@@ -101,9 +101,10 @@ export function Toggle({ value, onChange }: { value: boolean; onChange: (v: bool
   return (
     <Pressable
       onPress={() => { tick(); onChange(!value); }}
-      style={{ width: 46, height: 28, borderRadius: 14, backgroundColor: value ? colors.navy : '#D7DAE2', padding: 3, justifyContent: 'center' }}
+      style={{ width: 46, height: 28, borderRadius: 14, backgroundColor: value ? colors.sel : colors.faint, padding: 3, justifyContent: 'center' }}
+      accessibilityRole="switch" accessibilityState={{ checked: value }}
     >
-      <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: '#fff', alignSelf: value ? 'flex-end' : 'flex-start' }} />
+      <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: value ? colors.onSel : colors.white, alignSelf: value ? 'flex-end' : 'flex-start' }} />
     </Pressable>
   );
 }
@@ -116,8 +117,8 @@ export const Label = ({ children }: { children: string }) => (
 
 const styles = StyleSheet.create({
   badge: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill },
-  card: { backgroundColor: colors.card, borderRadius: radius.md, padding: 16 },
-  seg: { flexDirection: 'row', backgroundColor: '#ECEEF3', borderRadius: radius.sm, padding: 3 },
+  card: { backgroundColor: colors.card, borderRadius: radius.md, padding: 16, ...shadow.card },
+  seg: { flexDirection: 'row', backgroundColor: colors.inset, borderRadius: radius.sm, padding: 3 },
   segItem: { flex: 1, alignItems: 'center', paddingVertical: 11, borderRadius: 8 },
-  segActive: { backgroundColor: '#fff' },
+  segActive: { backgroundColor: colors.raised },
 });

@@ -3,7 +3,7 @@ import { View, Text, TextInput, Pressable, ScrollView, StyleSheet, Platform, Ale
 import { SafeAreaView } from 'react-native-safe-area-context';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius } from '../theme';
+import { colors, radius, shadow } from '../theme';
 import { Avatar, IconButton, Segmented, Toggle } from '../components/ui';
 import Info from '../components/Info';
 import { useStore, RepeatKind } from '../store';
@@ -65,8 +65,8 @@ export default function RoutineScreen({ navigation, route }: any) {
         <IconButton name="close" label="Kapat" onPress={() => navigation.popToTop()} />
       </View>
       <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 140, gap: 16 }} keyboardShouldPersistTaps="handled">
-        <View style={[styles.hero, { backgroundColor: r.tint }]}>
-          <Ionicons name={r.icon} size={30} color={colors.navy} />
+        <View style={[styles.hero, { backgroundColor: colors.card }]}>
+          <Ionicons name={r.icon} size={30} color={colors.ink} />
           <View style={{ flex: 1 }}>
             <Text style={styles.title}>{r.title}</Text>
             <Text style={styles.cap}>{r.subtitle} · {items.length} adım</Text>
@@ -85,7 +85,7 @@ export default function RoutineScreen({ navigation, route }: any) {
                 return (
                   <Pressable key={c.id} onPress={() => { tick(); toggleKid(c.id); }} style={[styles.kid, on && styles.kidOn]} accessibilityRole="checkbox" accessibilityState={{ checked: on }}>
                     <Avatar id={c.avatar} size={26} />
-                    <Text style={{ fontSize: 14, fontWeight: '600', color: on ? '#fff' : colors.navy }}>{c.name}</Text>
+                    <Text style={{ fontSize: 14, fontWeight: '600', color: on ? colors.onSel : colors.text }}>{c.name}</Text>
                   </Pressable>
                 );
               })}
@@ -113,7 +113,7 @@ export default function RoutineScreen({ navigation, route }: any) {
               <View key={t.id} style={[styles.item, !row.on && { opacity: 0.5 }]}>
                 <Pressable onPress={() => { tick(); set(i, { on: !row.on }); }} hitSlop={8} accessibilityRole="checkbox" accessibilityState={{ checked: row.on }}
                   accessibilityLabel={row.title} style={[styles.check, row.on && styles.checkOn]}>
-                  {row.on && <Ionicons name="checkmark" size={14} color="#fff" />}
+                  {row.on && <Ionicons name="checkmark" size={14} color={colors.onSel} />}
                 </Pressable>
                 <View style={{ flex: 1 }}>
                   {/* Uzun ad alt satıra geçer: rutin tek bakışta okunur */}
@@ -150,8 +150,8 @@ function TimePill({ value, onChange }: { value: string; onChange: (v: string) =>
   return (
     <>
       <Pressable onPress={() => setOpen(true)} style={styles.pill} accessibilityRole="button" accessibilityLabel={`Saat ${value}`}>
-        <Ionicons name="time-outline" size={13} color={colors.navy} />
-        <Text style={{ fontSize: 13, fontWeight: '700', color: colors.navy }}>{value}</Text>
+        <Ionicons name="time-outline" size={13} color={colors.ink} />
+        <Text style={{ fontSize: 13, fontWeight: '700', color: colors.text }}>{value}</Text>
       </Pressable>
       {open && Platform.OS === 'android' && (
         <DateTimePicker value={toDate(value)} mode="time" is24Hour
@@ -164,20 +164,20 @@ function TimePill({ value, onChange }: { value: string; onChange: (v: string) =>
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 18, paddingBottom: 6 },
-  topTitle: { fontSize: 16, fontWeight: '700', color: colors.navy },
-  hero: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: radius.lg, padding: 16 },
-  title: { fontSize: 18, fontWeight: '800', color: colors.navy },
+  topTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
+  hero: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: radius.lg, padding: 16, ...shadow.card },
+  title: { fontSize: 18, fontWeight: '800', color: colors.text },
   cap: { fontSize: 12, color: colors.muted },
-  h: { fontSize: 14, fontWeight: '700', color: colors.navy },
-  kid: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 4, paddingRight: 12, height: 36, borderRadius: radius.pill, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.line },
-  kidOn: { backgroundColor: colors.navy, borderColor: colors.navy },
-  timedRow: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 10 },
-  item: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 10 },
+  h: { fontSize: 14, fontWeight: '700', color: colors.text },
+  kid: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 4, paddingRight: 12, height: 36, borderRadius: radius.pill, backgroundColor: colors.card, borderWidth: 1, borderColor: 'transparent' },
+  kidOn: { backgroundColor: colors.sel },
+  timedRow: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 10, ...shadow.card },
+  item: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 10, ...shadow.card },
   check: { width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: colors.faint, alignItems: 'center', justifyContent: 'center' },
-  checkOn: { backgroundColor: colors.navy, borderColor: colors.navy },
-  itemTitle: { fontSize: 15, lineHeight: 20, fontWeight: '600', color: colors.navy, padding: 0, paddingTop: 0, letterSpacing: 0, textAlignVertical: 'top' },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#F1F2F6', borderRadius: radius.pill, paddingHorizontal: 10, height: 30 },
-  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: '#fff', paddingHorizontal: 20, paddingTop: 14, paddingBottom: 28 },
-  cta: { height: 52, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
-  ctaText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  checkOn: { backgroundColor: colors.sel, borderColor: colors.sel },
+  itemTitle: { fontSize: 15, lineHeight: 20, fontWeight: '600', color: colors.text, padding: 0, paddingTop: 0, letterSpacing: 0, textAlignVertical: 'top' },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.inset, borderRadius: radius.pill, paddingHorizontal: 10, height: 30 },
+  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.card, paddingHorizontal: 20, paddingTop: 14, paddingBottom: 28 },
+  cta: { height: 52, borderRadius: radius.pill, backgroundColor: colors.cta, alignItems: 'center', justifyContent: 'center' },
+  ctaText: { color: colors.onCta, fontSize: 15, fontWeight: '700' },
 });

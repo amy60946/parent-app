@@ -2,7 +2,7 @@ import React, { useCallback, useRef, useState } from 'react';
 import { View, Text, Pressable, Modal, StyleSheet, ActivityIndicator, Alert, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius } from './theme';
+import { colors, radius, shadow } from './theme';
 import { LegalDoc, legalAccept, legalPending } from './lib/legal';
 import { LegalTextView } from './components/LegalText';
 import { track } from './lib/track';
@@ -67,7 +67,7 @@ function ChildConsent({ visible, name, docs, onDone, onDismiss }: {
   return (
     <Modal visible={visible} transparent animationType="fade" onDismiss={onDismiss} onRequestClose={() => (doc ? setDoc(null) : onDone(false))}>
       {doc ? (
-        <View style={{ flex: 1, backgroundColor: '#fff', paddingTop: insets.top, paddingBottom: insets.bottom }}>
+        <View style={{ flex: 1, backgroundColor: colors.card, paddingTop: insets.top, paddingBottom: insets.bottom }}>
           <LegalTextView docKey={doc} onClose={() => setDoc(null)} />
         </View>
       ) : (
@@ -78,14 +78,14 @@ function ChildConsent({ visible, name, docs, onDone, onDismiss }: {
               Kısa metin (kullanıcı isteği 28 Ekim 2026); ayrıntı bağlantılı metinlerde. */}
           <Text style={styles.text}>Oyunda reklam, satın alma ve dışarıdan izleme aracı yok. {genitive(name)} ilerlemesini yalnız ailesi, izin verirsen uzmanı görür.</Text>
           <Pressable onPress={() => setOn(!on)} style={styles.row} accessibilityRole="checkbox" accessibilityState={{ checked: on }}>
-            <Ionicons name={on ? 'checkbox' : 'square-outline'} size={20} color={colors.navy} />
-            <Text style={[styles.cap, { flex: 1, color: '#4A5165', fontSize: 13, lineHeight: 19 }]}>
+            <Ionicons name={on ? 'checkbox' : 'square-outline'} size={20} color={on ? colors.sel : colors.muted} />
+            <Text style={[styles.cap, { flex: 1, color: colors.muted, fontSize: 13, lineHeight: 19 }]}>
               Velisi olarak <Text style={styles.link} onPress={() => setDoc('kosullar-gameapp')}>Moyo Oyun Kullanım Koşulları</Text>'nı {name} adına kabul ediyorum.{' '}
               <Text style={styles.link} onPress={() => setDoc('aydinlatma-cocuk')}>Aydınlatma</Text>
             </Text>
           </Pressable>
           <Pressable onPress={accept} disabled={!on || busy} style={[styles.cta, (!on || busy) && { opacity: 0.45 }]} accessibilityRole="button">
-            {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.ctaText}>Kabul et ve devam et</Text>}
+            {busy ? <ActivityIndicator color={colors.onCta} /> : <Text style={styles.ctaText}>Kabul et ve devam et</Text>}
           </Pressable>
           <Pressable onPress={() => onDone(false)} hitSlop={8} accessibilityRole="button"><Text style={styles.cancel}>Vazgeç</Text></Pressable>
         </View>
@@ -96,14 +96,14 @@ function ChildConsent({ visible, name, docs, onDone, onDismiss }: {
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(15,27,61,0.45)', justifyContent: 'center', padding: 20 },
-  card: { width: '100%', maxWidth: 480, alignSelf: 'center', backgroundColor: '#fff', borderRadius: radius.lg, padding: 18, gap: 12, alignItems: 'center' },
-  title: { fontSize: 18, fontWeight: '800', color: colors.navy, textAlign: 'center' },
-  text: { fontSize: 14, lineHeight: 20, color: '#4A5165', textAlign: 'center' },
+  backdrop: { flex: 1, backgroundColor: colors.scrim, justifyContent: 'center', padding: 20 },
+  card: { width: '100%', maxWidth: 480, alignSelf: 'center', backgroundColor: colors.card, borderRadius: radius.lg, padding: 18, gap: 12, alignItems: 'center', ...shadow.sheet },
+  title: { fontSize: 18, fontWeight: '800', color: colors.text, textAlign: 'center' },
+  text: { fontSize: 14, lineHeight: 20, color: colors.muted, textAlign: 'center' },
   cap: { fontSize: 12, lineHeight: 17, color: colors.muted },
-  link: { color: colors.navy, fontWeight: '700', textDecorationLine: 'underline' },
+  link: { color: colors.link, fontWeight: '700', textDecorationLine: 'underline' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, alignSelf: 'stretch' },
-  cta: { alignSelf: 'stretch', height: 50, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
-  ctaText: { color: '#fff', fontSize: 15, fontWeight: '700' },
-  cancel: { fontSize: 14, fontWeight: '600', color: colors.navy, paddingVertical: 4 },
+  cta: { alignSelf: 'stretch', height: 50, borderRadius: radius.pill, backgroundColor: colors.cta, alignItems: 'center', justifyContent: 'center' },
+  ctaText: { color: colors.onCta, fontSize: 15, fontWeight: '700' },
+  cancel: { fontSize: 14, fontWeight: '600', color: colors.link, paddingVertical: 4 },
 });

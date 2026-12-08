@@ -22,7 +22,7 @@ export default function CodeStep({ visible, onResult, onSkip }: {
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <View style={styles.body}>
-            <View style={styles.icon}><Ionicons name="key-outline" size={30} color={colors.navy} /></View>
+            <View style={styles.icon}><Ionicons name="key-outline" size={30} color={colors.ink} /></View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Text style={styles.title} accessibilityRole="header">Kodun var mı?</Text>
               <Info title="Hangi kod?" text={'Uzmanın ClinicApp\'ten ya da eşin Moyo\'dan 6 haneli bir kod gönderdiyse buraya yaz. Uygulama kodun kimden geldiğini kendisi anlar:\n\n• Uzman kodu: uzmanın davet ekranı açılır, onaylarsan çocuğunun rutinleri onunla paylaşılır.\n• Eşinin kodu: aynı aileye katılırsın, çocuklar ve rutinler ortak olur.' + (referral ? '\n\nBir aile sana 8 karakterli davet kodu gönderdiyse onu da buraya yaz: ücretsiz deneme süresi 7 gün uzar.' : '') + '\n\nKodun yoksa devam et; sonra Aile › Hesap › Kod gir bölümünden de yazabilirsin.'} />
@@ -32,7 +32,7 @@ export default function CodeStep({ visible, onResult, onSkip }: {
               <CodeEntry onResult={onResult} />
               {/* Kodu olmayan çoğunluk: düğme Devam'ın hemen altında (kullanıcı geri bildirimi 27 Ekim 2026) */}
               <Pressable onPress={() => { track('code.skip'); onSkip(); }} style={styles.skip} accessibilityRole="button">
-                <Text style={{ fontSize: 15, fontWeight: '700', color: colors.navy }}>Kodum yok, devam</Text>
+                <Text style={{ fontSize: 15, fontWeight: '700', color: colors.text }}>Kodum yok, devam</Text>
               </Pressable>
             </View>
           </View>
@@ -44,8 +44,8 @@ export default function CodeStep({ visible, onResult, onSkip }: {
 
 const styles = StyleSheet.create({
   body: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, gap: 8 },
-  icon: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.today, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
-  title: { fontSize: 26, fontWeight: '800', color: colors.navy },
-  sub: { fontSize: 15, color: '#4A5165', textAlign: 'center' },
-  skip: { height: 52, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  icon: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
+  title: { fontSize: 26, fontWeight: '800', color: colors.text },
+  sub: { fontSize: 15, color: colors.muted, textAlign: 'center' },
+  skip: { height: 52, borderRadius: radius.pill, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
 });

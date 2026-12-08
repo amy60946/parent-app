@@ -4,7 +4,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius } from '../theme';
+import { colors, radius, shadow, PALETTE } from '../theme';
 import { useFlag } from '../clientConfig';
 import { PARENT_PAYWALL_FLAG } from '../lib/billing';
 import { Avatar } from '../components/ui';
@@ -127,7 +127,7 @@ export default function SetupScreen({ navigation, route }: any) {
   const child = children.find((c) => c.id === childId);
   const done = () => finish(joined ? 'joined' : 'children');
 
-  if (phase === 'start') return <Shell><ActivityIndicator color={colors.navy} style={{ flex: 1 }} /></Shell>;
+  if (phase === 'start') return <Shell><ActivityIndicator color={colors.ink} style={{ flex: 1 }} /></Shell>;
   if (phase === 'askIntake') {
     return (
       <Center icon="clipboard-outline" title="Aileni tanıyalım" text="Birkaç kısa soru; öneriler ailene göre gelsin."
@@ -192,7 +192,7 @@ function Shell({ children, onBack, progress, onSkip }: { children: React.ReactNo
           <View style={{ width: 40 }}>
             {onBack && (
               <Pressable onPress={onBack} hitSlop={10} accessibilityRole="button" accessibilityLabel="Geri">
-                <Ionicons name="chevron-back" size={24} color={colors.navy} />
+                <Ionicons name="chevron-back" size={24} color={colors.ink} />
               </Pressable>
             )}
           </View>
@@ -238,7 +238,7 @@ function CenterBody({ icon, title, text, primary, secondary, info, points, foot,
   return (
     <>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 }}>
-        <View style={styles.icon}><Ionicons name={icon} size={40} color={colors.navy} /></View>
+        <View style={styles.icon}><Ionicons name={icon} size={40} color={colors.ink} /></View>
         <Text style={[styles.title, { textAlign: 'center' }]} accessibilityRole="header">{title}</Text>
         {!!text && (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 8 }}>
@@ -250,7 +250,7 @@ function CenterBody({ icon, title, text, primary, secondary, info, points, foot,
           <View style={styles.points}>
             {points.map((pt) => (
               <View key={pt.text} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <View style={styles.pointIcon}><Ionicons name={pt.icon as any} size={18} color={colors.navy} /></View>
+                <View style={styles.pointIcon}><Ionicons name={pt.icon as any} size={18} color={colors.ink} /></View>
                 <Text style={[styles.text, { flex: 1 }]}>{pt.text}</Text>
               </View>
             ))}
@@ -271,7 +271,7 @@ function Cta({ label, onPress, busy, disabled, ghost }: Btn & { ghost?: boolean 
   return (
     <Pressable onPress={() => { if (!ghost) tap(); onPress(); }} disabled={busy || disabled} accessibilityRole="button" accessibilityState={{ disabled: !!(busy || disabled) }}
       style={[ghost ? styles.ghost : styles.cta, (busy || disabled) && { opacity: 0.45 }]}>
-      {busy ? <ActivityIndicator color={ghost ? colors.navy : '#fff'} /> : <Text style={ghost ? styles.ghostText : styles.ctaText}>{label}</Text>}
+      {busy ? <ActivityIndicator color={ghost ? colors.ink : colors.onCta} /> : <Text style={ghost ? styles.ghostText : styles.ctaText}>{label}</Text>}
     </Pressable>
   );
 }
@@ -359,8 +359,8 @@ export function Questionnaire({ steps, childId, onDone, onBackFirst }: {
               <Pressable key={o.key} onPress={() => { tick(); if (step.multi) toggle(o.key, o.exclusive); else answer([o.key]); }}
                 accessibilityRole={step.multi ? 'checkbox' : 'button'} accessibilityState={{ checked: on, selected: on }}
                 style={[styles.option, on && styles.optionOn]}>
-                <Text style={[styles.optionText, on && { color: colors.navy, fontWeight: '700' }]}>{o.label}</Text>
-                {step.multi && <View style={[styles.box, on && styles.boxOn]}>{on && <Ionicons name="checkmark" size={14} color="#fff" />}</View>}
+                <Text style={[styles.optionText, on && { color: colors.onSelSoft, fontWeight: '700' }]}>{o.label}</Text>
+                {step.multi && <View style={[styles.box, on && styles.boxOn]}>{on && <Ionicons name="checkmark" size={14} color={colors.onSel} />}</View>}
               </Pressable>
             );
           })}
@@ -423,7 +423,7 @@ function ChildForm({ first, onSaved, onBack }: { first: boolean; onSaved: (id: s
           {([['kız', 'Kız'], ['erkek', 'Erkek']] as const).map(([k, l]) => (
             <Pressable key={k} onPress={() => { tick(); pickGender(gender === k ? undefined : k); }} style={[styles.chip, gender === k && styles.chipOn]}
               accessibilityState={{ selected: gender === k }}>
-              <Text style={[styles.chipText, gender === k && { color: '#fff' }]}>{l}</Text>
+              <Text style={[styles.chipText, gender === k && { color: colors.onSel }]}>{l}</Text>
             </Pressable>
           ))}
         </View>
@@ -461,7 +461,7 @@ function ChildrenList({ onContinue, onAdd }: { onContinue: () => void; onAdd: ()
   return (
     <Shell>
       <ScrollView contentContainerStyle={{ gap: 10, paddingTop: 24 }} keyboardShouldPersistTaps="handled">
-        <View style={[styles.icon, { alignSelf: 'center' }]}><Ionicons name="heart-outline" size={40} color={colors.navy} /></View>
+        <View style={[styles.icon, { alignSelf: 'center' }]}><Ionicons name="heart-outline" size={40} color={colors.ink} /></View>
         <Text style={[styles.title, { textAlign: 'center', marginBottom: 8 }]} accessibilityRole="header">Çocukların</Text>
         {children.map((c) => (
           <View key={c.id} style={styles.option}>
@@ -473,7 +473,7 @@ function ChildrenList({ onContinue, onAdd }: { onContinue: () => void; onAdd: ()
               <Text style={[styles.optionText, { fontWeight: '700' }]}>{c.name}</Text>
             )}
             <Pressable onPress={() => { setEdit(c.id); setDraft(c.name); }} hitSlop={10} accessibilityLabel={`${c.name} adını düzenle`}>
-              <Ionicons name="create-outline" size={20} color={colors.navy} />
+              <Ionicons name="create-outline" size={20} color={colors.ink} />
             </Pressable>
           </View>
         ))}
@@ -497,7 +497,7 @@ function Loading({ onDone }: { onDone: () => void }) {
   return (
     <Shell>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16 }}>
-        <View style={styles.icon}><Ionicons name="search-outline" size={40} color={colors.navy} /></View>
+        <View style={styles.icon}><Ionicons name="search-outline" size={40} color={colors.ink} /></View>
         <Text style={[styles.title, { textAlign: 'center' }]}>Her çocuk için odak alanlarını belirliyoruz</Text>
         <View style={[styles.track, { flex: 0, width: '80%' }]}>
           <Animated.View style={[styles.fill, { width: p.interpolate({ inputRange: [0, 1], outputRange: ['4%', '100%'] }) }]} />
@@ -571,7 +571,7 @@ function Relate({ onDone }: { onDone: () => void }) {
           <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 18, paddingVertical: 24 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
             {sc.icons.map((ic, k) => (
               <View key={ic} style={[styles.sceneIcon, k === 1 && { transform: [{ translateY: -10 }] }]}>
-                <Ionicons name={ic} size={34} color={colors.navy} />
+                <Ionicons name={ic} size={34} color={PALETTE.ink[0]} />
               </View>
             ))}
           </View>
@@ -589,28 +589,28 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   top: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10, minHeight: 48 },
   skip: { fontSize: 15, fontWeight: '600', color: colors.muted },
-  track: { flex: 1, height: 8, borderRadius: 4, backgroundColor: '#DDE1EA', overflow: 'hidden' },
-  fill: { height: 8, borderRadius: 4, backgroundColor: colors.navy },
-  icon: { width: 84, height: 84, borderRadius: 42, backgroundColor: colors.today, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 22, fontWeight: '800', color: colors.navy, lineHeight: 29 },
-  points: { alignSelf: 'stretch', gap: 14, backgroundColor: '#fff', borderRadius: radius.md, padding: 16, marginTop: 8 },
-  pointIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.today, alignItems: 'center', justifyContent: 'center' },
-  text: { fontSize: 15, color: '#4A5165', lineHeight: 21 },
+  track: { flex: 1, height: 8, borderRadius: 4, backgroundColor: colors.inset, overflow: 'hidden' },
+  fill: { height: 8, borderRadius: 4, backgroundColor: colors.progress },
+  icon: { width: 84, height: 84, borderRadius: 42, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
+  title: { fontSize: 22, fontWeight: '800', color: colors.text, lineHeight: 29 },
+  points: { alignSelf: 'stretch', gap: 14, backgroundColor: colors.card, borderRadius: radius.md, padding: 16, marginTop: 8, ...shadow.card },
+  pointIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
+  text: { fontSize: 15, color: colors.muted, lineHeight: 21 },
   cap: { fontSize: 12, color: colors.muted },
   label: { fontSize: 13, fontWeight: '600', color: colors.muted, marginBottom: 6 },
-  option: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54, paddingHorizontal: 16, paddingVertical: 12, borderRadius: radius.md, backgroundColor: '#fff', borderWidth: 1.5, borderColor: '#fff' },
-  optionOn: { borderColor: colors.navy, backgroundColor: '#F1F3FA' },
-  optionText: { flex: 1, fontSize: 15, color: colors.navy },
+  option: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54, paddingHorizontal: 16, paddingVertical: 12, borderRadius: radius.md, backgroundColor: colors.card, borderWidth: 1.5, borderColor: 'transparent' },
+  optionOn: { borderColor: 'transparent', backgroundColor: colors.selSoft },
+  optionText: { flex: 1, fontSize: 15, color: colors.text },
   box: { width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: colors.faint, alignItems: 'center', justifyContent: 'center' },
-  boxOn: { backgroundColor: colors.navy, borderColor: colors.navy },
-  input: { backgroundColor: '#fff', borderRadius: radius.sm, paddingHorizontal: 14, paddingVertical: 13, fontSize: 16, color: colors.navy },
-  chip: { paddingHorizontal: 18, height: 40, borderRadius: 20, borderWidth: 1, borderColor: colors.line, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  chipOn: { backgroundColor: colors.navy, borderColor: colors.navy },
-  chipText: { fontSize: 14, fontWeight: '600', color: colors.navy },
-  cta: { height: 52, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
-  ctaText: { color: '#fff', fontSize: 16, fontWeight: '700' },
-  ghost: { height: 52, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  ghostText: { color: colors.navy, fontSize: 16, fontWeight: '700' },
+  boxOn: { backgroundColor: colors.sel, borderColor: colors.sel },
+  input: { backgroundColor: colors.card, borderRadius: radius.sm, paddingHorizontal: 14, paddingVertical: 13, fontSize: 16, color: colors.text },
+  chip: { paddingHorizontal: 18, height: 40, borderRadius: 20, borderWidth: 1, borderColor: 'transparent', backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  chipOn: { backgroundColor: colors.sel, borderColor: colors.sel },
+  chipText: { fontSize: 14, fontWeight: '600', color: colors.text },
+  cta: { height: 52, borderRadius: radius.pill, backgroundColor: colors.cta, alignItems: 'center', justifyContent: 'center' },
+  ctaText: { color: colors.onCta, fontSize: 16, fontWeight: '700' },
+  ghost: { height: 52, borderRadius: radius.pill, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
+  ghostText: { color: colors.text, fontSize: 16, fontWeight: '700' },
   scene: { borderRadius: radius.lg, padding: 20 },
   quote: { fontSize: 18, fontWeight: '700', color: '#4A2B12', textAlign: 'center', lineHeight: 25 },
   sceneIcon: { width: 64, height: 64, borderRadius: 32, backgroundColor: 'rgba(255,255,255,0.75)', alignItems: 'center', justifyContent: 'center' },

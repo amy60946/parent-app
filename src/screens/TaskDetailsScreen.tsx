@@ -3,7 +3,7 @@ import Info from '../components/Info';
 import { View, Text, TextInput, Pressable, ScrollView, Alert, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius, Difficulty, difficultyMeta, MAX_TASK_COINS } from '../theme';
+import { colors, radius, shadow, Difficulty, difficultyMeta, MAX_TASK_COINS } from '../theme';
 import { Avatar, IconButton, Segmented, Toggle, Label, Pearl } from '../components/ui';
 import DateField from '../components/DateField';
 import { useStore, Assignment, RepeatKind } from '../store';
@@ -179,8 +179,8 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
                     return (
                       <Pressable key={c.id} onPress={() => { if (!on) tick(); setCategory(c.id); }} accessibilityState={{ selected: on }}
                         style={{ height: 38, paddingHorizontal: 14, borderRadius: 19, justifyContent: 'center', borderWidth: 1,
-                          borderColor: on ? colors.navy : colors.line, backgroundColor: on ? colors.navy : '#fff' }}>
-                        <Text style={{ fontSize: 13, fontWeight: '600', color: on ? '#fff' : colors.navy }}>{c.label}</Text>
+                          borderColor: 'transparent', backgroundColor: on ? colors.sel : colors.card }}>
+                        <Text style={{ fontSize: 13, fontWeight: '600', color: on ? colors.onSel : colors.text }}>{c.label}</Text>
                       </Pressable>
                     );
                   })}
@@ -192,7 +192,7 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
           <>
             <Label>Seçilen adımlar</Label>
             {picked.map((t: any) => (
-              <Text key={t.id} style={{ fontSize: 15, color: colors.navy, marginBottom: 4 }}>{t.title}</Text>
+              <Text key={t.id} style={{ fontSize: 15, color: colors.text, marginBottom: 4 }}>{t.title}</Text>
             ))}
           </>
         )}
@@ -205,14 +205,14 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
         />
 
         <Label>Atanan çocuklar ve ödül</Label>
-        <View style={{ backgroundColor: '#fff', borderRadius: radius.md }}>
+        <View style={{ backgroundColor: colors.card, borderRadius: radius.md, ...shadow.card }}>
           {children.map((c, i) => {
             const r = rows[c.id];
             return (
               <View key={c.id} style={[{ padding: 16, gap: 12 }, i > 0 && { borderTopWidth: 1, borderTopColor: colors.line }]}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                   <Avatar id={c.avatar} size={36} />
-                  <Text style={{ flex: 1, fontSize: 15, fontWeight: '600', color: colors.navy }}>{c.name}</Text>
+                  <Text style={{ flex: 1, fontSize: 15, fontWeight: '600', color: colors.text }}>{c.name}</Text>
                   <Toggle value={r.on} onChange={(v) => setRow(c.id, { on: v })} />
                 </View>
                 {r.on && (
@@ -232,7 +232,7 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
                           const digits = v.replace(/[^0-9]/g, '');
                           setRow(c.id, { coins: digits && Number(digits) > MAX_TASK_COINS ? String(MAX_TASK_COINS) : digits });
                         }}
-                        style={{ width: 36, fontSize: 14, fontWeight: '700', color: colors.navy, padding: 0 }}
+                        style={{ width: 36, fontSize: 14, fontWeight: '700', color: colors.text, padding: 0 }}
                       />
                     </View>
                   </View>
@@ -248,14 +248,14 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
               <View style={{ flex: 1 }}><Label>Ebeveynler (isteğe bağlı)</Label></View>
               <Info title="Ebeveynler" text="Ailece ya da senin yapacağın adımlarda kendini ya da eşini de seç. Ebeveyn 'Yaptım' deyince zorluğa göre Güneş Taşı kazanır (Kolay 1, Orta 2, Zor 3). Güneş Taşlarınla Aile › Ben › Hediye dükkânından çocuğuna oyunda hediye gönderirsin." />
             </View>
-            <View style={{ backgroundColor: '#fff', borderRadius: radius.md }}>
+            <View style={{ backgroundColor: colors.card, borderRadius: radius.md, ...shadow.card }}>
               {pt.members.map((m, i) => {
                 const r = prows[m.id] ?? { on: false, difficulty: initialDifficulty };
                 return (
                   <View key={m.id} style={[{ padding: 14, gap: 10 }, i > 0 && { borderTopWidth: 1, borderTopColor: colors.line }]}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                       <Avatar id={m.avatar} size={36} />
-                      <Text style={{ flex: 1, fontSize: 15, fontWeight: '600', color: colors.navy }}>{m.id === pt.me ? `${memberName(m)} (ben)` : memberName(m)}</Text>
+                      <Text style={{ flex: 1, fontSize: 15, fontWeight: '600', color: colors.text }}>{m.id === pt.me ? `${memberName(m)} (ben)` : memberName(m)}</Text>
                       <Toggle value={r.on} onChange={(v) => setProw(m.id, { on: v })} />
                     </View>
                     {r.on && (
@@ -268,8 +268,8 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
                           />
                         </View>
                         <View style={styles.coinBox}>
-                          <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.gold, borderWidth: 2, borderColor: '#F6D77A' }} />
-                          <Text style={{ fontSize: 14, fontWeight: '700', color: colors.navy }}>{({ easy: 1, medium: 2, hard: 3 } as const)[r.difficulty]} Güneş Taşı</Text>
+                          <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.gold, borderWidth: 2, borderColor: colors.amberEdge }} />
+                          <Text style={{ fontSize: 14, fontWeight: '700', color: colors.text }}>{({ easy: 1, medium: 2, hard: 3 } as const)[r.difficulty]} Güneş Taşı</Text>
                         </View>
                       </View>
                     )}
@@ -320,13 +320,13 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
               </>
             )}
             <View style={styles.summary}>
-              <Ionicons name="repeat" size={16} color={colors.navy} />
-              <Text style={{ flex: 1, fontSize: 13, fontWeight: '600', color: colors.navy }}>
+              <Ionicons name="repeat" size={16} color={colors.ink} />
+              <Text style={{ flex: 1, fontSize: 13, fontWeight: '600', color: colors.text }}>
                 {repeatSummary(repeatKind, repeatDays)}
               </Text>
             </View>
             <Text style={[styles.sub, { marginTop: 4 }]}>Son tarih (isteğe bağlı · boş bırakırsan sürekli tekrar eder)</Text>
-            <DateField mode="date" value={endDate} onChange={setEndDate} placeholder="Son tarih seç" clearable minimumDate={fromISO(startDate)} />
+            <DateField mode="date" value={endDate} onChange={setEndDate} placeholder="Son tarih seç" clearable minimumDate={fromISO(startDate)} bg={colors.inset} />
           </View>
         )}
 
@@ -351,7 +351,7 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
 
         <View style={[styles.switchRow, { marginTop: 20 }]}>
           <View style={{ flex: 1 }}>
-            <Text style={{ fontSize: 15, fontWeight: '600', color: colors.navy }}>İnceleme gerekli</Text>
+            <Text style={{ fontSize: 15, fontWeight: '600', color: colors.text }}>İnceleme gerekli</Text>
             <Text style={styles.sub}>Kapalıysa tamamlanınca otomatik onaylanır</Text>
           </View>
           <Toggle value={requiresReview} onChange={setRequiresReview} />
@@ -360,7 +360,7 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
         {isCustom && !editing && (
           <View style={[styles.switchRow, { marginTop: 14 }]}>
             <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 15, fontWeight: '600', color: colors.navy }}>Şablon olarak kaydet</Text>
+              <Text style={{ fontSize: 15, fontWeight: '600', color: colors.text }}>Şablon olarak kaydet</Text>
               <Text style={styles.sub}>Daha sonra Kaydedilenler'den bulabilirsiniz</Text>
             </View>
             <Toggle value={saveTemplate} onChange={setSaveTemplate} />
@@ -391,10 +391,10 @@ function DayDot({ label, on, onPress, size }: { label: string; on: boolean; onPr
       accessibilityState={{ selected: on }}
       style={{
         width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center',
-        backgroundColor: on ? colors.navy : '#F1F2F6',
+        backgroundColor: on ? colors.sel : colors.inset,
       }}
     >
-      <Text style={{ fontSize: label.length > 2 ? 11 : 13, fontWeight: '700', color: on ? '#fff' : colors.navy }}>{label}</Text>
+      <Text style={{ fontSize: label.length > 2 ? 11 : 13, fontWeight: '700', color: on ? colors.onSel : colors.text }}>{label}</Text>
     </Pressable>
   );
 }
@@ -410,19 +410,19 @@ function repeatSummary(kind: RepeatKind, days: number[]) {
 }
 
 const styles = StyleSheet.create({
-  repeatBox: { backgroundColor: '#fff', borderRadius: radius.md, padding: 14, marginTop: 10, gap: 10 },
+  repeatBox: { backgroundColor: colors.card, borderRadius: radius.md, padding: 14, marginTop: 10, gap: 10, ...shadow.card },
   repeatHint: { fontSize: 12, color: colors.muted },
-  summary: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.today, borderRadius: radius.sm, padding: 10 },
+  summary: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.inset, borderRadius: radius.sm, padding: 10 },
   safe: { flex: 1, backgroundColor: colors.bg },
   // Alttan açılan pencerede (modal) üst güvenli alan yok: başlık kenara yapışmasın
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 18, paddingBottom: 6 },
-  topTitle: { fontSize: 16, fontWeight: '700', color: colors.navy },
+  topTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
   banner: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.medium.bg, marginHorizontal: 20, marginTop: 12, padding: 12, borderRadius: radius.sm },
-  input: { letterSpacing: 0, backgroundColor: '#fff', borderRadius: radius.md, padding: 14, fontSize: 15, color: colors.navy },
-  coinBox: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#ECEEF3', borderRadius: radius.sm, paddingHorizontal: 12, height: 40 },
+  input: { letterSpacing: 0, backgroundColor: colors.card, borderRadius: radius.md, padding: 14, fontSize: 15, color: colors.text },
+  coinBox: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.inset, borderRadius: radius.sm, paddingHorizontal: 12, height: 40 },
   sub: { fontSize: 12, color: colors.muted, marginTop: 6, marginBottom: 6 },
-  switchRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: radius.md, padding: 14 },
+  switchRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: radius.md, padding: 14, ...shadow.card },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.bg, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 28 },
-  cta: { height: 52, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
-  ctaText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  cta: { height: 52, borderRadius: radius.pill, backgroundColor: colors.cta, alignItems: 'center', justifyContent: 'center' },
+  ctaText: { color: colors.onCta, fontSize: 15, fontWeight: '700' },
 });

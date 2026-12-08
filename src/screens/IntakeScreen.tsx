@@ -29,7 +29,7 @@ export default function IntakeScreen({ navigation }: any) {
     }).catch(() => navigation.goBack());
   }, [session]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!queue) return <View style={{ flex: 1, backgroundColor: colors.bg, justifyContent: 'center' }}><ActivityIndicator color={colors.navy} /></View>;
+  if (!queue) return <View style={{ flex: 1, backgroundColor: colors.bg, justifyContent: 'center' }}><ActivityIndicator color={colors.ink} /></View>;
 
   const id = queue[i];
   const next = () => {

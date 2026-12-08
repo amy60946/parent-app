@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import FairyScene from '../components/FairyScene';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius } from '../theme';
+import { colors, radius, shadow, PALETTE } from '../theme';
 import { useFlag } from '../clientConfig';
 import { PARENT_PAYWALL_FLAG } from '../lib/billing';
 import { IconButton } from '../components/ui';
@@ -26,8 +26,21 @@ const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim());
 // Tanıtım sitesindeki tanım (moyoapp.com.tr/ebeveyn, 24 Kasım 2026), uygulamanın "sen" diliyle
 const MOYO_DEFINITION = 'Çocuğunun günlük rutinini planla, zorlandığı anları not et, ilerlemeyi gör.';
 
-function Layout({ title, subtitle, onBack, children }: {
-  title: string; subtitle?: string; onBack?: () => void; children: React.ReactNode;
+// Uygulama simgesi (M1) marka yazısının üstünde (8 Aralık 2026). Ekran okuyucu atlar: yazının etiketi yeter.
+// Gölge sarmalayıcıda; görselin köşesi kırpıldığında gölge kesilmesin.
+function AppIcon({ size = 76 }: { size?: number }) {
+  const r = Math.round((size * 17) / 76);
+  return (
+    <View style={{ width: size, height: size, borderRadius: r, ...shadow.card }} accessible={false}
+      accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Image source={require('../../assets/icon.png')} style={{ width: size, height: size, borderRadius: r }} accessible={false}
+        accessibilityIgnoresInvertColors />
+    </View>
+  );
+}
+
+function Layout({ title, subtitle, onBack, logo, children }: {
+  title: string; subtitle?: string; onBack?: () => void; logo?: boolean; children: React.ReactNode;
 }) {
   return (
     <SafeAreaView style={styles.safe}>
@@ -37,7 +50,9 @@ function Layout({ title, subtitle, onBack, children }: {
           <View style={{ height: 36, justifyContent: 'center' }}>
             {onBack && <IconButton name="chevron-back" label="Geri" onPress={onBack} />}
           </View>
-          <Text style={styles.brand}>Moyo</Text>
+          {/* Giriş formunda simge küçük (56 pt): klavye açılınca şifre alanı küçük telefonda da görünür kalsın */}
+          {logo && <View style={{ marginTop: 28 }}><AppIcon size={56} /></View>}
+          <Text style={[styles.brand, logo && { marginTop: 16 }]}>Moyo</Text>
           <Text style={styles.title}>{title}</Text>
           {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
           <View style={{ gap: 12, marginTop: 24 }}>{children}</View>
@@ -70,7 +85,7 @@ function Cta({ label, onPress, busy, disabled }: { label: string; onPress: () =>
   return (
     <Pressable style={[styles.cta, (busy || disabled) && { opacity: busy ? 0.7 : 0.45 }]} onPress={() => { tap(); onPress(); }} disabled={busy || disabled}
       accessibilityRole="button" accessibilityState={{ disabled: !!(busy || disabled) }}>
-      {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.ctaText}>{label}</Text>}
+      {busy ? <ActivityIndicator color={colors.onCta} /> : <Text style={styles.ctaText}>{label}</Text>}
     </Pressable>
   );
 }
@@ -86,8 +101,8 @@ function LinkText({ children, onPress }: { children: string; onPress: () => void
 function Sent({ icon, text }: { icon: keyof typeof Ionicons.glyphMap; text: string }) {
   return (
     <View style={styles.sent}>
-      <Ionicons name={icon} size={22} color={colors.navy} />
-      <Text style={{ flex: 1, fontSize: 13, color: colors.navy, lineHeight: 19 }}>{text}</Text>
+      <Ionicons name={icon} size={22} color={colors.ink} />
+      <Text style={{ flex: 1, fontSize: 13, color: colors.text, lineHeight: 19 }}>{text}</Text>
     </View>
   );
 }
@@ -152,13 +167,13 @@ export function LoginScreen({ navigation }: any) {
   };
 
   return (
-    <Layout title="Ebeveyn girişi" subtitle="Ailenin rutinlerine kaldığın yerden devam et.">
+    <Layout title="Ebeveyn girişi" subtitle="Ailenin rutinlerine kaldığın yerden devam et." logo>
       <Input value={email} onChangeText={setEmail} placeholder="E-posta" keyboardType="email-address"
         autoCapitalize="none" autoComplete="email" textContentType="emailAddress" />
       <Input value={password} onChangeText={setPassword} placeholder="Şifre" secure
         autoComplete="current-password" textContentType="password" onSubmitEditing={submit} />
       <Pressable onPress={() => navigation.navigate('Forgot', { email })} hitSlop={8} style={{ alignSelf: 'flex-end' }}>
-        <Text style={styles.small}>Şifremi unuttum</Text>
+        <Text style={[styles.small, { color: colors.link, fontWeight: '600' }]}>Şifremi unuttum</Text>
       </Pressable>
       <Cta label="Giriş yap" onPress={submit} busy={busy} />
       <LinkText onPress={() => navigation.navigate('ExpertAsk')}>Hesabın yok mu? Kayıt ol</LinkText>
@@ -187,7 +202,8 @@ export function WelcomeScreen({ navigation }: any) {
       {/* Kullanıcı isteği 24 Kasım 2026: marka yazısı + Moyo'nun tanımı (tanıtım sitesindeki tanım, uygulamanın "sen" diliyle);
           eski slogan kalktı. Geniş ekranda (web, iPad) içerik ve düğmeler ortada, en çok 420 nokta. */}
       <View style={[styles.narrow, { flex: 1, padding: 24, justifyContent: 'center', alignItems: 'center', gap: 16 }]}>
-        <Image source={require('../../assets/brand-wordmark.png')} style={{ width: 180, height: 66 }} resizeMode="contain"
+        <AppIcon />
+        <Image source={require('../../assets/brand-wordmark.png')} style={{ width: 180, height: 66, tintColor: colors.wordmark }} resizeMode="contain"
           accessibilityRole="image" accessibilityLabel="Moyo" accessibilityIgnoresInvertColors />
         <Text style={[styles.subtitle, { fontSize: 16, lineHeight: 23, textAlign: 'center', marginTop: 0 }]}>{MOYO_DEFINITION}</Text>
       </View>
@@ -305,9 +321,9 @@ export function SignUpScreen({ navigation, route }: any) {
     <Layout title="Kayıt ol" subtitle="Çocuklarına sorumluluk ver, gelişimlerini birlikte takip edin." onBack={() => navigation.goBack()}>
       {clinic?.status === 'open' && (
         <View style={styles.inviteBand} accessibilityRole="summary">
-          <Ionicons name="briefcase-outline" size={20} color={colors.navy} />
+          <Ionicons name="briefcase-outline" size={20} color={colors.ink} />
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={{ fontSize: 14, fontWeight: '700', color: colors.navy }}>{clinic.clinician || clinic.clinic} seni davet etti</Text>
+            <Text style={{ fontSize: 14, fontWeight: '700', color: colors.text }}>{clinic.clinician || clinic.clinic} seni davet etti</Text>
             <Text style={styles.small}>{[clinic.title, clinic.clinic].filter(Boolean).join(' · ') || 'Kayıt olunca davet hazır olacak.'}</Text>
           </View>
         </View>
@@ -328,7 +344,7 @@ export function SignUpScreen({ navigation, route }: any) {
           aydınlatma ve gizlilik kutusuz bağlantı; açık rıza bu ekranda yok */}
       <Pressable onPress={() => { tick(); setTerms(!terms); }} style={styles.legalRow} accessibilityRole="checkbox" accessibilityState={{ checked: terms }}
         accessibilityLabel="Kullanım Koşulları'nı kabul ediyorum">
-        <Ionicons name={terms ? 'checkbox' : 'square-outline'} size={20} color={colors.navy} />
+        <Ionicons name={terms ? 'checkbox' : 'square-outline'} size={20} color={terms ? colors.sel : colors.muted} />
         <Text style={styles.legalText}>
           <Text style={styles.legalLink} onPress={() => navigation.navigate('LegalText', { key: 'kosullar-parentapp' })}>Kullanım Koşulları</Text>'nı kabul ediyorum.{' '}
           <Text style={styles.legalLink} onPress={() => navigation.navigate('LegalText', { key: 'aydinlatma-ebeveyn' })}>Aydınlatma</Text>
@@ -421,18 +437,18 @@ const fairy = StyleSheet.create({
   },
   tagline: { fontSize: 15, color: '#EDE6FF', marginTop: 6, opacity: 0.9 },
   card: {
-    backgroundColor: 'rgba(22,16,58,0.55)', borderRadius: 28, padding: 22,
+    backgroundColor: PALETTE.scrim[0], borderRadius: 28, padding: 22,
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)',
   },
-  cardTitle: { fontSize: 20, fontWeight: '800', color: '#FFFFFF', textAlign: 'center' },
+  cardTitle: { fontSize: 20, fontWeight: '800', color: colors.white, textAlign: 'center' },
   boxes: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginTop: 18 },
   box: {
     width: 44, height: 56, borderRadius: 14, alignItems: 'center', justifyContent: 'center',
     backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.25)',
   },
   boxFilled: { backgroundColor: 'rgba(255,255,255,0.18)', borderColor: 'rgba(255,230,163,0.7)' },
-  boxFocus: { borderColor: '#FFE6A3', borderWidth: 2 },
-  boxText: { fontSize: 26, fontWeight: '800', color: '#FFFFFF' },
+  boxFocus: { borderColor: PALETTE.amberEdge[0], borderWidth: 2 },
+  boxText: { fontSize: 26, fontWeight: '800', color: colors.white },
   hidden: { position: 'absolute', width: 1, height: 1, opacity: 0 },
   cta: {
     height: 56, borderRadius: 18, backgroundColor: '#FFD36E', alignItems: 'center', justifyContent: 'center', marginTop: 20,
@@ -443,28 +459,28 @@ const fairy = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
-  inviteBand: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#fff', borderRadius: radius.md, padding: 14, borderWidth: 1, borderColor: colors.gold },
+  inviteBand: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radius.md, padding: 14, ...shadow.card },
   safe: { flex: 1, backgroundColor: colors.bg },
   scroll: { padding: 24, paddingTop: 8, flexGrow: 1 },
   narrow: { width: '100%', maxWidth: 420, alignSelf: 'center' }, // geniş ekranda form ve düğmeler ortada (24 Kasım 2026)
   brand: { fontSize: 13, fontWeight: '700', color: colors.muted, letterSpacing: 1, marginTop: 28 },
-  title: { fontSize: 24, fontWeight: '700', color: colors.navy, marginTop: 6 },
+  title: { fontSize: 24, fontWeight: '700', color: colors.text, marginTop: 6 },
   subtitle: { fontSize: 13, color: colors.muted, marginTop: 6, lineHeight: 19 },
   inputWrap: {
-    flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderRadius: radius.sm,
+    flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.card, borderRadius: radius.sm,
     paddingHorizontal: 14,
   },
-  input: { letterSpacing: 0, flex: 1, paddingVertical: 14, fontSize: 15, color: colors.navy },
-  cta: { height: 52, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
-  ghost: { height: 52, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  ghostText: { color: colors.navy, fontSize: 15, fontWeight: '700' },
-  hero: { width: 96, height: 96, borderRadius: 48, backgroundColor: colors.today, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
-  bigCode: { height: 64, borderRadius: radius.sm, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.line, fontSize: 28, fontWeight: '800', letterSpacing: 8, textAlign: 'center', color: colors.navy },
-  ctaText: { color: '#fff', fontSize: 15, fontWeight: '700' },
-  link: { fontSize: 13, fontWeight: '600', color: colors.navy },
+  input: { letterSpacing: 0, flex: 1, paddingVertical: 14, fontSize: 15, color: colors.text },
+  cta: { height: 52, borderRadius: radius.pill, backgroundColor: colors.cta, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
+  ghost: { height: 52, borderRadius: radius.pill, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
+  ghostText: { color: colors.text, fontSize: 15, fontWeight: '700' },
+  hero: { width: 96, height: 96, borderRadius: 48, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
+  bigCode: { height: 64, borderRadius: radius.sm, backgroundColor: colors.card, fontSize: 28, fontWeight: '800', letterSpacing: 8, textAlign: 'center', color: colors.text },
+  ctaText: { color: colors.onCta, fontSize: 15, fontWeight: '700' },
+  link: { fontSize: 13, fontWeight: '600', color: colors.link },
   small: { fontSize: 12, color: colors.muted },
   legalRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  legalText: { flex: 1, fontSize: 12, lineHeight: 17, color: '#4A5165' },
-  legalLink: { color: colors.navy, fontWeight: '600', textDecorationLine: 'underline' },
-  sent: { flexDirection: 'row', gap: 12, backgroundColor: '#fff', borderRadius: radius.md, padding: 16, alignItems: 'center' },
+  legalText: { flex: 1, fontSize: 12, lineHeight: 17, color: colors.muted },
+  legalLink: { color: colors.link, fontWeight: '600', textDecorationLine: 'underline' },
+  sent: { flexDirection: 'row', gap: 12, backgroundColor: colors.card, borderRadius: radius.md, padding: 16, alignItems: 'center', ...shadow.card },
 });

@@ -138,7 +138,7 @@ export default function ChatScreen({ navigation, route }: any) {
       {rows.length === 0 ? (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 10 }}>
           <Avatar id={child.avatar} size={64} />
-          <Text style={{ fontSize: 15, fontWeight: '700', color: colors.navy }}>{child.name} ile sohbet</Text>
+          <Text style={{ fontSize: 15, fontWeight: '700', color: colors.text }}>{child.name} ile sohbet</Text>
           <Text style={{ fontSize: 13, color: colors.muted, textAlign: 'center' }}>
             Yazı, fotoğraf, ses ya da çıkartma gönder.
           </Text>
@@ -179,11 +179,11 @@ export default function ChatScreen({ navigation, route }: any) {
             <IconButton name="trash-outline" label="Kaydı sil" color={colors.danger} onPress={() => stopRecording(false)} style={styles.barBtn} />
             <View style={[styles.inputWrap, styles.recPill]}>
               <View style={styles.recDot} />
-              <Text style={{ fontSize: 15, color: colors.navy, fontVariant: ['tabular-nums'] }}>{mmss(recState.durationMillis)}</Text>
+              <Text style={{ fontSize: 15, color: colors.text, fontVariant: ['tabular-nums'] }}>{mmss(recState.durationMillis)}</Text>
               <Text style={{ fontSize: 12, color: colors.muted }}>Kaydediliyor…</Text>
             </View>
             <Pressable accessibilityLabel="Sesli mesajı gönder" onPress={() => { tap(); stopRecording(true); }} style={styles.send}>
-              <Ionicons name="send" size={18} color="#fff" />
+              <Ionicons name="send" size={18} color={colors.onInk} />
             </Pressable>
           </>
         ) : (
@@ -203,11 +203,11 @@ export default function ChatScreen({ navigation, route }: any) {
             </View>
             {hasText ? (
               <Pressable accessibilityLabel="Gönder" onPress={send} style={styles.send}>
-                <Ionicons name="send" size={18} color="#fff" />
+                <Ionicons name="send" size={18} color={colors.onInk} />
               </Pressable>
             ) : (
               <Pressable accessibilityLabel="Sesli mesaj kaydet" onPress={startRecording} style={styles.send}>
-                <Ionicons name="mic" size={20} color="#fff" />
+                <Ionicons name="mic" size={20} color={colors.onInk} />
               </Pressable>
             )}
           </>
@@ -226,11 +226,11 @@ export default function ChatScreen({ navigation, route }: any) {
 
 function Bubble({ m, onImage }: { m: Message; onImage: (uri: string) => void }) {
   const mine = m.sender === 'parent';
-  const fg = mine ? '#fff' : colors.navy;
+  const fg = mine ? colors.onInk : colors.text;
   const time = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, alignSelf: 'flex-end', marginTop: 2 }}>
-      <Text style={[styles.time, { color: mine ? '#AEB6D1' : colors.muted }]}>{hhmm(m.at)}</Text>
-      {mine && m.readAt && <Ionicons name="checkmark-done" size={13} color="#AEB6D1" accessibilityLabel="Okundu" />}
+      <Text style={[styles.time, { color: mine ? colors.faint : colors.muted }]}>{hhmm(m.at)}</Text>
+      {mine && m.readAt && <Ionicons name="checkmark-done" size={13} color={colors.faint} accessibilityLabel="Okundu" />}
     </View>
   );
   if (m.kind === 'sticker') {
@@ -238,7 +238,7 @@ function Bubble({ m, onImage }: { m: Message; onImage: (uri: string) => void }) 
     return (
       <View style={[styles.sticker, { alignSelf: mine ? 'flex-end' : 'flex-start' }]} accessibilityLabel={`Çıkartma: ${st?.label ?? ''}`}>
         <Ionicons name={st?.icon ?? 'help'} size={44} color={st?.color ?? colors.muted} />
-        <Text style={{ fontSize: 11, fontWeight: '600', color: colors.navy }}>{st?.label}</Text>
+        <Text style={{ fontSize: 11, fontWeight: '600', color: colors.text }}>{st?.label}</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
           <Text style={[styles.time, { color: colors.muted, marginTop: 0 }]}>{hhmm(m.at)}</Text>
           {mine && m.readAt && <Ionicons name="checkmark-done" size={13} color={colors.muted} accessibilityLabel="Okundu" />}
@@ -304,32 +304,32 @@ export function Voice({ uri, durationMs, color }: { uri?: string; durationMs?: n
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#EEF0F5' },
+  safe: { flex: 1, backgroundColor: colors.card },
   header: {
     flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10, paddingVertical: 8,
-    backgroundColor: '#fff', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line,
+    backgroundColor: colors.card, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line,
   },
-  name: { fontSize: 16, fontWeight: '700', color: colors.navy },
+  name: { fontSize: 16, fontWeight: '700', color: colors.text },
   sub: { fontSize: 12, color: colors.muted },
-  dayPill: { alignSelf: 'center', backgroundColor: '#fff', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4, marginVertical: 10 },
+  dayPill: { alignSelf: 'center', backgroundColor: colors.inset, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4, marginVertical: 10 },
   dayText: { fontSize: 11, fontWeight: '600', color: colors.muted },
   bubble: { maxWidth: '80%', borderRadius: 18, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 6, marginVertical: 2 },
-  bubbleOut: { alignSelf: 'flex-end', backgroundColor: colors.navy, borderBottomRightRadius: 6 },
-  bubbleIn: { alignSelf: 'flex-start', backgroundColor: '#fff', borderBottomLeftRadius: 6 },
+  bubbleOut: { alignSelf: 'flex-end', backgroundColor: colors.ink, borderBottomRightRadius: 6 },
+  bubbleIn: { alignSelf: 'flex-start', backgroundColor: colors.inset, borderBottomLeftRadius: 6 },
   time: { fontSize: 10 },
-  sticker: { alignItems: 'center', gap: 2, paddingHorizontal: 14, paddingVertical: 10, marginVertical: 4, borderRadius: 18, backgroundColor: '#fff' },
-  picker: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 8, paddingVertical: 8, backgroundColor: '#fff', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
+  sticker: { alignItems: 'center', gap: 2, paddingHorizontal: 14, paddingVertical: 10, marginVertical: 4, borderRadius: 18, backgroundColor: colors.inset },
+  picker: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 8, paddingVertical: 8, backgroundColor: colors.card, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   pick: { width: '16.66%', alignItems: 'center', gap: 2, paddingVertical: 8 },
-  photo: { width: 220, height: 220, borderRadius: 14, backgroundColor: colors.navySoft },
+  photo: { width: 220, height: 220, borderRadius: 14, backgroundColor: colors.inset },
   bar: {
     flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 10, paddingTop: 8,
-    backgroundColor: '#fff', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line,
+    backgroundColor: colors.card, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line,
   },
-  barBtn: { backgroundColor: '#F1F2F6', width: 42, height: 42, borderRadius: 21 },
-  inputWrap: { flex: 1, minHeight: 42, maxHeight: 120, borderRadius: 21, backgroundColor: '#F1F2F6', paddingHorizontal: 14, justifyContent: 'center' },
-  input: { letterSpacing: 0, fontSize: 15, color: colors.navy, paddingTop: 10, paddingBottom: 10, maxHeight: 116 },
-  send: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
+  barBtn: { backgroundColor: colors.inset, width: 42, height: 42, borderRadius: 21 },
+  inputWrap: { flex: 1, minHeight: 42, maxHeight: 120, borderRadius: 21, backgroundColor: colors.inset, paddingHorizontal: 14, justifyContent: 'center' },
+  input: { letterSpacing: 0, fontSize: 15, color: colors.text, paddingTop: 10, paddingBottom: 10, maxHeight: 116 },
+  send: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   recPill: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   recDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.danger },
-  viewer: { flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', alignItems: 'center', justifyContent: 'center' },
+  viewer: { flex: 1, backgroundColor: colors.black, alignItems: 'center', justifyContent: 'center' },
 });

@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { uploadChildPhoto } from '../lib/avatarPhoto';
 import ChildAvatarPicker, { LocalPhoto } from '../components/ChildAvatarPicker';
-import { colors, radius } from '../theme';
+import { colors, radius, shadow } from '../theme';
 import { Avatar, Segmented, Card } from '../components/ui';
 import DateField from '../components/DateField';
 import Sheet from '../components/Sheet';
@@ -67,7 +67,7 @@ export default function FamilyScreen({ onLogout }: { onLogout?: () => void }) {
         ))}
         <View style={{ alignItems: 'center', gap: 4 }}>
           <Pressable onPress={() => setSheet(true)} accessibilityLabel="Ekle" style={styles.plus}>
-            <Ionicons name="add" size={26} color="#fff" />
+            <Ionicons name="add" size={26} color={colors.onInk} />
           </Pressable>
           <Text style={{ fontSize: 11, color: 'transparent' }}>.</Text>
         </View>
@@ -77,10 +77,10 @@ export default function FamilyScreen({ onLogout }: { onLogout?: () => void }) {
         {([['general', 'Genel'], ['mail', 'Mesajlar'], ['account', 'Hesap']] as [Tab, string][]).map(([id, label]) => (
           <Pressable key={id} onPress={() => { if (tab !== id) tick(); setTab(id); }} style={{ alignItems: 'center', gap: 6, paddingVertical: 10 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-              <Text style={{ fontSize: 14, fontWeight: tab === id ? '700' : '500', color: tab === id ? colors.navy : colors.muted }}>{label}</Text>
+              <Text style={{ fontSize: 14, fontWeight: tab === id ? '700' : '500', color: tab === id ? colors.text : colors.muted }}>{label}</Text>
               {id === 'mail' && unread > 0 && <View style={styles.count}><Text style={styles.countText}>{unread}</Text></View>}
             </View>
-            <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: tab === id ? colors.navy : 'transparent' }} />
+            <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: tab === id ? colors.ink : 'transparent' }} />
           </Pressable>
         ))}
       </View>
@@ -96,9 +96,9 @@ export default function FamilyScreen({ onLogout }: { onLogout?: () => void }) {
 
 function Person({ label, avatar, active, onPress }: { label: string; avatar: string; active: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={{ alignItems: 'center', gap: 4, opacity: active ? 1 : 0.55 }}>
-      <Avatar id={avatar} size={52} ring={active} />
-      <Text style={{ fontSize: 11, fontWeight: '600', color: colors.navy }}>{label}</Text>
+    <Pressable onPress={onPress} style={{ alignItems: 'center', gap: 4 }}>
+      <View style={{ opacity: active ? 1 : 0.55 }}><Avatar id={avatar} size={52} ring={active} /></View>
+      <Text style={{ fontSize: 11, fontWeight: '600', color: colors.text }}>{label}</Text>
     </Pressable>
   );
 }
@@ -159,18 +159,18 @@ function MyProfile() {
           <Card style={{ gap: 16 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <View style={styles.stoneDot} />
-              <Text style={{ fontSize: 24, fontWeight: '800', color: colors.navy }}>{pt.balance(pt.me)}</Text>
+              <Text style={{ fontSize: 24, fontWeight: '800', color: colors.text }}>{pt.balance(pt.me)}</Text>
               <Text style={[styles.cap, { flex: 1 }]}>kullanılabilir</Text>
             </View>
             {/* Kutu içinde kutu yok (kullanıcının 30112026 listesi, Moyo Mercek 7 "ferah"): iki düz sütun, ince ayraç */}
             <View style={styles.stats}>
               <View style={{ flex: 1, gap: 2 }}><Text style={[styles.mini, { color: colors.easy.fg }]}>+{earned}</Text><Text style={styles.cap}>Bu hafta kazanılan</Text></View>
               <View style={styles.statsSep} />
-              <View style={{ flex: 1, gap: 2, paddingLeft: 16 }}><Text style={[styles.mini, { color: colors.navy }]}>{spent ? `−${spent}` : '0'}</Text><Text style={styles.cap}>Bu hafta hediye</Text></View>
+              <View style={{ flex: 1, gap: 2, paddingLeft: 16 }}><Text style={[styles.mini, { color: colors.text }]}>{spent ? `−${spent}` : '0'}</Text><Text style={styles.cap}>Bu hafta hediye</Text></View>
             </View>
             <Pressable onPress={() => navigation.navigate('GiftShop')} style={styles.shopBtn} accessibilityRole="button">
-              <Ionicons name="gift-outline" size={18} color={colors.navy} />
-              <Text style={{ fontSize: 15, fontWeight: '700', color: colors.navy }}>Hediye dükkânı</Text>
+              <Ionicons name="gift-outline" size={18} color={colors.ink} />
+              <Text style={{ fontSize: 15, fontWeight: '700', color: colors.text }}>Hediye dükkânı</Text>
             </Pressable>
           </Card>
         </>
@@ -263,7 +263,7 @@ function ChildInfo({ id }: { id: string }) {
             </View>
             <View style={styles.coins} accessibilityLabel={`Coin bakiyesi ${balance ?? 'bilinmiyor'}`}>
               <View style={styles.coinDot} />
-              <Text style={{ fontSize: 15, fontWeight: '800', color: colors.navy }}>{balance ?? '–'}</Text>
+              <Text style={{ fontSize: 15, fontWeight: '800', color: colors.text }}>{balance ?? '–'}</Text>
             </View>
             <EditPencil label={`${c.name} profilini düzenle`} onPress={startEdit} />
           </View>
@@ -273,13 +273,13 @@ function ChildInfo({ id }: { id: string }) {
       <Pressable onPress={() => navigation.navigate('Stones', { childId: c.id })} style={styles.abcRow} accessibilityRole="button"
         accessibilityLabel={`${c.name} Güneş Taşı hesabı`}>
         <View style={styles.stoneDot} />
-        <Text style={{ flex: 1, fontSize: 15, fontWeight: '600', color: colors.navy }}>Güneş Taşı · {stones ?? '–'}</Text>
+        <Text style={{ flex: 1, fontSize: 15, fontWeight: '600', color: colors.text }}>Güneş Taşı · {stones ?? '–'}</Text>
         <Text style={{ fontSize: 13, color: colors.muted }}>Hesap ›</Text>
       </Pressable>
       <Pressable onPress={() => navigation.navigate('Abc', { new: true, childId: c.id })} style={styles.abcRow}
         accessibilityLabel={`${c.name} için davranış kaydı ekle`}>
-        <Ionicons name="document-text-outline" size={20} color={colors.navy} />
-        <Text style={{ flex: 1, fontSize: 15, fontWeight: '600', color: colors.navy }}>Davranış kaydı ekle</Text>
+        <Ionicons name="document-text-outline" size={20} color={colors.ink} />
+        <Text style={{ flex: 1, fontSize: 15, fontWeight: '600', color: colors.text }}>Davranış kaydı ekle</Text>
         <Pressable onPress={() => navigation.navigate('Abc', { childId: c.id })} hitSlop={8}>
           <Text style={{ fontSize: 13, color: colors.muted }}>Geçmiş ›</Text>
         </Pressable>
@@ -324,7 +324,7 @@ function Field({ label, value, onChange, placeholder }: {
 function EditPencil({ label, onPress }: { label: string; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} hitSlop={8} style={styles.pencil} accessibilityRole="button" accessibilityLabel={label}>
-      <Ionicons name="pencil" size={16} color={colors.navy} />
+      <Ionicons name="pencil" size={16} color={colors.ink} />
     </Pressable>
   );
 }
@@ -332,11 +332,11 @@ function EditPencil({ label, onPress }: { label: string; onPress: () => void }) 
 function EditButtons({ onCancel, onSave, busy, disabled }: { onCancel: () => void; onSave: () => void; busy?: boolean; disabled?: boolean }) {
   return (
     <View style={{ flexDirection: 'row', gap: 10 }}>
-      <Pressable onPress={onCancel} style={[styles.editBtn, { backgroundColor: '#F1F2F6' }]} accessibilityRole="button">
-        <Text style={{ fontSize: 15, fontWeight: '600', color: colors.navy }}>Vazgeç</Text>
+      <Pressable onPress={onCancel} style={[styles.editBtn, { backgroundColor: colors.inset }]} accessibilityRole="button">
+        <Text style={{ fontSize: 15, fontWeight: '600', color: colors.text }}>Vazgeç</Text>
       </Pressable>
-      <Pressable onPress={() => { tap(); onSave(); }} disabled={busy || disabled} style={[styles.editBtn, { backgroundColor: colors.navy }, (busy || disabled) && { opacity: 0.45 }]} accessibilityRole="button">
-        {busy ? <ActivityIndicator color="#fff" /> : <Text style={{ fontSize: 15, fontWeight: '700', color: '#fff' }}>Kaydet</Text>}
+      <Pressable onPress={() => { tap(); onSave(); }} disabled={busy || disabled} style={[styles.editBtn, { backgroundColor: colors.ink }, (busy || disabled) && { opacity: 0.45 }]} accessibilityRole="button">
+        {busy ? <ActivityIndicator color={colors.onInk} /> : <Text style={{ fontSize: 15, fontWeight: '700', color: colors.onInk }}>Kaydet</Text>}
       </Pressable>
     </View>
   );
@@ -373,16 +373,17 @@ function Mail() {
             <Pressable
               key={c.id}
               onPress={() => navigation.navigate('Chat', { childId: c.id })}
-              style={[styles.convRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line }]}
+              style={styles.convRow}
               accessibilityLabel={`${c.name} ile sohbet`}
             >
+              {i > 0 && <View style={[styles.rowSep, { left: 14 }]} />}
               <Avatar id={c.avatar} size={48} />
               <View style={{ flex: 1, gap: 3 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                  <Text style={{ flex: 1, fontSize: 15, fontWeight: '700', color: colors.navy }}>{c.name}</Text>
+                  <Text style={{ flex: 1, fontSize: 15, fontWeight: '700', color: colors.text }}>{c.name}</Text>
                   {last && <Text style={styles.cap}>{listTime(last.at)}</Text>}
                 </View>
-                <Text numberOfLines={1} style={{ fontSize: 13, color: n ? colors.navy : colors.muted, fontWeight: n ? '600' : '400' }}>
+                <Text numberOfLines={1} style={{ fontSize: 13, color: n ? colors.text : colors.muted, fontWeight: n ? '600' : '400' }}>
                   {last ? `${last.sender === 'parent' ? 'Sen: ' : ''}${messagePreview(last)}` : 'Sohbeti başlatmak için dokun'}
                 </Text>
               </View>
@@ -398,10 +399,10 @@ function Mail() {
 
 /* ---------- Hesap ---------- */
 
-type AccountRow = 'manage' | 'join' | 'clinic' | 'notifications' | 'notifSettings' | 'membership' | 'guide' | 'legal' | 'other';
+type AccountRow = 'manage' | 'join' | 'clinic' | 'notifications' | 'notifSettings' | 'guide' | 'legal' | 'other';
 
+// Moyo ücretsiz (8 Aralık 2026): Üyelik satırı yok; App Store aboneliği olan aile iOS Ayarlar › Abonelikler'den yönetir
 const accountRows: { icon: keyof typeof Ionicons.glyphMap; label: string; id?: AccountRow }[] = [
-  { icon: 'sunny-outline', label: 'Üyelik', id: 'membership' },
   { icon: 'person-outline', label: 'Hesabı yönet', id: 'manage' },
   { icon: 'keypad-outline', label: 'Kod gir', id: 'join' },
   { icon: 'notifications-outline', label: 'Bildirimler', id: 'notifications' },
@@ -419,25 +420,19 @@ const accountRows: { icon: keyof typeof Ionicons.glyphMap; label: string; id?: A
 function Account({ onLogout }: { onLogout?: () => void }) {
   const [open, setOpen] = useState<AccountRow | null>(null);
   const navigation = useNavigation<any>();
-  const { access, paywall } = useBilling();
   const bar = useTabBarScroll();
-  // Moyo ücretsiz (bayrak parent_paywall kapalı): Üyelik satırı yok; Apple'da etkin aboneliği olan aile yönetebilsin diye onlarda kalır
-  const rows = accountRows.filter((r) => r.id !== 'membership' || paywall || access?.state === 'premium');
   const pick = (id: AccountRow) => (id === 'notifications' ? navigation.navigate('Notifications')
     : id === 'notifSettings' ? navigation.navigate('NotificationSettings')
-    : id === 'membership' ? navigation.navigate('Paywall')
     : id === 'clinic' ? navigation.navigate('Uzmanım')
     : id === 'legal' ? navigation.navigate('LegalDocs') : setOpen(id));
-  const memberText = !access ? '' : access.state === 'premium' ? (access.plan === 'yearly' ? 'Yıllık' : 'Aylık')
-    : access.state === 'clinic' ? 'Klinik' : access.state === 'expired' ? 'Ücretsiz' : ''; // deneme sayacı yok (7 Aralık 2026)
   return (
     <ScrollView {...bar.scrollProps} contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: bar.contentInsetBottom }}>
       <Card style={{ padding: 0 }}>
-        {rows.map((r, i) => (
-          <Pressable key={r.label} onPress={r.id ? () => pick(r.id!) : soon} style={[styles.accRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line }]}>
-            <Ionicons name={r.icon} size={20} color={colors.navy} />
-            <Text style={{ flex: 1, fontSize: 15, color: colors.navy }}>{r.label}</Text>
-            {r.id === 'membership' && !!memberText && <Text style={{ fontSize: 13, color: colors.muted }}>{memberText}</Text>}
+        {accountRows.map((r, i) => (
+          <Pressable key={r.label} onPress={r.id ? () => pick(r.id!) : soon} style={styles.accRow}>
+            {i > 0 && <View style={[styles.rowSep, { left: 50 }]} />}
+            <Ionicons name={r.icon} size={20} color={colors.ink} />
+            <Text style={{ flex: 1, fontSize: 15, color: colors.text }}>{r.label}</Text>
             <Ionicons name="chevron-forward" size={16} color={colors.faint} />
           </Pressable>
         ))}
@@ -497,7 +492,7 @@ function ManageSheet({ visible, onClose }: { visible: boolean; onClose: () => vo
       <View style={{ gap: 14 }}>
         <View>
           <Text style={styles.cap}>E-posta</Text>
-          <Text style={{ fontSize: 15, color: colors.navy, marginTop: 4 }}>{session?.user.email}</Text>
+          <Text style={{ fontSize: 15, color: colors.text, marginTop: 4 }}>{session?.user.email}</Text>
         </View>
         <Pressable onPress={toDelete} style={styles.logout} accessibilityLabel="Hesabımı sil">
           <Text style={{ color: colors.danger, fontWeight: '700' }}>Hesabımı sil</Text>
@@ -604,6 +599,7 @@ function AddSheet({ visible, onClose }: { visible: boolean; onClose: () => void 
               value={birthday}
               onChange={setBirthday}
               placeholder="Tarih seç"
+              bg={colors.inset}
               clearable
               maximumDate={new Date()}
             />
@@ -612,7 +608,7 @@ function AddSheet({ visible, onClose }: { visible: boolean; onClose: () => void 
             <Text style={[styles.cap, { marginBottom: 6 }]}>Oyundaki yaş grubu</Text>
             <AgeBandPicker value={band ?? undefined} birthday={birthday} onChange={setBand} />
           </View>
-          <Pressable style={[styles.cta, busy && { opacity: 0.6 }]} disabled={busy} onPress={() => { tap(); save(); }}><Text style={styles.ctaText}>Çocuğu ekle</Text></Pressable>
+          <Pressable style={[styles.cta, { backgroundColor: colors.cta }, busy && { opacity: 0.6 }]} disabled={busy} onPress={() => { tap(); save(); }}><Text style={[styles.ctaText, { color: colors.onCta }]}>Çocuğu ekle</Text></Pressable>
           {/* Veli beyanı satırı kaldırıldı (kullanıcı kararı 3 Kasım 2026): beyan Kullanım Koşulları'nda (hukuk/50 §1.4) */}
         </>
       ) : (
@@ -625,11 +621,11 @@ function AddSheet({ visible, onClose }: { visible: boolean; onClose: () => void 
             <CodeBox code={code} busy={busy} onRenew={invite} shareText={`Moyo'ya katılmak için davet kodun: ${code.code}\nKayıttan sonra açılan "Kodun var mı?" ekranına ya da Aile > Hesap > Kod gir bölümüne yaz. Kod 15 dakika geçerli.`} />
           ) : (
             <Pressable
-              style={[styles.cta, busy && { opacity: 0.6 }]}
+              style={[styles.cta, { backgroundColor: colors.cta }, busy && { opacity: 0.6 }]}
               disabled={busy}
               onPress={() => { tap(); invite(); }}
             >
-              <Text style={styles.ctaText}>Davet kodu üret</Text>
+              <Text style={[styles.ctaText, { color: colors.onCta }]}>Davet kodu üret</Text>
             </Pressable>
           )}
         </>
@@ -644,8 +640,8 @@ function AgeBandPicker({ value, birthday, onChange }: { value?: AgeBand; birthda
   const chip = (on: boolean, label: string, onPress: () => void) => (
     <Pressable key={label} onPress={() => { if (!on) tick(); onPress(); }} accessibilityState={{ selected: on }}
       style={{ height: 38, paddingHorizontal: 14, borderRadius: 19, justifyContent: 'center', borderWidth: 1,
-        borderColor: on ? colors.navy : colors.line, backgroundColor: on ? colors.navy : '#fff' }}>
-      <Text style={{ fontSize: 13, fontWeight: '600', color: on ? '#fff' : colors.navy }}>{label}</Text>
+        borderColor: 'transparent', backgroundColor: on ? colors.sel : colors.inset }}>
+      <Text style={{ fontSize: 13, fontWeight: '600', color: on ? colors.onSel : colors.text }}>{label}</Text>
     </Pressable>
   );
   return (
@@ -662,29 +658,31 @@ function AgeBandPicker({ value, birthday, onChange }: { value?: AgeBand; birthda
 }
 
 const styles = StyleSheet.create({
-  pencil: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#F1F2F6', alignItems: 'center', justifyContent: 'center' },
-  editBtn: { flex: 1, height: 46, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
-  link: { fontSize: 13, fontWeight: '600', color: colors.navy },
-  stoneDot: { width: 16, height: 16, borderRadius: 8, backgroundColor: colors.gold, borderWidth: 3, borderColor: '#F6D77A' },
-  shopBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 48, borderRadius: radius.md, backgroundColor: '#FFF6DF' },
+  pencil: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
+  editBtn: { flex: 1, height: 46, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  link: { fontSize: 13, fontWeight: '700', color: colors.link },
+  stoneDot: { width: 16, height: 16, borderRadius: 8, backgroundColor: colors.gold, borderWidth: 3, borderColor: colors.amberEdge },
+  shopBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 48, borderRadius: radius.pill, backgroundColor: colors.inset },
   stats: { flexDirection: 'row', alignItems: 'stretch', paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   statsSep: { width: StyleSheet.hairlineWidth, backgroundColor: colors.line },
   mini: { fontSize: 17, fontWeight: '800' },
-  abcRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: radius.md, backgroundColor: '#fff' },
+  abcRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: radius.md, backgroundColor: colors.card, ...shadow.card },
   safe: { flex: 1, backgroundColor: colors.bg },
   dot: { position: 'absolute', right: 1, top: 0, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.gold },
-  plus: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
+  plus: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   tabs: { flexDirection: 'row', justifyContent: 'center', gap: 36, paddingVertical: 4, flexShrink: 0 },
-  h: { fontSize: 16, fontWeight: '700', color: colors.navy },
+  h: { fontSize: 16, fontWeight: '700', color: colors.text },
   cap: { fontSize: 12, color: colors.muted },
-  input: { letterSpacing: 0, backgroundColor: '#F3F4F8', borderRadius: radius.sm, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: colors.navy, marginTop: 4 },
+  input: { letterSpacing: 0, backgroundColor: colors.inset, borderRadius: radius.sm, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: colors.text, marginTop: 4 },
   convRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 14 },
   accRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 16 },
-  logout: { height: 50, borderRadius: radius.md, borderWidth: 1, borderColor: colors.danger, alignItems: 'center', justifyContent: 'center' },
-  cta: { height: 52, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
-  ctaText: { color: '#fff', fontSize: 15, fontWeight: '700' },
-  coins: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FFF6DE', borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 6 },
+  // Ayırıcı satırın iç boşluğu kadar içeriden başlar (öteki ekranlardaki gibi)
+  rowSep: { position: 'absolute', top: 0, right: 0, height: StyleSheet.hairlineWidth, backgroundColor: colors.line },
+  logout: { height: 50, borderRadius: radius.pill, borderWidth: 1, borderColor: 'transparent', backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
+  cta: { height: 52, borderRadius: radius.pill, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
+  ctaText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
+  coins: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.amberBg, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 6 },
   coinDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.gold },
   count: { minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 5, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center' },
-  countText: { fontSize: 11, fontWeight: '800', color: colors.navy },
+  countText: { fontSize: 11, fontWeight: '800', color: colors.black },
 });

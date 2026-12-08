@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, Pressable, Modal, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius } from '../theme';
+import { colors, radius, shadow } from '../theme';
 import { useModalOpen } from '../lib/modal';
 import { tap } from '../lib/haptics';
 
@@ -17,9 +17,9 @@ export default function Dialog({ visible, icon, badge, title, text, primary, onP
       <View style={styles.backdrop}>
         <View style={styles.card} accessibilityViewIsModal>
           <View style={styles.art}>
-            <Ionicons name={icon} size={46} color={colors.navy} />
+            <Ionicons name={icon} size={46} color={colors.ink} />
             {badge && (
-              <View style={styles.badge}><Ionicons name={badge} size={16} color="#fff" /></View>
+              <View style={styles.badge}><Ionicons name={badge} size={16} color={colors.white} /></View>
             )}
           </View>
           <Text style={styles.title} accessibilityRole="header">{title}</Text>
@@ -39,13 +39,13 @@ export default function Dialog({ visible, icon, badge, title, text, primary, onP
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(15,27,61,0.45)', justifyContent: 'center', padding: 24 },
-  card: { width: '100%', maxWidth: 440, alignSelf: 'center', backgroundColor: '#fff', borderRadius: radius.lg, padding: 22, gap: 12, alignItems: 'center' },
-  art: { width: 88, height: 88, borderRadius: 44, backgroundColor: colors.today, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
-  badge: { position: 'absolute', top: 6, right: 6, width: 28, height: 28, borderRadius: 14, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#fff' },
-  title: { fontSize: 19, fontWeight: '800', color: colors.navy, textAlign: 'center' },
-  text: { fontSize: 14, color: '#4A5165', textAlign: 'center', lineHeight: 20 },
-  cta: { alignSelf: 'stretch', height: 50, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
-  ctaText: { color: '#fff', fontSize: 15, fontWeight: '700' },
-  link: { fontSize: 14, fontWeight: '600', color: colors.navy },
+  backdrop: { flex: 1, backgroundColor: colors.scrim, justifyContent: 'center', padding: 24 },
+  card: { width: '100%', maxWidth: 440, alignSelf: 'center', backgroundColor: colors.card, borderRadius: radius.lg, padding: 22, gap: 12, alignItems: 'center', ...shadow.float },
+  art: { width: 88, height: 88, borderRadius: 44, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
+  badge: { position: 'absolute', top: 6, right: 6, width: 28, height: 28, borderRadius: 14, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.card },
+  title: { fontSize: 19, fontWeight: '800', color: colors.text, textAlign: 'center' },
+  text: { fontSize: 14, color: colors.muted, textAlign: 'center', lineHeight: 20 },
+  cta: { alignSelf: 'stretch', height: 50, borderRadius: radius.pill, backgroundColor: colors.cta, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
+  ctaText: { color: colors.onCta, fontSize: 15, fontWeight: '700' },
+  link: { fontSize: 14, fontWeight: '600', color: colors.link },
 });

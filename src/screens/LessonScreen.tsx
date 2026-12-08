@@ -66,7 +66,7 @@ export default function LessonScreen({ navigation, route }: any) {
         <IconButton name="close" onPress={() => navigation.goBack()} label="Kapat" />
       </View>
       {!lesson ? (
-        state === undefined ? <ActivityIndicator style={{ marginTop: 40 }} color={colors.navy} />
+        state === undefined ? <ActivityIndicator style={{ marginTop: 40 }} color={colors.ink} />
           : <Text style={[styles.cap, { textAlign: 'center', marginTop: 40 }]}>Bu ders şu an açılamıyor.</Text>
       ) : (
         <>
@@ -77,7 +77,7 @@ export default function LessonScreen({ navigation, route }: any) {
             </View>
             <Text style={styles.title}>{lesson.title}</Text>
             {!!lesson.summary && <Text style={styles.sub}>{lesson.summary}</Text>}
-            {body === null ? <ActivityIndicator color={colors.navy} /> : !!body && <Markdown text={body} />}
+            {body === null ? <ActivityIndicator color={colors.ink} /> : !!body && <Markdown text={body} />}
             {!!lesson.tryText && (
               <View style={styles.tryBox}>
                 <Text style={styles.tryLabel}>Bu hafta dene</Text>
@@ -90,9 +90,9 @@ export default function LessonScreen({ navigation, route }: any) {
           {!lesson.retired && (
             <View style={styles.bar}>
               <Pressable onPress={() => { tap(); act(); }} disabled={busy} style={[styles.btn, doneToday && styles.btnDone]} accessibilityRole="button">
-                {busy ? <ActivityIndicator color={doneToday ? colors.navy : '#fff'} /> : (
+                {busy ? <ActivityIndicator color={doneToday ? colors.easy.fg : colors.onCta} /> : (
                   <>
-                    {mine?.status === 'current' && <Ionicons name={doneToday ? 'checkmark-circle' : 'checkmark-circle-outline'} size={18} color={doneToday ? colors.easy.fg : '#fff'} />}
+                    {mine?.status === 'current' && <Ionicons name={doneToday ? 'checkmark-circle' : 'checkmark-circle-outline'} size={18} color={doneToday ? colors.easy.fg : colors.onCta} />}
                     <Text style={[styles.btnText, doneToday && { color: colors.easy.fg }]}>
                       {mine?.status === 'current' ? (doneToday ? 'Bugün uygulandı' : 'Bugün uyguladım') : 'Bu haftanın becerisi yap'}
                     </Text>
@@ -110,15 +110,15 @@ export default function LessonScreen({ navigation, route }: any) {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   header: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 12, paddingTop: 4 },
-  title: { fontSize: 22, fontWeight: '700', color: colors.navy },
+  title: { fontSize: 22, fontWeight: '700', color: colors.text },
   sub: { fontSize: 14, lineHeight: 20, color: colors.muted },
-  cap: { fontSize: 12, color: '#5F6678' },
-  tryBox: { backgroundColor: colors.today, borderRadius: radius.sm, padding: 14, gap: 4 },
-  tryLabel: { fontSize: 11, fontWeight: '700', color: colors.navy, letterSpacing: 0.4 },
-  tryText: { fontSize: 15, lineHeight: 21, color: colors.navy },
+  cap: { fontSize: 12, color: colors.muted },
+  tryBox: { backgroundColor: colors.inset, borderRadius: radius.sm, padding: 14, gap: 4 },
+  tryLabel: { fontSize: 11, fontWeight: '700', color: colors.text, letterSpacing: 0.4 },
+  tryText: { fontSize: 15, lineHeight: 21, color: colors.text },
   foot: { fontSize: 11, lineHeight: 16, color: colors.muted, textAlign: 'center', marginTop: 8 },
   bar: { padding: 16, paddingTop: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, backgroundColor: colors.bg },
-  btn: { height: 50, borderRadius: radius.md, backgroundColor: colors.navy, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },
+  btn: { height: 50, borderRadius: radius.pill, backgroundColor: colors.cta, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },
   btnDone: { backgroundColor: colors.easy.bg },
-  btnText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  btnText: { color: colors.onCta, fontSize: 15, fontWeight: '700' },
 });

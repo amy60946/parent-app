@@ -3,7 +3,7 @@ import { View, Text, Pressable, ScrollView, StyleSheet, Switch, Alert, Platform,
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius } from '../theme';
+import { colors, radius, shadow } from '../theme';
 import { IconButton } from '../components/ui';
 import { pushEnabled, pushPermission, setPushEnabled } from '../lib/notifications';
 import { NotifPrefKey, NotifPrefs, loadNotifPrefs, saveNotifPref } from '../lib/notificationPrefs';
@@ -74,7 +74,7 @@ export default function NotificationSettingsScreen({ navigation }: any) {
       <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
         {denied && (
           <View style={styles.banner}>
-            <Ionicons name="notifications-off-outline" size={20} color={colors.navy} />
+            <Ionicons name="notifications-off-outline" size={20} color={colors.ink} />
             <View style={{ flex: 1, gap: 8 }}>
               <Text style={styles.h}>Telefon bildirimleri kapalı</Text>
               <Text style={styles.cap}>Açmak için iPhone Ayarları › Moyo › Bildirimler.</Text>
@@ -92,14 +92,14 @@ export default function NotificationSettingsScreen({ navigation }: any) {
                 <Text style={styles.h}>Telefona bildirim gönder</Text>
                 <Text style={styles.cap}>Kapalıyken bildirimler yalnız uygulamada görünür.</Text>
               </View>
-              <Switch value={push} onValueChange={(v) => { tick(); togglePush(v); }} trackColor={{ true: colors.navy }} accessibilityLabel="Telefona bildirim gönder" />
+              <Switch value={push} onValueChange={(v) => { tick(); togglePush(v); }} trackColor={{ true: colors.sel }} accessibilityLabel="Telefona bildirim gönder" />
             </View>
           </View>
         )}
 
         <Text style={styles.lead}>Moyo sana günde birden fazla bildirim göndermemeye çalışır.</Text>
         <View style={styles.card}>
-          {prefs === undefined && <ActivityIndicator color={colors.navy} style={{ paddingVertical: 20 }} />}
+          {prefs === undefined && <ActivityIndicator color={colors.ink} style={{ paddingVertical: 20 }} />}
           {failed && <Text style={[styles.cap, { paddingVertical: 14 }]}>Bu ayarlar şu an yüklenemedi. Biraz sonra tekrar dene.</Text>}
           {prefs && ROWS.filter((r) => typeof prefs[r.key] === 'boolean').map((r, i) => (
             <View key={r.key} style={[styles.row, i > 0 && styles.sep]}>
@@ -107,7 +107,7 @@ export default function NotificationSettingsScreen({ navigation }: any) {
                 <Text style={styles.h}>{r.title}</Text>
                 <Text style={styles.cap}>{r.text}</Text>
               </View>
-              <Switch value={!!prefs[r.key]} onValueChange={(v) => { tick(); toggle(r.key, v); }} trackColor={{ true: colors.navy }} accessibilityLabel={r.title} />
+              <Switch value={!!prefs[r.key]} onValueChange={(v) => { tick(); toggle(r.key, v); }} trackColor={{ true: colors.sel }} accessibilityLabel={r.title} />
             </View>
           ))}
         </View>
@@ -124,16 +124,16 @@ export default function NotificationSettingsScreen({ navigation }: any) {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 8 },
-  title: { flex: 1, fontSize: 17, fontWeight: '700', color: colors.navy },
-  banner: { flexDirection: 'row', gap: 12, padding: 14, borderRadius: radius.md, backgroundColor: '#FFF4DA' },
-  bannerBtn: { alignSelf: 'flex-start', backgroundColor: colors.navy, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 8 },
-  bannerBtnText: { color: '#fff', fontSize: 13, fontWeight: '700' },
-  card: { backgroundColor: '#fff', borderRadius: radius.md, paddingHorizontal: 16 },
+  title: { flex: 1, fontSize: 17, fontWeight: '700', color: colors.text },
+  banner: { flexDirection: 'row', gap: 12, padding: 14, borderRadius: radius.md, backgroundColor: colors.amberBg },
+  bannerBtn: { alignSelf: 'flex-start', backgroundColor: colors.ink, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 8 },
+  bannerBtnText: { color: colors.onInk, fontSize: 13, fontWeight: '700' },
+  card: { backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 16, ...shadow.card },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   lead: { fontSize: 13, color: colors.muted, paddingHorizontal: 2 },
-  h: { fontSize: 14, fontWeight: '600', color: colors.navy },
+  h: { fontSize: 14, fontWeight: '600', color: colors.text },
   cap: { fontSize: 12, color: colors.muted, marginTop: 2, lineHeight: 16 },
   foot: { fontSize: 12, color: colors.muted, lineHeight: 17, paddingHorizontal: 2 },
-  link: { color: colors.navy, textDecorationLine: 'underline' },
+  link: { color: colors.link, textDecorationLine: 'underline' },
 });

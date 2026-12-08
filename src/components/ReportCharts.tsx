@@ -13,9 +13,11 @@ type Series = Extract<ReportSection, { type: 'series' }>;
 type Bars = Extract<ReportSection, { type: 'bars' }>;
 type Dumbbell = Extract<ReportSection, { type: 'dumbbell' }>;
 
+// Kayıt türü renkleri ortak rapor.md §2.5'teki değerlerdir (jeton kindFreq / kindAbc / kindDur, açık + koyu); öteki her şey nötr jeton.
+// SVG'de dinamik renk olarak verilir, üzerinde hesap yapılmaz.
 const C = {
-  frequency: '#0072B2', abc: '#B86E00', duration: '#A8508A',
-  neutral: '#4A4670', axis: '#16113A', grid: '#E1E0EB', track: '#F1F1F6', median: '#A9A6C2', dim: '#A9A6C2', muted: '#5B5677',
+  frequency: colors.kindFreq, abc: colors.kindAbc, duration: colors.kindDur,
+  neutral: colors.muted, axis: colors.text, grid: colors.line, track: colors.inset, median: colors.faint, dim: colors.faint, muted: colors.muted,
 };
 const KIND_COLOR: Record<SeriesKind, string> = { frequency: C.frequency, abc: C.abc, duration: C.duration, rate: C.neutral };
 const DASH: Record<SeriesLine['style'], string | undefined> = { solid: undefined, dash: '6 4', dot: '1 5' };
@@ -56,7 +58,7 @@ function useWidth() {
 }
 
 function Marker({ kind, x, y, color, hollow, r = 4 }: { kind: SeriesKind; x: number; y: number; color: string; hollow?: boolean; r?: number }) {
-  const fill = hollow ? '#fff' : color;
+  const fill = hollow ? colors.card : color;
   const sw = hollow ? 1.6 : 0;
   if (kind === 'abc') return <Polygon points={`${x},${y - r - 1} ${x + r + 1},${y} ${x},${y + r + 1} ${x - r - 1},${y}`} fill={fill} stroke={color} strokeWidth={sw} />;
   if (kind === 'duration') return <Rect x={x - r} y={y - r} width={r * 2} height={r * 2} fill={fill} stroke={color} strokeWidth={sw} />;
@@ -173,7 +175,7 @@ function Track({ w, h, pct, color, refPct }: { w: number; h: number; pct: number
     <Svg width={w} height={h}>
       <Rect x={0} y={2} width={w} height={h - 4} rx={(h - 4) / 2} fill={C.track} />
       {pct !== null && pct > 0 && <Rect x={0} y={2} width={Math.max(h - 4, (pct / 100) * w)} height={h - 4} rx={(h - 4) / 2} fill={color} />}
-      {refPct !== null && <Line x1={(refPct / 100) * w} x2={(refPct / 100) * w} y1={0} y2={h} stroke="#fff" strokeWidth={4} />}
+      {refPct !== null && <Line x1={(refPct / 100) * w} x2={(refPct / 100) * w} y1={0} y2={h} stroke={colors.card} strokeWidth={4} />}
       {refPct !== null && <Line x1={(refPct / 100) * w} x2={(refPct / 100) * w} y1={0} y2={h} stroke={C.axis} strokeWidth={1.6} strokeDasharray="3 2" />}
     </Svg>
   );
@@ -225,7 +227,7 @@ export function DumbbellChart({ sec }: { sec: Dumbbell }) {
   return (
     <View style={{ gap: 10 }} accessible accessibilityRole="image" accessibilityLabel={`${sec.title ?? ''}. ${label}`.trim()}>
       <View style={s.legend}>
-        <View style={s.legendItem}><Svg width={12} height={12}><Circle cx={6} cy={6} r={4.5} fill="#fff" stroke={C.neutral} strokeWidth={1.6} /></Svg><Text style={s.legendText}>{a}</Text></View>
+        <View style={s.legendItem}><Svg width={12} height={12}><Circle cx={6} cy={6} r={4.5} fill={colors.card} stroke={C.neutral} strokeWidth={1.6} /></Svg><Text style={s.legendText}>{a}</Text></View>
         <View style={s.legendItem}><Svg width={12} height={12}><Circle cx={6} cy={6} r={5} fill={C.neutral} /></Svg><Text style={s.legendText}>{b}</Text></View>
       </View>
       <View onLayout={onLayout} style={{ gap: 12 }}>
@@ -239,7 +241,7 @@ export function DumbbellChart({ sec }: { sec: Dumbbell }) {
               <Svg width={w} height={H}>
                 <Line x1={pad} x2={w - pad} y1={H / 2} y2={H / 2} stroke={C.grid} strokeWidth={2} strokeLinecap="round" />
                 {r.from !== null && r.to !== null && <Line x1={px(r.from)} x2={px(r.to)} y1={H / 2} y2={H / 2} stroke={C.neutral} strokeWidth={3} />}
-                {r.from !== null && <Circle cx={px(r.from)} cy={H / 2} r={5} fill="#fff" stroke={C.neutral} strokeWidth={1.8} />}
+                {r.from !== null && <Circle cx={px(r.from)} cy={H / 2} r={5} fill={colors.card} stroke={C.neutral} strokeWidth={1.8} />}
                 {r.to !== null && <Circle cx={px(r.to)} cy={H / 2} r={5.5} fill={C.neutral} />}
               </Svg>
             )}
@@ -261,13 +263,13 @@ export function DumbbellChart({ sec }: { sec: Dumbbell }) {
 const s = StyleSheet.create({
   legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 6 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
-  legendText: { fontSize: 14, color: colors.navy, flexShrink: 1 },
+  legendText: { fontSize: 14, color: colors.text, flexShrink: 1 },
   key: { fontSize: 13, lineHeight: 18, color: C.muted },
-  caption: { fontSize: 15, lineHeight: 22, color: colors.navy },
+  caption: { fontSize: 15, lineHeight: 22, color: colors.text },
   barsHead: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, paddingBottom: 6, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
   barsRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 },
   th: { fontSize: 13, fontWeight: '700', color: colors.muted },
-  rowLabel: { fontSize: 16, lineHeight: 22, fontWeight: '600', color: colors.navy, flex: 1, flexShrink: 1 },
-  val: { fontSize: 16, lineHeight: 22, color: colors.navy, fontVariant: ['tabular-nums'] },
+  rowLabel: { fontSize: 16, lineHeight: 22, fontWeight: '600', color: colors.text, flex: 1, flexShrink: 1 },
+  val: { fontSize: 16, lineHeight: 22, color: colors.text, fontVariant: ['tabular-nums'] },
   valCol: { minWidth: 48, textAlign: 'right' },
 });

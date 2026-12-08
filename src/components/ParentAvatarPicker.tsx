@@ -14,7 +14,7 @@ export default function ParentAvatarPicker({ value, onChange, size = 64 }: { val
         <Pressable key={a.id} onPress={() => { if (cur !== a.id) tick(); onChange(a.id); }} style={{ width: '31%', alignItems: 'center', gap: 4 }}
           accessibilityRole="radio" accessibilityLabel={`Okti, ${a.name}`} accessibilityState={{ selected: cur === a.id }}>
           <Avatar id={a.id} size={size} ring={cur === a.id} />
-          <Text style={{ fontSize: 12, color: cur === a.id ? colors.navy : colors.muted, fontWeight: cur === a.id ? '700' : '500' }} numberOfLines={1}>{a.name}</Text>
+          <Text style={{ fontSize: 12, color: cur === a.id ? colors.text : colors.muted, fontWeight: cur === a.id ? '700' : '500' }} numberOfLines={1}>{a.name}</Text>
         </Pressable>
       ))}
     </View>

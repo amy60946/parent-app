@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, ScrollView, StyleSheet, ActivityIndicator, Pressable, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useCached } from '../lib/cached';
-import { colors, radius } from '../theme';
+import { colors, radius, shadow } from '../theme';
 import { IconButton } from '../components/ui';
 import { COLUMN } from '../components/Column';
 import { Report, ReportSection, familyReport } from '../lib/reports';
@@ -33,7 +33,7 @@ export default function ReportScreen({ navigation, route }: any) {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.header}><IconButton name="chevron-back" label="Geri" onPress={() => navigation.goBack()} /></View>
       <ScrollView contentContainerStyle={styles.pad}>
-        {report === undefined && <ActivityIndicator color={colors.navy} style={{ marginTop: 40 }} />}
+        {report === undefined && <ActivityIndicator color={colors.ink} style={{ marginTop: 40 }} />}
         {!!error && (
           <View style={{ gap: 12, alignItems: 'flex-start' }}>
             <Text style={styles.body}>{error}</Text>
@@ -125,25 +125,25 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   header: { paddingHorizontal: 12, paddingVertical: 8 },
   pad: { padding: 20, paddingTop: 4, gap: 16, paddingBottom: 48 },
-  title: { fontSize: 24, lineHeight: 30, fontWeight: '800', color: colors.navy },
+  title: { fontSize: 24, lineHeight: 30, fontWeight: '800', color: colors.text },
   meta: { fontSize: 14, color: colors.muted },
-  card: { backgroundColor: '#fff', borderRadius: radius.md, padding: 16, gap: 10 },
-  h: { fontSize: 18, fontWeight: '700', color: colors.navy },
-  body: { fontSize: 17, lineHeight: 25, color: colors.navy },
-  bodySmall: { fontSize: 16, lineHeight: 22, color: colors.navy },
+  card: { backgroundColor: colors.card, borderRadius: radius.md, padding: 16, gap: 10, ...shadow.card },
+  h: { fontSize: 18, fontWeight: '700', color: colors.text },
+  body: { fontSize: 17, lineHeight: 25, color: colors.text },
+  bodySmall: { fontSize: 16, lineHeight: 22, color: colors.text },
   label: { fontSize: 14, color: colors.muted },
-  value: { fontSize: 17, lineHeight: 24, fontWeight: '600', color: colors.navy },
+  value: { fontSize: 17, lineHeight: 24, fontWeight: '600', color: colors.text },
   kv: { gap: 2, paddingTop: 10 },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
-  rowCard: { backgroundColor: colors.bg, borderRadius: radius.md, padding: 12, gap: 6 },
+  rowCard: { backgroundColor: colors.inset, borderRadius: radius.md, padding: 12, gap: 6 },
   cellLine: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 },
-  cellLabel: { fontSize: 15, color: '#5A6178' }, // satır kartında sütun adı: açık zeminde okunur gri
+  cellLabel: { fontSize: 15, color: colors.muted }, // satır kartında sütun adı: açık zeminde okunur gri
   table: { borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, borderRadius: radius.md, overflow: 'hidden' },
   tr: { flexDirection: 'row', paddingHorizontal: 12, paddingVertical: 10, gap: 10 },
-  thRow: { backgroundColor: colors.bg },
+  thRow: { backgroundColor: colors.inset },
   th: { fontSize: 13, fontWeight: '700', color: colors.muted },
-  td: { fontSize: 16, lineHeight: 22, color: colors.navy },
+  td: { fontSize: 16, lineHeight: 22, color: colors.text },
   footer: { fontSize: 13, lineHeight: 19, color: colors.muted, textAlign: 'center' },
-  retry: { backgroundColor: colors.navy, borderRadius: radius.pill, paddingHorizontal: 16, paddingVertical: 10 },
-  retryText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  retry: { backgroundColor: colors.ink, borderRadius: radius.pill, paddingHorizontal: 16, paddingVertical: 10 },
+  retryText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
 });

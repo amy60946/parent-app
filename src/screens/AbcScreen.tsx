@@ -88,7 +88,7 @@ export default function AbcScreen({ navigation, route }: any) {
       ) : (
         <ScrollView contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 40 }}>
           <Pressable style={styles.cta} onPress={() => { tap(); setForm(true); }}>
-            <Ionicons name="add" size={20} color="#fff" />
+            <Ionicons name="add" size={20} color={colors.onCta} />
             <Text style={styles.ctaText}>Davranış kaydı ekle</Text>
           </Pressable>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -104,7 +104,7 @@ export default function AbcScreen({ navigation, route }: any) {
           )}
 
           <Text style={styles.section}>Geçmiş kayıtlar</Text>
-          {!events ? <ActivityIndicator color={colors.navy} style={{ marginTop: 20 }} /> : shown.length === 0 ? (
+          {!events ? <ActivityIndicator color={colors.ink} style={{ marginTop: 20 }} /> : shown.length === 0 ? (
             <Text style={[styles.cap, { textAlign: 'center', marginTop: 20 }]}>Henüz kayıt yok.</Text>
           ) : shown.map((e) => {
             const to = sharedWith(e);
@@ -127,7 +127,7 @@ export default function AbcScreen({ navigation, route }: any) {
                     const t = goals.title(gid);
                     return t ? (
                       <View key={cid} style={styles.goalTag}>
-                        <Ionicons name="flag-outline" size={12} color={colors.navy} />
+                        <Ionicons name="flag-outline" size={12} color={colors.ink} />
                         <Text style={styles.goalTagText} numberOfLines={1}>{e.childIds.length > 1 ? `${name(cid)} · ` : ''}{t}</Text>
                       </View>
                     ) : null;
@@ -135,7 +135,7 @@ export default function AbcScreen({ navigation, route }: any) {
                   {!!e.antecedent && <Line k="Öncesinde" v={e.antecedent} />}
                   <Line k="Ne oldu" v={e.behavior} />
                   {!!e.consequence && <Line k="Sonrasında" v={e.consequence} />}
-                  {!!e.audioPath && <Voice uri={e.audioUrl} durationMs={e.durationMs} color={colors.navy} />}
+                  {!!e.audioPath && <Voice uri={e.audioUrl} durationMs={e.durationMs} color={colors.ink} />}
                   <Text style={[styles.cap, { marginTop: 2 }]}>
                     {to.length ? `🩺 Uzmana iletildi: ${to.join(', ')}` : 'Yalnız ailede (uzmanla paylaşım yok)'}
                   </Text>
@@ -155,8 +155,8 @@ function Line({ k, v }: { k: string; v: string }) {
 
 function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={() => { if (!on) tick(); onPress(); }} style={[styles.chip, on && { backgroundColor: colors.navy, borderColor: colors.navy }]}>
-      <Text style={{ fontSize: 13, fontWeight: '600', color: on ? '#fff' : colors.navy }}>{label}</Text>
+    <Pressable onPress={() => { if (!on) tick(); onPress(); }} style={[styles.chip, on && { backgroundColor: colors.sel }]}>
+      <Text style={{ fontSize: 13, fontWeight: '600', color: on ? colors.onSel : colors.text }}>{label}</Text>
     </Pressable>
   );
 }
@@ -259,7 +259,7 @@ function AbcForm({ onDone, defaultChild, links, goals }: { onDone: () => void; d
               <Pressable key={x.id} onPress={() => { tick(); toggleChild(x.id); }} accessibilityState={{ selected: on }}
                 style={{ alignItems: 'center', gap: 4, opacity: on ? 1 : 0.45 }}>
                 <Avatar id={x.avatar} size={48} ring={on} />
-                <Text style={{ fontSize: 11, fontWeight: '600', color: colors.navy }}>{on ? '✓ ' : ''}{x.name}</Text>
+                <Text style={{ fontSize: 11, fontWeight: '600', color: colors.text }}>{on ? '✓ ' : ''}{x.name}</Text>
               </Pressable>
             );
           })}
@@ -307,7 +307,7 @@ function AbcForm({ onDone, defaultChild, links, goals }: { onDone: () => void; d
           {PARTS.map((p) => (
             <Pressable key={p} onPress={() => { if (part !== p) tick(); setPart(p); }} style={[styles.part, part === p && styles.partOn]}
               accessibilityState={{ selected: part === p }}>
-              <Text style={{ fontSize: 12, fontWeight: '600', color: part === p ? colors.navy : colors.muted }}>{dayPartLabel[p]}</Text>
+              <Text style={{ fontSize: 12, fontWeight: '600', color: part === p ? colors.onSel : colors.muted }}>{dayPartLabel[p]}</Text>
             </Pressable>
           ))}
         </View>
@@ -323,21 +323,21 @@ function AbcForm({ onDone, defaultChild, links, goals }: { onDone: () => void; d
           {recording ? (
             <>
               <View style={styles.recDot} />
-              <Text style={{ flex: 1, color: colors.navy, fontVariant: ['tabular-nums'] }}>Kaydediliyor · {mmss(recMs)}</Text>
+              <Text style={{ flex: 1, color: colors.text, fontVariant: ['tabular-nums'] }}>Kaydediliyor · {mmss(recMs)}</Text>
               <Pressable onPress={stopRec} style={styles.recBtn} accessibilityLabel="Kaydı bitir">
-                <Ionicons name="stop" size={18} color="#fff" />
+                <Ionicons name="stop" size={18} color={colors.onInk} />
               </Pressable>
             </>
           ) : audio ? (
             <>
-              <View style={{ flex: 1 }}><Voice uri={audio.uri} durationMs={audio.durationMs} color={colors.navy} /></View>
+              <View style={{ flex: 1 }}><Voice uri={audio.uri} durationMs={audio.durationMs} color={colors.ink} /></View>
               <IconButton name="trash-outline" color={colors.danger} label="Sesli kaydı sil" onPress={() => setAudio(null)} />
             </>
           ) : (
             <>
               <Text style={{ flex: 1, color: colors.muted, fontSize: 13 }}>Yazmak yerine konuşarak da anlatabilirsin. Uzmanın dinleyebilir.</Text>
               <Pressable onPress={startRec} style={styles.recBtn} accessibilityLabel="Sesli kayda başla">
-                <Ionicons name="mic" size={18} color="#fff" />
+                <Ionicons name="mic" size={18} color={colors.onInk} />
               </Pressable>
             </>
           )}
@@ -349,8 +349,8 @@ function AbcForm({ onDone, defaultChild, links, goals }: { onDone: () => void; d
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
           {[1, 2, 3, 4, 5].map((n) => (
             <Pressable key={n} onPress={() => { if (intensity !== n) tick(); setIntensity(n); }} accessibilityLabel={`Şiddet ${n}`}
-              style={[styles.dot, intensity === n && { backgroundColor: colors.navy }]}>
-              <Text style={{ fontWeight: '700', color: intensity === n ? '#fff' : colors.navy }}>{n}</Text>
+              style={[styles.dot, intensity === n && { backgroundColor: colors.sel }]}>
+              <Text style={{ fontWeight: '700', color: intensity === n ? colors.onSel : colors.text }}>{n}</Text>
             </Pressable>
           ))}
         </View>
@@ -358,7 +358,7 @@ function AbcForm({ onDone, defaultChild, links, goals }: { onDone: () => void; d
       </View>
 
       <Pressable style={[styles.cta, busy && { opacity: 0.6 }]} disabled={busy} onPress={() => { tap(); save(); }}>
-        {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.ctaText}>Kaydet</Text>}
+        {busy ? <ActivityIndicator color={colors.onCta} /> : <Text style={styles.ctaText}>Kaydet</Text>}
       </Pressable>
       {/* Acil durum notu kullanıcı isteğiyle kalktı (24 Kasım 2026, hukuk/50 §9); kayıt onay satırı değişmedi */}
     </ScrollView>
@@ -378,24 +378,24 @@ function Field({ label, value, onChange, placeholder }: { label: string; value: 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 8 },
-  title: { flex: 1, fontSize: 17, fontWeight: '700', color: colors.navy, textAlign: 'center' },
-  h: { fontSize: 14, fontWeight: '700', color: colors.navy },
+  title: { flex: 1, fontSize: 17, fontWeight: '700', color: colors.text, textAlign: 'center' },
+  h: { fontSize: 14, fontWeight: '700', color: colors.text },
   cap: { fontSize: 12, color: colors.muted },
-  body: { fontSize: 13, color: colors.navy, lineHeight: 19 },
+  body: { fontSize: 13, color: colors.text, lineHeight: 19 },
   section: { fontSize: 13, fontWeight: '600', color: colors.muted },
   badge: { fontSize: 11, fontWeight: '700', color: colors.hard.fg, backgroundColor: colors.hard.bg, paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.pill, overflow: 'hidden' },
-  chip: { minHeight: 34, paddingHorizontal: 14, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.line, justifyContent: 'center' },
-  goalHint: { fontSize: 12, lineHeight: 17, color: '#4A5165', backgroundColor: '#fff', borderRadius: radius.sm, padding: 10 },
-  goalTag: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', maxWidth: '100%', backgroundColor: '#EEF1F8', borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
-  goalTagText: { flexShrink: 1, fontSize: 12, fontWeight: '600', color: colors.navy },
+  chip: { minHeight: 34, paddingHorizontal: 14, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: colors.card, borderWidth: 1, borderColor: 'transparent', justifyContent: 'center' },
+  goalHint: { fontSize: 12, lineHeight: 17, color: colors.muted, backgroundColor: colors.card, borderRadius: radius.sm, padding: 10 },
+  goalTag: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', maxWidth: '100%', backgroundColor: colors.inset, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
+  goalTagText: { flexShrink: 1, fontSize: 12, fontWeight: '600', color: colors.text },
   parts: { flexDirection: 'row', gap: 8, marginTop: 10 },
-  part: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 8, borderRadius: radius.md, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.line },
-  partOn: { borderColor: colors.navy, borderWidth: 1.5 },
-  input: { letterSpacing: 0, backgroundColor: '#fff', borderRadius: radius.sm, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: colors.navy, marginTop: 6 },
-  recBox: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderRadius: radius.md, padding: 12 },
-  recBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
+  part: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 8, borderRadius: radius.md, backgroundColor: colors.card, borderWidth: 1, borderColor: 'transparent' },
+  partOn: { backgroundColor: colors.sel },
+  input: { letterSpacing: 0, backgroundColor: colors.card, borderRadius: radius.sm, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: colors.text, marginTop: 6 },
+  recBox: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: radius.md, padding: 12 },
+  recBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   recDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.danger },
-  dot: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  cta: { flexDirection: 'row', gap: 6, height: 52, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
-  ctaText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  dot: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  cta: { flexDirection: 'row', gap: 6, height: 52, borderRadius: radius.pill, backgroundColor: colors.cta, alignItems: 'center', justifyContent: 'center' },
+  ctaText: { color: colors.onCta, fontSize: 15, fontWeight: '700' },
 });

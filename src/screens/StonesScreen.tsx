@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius } from '../theme';
+import { colors, radius, shadow } from '../theme';
 import { IconButton, Segmented, Avatar } from '../components/ui';
 import Info from '../components/Info';
 import { useStore } from '../store';
@@ -75,7 +75,7 @@ export default function StonesScreen({ navigation, route }: any) {
       <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           {child && <Avatar id={child.avatar} size={36} />}
-          <Text style={{ flex: 1, fontSize: 16, fontWeight: '700', color: colors.navy }}>{child ? child.name : 'Benim Güneş Taşlarım'}</Text>
+          <Text style={{ flex: 1, fontSize: 16, fontWeight: '700', color: colors.text }}>{child ? child.name : 'Benim Güneş Taşlarım'}</Text>
           <Info title="Güneş Taşı hesabı" text={child
             ? `${child.name} onaylanan adımlardan Güneş Taşı kazanır (Kolay 1, Orta 2, Zor 3; incelemede değişebilir). Ödüller ve düşülen Güneş Taşları burada görünür.`
             : 'Sana atanan adımlarda "Yaptım" dedikçe Güneş Taşı kazanırsın. Güneş Taşlarınla Hediye dükkânından çocuğuna oyunda hediye gönderirsin.'} />
@@ -83,7 +83,7 @@ export default function StonesScreen({ navigation, route }: any) {
         <Segmented options={[{ id: 'week', label: 'Bu hafta' }, { id: 'month', label: 'Bu ay' }, { id: 'all', label: 'Tümü' }]} value={period} onChange={setPeriod} />
         <View style={styles.balance}>
           <View style={styles.stone} />
-          <Text style={{ fontSize: 26, fontWeight: '800', color: colors.navy }}>{total ?? '–'}</Text>
+          <Text style={{ fontSize: 26, fontWeight: '800', color: colors.text }}>{total ?? '–'}</Text>
           <Text style={styles.cap}>Kullanılabilir</Text>
         </View>
         <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -98,9 +98,9 @@ export default function StonesScreen({ navigation, route }: any) {
         </View>
         {!childId && (
           <Pressable onPress={() => navigation.navigate('GiftShop')} style={styles.shop} accessibilityRole="button">
-            <Ionicons name="gift-outline" size={18} color="#fff" />
-            <Text style={{ flex: 1, fontSize: 15, fontWeight: '700', color: '#fff' }}>Hediye dükkânı</Text>
-            <Ionicons name="chevron-forward" size={18} color="#fff" />
+            <Ionicons name="gift-outline" size={18} color={colors.onInk} />
+            <Text style={{ flex: 1, fontSize: 15, fontWeight: '700', color: colors.onInk }}>Hediye dükkânı</Text>
+            <Ionicons name="chevron-forward" size={18} color={colors.onInk} />
           </Pressable>
         )}
         <View style={styles.list}>
@@ -111,7 +111,7 @@ export default function StonesScreen({ navigation, route }: any) {
             <Text style={[styles.th, { width: 44, textAlign: 'right' }]}>Kalan</Text>
           </View>
           {moves === null ? (
-            <ActivityIndicator color={colors.navy} style={{ padding: 16 }} />
+            <ActivityIndicator color={colors.ink} style={{ padding: 16 }} />
           ) : shown.length === 0 ? (
             <Text style={[styles.cap, { padding: 14, textAlign: 'center' }]}>Bu dönemde hareket yok.</Text>
           ) : shown.map((m) => (
@@ -133,15 +133,15 @@ export default function StonesScreen({ navigation, route }: any) {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6 },
-  topTitle: { fontSize: 16, fontWeight: '700', color: colors.navy },
+  topTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
   cap: { fontSize: 12, color: colors.muted },
-  balance: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderRadius: radius.md, padding: 16 },
-  stone: { width: 18, height: 18, borderRadius: 9, backgroundColor: colors.gold, borderWidth: 3, borderColor: '#F6D77A' },
+  balance: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: radius.md, padding: 16, ...shadow.card },
+  stone: { width: 18, height: 18, borderRadius: 9, backgroundColor: colors.gold, borderWidth: 3, borderColor: colors.amberEdge },
   box: { flex: 1, borderRadius: radius.md, padding: 14, gap: 2 },
   big: { fontSize: 20, fontWeight: '800' },
-  shop: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.navy, borderRadius: radius.md, paddingHorizontal: 16, height: 52 },
-  list: { backgroundColor: '#fff', borderRadius: radius.md, paddingHorizontal: 12 },
+  shop: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.ink, borderRadius: radius.pill, paddingHorizontal: 16, height: 52 },
+  list: { backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 12, ...shadow.card },
   line: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   th: { fontSize: 11, fontWeight: '700', color: colors.muted },
-  td: { fontSize: 13, color: colors.navy },
+  td: { fontSize: 13, color: colors.text },
 });

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, Pressable, Alert, StyleSheet, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius } from '../theme';
+import { colors, radius, shadow } from '../theme';
 import { useStore, Task } from '../store';
 import { Suggestion, decideSuggestion, suggestionsDecided } from '../lib/clinic';
 import { taskDayPartOf } from '../data/dayParts';
@@ -88,7 +88,7 @@ export default function ChangeSuggestionCard({ items, childName, onDecided }: { 
   return (
     <View style={styles.card}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Ionicons name="swap-horizontal" size={18} color={colors.navy} />
+        <Ionicons name="swap-horizontal" size={18} color={colors.ink} />
         <Text style={[styles.h, { flex: 1 }]}>Uzmanın değişiklik önerisi</Text>
         <Text style={styles.pill}>{r ? `${r.title}` : 'Adım'}</Text>
       </View>
@@ -101,7 +101,7 @@ export default function ChangeSuggestionCard({ items, childName, onDecided }: { 
               <Text style={styles.item}>{t?.emoji ?? s.emoji} {t?.title ?? s.title}</Text>
               {t ? diffs(t, s).map((d, i) => (
                 <Text key={i} style={styles.diff}>
-                  {d.old ? <Text style={styles.old}>{d.old}</Text> : null}{d.old ? ' → ' : ''}<Text style={{ fontWeight: '700', color: s.changeRemove ? colors.danger : colors.navy }}>{d.now}</Text>
+                  {d.old ? <Text style={styles.old}>{d.old}</Text> : null}{d.old ? ' → ' : ''}<Text style={{ fontWeight: '700', color: s.changeRemove ? colors.danger : colors.text }}>{d.now}</Text>
                 </Text>
               )) : <Text style={styles.cap}>Bu adım artık listende yok</Text>}
             </View>
@@ -109,7 +109,7 @@ export default function ChangeSuggestionCard({ items, childName, onDecided }: { 
         })}
       </View>
       <Text style={styles.cap}>Uygulanınca aynı adımlar güncellenir; yapılanlar, onaylar ve inciler değişmez.</Text>
-      {busy ? <ActivityIndicator color={colors.navy} style={{ marginVertical: 8 }} /> : (
+      {busy ? <ActivityIndicator color={colors.ink} style={{ marginVertical: 8 }} /> : (
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Pressable style={[styles.ghost, { flex: 1 }]} onPress={decline} accessibilityRole="button"><Text style={styles.ghostText}>Şimdilik değil</Text></Pressable>
           <Pressable style={[styles.cta, { flex: 1 }]} onPress={() => { tap(); apply(); }} accessibilityRole="button"><Text style={styles.ctaText}>Uygula</Text></Pressable>
@@ -120,15 +120,15 @@ export default function ChangeSuggestionCard({ items, childName, onDecided }: { 
 }
 
 const styles = StyleSheet.create({
-  card: { gap: 12, backgroundColor: '#fff', borderRadius: radius.md, padding: 16, borderWidth: 1, borderColor: '#F3DFA2' },
-  h: { fontSize: 15, fontWeight: '700', color: colors.navy },
-  pill: { fontSize: 11, fontWeight: '700', color: colors.navy, backgroundColor: colors.today, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
+  card: { gap: 12, backgroundColor: colors.card, borderRadius: radius.md, padding: 16, ...shadow.card },
+  h: { fontSize: 15, fontWeight: '700', color: colors.text },
+  pill: { fontSize: 11, fontWeight: '700', color: colors.text, backgroundColor: colors.inset, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
   cap: { fontSize: 12, lineHeight: 17, color: colors.muted },
-  item: { fontSize: 14, fontWeight: '600', color: colors.navy },
-  diff: { fontSize: 13, color: colors.navy, marginLeft: 26 },
+  item: { fontSize: 14, fontWeight: '600', color: colors.text },
+  diff: { fontSize: 13, color: colors.text, marginLeft: 26 },
   old: { color: colors.muted, textDecorationLine: 'line-through' },
-  cta: { height: 48, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
-  ctaText: { color: '#fff', fontSize: 15, fontWeight: '700' },
-  ghost: { height: 48, borderRadius: radius.md, backgroundColor: '#F1F2F6', alignItems: 'center', justifyContent: 'center' },
-  ghostText: { color: colors.navy, fontWeight: '600' },
+  cta: { height: 48, borderRadius: radius.pill, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
+  ctaText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
+  ghost: { height: 48, borderRadius: radius.pill, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
+  ghostText: { color: colors.text, fontWeight: '600' },
 });

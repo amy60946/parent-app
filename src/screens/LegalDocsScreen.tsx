@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius } from '../theme';
+import { colors, radius, shadow } from '../theme';
 import { IconButton } from '../components/ui';
 import { LegalDoc, legalDocs } from '../lib/legal';
 import { formatTR, toISO } from '../dates';
@@ -32,7 +32,7 @@ export default function LegalDocsScreen({ navigation }: any) {
         <View style={{ width: 40 }} />
       </View>
       <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }}>
-        {docs === undefined ? <ActivityIndicator color={colors.navy} /> : docs === null ? (
+        {docs === undefined ? <ActivityIndicator color={colors.ink} /> : docs === null ? (
           <Text style={styles.cap}>Metinler sunucu güncellenince burada listelenecek.</Text>
         ) : (
           <View style={styles.list}>
@@ -63,7 +63,7 @@ export default function LegalDocsScreen({ navigation }: any) {
           </Pressable>
         </View>
         <Pressable onPress={() => navigation.navigate('Kvkk')} style={styles.kvkk} accessibilityRole="button">
-          <Ionicons name="shield-outline" size={18} color={colors.navy} />
+          <Ionicons name="shield-outline" size={18} color={colors.ink} />
           <Text style={[styles.h, { flex: 1 }]}>KVKK başvurusu ve başvurularım</Text>
           <Ionicons name="chevron-forward" size={16} color={colors.muted} />
         </Pressable>
@@ -75,11 +75,11 @@ export default function LegalDocsScreen({ navigation }: any) {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6 },
-  topTitle: { fontSize: 16, fontWeight: '700', color: colors.navy },
-  list: { backgroundColor: '#fff', borderRadius: radius.md, paddingHorizontal: 14 },
+  topTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
+  list: { backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 14, ...shadow.card },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 14 },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
-  h: { fontSize: 15, fontWeight: '600', color: colors.navy },
+  h: { fontSize: 15, fontWeight: '600', color: colors.text },
   cap: { fontSize: 12, lineHeight: 17, color: colors.muted },
-  kvkk: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderRadius: radius.md, padding: 14 },
+  kvkk: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: radius.md, padding: 14, ...shadow.card },
 });

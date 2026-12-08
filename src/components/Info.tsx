@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Modal, Pressable, Text, View, ScrollView, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius } from '../theme';
+import { colors, radius, shadow } from '../theme';
 import { useModalOpen } from '../lib/modal';
 
 // "i" düğmesi: uzun açıklama ekranda yazılmaz, ilgili başlığın/eylemin yanındaki i'ye dokununca açılır.
@@ -20,7 +20,7 @@ export default function Info({ title, text, children, size = 18, color = colors.
         <Pressable style={styles.backdrop} onPress={() => setOpen(false)} accessibilityLabel="Kapat">
           <Pressable style={styles.card} onPress={() => {}}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Ionicons name="information-circle" size={22} color={colors.navy} />
+              <Ionicons name="information-circle" size={22} color={colors.ink} />
               <Text style={styles.title} accessibilityRole="header">{title}</Text>
             </View>
             <ScrollView style={{ maxHeight: 420 }} contentContainerStyle={{ gap: 8 }}>
@@ -28,7 +28,7 @@ export default function Info({ title, text, children, size = 18, color = colors.
               {children}
             </ScrollView>
             <Pressable onPress={() => setOpen(false)} style={styles.ok} accessibilityRole="button">
-              <Text style={{ color: '#fff', fontSize: 15, fontWeight: '700' }}>Tamam</Text>
+              <Text style={{ color: colors.onInk, fontSize: 15, fontWeight: '700' }}>Tamam</Text>
             </Pressable>
           </Pressable>
         </Pressable>
@@ -48,9 +48,9 @@ export function InfoTitle({ title, info, infoTitle, style }: { title: string; in
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(15,27,61,0.45)', alignItems: 'center', justifyContent: 'center', padding: 24 },
-  card: { width: '100%', maxWidth: 420, backgroundColor: '#fff', borderRadius: radius.lg, padding: 20, gap: 12 },
-  title: { flex: 1, fontSize: 17, fontWeight: '800', color: colors.navy },
-  text: { fontSize: 14, lineHeight: 21, color: colors.navy },
-  ok: { height: 46, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
+  backdrop: { flex: 1, backgroundColor: colors.scrim, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  card: { width: '100%', maxWidth: 420, backgroundColor: colors.card, borderRadius: radius.lg, padding: 20, gap: 12, ...shadow.float },
+  title: { flex: 1, fontSize: 17, fontWeight: '800', color: colors.text },
+  text: { fontSize: 14, lineHeight: 21, color: colors.text },
+  ok: { height: 46, borderRadius: radius.pill, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
 });

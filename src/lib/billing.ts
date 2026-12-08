@@ -49,9 +49,7 @@ export const restorePurchases = (): Promise<PurchaseResult> => storeRestore();
 // Deneme sayacı ve deneme metinleri bayraktan bağımsız kalktı (kullanıcı kararı 7 Aralık 2026): sunucu 'trial' dönse de ekranda gün sayısı yok.
 export const PARENT_PAYWALL_FLAG = 'parent_paywall';
 
-// Ücretsiz planda kapalı bir şeye dokunulunca (ya da sunucu premium_required dönünce) üyelik ekranı açılır.
-type Listener = (reason?: string) => void;
-const listeners = new Set<Listener>();
-export const onPremiumRequired = (fn: Listener) => { listeners.add(fn); return () => { listeners.delete(fn); }; };
-// Dinleyen yoksa (bayrak parent_paywall kapalı: üyelik ekranı yok) false döner; çağıran kullanıcıya düz uyarı gösterir (sessiz kalmasın).
-export const requestPremium = (reason?: string) => { listeners.forEach((fn) => fn(reason)); return listeners.size > 0; };
+// Üyelik ekranı uygulamadan kaldırıldı (Moyo ücretsiz; kullanıcı kararı 8 Aralık 2026): hiçbir ekran açılmaz, hep false döner.
+// Çağıran (sunucu premium_required dönünce ya da ücretsiz plan sınırında) kullanıcıya düz uyarı gösterir: sunucunun Türkçe metni
+// errorText(e) ile, sessiz kalmaz. PaywallScreen ve lib/purchases.ts ileride gerekebilir diye durur.
+export const requestPremium = (_reason?: string): boolean => false;

@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, FlatList, Pressable, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius } from '../theme';
+import { colors, radius, shadow } from '../theme';
 import { IconButton } from '../components/ui';
 import { useNotifications } from '../notifications';
 import { AppNotification } from '../lib/notifications';
@@ -84,8 +84,8 @@ function nudgeTarget(kind: unknown): [string, object?] {
     case 'routine_none': return ['CreateTask'];
     case 'done_none': return ['Tabs', { screen: 'Maceralar' }];
     case 'review_waiting': return ['Review'];
-    case 'trial_ending': return flagOn(PARENT_PAYWALL_FLAG) ? ['Paywall'] : ['Tabs', { screen: 'Ben' }];
-    default: return ['Tabs', { screen: 'Ben' }]; // inactive ve bilinmeyenler
+    // trial_ending: üyelik ekranı yok (Moyo ücretsiz, 8 Aralık 2026) → ana ekran
+    default: return ['Tabs', { screen: 'Ben' }]; // inactive, trial_ending ve bilinmeyenler
   }
 }
 export function openNotification(navigation: any, n: Pick<AppNotification, 'kind' | 'data'>) {
@@ -134,7 +134,7 @@ export default function NotificationsScreen({ navigation }: any) {
         renderItem={({ item: n }) => (
           <Pressable onPress={() => open(n)} onLongPress={() => remove(n.id)} style={[styles.row, !n.readAt && styles.unread]}
             accessibilityHint={notificationTarget(n) ? 'Açmak için dokun. Uzun basınca silinir' : 'Uzun basınca silinir'}>
-            <Ionicons name={icon[n.kind] ?? 'notifications-outline'} size={20} color={colors.navy} />
+            <Ionicons name={icon[n.kind] ?? 'notifications-outline'} size={20} color={colors.ink} />
             <View style={{ flex: 1 }}>
               <Text style={[styles.h, !n.readAt && { fontWeight: '700' }]}>{n.title}</Text>
               {!!n.body && <Text style={styles.cap}>{n.body}</Text>}
@@ -152,12 +152,12 @@ export default function NotificationsScreen({ navigation }: any) {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 8 },
-  title: { flex: 1, fontSize: 17, fontWeight: '700', color: colors.navy },
-  link: { fontSize: 13, fontWeight: '600', color: colors.navy },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.md, backgroundColor: '#fff' },
-  unread: { backgroundColor: '#EEF1F9' },
-  h: { fontSize: 14, fontWeight: '600', color: colors.navy },
+  title: { flex: 1, fontSize: 17, fontWeight: '700', color: colors.text },
+  link: { fontSize: 13, fontWeight: '600', color: colors.link },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.md, backgroundColor: colors.card, ...shadow.card },
+  unread: { backgroundColor: colors.inset },
+  h: { fontSize: 14, fontWeight: '600', color: colors.text },
   cap: { fontSize: 12, color: colors.muted, marginTop: 2 },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.gold },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.progress },
   empty: { textAlign: 'center', color: colors.muted, marginTop: 40, lineHeight: 20, paddingHorizontal: 20 },
 });

@@ -107,7 +107,7 @@ export default function IncidentScreen({ navigation, route }: any) {
   const wanted = route.params?.behaviorId ?? null;
   const awaited = refreshing && (!links.length || (!!wanted && !links.some((l) => l.behaviors.some((x) => x.id === wanted))));
   if (all === undefined || awaited) {
-    return <SafeAreaView style={styles.safe}><ActivityIndicator color={colors.navy} style={{ marginTop: 60 }} /></SafeAreaView>;
+    return <SafeAreaView style={styles.safe}><ActivityIndicator color={colors.ink} style={{ marginTop: 60 }} /></SafeAreaView>;
   }
   if (!links.length) {
     return (
@@ -149,7 +149,7 @@ export default function IncidentScreen({ navigation, route }: any) {
                 return (
                   <Pressable key={l.linkId} onPress={() => { if (!on) tick(); setLinkId(l.linkId); setPick(null); }} style={[styles.chip, on && styles.chipOn]}
                     accessibilityRole="radio" accessibilityState={{ selected: on }}>
-                    <Text style={[styles.chipText, on && { color: '#fff' }]}>{l.childName || 'Çocuk'}</Text>
+                    <Text style={[styles.chipText, on && { color: colors.onSel }]}>{l.childName || 'Çocuk'}</Text>
                   </Pressable>
                 );
               })}
@@ -167,7 +167,7 @@ export default function IncidentScreen({ navigation, route }: any) {
                 <Text style={styles.noneText}>Bugün hiç olmadıysa:</Text>
                 <Pressable onPress={() => { tap(); markNone(b.id, b.title); }} disabled={noneBusy} hitSlop={12} accessibilityRole="button"
                   accessibilityHint="Olay bildirmeden, bu davranışın bugün hiç olmadığını kaydeder">
-                  {noneBusy ? <ActivityIndicator color={colors.navy} /> : <Text style={styles.noneLink}>"Bugün olmadı" diye işaretle</Text>}
+                  {noneBusy ? <ActivityIndicator color={colors.ink} /> : <Text style={styles.noneLink}>"Bugün olmadı" diye işaretle</Text>}
                 </Pressable>
               </View>
             )}
@@ -236,12 +236,13 @@ export default function IncidentScreen({ navigation, route }: any) {
           <Text style={[p.tiny, { flexShrink: 0 }]}>{n} / 3</Text>
           <IconButton name="close" label="Kapat" onPress={close} />
         </View>
-        <Bar pct={(n / 3) * 100} tone={colors.navy} />
+        <Bar pct={(n / 3) * 100} tone={colors.progress} />
         {!!link?.childName && <Text style={p.tiny}>{link.childName}</Text>}
       </View>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={{ padding: 20, gap: 12, flexGrow: 1 }} keyboardShouldPersistTaps="handled">{content}</ScrollView>
-        {footer}
+        {/* Ortak Footer 14 pt içeride; düğmeler sayfa içeriğiyle (20) aynı hizada olsun */}
+        <View style={{ paddingHorizontal: 6, backgroundColor: colors.card }}>{footer}</View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -260,7 +261,7 @@ function Choices({ label, list, value, onChange, text, onText, placeholder }: {
           return (
             <Pressable key={o} onPress={() => { tick(); onChange(on ? null : o); }} style={[styles.chip, on && styles.chipOn, { maxWidth: '100%' }]}
               accessibilityRole="radio" accessibilityState={{ selected: on }}>
-              <Text style={[styles.chipText, on && { color: '#fff' }]}>{o}</Text>
+              <Text style={[styles.chipText, on && { color: colors.onSel }]}>{o}</Text>
             </Pressable>
           );
         })}
@@ -273,14 +274,14 @@ function Choices({ label, list, value, onChange, text, onText, placeholder }: {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   top: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 },
-  chip: { borderWidth: 1, borderColor: colors.line, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: '#fff' },
-  chipOn: { backgroundColor: colors.navy, borderColor: colors.navy },
-  chipText: { fontSize: 14, fontWeight: '700', color: colors.navy },
+  chip: { borderWidth: 1, borderColor: 'transparent', borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: colors.card },
+  chipOn: { backgroundColor: colors.sel },
+  chipText: { fontSize: 14, fontWeight: '700', color: colors.text },
   noneRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 4, marginTop: 16, minHeight: 32 },
-  noneText: { fontSize: 14, color: '#5A6178', flexShrink: 1 },
-  noneLink: { fontSize: 14, fontWeight: '700', color: colors.navy, textDecorationLine: 'underline' },
-  primary: { height: 52, borderRadius: radius.pill, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
-  primaryText: { color: '#fff', fontSize: 16, fontWeight: '700' },
-  ghost: { height: 50, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
-  ghostText: { color: colors.navy, fontSize: 15, fontWeight: '600' },
+  noneText: { fontSize: 14, color: colors.muted, flexShrink: 1 },
+  noneLink: { fontSize: 14, fontWeight: '700', color: colors.link },
+  primary: { height: 52, borderRadius: radius.pill, backgroundColor: colors.cta, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
+  primaryText: { color: colors.onCta, fontSize: 16, fontWeight: '700' },
+  ghost: { height: 50, borderRadius: radius.pill, borderWidth: 1, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.inset },
+  ghostText: { color: colors.text, fontSize: 15, fontWeight: '600' },
 });

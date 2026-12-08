@@ -3,7 +3,7 @@ import { View, Text, Pressable, ScrollView, StyleSheet, Share, ActivityIndicator
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import Info from '../components/Info';
-import { colors, radius } from '../theme';
+import { colors, radius, shadow } from '../theme';
 import { useStore } from '../store';
 import { useCare, groupClinicians } from '../lib/care';
 import { TELL_CLINICIAN } from '../data/clinicTexts';
@@ -54,12 +54,12 @@ export default function CareScreen({ navigation, route }: any) {
   const invites = (care?.invites ?? []).map((inv) => (
     <Pressable key={inv.code} onPress={() => navigation.navigate('Invite', { invite: inv })} style={styles.invite} accessibilityRole="button"
       accessibilityLabel={`${inv.clinician || inv.clinic} seni bekliyor`}>
-      <Ionicons name="mail-unread-outline" size={20} color={colors.navy} />
+      <Ionicons name="mail-unread-outline" size={20} color={colors.ink} />
       <View style={{ flex: 1 }}>
         <Text style={styles.h}>{inv.clinician || inv.clinic} seni bekliyor</Text>
         <Text style={styles.cap}>{inv.childName ? `${inv.childName} için bilgileri kontrol et ve paylaş` : 'Çocuğunu seç ve paylaş'}</Text>
       </View>
-      <Ionicons name="chevron-forward" size={16} color={colors.navy} />
+      <Ionicons name="chevron-forward" size={16} color={colors.ink} />
     </Pressable>
   ));
 
@@ -79,7 +79,7 @@ export default function CareScreen({ navigation, route }: any) {
                 <Pressable key={c.clinicId} onPress={() => { if (!on) tick(); setSel(c.clinicId); }} style={[styles.pick, on && styles.pickOn]}
                   accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${c.name}${n ? `, ${n} bekleyen` : ''}`}>
                   <ClinicianAvatar name={c.name} size={26} light={on} />
-                  <Text style={[styles.pickText, on && { color: '#fff' }]} numberOfLines={1}>{c.name}</Text>
+                  <Text style={[styles.pickText, on && { color: colors.onSel }]} numberOfLines={1}>{c.name}</Text>
                   {n > 0 && <View style={styles.badge}><Text style={styles.badgeText}>{n}</Text></View>}
                 </Pressable>
               );
@@ -100,14 +100,14 @@ export default function CareScreen({ navigation, route }: any) {
           <Info title="Uzmanım" text={'Çocuğunla çalışan bir uzman (psikolog, ergoterapist, özel eğitim öğretmeni…) varsa rutin ilerlemesini ve davranış kayıtlarını onunla paylaşabilirsin. Uzmanın sana bir davet bağlantısı ya da kod gönderir.\n\nPaylaşım yalnız senin onayınla başlar, çocuk çocuk seçilir ve istediğin an durur. Uzmanın verdiği program ve rutin önerileri burada görünür.'} />
         </View>
 
-        {care === null ? <ActivityIndicator color={colors.navy} style={{ marginTop: 30 }} /> : (
+        {care === null ? <ActivityIndicator color={colors.ink} style={{ marginTop: 30 }} /> : (
           <>
             {/* Uzmanın daveti bağlandı ama çocuk henüz paylaşılmadı (akislar.md 10 adım 6) */}
             {invites}
 
             <View style={styles.card}>
               <Pressable onPress={() => navigation.navigate('Invite')} style={styles.row} accessibilityRole="button">
-                <View style={styles.plus}><Ionicons name="add" size={20} color={colors.navy} /></View>
+                <View style={styles.plus}><Ionicons name="add" size={20} color={colors.ink} /></View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.rowTitle}>Uzman bağla</Text>
                   <Text style={styles.cap}>Uzmanından aldığın kodla</Text>
@@ -120,7 +120,7 @@ export default function CareScreen({ navigation, route }: any) {
               <Text style={styles.h}>Uzmanın Moyo'yu bilmiyor mu?</Text>
               <Text style={styles.text}>Çocuğunla çalışan uzman ClinicApp'te hesap açıp sana bir davet kodu gönderebilir. Kısa bir mesajla anlat.</Text>
               <Pressable onPress={tell} style={styles.tipBtn} accessibilityRole="button">
-                <Ionicons name="share-outline" size={16} color={colors.navy} />
+                <Ionicons name="share-outline" size={16} color={colors.ink} />
                 <Text style={styles.tipBtnText}>Uzmanına anlat</Text>
               </Pressable>
             </View>
@@ -134,22 +134,22 @@ export default function CareScreen({ navigation, route }: any) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
-  title: { fontSize: 26, fontWeight: '800', color: colors.navy },
-  h: { fontSize: 15, fontWeight: '700', color: colors.navy },
+  title: { fontSize: 26, fontWeight: '800', color: colors.text },
+  h: { fontSize: 15, fontWeight: '700', color: colors.text },
   cap: { fontSize: 12, lineHeight: 16, color: colors.muted },
-  text: { fontSize: 14, lineHeight: 20, color: '#4A5165' },
-  card: { backgroundColor: '#fff', borderRadius: radius.md, paddingHorizontal: 16 },
+  text: { fontSize: 14, lineHeight: 20, color: colors.muted },
+  card: { backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 16, ...shadow.card },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
-  rowTitle: { fontSize: 16, fontWeight: '700', color: colors.navy },
-  plus: { width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: colors.line, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
+  rowTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
+  plus: { width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: colors.faint, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
   badge: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center' },
-  badgeText: { fontSize: 12, fontWeight: '800', color: colors.navy },
-  pick: { flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: 240, height: 40, paddingLeft: 7, paddingRight: 12, borderRadius: radius.pill, backgroundColor: '#fff' },
-  pickOn: { backgroundColor: colors.navy },
-  pickText: { flexShrink: 1, fontSize: 14, fontWeight: '700', color: colors.navy },
-  invite: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFF6DE', borderRadius: radius.md, padding: 14, borderWidth: 1, borderColor: '#F3DFA2' },
-  tip: { backgroundColor: '#FFF4D6', borderRadius: radius.lg, padding: 16, gap: 8 },
-  tipBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 4, paddingHorizontal: 14, height: 40, borderRadius: radius.pill, backgroundColor: '#fff' },
-  tipBtnText: { fontSize: 14, fontWeight: '700', color: colors.navy },
+  badgeText: { fontSize: 12, fontWeight: '800', color: colors.black },
+  pick: { flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: 240, height: 40, paddingLeft: 7, paddingRight: 12, borderRadius: radius.pill, backgroundColor: colors.card },
+  pickOn: { backgroundColor: colors.sel },
+  pickText: { flexShrink: 1, fontSize: 14, fontWeight: '700', color: colors.text },
+  invite: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radius.md, padding: 14, ...shadow.card },
+  tip: { backgroundColor: colors.card, borderRadius: radius.lg, padding: 16, gap: 8, ...shadow.card },
+  tipBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 4, paddingHorizontal: 14, height: 40, borderRadius: radius.pill, backgroundColor: colors.inset },
+  tipBtnText: { fontSize: 14, fontWeight: '700', color: colors.text },
 });

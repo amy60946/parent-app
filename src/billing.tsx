@@ -1,14 +1,13 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { AppState } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Access, fetchAccess, onPremiumRequired, requestPremium, PARENT_PAYWALL_FLAG } from './lib/billing';
+import { Alert, AppState } from 'react-native';
+import { Access, fetchAccess, requestPremium, PARENT_PAYWALL_FLAG } from './lib/billing';
 import { useFlag } from './clientConfig';
 import { onStoreChange, storeEnabled, storeIdentify, storePrices, StorePrices } from './lib/purchases';
 import { useAuth } from './lib/auth';
 import { useStore } from './store';
 import { todayISO } from './dates';
 
-// Abonelik durumu + ücretsiz plan sınırları. Sınırlar sunucuda da var; burada önceden uyarıp üyelik ekranını açar.
+// Abonelik durumu + ücretsiz plan sınırları. Sınırlar sunucuda da var; burada önceden uyarır (üyelik ekranı 8 Aralık 2026'dan beri yok).
 export type Feature = 'task' | 'child' | 'reward' | 'stones' | 'message' | 'abc';
 
 const featureText: Record<Feature, string> = {
@@ -27,14 +26,13 @@ type Billing = {
   refreshAfterPurchase: () => Promise<void>;
   storeOn: boolean; // mağaza anahtarı var (iOS)
   prices: StorePrices | null; // mağaza fiyatları; null ise plans.ts yer tutucuları
-  // İzin varsa true; yoksa üyelik ekranını açar ve false döner
+  // İzin varsa true; yoksa sınırı düz uyarıyla söyler ve false döner
   allow: (f: Feature) => boolean;
   // Bayrak parent_paywall (yoksa kapalı): kapalıyken Moyo ücretsiz, üyelikle ilgili hiçbir şey görünmez
   paywall: boolean;
 };
 
 const Ctx = createContext<Billing | null>(null);
-const SHOWN_KEY = 'paywall-shown';
 
 export const activeTaskCount = (tasks: ReturnType<typeof useStore>['tasks']) => {
   const today = todayISO();
@@ -44,7 +42,7 @@ export const activeTaskCount = (tasks: ReturnType<typeof useStore>['tasks']) => 
 const member = (a: Access | null) => a?.state === 'premium' || a?.state === 'clinic';
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export function BillingProvider({ children, onPaywall }: { children: React.ReactNode; onPaywall: (reason?: string) => void }) {
+export function BillingProvider({ children }: { children: React.ReactNode }) {
   const { familyId, tasks, children: kids } = useStore();
   const { session } = useAuth();
   const uid = session?.user.id;
@@ -80,29 +78,17 @@ export function BillingProvider({ children, onPaywall }: { children: React.React
     const sub = AppState.addEventListener('change', (s) => { if (s === 'active') refresh(); });
     return () => sub.remove();
   }, [refresh]);
-  // Bayrak kapalıyken sunucunun premium_required ipucu da üyelik ekranı açmaz
-  useEffect(() => (paywall ? onPremiumRequired(onPaywall) : undefined), [paywall, onPaywall]);
 
   // Mağazada üyelik etkin ama sunucu henüz güncellenmedi (webhook birkaç saniye sürer): kısıt gösterme
   const access = useMemo<Access | null>(() => (server && entitled && !member(server) && server.state !== 'unknown'
     ? { ...server, state: 'premium', full: true } : server), [server, entitled]);
 
-  // Ücretsiz plan ve ödeme açık (bayrak parent_paywall): günde bir kez açılışta üyelik ekranı
-  useEffect(() => {
-    if (!paywall || access?.state !== 'expired' || !access.enforced) return;
-    const today = todayISO();
-    AsyncStorage.getItem(SHOWN_KEY).then((d) => {
-      if (d === today) return;
-      AsyncStorage.setItem(SHOWN_KEY, today).catch(() => {});
-      onPaywall();
-    }).catch(() => {});
-  }, [access, onPaywall, paywall]);
-
   const allow = useCallback((f: Feature) => {
     if (!paywall || !access || access.full) return true;
     if (f === 'task' && activeTaskCount(tasks) < access.limits.maxTasks) return true;
     if (f === 'child' && kids.length < access.limits.maxChildren) return true;
-    requestPremium(featureText[f]);
+    // Üyelik ekranı yok (requestPremium false): sınır düz uyarıyla söylenir, dokunuş sessiz kalmaz
+    if (!requestPremium(featureText[f])) Alert.alert(featureText[f]);
     return false;
   }, [access, tasks, kids.length, paywall]);
 
