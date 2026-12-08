@@ -96,10 +96,11 @@
           <button type="button" data-v="k2">K2</button>
           <button type="button" data-v="k3">K3</button>
         </div>
-        <p class="note" data-for="simdi"><b>Bugünkü:</b> her davranışta 7 daire, iki düğme ve açıklama satırı.</p>
-        <p class="note" data-for="k1" hidden><b>K1 · Tek satır</b> <span class="rec">öneri</span><br>Her davranış tek satır: önceki 6 günün küçük işaretleri ve bugünün dairesi. Geçmiş gün ve "Olay bildir" satıra dokununca açılan sayfada.</p>
-        <p class="note" data-for="k2" hidden><b>K2 · Ortak gün şeridi:</b> günler kartın üstünde bir kez; altta her davranış için seçili günün dairesi.</p>
-        <p class="note" data-for="k3" hidden><b>K3 · Sade şerit:</b> bugünkü düzenin kısası: düğmeler ve açıklama satırı yok, bugünün dairesine dokunulur.</p>
+        <p class="note" data-for="simdi" hidden><b>Bugünkü:</b> her davranışta 7 daire, iki düğme ve altta açıklama satırı. En uzun düzen.</p>
+        <p class="note" data-for="k1"><b>K1 · Tek satır</b> <span class="rec">öneri</span><br>Her davranış tek satır: önceki 6 günün küçük işaretleri ve bugünün dairesi. Daireye dokun: "olmadı". Satıra dokun: son 7 gün açılır. Bugünkünün yarısı kadar yer tutar.</p>
+        <p class="note" data-for="k2" hidden><b>K2 · Ortak gün şeridi:</b> günler kartın üstünde bir kez; altta her davranış için seçili günün dairesi. Geçmişi görmek için gün gün dolaşılır.</p>
+        <p class="note" data-for="k3" hidden><b>K3 · Sade şerit:</b> bugünkü düzenin kısası: her davranışta 7 daire durur, düğmeler ve açıklama satırı yok.</p>
+        <p class="note">Yeni üç düzende açıklama başlığın yanındaki (i) düğmesinde, "Olay bildir" kartın altında.</p>
       </div>
 
       <div class="group" data-key="theme">
@@ -133,8 +134,8 @@
 </div>
 
 <script>
-  const KEY = 'moyo-gorunum-secim-v1';
-  const DEFAULTS = { mor: '2', kart: 'simdi', theme: 'light', yazi: 'lacivert' };
+  const KEY = 'moyo-gorunum-secim-v2';
+  const DEFAULTS = { mor: '2', kart: 'k1', theme: 'light', yazi: 'lacivert' };
   const ATTR = { mor: 'data-mor', kart: 'data-kart', theme: 'data-theme', yazi: 'data-yazi' };
   const LABEL = {
     mor: { 1: 'Az', 2: 'Orta', 3: 'Çok' },

@@ -372,9 +372,10 @@ function Mail() {
             <Pressable
               key={c.id}
               onPress={() => navigation.navigate('Chat', { childId: c.id })}
-              style={[styles.convRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line }]}
+              style={styles.convRow}
               accessibilityLabel={`${c.name} ile sohbet`}
             >
+              {i > 0 && <View style={[styles.rowSep, { left: 14 }]} />}
               <Avatar id={c.avatar} size={48} />
               <View style={{ flex: 1, gap: 3 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -433,7 +434,8 @@ function Account({ onLogout }: { onLogout?: () => void }) {
     <ScrollView {...bar.scrollProps} contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: bar.contentInsetBottom }}>
       <Card style={{ padding: 0 }}>
         {rows.map((r, i) => (
-          <Pressable key={r.label} onPress={r.id ? () => pick(r.id!) : soon} style={[styles.accRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line }]}>
+          <Pressable key={r.label} onPress={r.id ? () => pick(r.id!) : soon} style={styles.accRow}>
+            {i > 0 && <View style={[styles.rowSep, { left: 16 }]} />}
             <Ionicons name={r.icon} size={20} color={colors.ink} />
             <Text style={{ flex: 1, fontSize: 15, color: colors.text }}>{r.label}</Text>
             {r.id === 'membership' && !!memberText && <Text style={{ fontSize: 13, color: colors.muted }}>{memberText}</Text>}
@@ -664,9 +666,9 @@ function AgeBandPicker({ value, birthday, onChange }: { value?: AgeBand; birthda
 const styles = StyleSheet.create({
   pencil: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
   editBtn: { flex: 1, height: 46, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
-  link: { fontSize: 13, fontWeight: '600', color: colors.link },
+  link: { fontSize: 13, fontWeight: '700', color: colors.link },
   stoneDot: { width: 16, height: 16, borderRadius: 8, backgroundColor: colors.gold, borderWidth: 3, borderColor: colors.amberEdge },
-  shopBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 48, borderRadius: radius.md, backgroundColor: colors.amberBg },
+  shopBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 48, borderRadius: radius.pill, backgroundColor: colors.inset },
   stats: { flexDirection: 'row', alignItems: 'stretch', paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   statsSep: { width: StyleSheet.hairlineWidth, backgroundColor: colors.line },
   mini: { fontSize: 17, fontWeight: '800' },
@@ -680,7 +682,9 @@ const styles = StyleSheet.create({
   input: { letterSpacing: 0, backgroundColor: colors.inset, borderRadius: radius.sm, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: colors.text, marginTop: 4 },
   convRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 14 },
   accRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 16 },
-  logout: { height: 50, borderRadius: radius.pill, borderWidth: 1, borderColor: 'transparent', backgroundColor: colors.dangerBg, alignItems: 'center', justifyContent: 'center' },
+  // Ayırıcı satırın iç boşluğu kadar içeriden başlar (öteki ekranlardaki gibi)
+  rowSep: { position: 'absolute', top: 0, right: 0, height: StyleSheet.hairlineWidth, backgroundColor: colors.line },
+  logout: { height: 50, borderRadius: radius.pill, borderWidth: 1, borderColor: 'transparent', backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
   cta: { height: 52, borderRadius: radius.pill, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   ctaText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
   coins: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.amberBg, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 6 },
