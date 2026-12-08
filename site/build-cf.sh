@@ -52,6 +52,8 @@ PY
   # /d/<anahtar> → /davet/ (adres çubuğu /d/<anahtar> kalır; sayfa anahtarı oradan okur). Hedef /d/ altında OLMAZ: Cloudflare
 # /d/index.html'i /d/'ye kısaltır, kural kendini tetikler ("Infinite loop detected", 6 Kasım 2026 ilk yayın).
 printf '/d/*  /davet/  200\n' > "$OUT/_redirects"
+  # Moyo Ebeveyn fiyat sayfası kalktı (8 Aralık 2026, ürün ücretsiz): eski adres boşa düşmesin, Moyo Ebeveyn sayfasına
+  printf '/ebeveyn/fiyat/  /ebeveyn/  301\n/ebeveyn/fiyat  /ebeveyn/  301\n' >> "$OUT/_redirects"
   printf '%s\n\n/.well-known/apple-app-site-association\n  Content-Type: application/json\n  Cache-Control: max-age=3600\n' "$SEC" > "$OUT/_headers"
   echo "✓ dist-site/ hazır (AASA: $TEAM.$BUNDLE_ID)";;
 ebeveyn)
