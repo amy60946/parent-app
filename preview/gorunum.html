@@ -152,10 +152,13 @@
   const summary = () => `Moyo görünüm · mor: ${LABEL.mor[state.mor]} · kart: ${LABEL.kart[state.kart]} · koyu görünüm: ${LABEL.theme[state.theme]} · "moyo" yazısı: ${LABEL.yazi[state.yazi]}`;
 
   function applyToApp() {
+    const attrs = {};
+    for (const k of Object.keys(ATTR)) attrs[ATTR[k]] = state[k];
     let root;
     try { root = frame.contentDocument && frame.contentDocument.documentElement; } catch (e) { root = null; }
-    if (!root) return;
-    for (const k of Object.keys(ATTR)) root.setAttribute(ATTR[k], state[k]);
+    if (root) { for (const a of Object.keys(attrs)) root.setAttribute(a, attrs[a]); return; }
+    // çerçeve başka kökenden açıldıysa: uygulama iletiyi dinler (src/lib/previewOption.web.ts)
+    try { frame.contentWindow.postMessage({ type: 'moyo-gorunum', attrs }, '*'); } catch (e) { /* çerçeve hazır değil */ }
   }
   function render() {
     document.querySelectorAll('.group[data-key]').forEach((g) => {
@@ -172,7 +175,7 @@
   });
   frame.addEventListener('load', applyToApp);
   // Uygulama açılırken <html> özniteliklerini kendi de yazar; ilk saniyelerde birkaç kez yeniden uygula
-  let tries = 0; const again = setInterval(() => { applyToApp(); if (++tries > 12) clearInterval(again); }, 400);
+  let tries = 0; const again = setInterval(() => { applyToApp(); if (++tries > 25) clearInterval(again); }, 400);
 
   const copy = document.getElementById('copy');
   copy.addEventListener('click', async () => {
