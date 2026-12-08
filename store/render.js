@@ -39,7 +39,8 @@ const SLIDES = [
     crop: [16, 480, 408, 226], cut: 712, trust: true, eyebrow: 'İsteğe bağlı · Uzman' },
 ];
 const TRUST = ['Reklam yok', 'Veri satışı yok', 'Hesabınızı istediğiniz an silebilirsiniz'];
-const FOOT = 'Bazı özellikler Premium üyelik gerektirir. Örnekteki adlar kurgusaldır.';
+// 8 Aralık 2026: Moyo Ebeveyn ücretsiz; "Bazı özellikler Premium üyelik gerektirir." dipnotu kalktı.
+const FOOT = 'Örnekteki adlar kurgusaldır.';
 const POFI = 'Çocuğunuzun cihazındaki Pofi Adası oyunuyla birlikte çalışır.';
 
 /* ---------- Parçalar ---------- */

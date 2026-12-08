@@ -6,6 +6,7 @@
 //   items : görünen her öğenin kutusu, nokta cinsinden [x, y, w, h]. k: 't' metin, 'g' görsel/simge, 'b' zeminli kutu (satır, kart, çip, çubuk; br: köşe yarıçapı)
 //           render.js kartları bu kutulara göre yerleştirir ve hiçbir öğeyi yarım kapatmadığını denetler.
 // Her çekimde görünen metin denetlenir: beklenen sözcükler var mı, yasak sözcük (fiyat, deneme, "macera", eski ad, İngilizce hata) yok mu.
+// 8 Aralık 2026: Moyo Ebeveyn ücretsiz (üyelik ekranı uygulamadan kalktı); yasak sözcüklere Premium, üyelik, abonelik, ücret, satın al eklendi.
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -37,12 +38,13 @@ const SHOTS = [
     expect: ["Deniz'in", 'haftası', 'Deniz bu hafta 28 adımdan 26 tanesini tamamladı.', 'Geçen haftanın aynı günlerinden', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz', 'İyi gidenler'] },
   { name: 'davranis', state: 'pending', steps: ['Gelişim', '@Davranış kayıtları'], wait: 'Geçmiş kayıtlar',
     expect: ['Davranış kayıtları', 'Geçmiş kayıtlar', '21 Kasım 2026 · Akşam', 'Öncesinde : Ekran süresi bitti', 'Ne oldu : Diş fırçalamak istemedi', 'Sonrasında : Birlikte fırçaladık'] },
-  { name: 'uzman', state: 'pending', steps: ['Uzmanım'], wait: 'Rutin ve adım önerileri',
+  // solo: iPhone'da ailede tek çocuk (prep.js), "Paylaşılan çocuklar" kartı yüzen alt menünün üstünde biter
+  { name: 'uzman', state: 'pending', solo: ['iphone'], steps: ['Uzmanım'], wait: 'Rutin ve adım önerileri',
     expect: ['Elif Örnek', 'Rutin ve adım önerileri', 'Yatmadan önce kitap oku', 'Yatmadan önce 10 dakika birlikte kitap okuyun.', 'Şimdilik değil', 'Rutinlere ekle', 'Paylaşılan çocuklar', 'Paylaşılıyor'] },
   { name: 'oduller', state: 'approved', steps: ['Ödül'], wait: 'Hafta sonu parka gitmek',
     expect: ['Ödüller', 'Hafta sonu parka gitmek', '10 Güneş Taşı', 'Deniz'] },
 ];
-const FORBID = /ücretsiz|14 gün|deneme|\bTL\b|₺|indirim|macera|Nazlı|Fidan|Pofi|Android|Google|https?:|www\.|\.com\b|hata|yüklenemedi/i;
+const FORBID = /ücretsiz|14 gün|deneme|premium|üyelik|abonelik|ücret|satın al|\bTL\b|₺|indirim|macera|Nazlı|Fidan|Pofi|Android|Google|https?:|www\.|\.com\b|hata|yüklenemedi/i;
 const FORBID_CS = /undefined|NaN|\bnull\b|Error|\[object/;
 
 // Ekranda gerçekten görünen metin (başka sekmelerin bağlı kalan ekranları ve örtülen öğeler hariç)
@@ -126,7 +128,7 @@ const visibleItems = () => {
       await p.clock.install({ time: new Date(NOW) });
       p.on('pageerror', (e) => console.log('ERR', dev, s.name, e.message));
       await p.addInitScript((css) => { document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); }); }, FONT);
-      await prep(p, { clinic: true, state: s.state, wide: opts.viewport.width >= 700 });
+      await prep(p, { clinic: true, state: s.state, wide: opts.viewport.width >= 700, solo: (s.solo || []).includes(dev) });
       for (const st of s.steps) {
         const optional = st.startsWith('?');
         const q = optional ? st.slice(1) : st;
@@ -143,18 +145,13 @@ const visibleItems = () => {
         hide.forEach((q) => document.querySelectorAll(q).forEach((e) => { e.style.visibility = 'hidden'; }));
         collapse.forEach((q) => document.querySelectorAll(q).forEach((e) => { e.style.display = 'none'; }));
       }, { hide: HIDE, collapse: COLLAPSE });
-      // Alttan açılan sayfa (Sheet) en çok 640 nokta: geniş ekranda karartma yalnız sayfanın üstünde kalıyor, iki yanında bitiyor.
-      // Mağaza görselinde karartma bütün ekranı kaplar (yalnız iPad çekimi; uygulamadaki karşılığı Sheet.tsx'te düzeltilmeli).
-      if (s.dim && opts.viewport.width > 640) {
-        const n = await p.evaluate(() => {
-          let k = 0;
-          document.querySelectorAll('[aria-label="Kapat"]').forEach((e) => {
-            const c = getComputedStyle(e).backgroundColor;
-            if (!/rgba\(15, 27, 61, 0\.35\)/.test(c) || !e.parentElement) return;
-            e.parentElement.style.backgroundColor = c; e.style.backgroundColor = 'transparent'; k++;
-          });
-          return k;
-        });
+      // Alttan açılan sayfanın karartması bütün ekranı kaplamalı (iPad'de sayfa en çok 640 nokta). 21 Kasım 2026'dan beri Sheet.tsx bunu
+      // kendisi yapar; 8 Aralık 2026'dan beri yalnız denetlenir (yeni görünümde karartma siyah %42, eski lacivert %35 değil).
+      if (s.dim) {
+        const n = await p.evaluate(() => [...document.querySelectorAll('[aria-label="Kapat"]')].filter((e) => {
+          const m = /rgba\(0, 0, 0, ([\d.]+)\)/.exec(getComputedStyle(e).backgroundColor), b = e.getBoundingClientRect();
+          return m && +m[1] > 0.3 && b.left <= 0.5 && b.width >= innerWidth - 1 && b.height >= innerHeight - 1;
+        }).length);
         if (n !== 1) { console.log('KARARTMA', dev, s.name, n); bad++; }
       }
       await p.mouse.move(1, 1);

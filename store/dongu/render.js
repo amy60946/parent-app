@@ -1,20 +1,29 @@
 // "A · Döngü" panoraması: 7 kare yan yana, tek zemin (lekeler ve kesik çizgi kareler arasında kesintisiz), durağan (animasyon yok).
-// Kaynak tasarım: Moyo-A-Dongu.dc.html (402x874 kare). iPhone: 7x402x874 CSS @3x → 8442x2622; iPad: 7x1032x1376 CSS @2x → 14448x2752.
+// Kaynak tasarım: Moyo-A-Dongu.dc.html (402x874 kare). iPhone 6,3": 7x402x874 CSS @3x → 8442x2622; iPhone 6,9": aynı düzen @3,28 → 9240x2870
+// (slice.py 2868'e kırpar); iPad: 7x1032x1376 CSS @2x → 14448x2752.
 // Girdi: out/dongu/real/<cihaz>/*.png + meta.json (capture.js), img/oyun-*.webp (Moyo Oyun ekranları), out/fonts/poppins-*.woff2 (build.sh).
 // Çıktı: out/dongu/panorama-<cihaz>.png (+ .html). slice.py 7 kareye böler.
-// Kullanım: node store/dongu/render.js [iphone ipad]
+// Kullanım: node store/dongu/render.js [iphone iphone69 ipad]
 //
 // 24 Kasım 2026 (kullanıcı): yeni sıra ve metinler: rutinler · oyun · onay · ödüller · uzman · davranış · gelişim. Ödüller karesi öteki karelerle
 // aynı açık zeminde (koyu "gece" karesi kalktı; lekeler ve kesik çizgi yedi karede kesintisiz). Uzman karesinin altında tek satır dipnot (note).
 // Başlıklar iki satır (uzun başlıklar için başlık yazısı küçüldü), alt başlıklar iki satır; satır sonları elle (h ve s birer satır listesi).
 
+// 8 Aralık 2026 (Ebeveyn penceresi, uygulamanın yeni görünümü: lacivert yok, beyaz / siyah, mor yalnız ilerlemede): ekranlar yeniden çekildi.
+// Çerçeve Moyo Mercek penceresinin 8 Aralık kopyasındaki gibi (clinic-app tools/store-shots/moyo-dongu): zemin #F7F7F8 düz (renkli lekeler yok),
+// başlık #171717, alt başlık ve dipnot #5C5C5C, cihaz çerçevesi nötr koyu (#1C1C1E) + yumuşak gölge, kesik çizgi nötr gri; büyütülmüş kartın
+// kenarı ince siyah, nokta siyah. Kartın içi uygulamanın yeni renkleriyle (src/theme.ts): yazı #171717, ikincil #5C5C5C, ana düğme siyah hap,
+// ikincil düğme gri hap, seçili satır gri, gün pastası mor ilerleme (#4C57D9) gri zeminde, tamamlanan adım yeşil (#2F7D4A). 2. karenin kartı
+// (oyun) artık koyu lacivert değil, ötekiler gibi beyaz; "Ailen bakıyor" uygulamadaki "Onay bekliyor" çipinin renginde. Durum çubuğu siyah.
+// Sıra ve metinler aynı (24 Kasım 2026).
+//
 // 2 Aralık 2026 (Ebeveyn penceresi): 24 Kasım kopyası Moyo Mercek penceresinin aracından (clinic-app tools/store-shots/moyo-dongu) buraya alındı;
 // 7. kare Gelişim A'ya göre (gün şeridi + pasta), çekim günü Pazar (haftanın yedi günü dolu), kesik çizginin iki düğümü uzayan kartlara göre.
 //
 // Büyütülmüş kart kuralları (her kare, iki cihaz; aşağıda otomatik denetlenir, biri bozulursa derleme durur):
 //   1. Kart yalnız altındaki ekranda (2. karede oyun görselinde) gerçekten görünen metni gösterir: [data-t] parçaları meta.json metninde aranır,
 //      değerler (%, saat, taş sayısı) meta.json'dan okunur.
-//   2. Yeşil nokta kartın büyüttüğü öğeye değer; hiçbir yazının ya da simgenin üstüne binmez.
+//   2. Nokta kartın büyüttüğü öğeye değer; hiçbir yazının ya da simgenin üstüne binmez.
 //   3. Kart hiçbir öğeyi yarım kapatmaz: altındaki her yazı, sayı, simge, düğme, çubuk ve satır ya tümüyle kartın altındadır ya da tümüyle görünür.
 //      Tek istisna 1. kare iPhone: kart, büyüttüğü listenin satırlarının boş sağ yanına oturur (avatar ve düzenle düğmesi tümüyle altında).
 // Metin ve zemin kuralları (24 Kasım 2026'da eklendi, aynı biçimde denetlenir):
@@ -75,7 +84,7 @@ const GAME_TEXT = ['Maceralar', 'Ailenden', 'Koydaki sis', 'Dişlerini fırçala
 const T = (s) => `<span data-t>${s}</span>`;
 const TICK = '<svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg>';
 const SUN = '<svg class="sun" viewBox="0 0 24 24" fill="#E9B22B" stroke="#E9B22B" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="4.6" stroke="none"/><path d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6M5.4 5.4l1.8 1.8M16.8 16.8l1.8 1.8M5.4 18.6l1.8-1.8M16.8 7.2l1.8-1.8" fill="none"/></svg>';
-// Gelişim'deki gün pastası (ProgressScreen DayPie): gri zemin, tamamlanan oran lacivert dilim (saat 12'den saat yönünde).
+// Gelişim'deki gün pastası (ProgressScreen DayPie): gri zemin (inset), tamamlanan oran mor dilim (progress; saat 12'den saat yönünde).
 // CSS conic-gradient ile çizilir: SVG dairesi kenara değince kenarı düz kırpılıyordu (2 Aralık 2026 görsel denetim).
 const PIE = (ratio) => `<i class="pie" style="--p:${(Math.max(0, Math.min(1, ratio)) * 100).toFixed(1)}%"></i>`;
 const STEPS = ['Sabah yatağını topla', 'Ellerini yıka', 'Okul çantanı kaldır', 'Dişlerini fırçala'];
@@ -96,9 +105,9 @@ const FRAMES = [
       ipad: (m, g) => { const row = m.box(m.t('Dişlerini fırçala'), 400); const fab = m.label('Rutin ekle'); return { l: g.X(12), r: 990, top: row.y2 + 8, bottom: fab.y - 14, u: 2.2, dot: ['top', 440] }; },
     } },
   { game: true, h: ['Çocuğunuz', 'oyunda işaretler'], s: ['Rutinleri gerçek hayatta yapar,', 'Moyo Oyun’da “Yaptım” der.'],
-    card: () => `<p class="zt" style="color:#FFFFFF">${T('Dişlerini fırçala')}</p>
-<p class="zs" style="color:#D9D6EC">${T('Yaptım')} ${TICK}</p>
-<p class="zs" style="color:#0FD354;font-weight:600;margin-top:.48em">${T('Ailen bakıyor')}</p>`, dark: true },
+    card: () => `<p class="zt">${T('Dişlerini fırçala')}</p>
+<p class="zs">${T('Yaptım')} ${TICK}</p>
+<p class="zs"><span class="wait">${T('Ailen bakıyor')}</span></p>`, cls: 'game' },
   { shot: 'onay', h: ['Çocuğunuz oyunda işaretler,', 'onayı size düşer'], s: ['Onaylayın ya da eksik yaptığını gördüyseniz', 'tekrar denemesini söyleyin.'], alt: 'Onay ekranı',
     card: (m) => `<p class="zt">${T('Dişlerini fırçala')}</p>
 <p class="zs">${T('Deniz')} · ${T(m.re(/Yaptım dedi: \d\d:\d\d/)[0])}</p>
@@ -146,7 +155,7 @@ const FRAMES = [
     } },
   { shot: 'gelisim', h: ['Haftayı bir', 'bakışta görün'], s: ['Hangi rutin ne kadar düzenli?', 'Bütün süreci tek ekranda görün.'], alt: 'Gelişim ekranı',
     // Gelişim A (1 Aralık 2026): kart hafta kartının gün şeridini büyütür. Gün adları, "tamamlanan/planlı" ve kıyas satırı ekrandan okunur;
-    // pasta bu orandan çizilir (uygulamadaki DayPie: gri zemin, tamamlanan oran lacivert dilim). Bugün (Paz) koyu yazılır, uygulamadaki gibi.
+    // pasta bu orandan çizilir (uygulamadaki DayPie: gri zemin, tamamlanan oran mor dilim). Bugün (Paz) koyu yazılır, uygulamadaki gibi.
     card: (m) => {
       const DAYS = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
       const r = m.re(new RegExp(DAYS.map((d) => `${d} (\\d+)/(\\d+)`).join(' ')));
@@ -189,10 +198,15 @@ const DEV = {
     land: { w: 710, bw: 10, rad: 40, gap: 84, u: 3.05 },
   },
 };
+// iPhone 6,9" (1320x2868; 8 Aralık 2026): iPhone 6,3" düzeninin aynısı, yalnız daha yüksek çözünürlükle (402 CSS px → 1320 px).
+// Panorama 874 x 3,2836 = 2870 px yükseklikte çıkar; slice.py üstten ve alttan birer satır kırpar (karenin kenarında yalnız zemin var).
+DEV.iphone69 = { ...DEV.iphone, dpr: 1320 / 402, src: 'iphone' };
 
 // Zemin lekeleri ve kesik çizgi: tasarımın 2814x874 panoramasındaki yerleri, cihazın panoramasına ölçeklenir
 // 24 Kasım 2026: üçüncü leke 200 birim sola (1300 → 1100): 5. karenin (uzman) dipnotu lekenin kenarına denk gelmesin, tek renk zeminde dursun (aşağıda denetlenir)
-const BLOBS = [[520, -120, 360, '#DCD8F3'], [440, 620, -140, '#D5F2E0'], [560, 1100, 420, '#DCD8F3'], [460, 2000, -160, '#D5F2E0'], [500, 2500, 430, '#DCD8F3']];
+// 8 Aralık 2026: yeni görünümde zemin düz, leke yok (dipnot denetimi lekesiz de çalışır). Eski lekeler:
+// [520, -120, 360, '#DCD8F3'], [440, 620, -140, '#D5F2E0'], [560, 1100, 420, '#DCD8F3'], [460, 2000, -160, '#D5F2E0'], [500, 2500, 430, '#DCD8F3']
+const BLOBS = [];
 // 24 Kasım 2026: kesik çizgi yeni sıraya göre yeniden çizildi. Çizgi yalnız iki cihazın arasındaki boşlukta görünür (kare sınırının iki yanı);
 // eski yol yeni sırada 4., 5. ve 6. karelerin kartlarının tam yanından geçiyor, kartın sağ kenarı ile karenin kenarı arasında yarım bir
 // çizgi parçası kalıyordu. Yeni yol her sınırdan kartın üstünden ya da altından açık geçer (aşağıda denetlenir), 2. karede iki oyun
@@ -208,7 +222,7 @@ const PATH = 'M 300 456 C 387 446, 473 437, 560 437 C 667 437, 773 595, 880 595 
 const GAME = { w: 1240, h: 510, h2: 576, rowBottom: 555, cardL: 44, cardR: 1000, dotX: 700 };
 
 function page(dev, meta) {
-  const d = DEV[dev], z = d.z, n = FRAMES.length, PW = d.FW * n;
+  const d = DEV[dev], z = d.z, n = FRAMES.length, PW = d.FW * n, src = d.src || dev; // src: çekimin cihazı (iphone69 → iphone)
   const sx = PW / 2814, sy = d.FH / 874, sr = Math.sqrt(sx * sy);
   const k = d.scrW / d.pt; // CSS px / uygulama noktası
   const sbH = d.sbPt * k;
@@ -222,62 +236,62 @@ function page(dev, meta) {
   const U = (v) => `calc(${v} * var(--u))`; // kartın kendi ölçeği
   const css = `${[600, 700, 800].map(font).join('\n')}
 *{box-sizing:border-box}
-html,body{margin:0;background:#EEF0FB}
-body{width:${PW}px;height:${d.FH}px;overflow:hidden;font-family:Inter,system-ui,sans-serif;color:#16113A;-webkit-font-smoothing:antialiased}
-.pano{display:flex;position:relative;overflow:hidden;background:#EEF0FB;width:${PW}px;height:${d.FH}px}
+html,body{margin:0;background:#F7F7F8}
+body{width:${PW}px;height:${d.FH}px;overflow:hidden;font-family:Inter,system-ui,sans-serif;color:#171717;-webkit-font-smoothing:antialiased}
+.pano{display:flex;position:relative;overflow:hidden;background:#F7F7F8;width:${PW}px;height:${d.FH}px}
 .blob{position:absolute;border-radius:50%;z-index:0}
 .line{position:absolute;left:0;top:0;z-index:1;pointer-events:none}
 .fr{width:${d.FW}px;height:${d.FH}px;padding:${d.pad};display:flex;flex-direction:column;align-items:center;gap:${d.gap}px;position:relative;flex:none}
-.h{margin:0;font-family:Poppins,sans-serif;font-weight:800;font-size:${d.h}px;line-height:1.1;letter-spacing:-0.015em;text-align:center;color:#16113A;position:relative;z-index:2}
-.s{margin:0;font-size:${d.s}px;line-height:1.42;text-align:center;max-width:${d.sMax}px;color:#3D3858;position:relative;z-index:2}
+.h{margin:0;font-family:Poppins,sans-serif;font-weight:800;font-size:${d.h}px;line-height:1.1;letter-spacing:-0.015em;text-align:center;color:#171717;position:relative;z-index:2}
+.s{margin:0;font-size:${d.s}px;line-height:1.42;text-align:center;max-width:${d.sMax}px;color:#5C5C5C;position:relative;z-index:2}
 .h span,.s span{display:block}
-.note{position:absolute;left:0;right:0;top:${g.bottom}px;bottom:0;margin:0;display:flex;align-items:center;justify-content:center;text-align:center;font-size:${d.note}px;line-height:1.4;font-weight:500;color:#5B5677;z-index:2;white-space:nowrap}
-.scr{position:absolute;left:${d.scrX}px;top:${d.scrY}px;width:${d.scrW + 2 * d.bw}px;border-radius:${d.rad}px;overflow:hidden;border:${d.bw}px solid #16113A;background:#FFFFFF;z-index:2}
+.note{position:absolute;left:0;right:0;top:${g.bottom}px;bottom:0;margin:0;display:flex;align-items:center;justify-content:center;text-align:center;font-size:${d.note}px;line-height:1.4;font-weight:500;color:#5C5C5C;z-index:2;white-space:nowrap}
+.scr{position:absolute;left:${d.scrX}px;top:${d.scrY}px;width:${d.scrW + 2 * d.bw}px;border-radius:${d.rad}px;overflow:hidden;border:${d.bw}px solid #1C1C1E;background:#FFFFFF;z-index:2;box-shadow:0 ${px(18)} ${px(40)} rgba(0,0,0,.10),0 ${px(2)} ${px(6)} rgba(0,0,0,.05)}
 .scr img{display:block;width:100%;height:auto}
 .sb{display:flex;align-items:center;justify-content:space-between;font-weight:600;letter-spacing:-.2px;font-family:Inter,system-ui,sans-serif}
-.land{position:absolute;width:${d.land.w + 2 * d.land.bw}px;border-radius:${d.land.rad}px;overflow:hidden;border:${d.land.bw}px solid #16113A;z-index:2}
+.land{position:absolute;width:${d.land.w + 2 * d.land.bw}px;border-radius:${d.land.rad}px;overflow:hidden;border:${d.land.bw}px solid #1C1C1E;z-index:2;box-shadow:0 ${px(18)} ${px(40)} rgba(0,0,0,.10),0 ${px(2)} ${px(6)} rgba(0,0,0,.05)}
 .land img{display:block;width:100%;height:auto}
-.tag{position:absolute;z-index:2;transform:translate(-50%,-50%);white-space:nowrap;font-size:${px(12)};font-weight:600;letter-spacing:.04em;padding:${px(5)} ${px(10)};border-radius:999px;background:#16113A;color:#FFFFFF}
-.dot{position:absolute;z-index:5;width:${px(18)};height:${px(18)};border-radius:50%;background:#0FD354;border:${px(3)} solid #FFFFFF;box-shadow:0 0 0 ${px(5)} rgba(15,211,84,.22)}
-.zoom{position:absolute;z-index:4;display:flex;flex-direction:column;justify-content:center;background:#FFFFFF;border-radius:${U(20)};border:${U(3)} solid #0FD354;padding:${U(14)} ${U(16)};box-shadow:0 ${px(20)} ${px(44)} rgba(22,17,58,.24)}
-.zoom.dark{background:#16113A}
+.tag{position:absolute;z-index:2;transform:translate(-50%,-50%);white-space:nowrap;font-size:${px(12)};font-weight:600;letter-spacing:.04em;padding:${px(5)} ${px(10)};border-radius:999px;background:#171717;color:#FFFFFF}
+.dot{position:absolute;z-index:5;width:${px(18)};height:${px(18)};border-radius:50%;background:#171717;border:${px(3)} solid #FFFFFF;box-shadow:0 0 0 ${px(5)} rgba(23,23,23,.14)}
+.zoom{position:absolute;z-index:4;display:flex;flex-direction:column;justify-content:center;background:#FFFFFF;border-radius:${U(20)};border:${U(1.5)} solid #171717;padding:${U(14)} ${U(16)};box-shadow:0 ${px(20)} ${px(44)} rgba(0,0,0,.18)}
 .zoom p{margin:0}
-.zt{font-family:Poppins,sans-serif;font-weight:700;font-size:${U(17)};line-height:1.3;color:#16113A;white-space:nowrap}
-.zs{font-size:${U(12.5)};line-height:1.4;color:#5B5677;margin-top:${U(2)} !important;white-space:nowrap}
-.ze{font-size:${U(11.5)};line-height:1.4;font-weight:600;color:#5B5677;margin-bottom:${U(2)} !important;white-space:nowrap}
-.zl{font-size:${U(12.5)};line-height:1.45;color:#3D3858;margin-top:${U(3)} !important;text-wrap:balance}
-.zl b{font-weight:600;color:#16113A}
+.zt{font-family:Poppins,sans-serif;font-weight:700;font-size:${U(17)};line-height:1.3;color:#171717;white-space:nowrap}
+.zs{font-size:${U(12.5)};line-height:1.4;color:#5C5C5C;margin-top:${U(2)} !important;white-space:nowrap}
+.ze{font-size:${U(11.5)};line-height:1.4;font-weight:600;color:#5C5C5C;margin-bottom:${U(2)} !important;white-space:nowrap}
+.zl{font-size:${U(12.5)};line-height:1.45;color:#3A3A3C;margin-top:${U(3)} !important;text-wrap:balance}
+.zl b{font-weight:600;color:#171717}
 .kv{display:flex;align-items:center;justify-content:space-between;gap:${U(10)}}
-.bar{height:${U(7)};border-radius:999px;background:#E3E0F0;margin-top:${U(8)};overflow:hidden}
-.bar i{display:block;height:100%;border-radius:999px;background:#16113A}
+.bar{height:${U(7)};border-radius:999px;background:#EFEFF0;margin-top:${U(8)};overflow:hidden}
+.bar i{display:block;height:100%;border-radius:999px;background:#4C57D9}
 .zoom.compact{padding:${U(14)} ${U(14)}}.compact .zt{font-size:${U(16)}}
-.row{display:flex;align-items:center;gap:${U(10)};padding:${U(7)} 0;border-bottom:${U(1)} solid #EEF0FB;font-size:${U(13.5)};line-height:1.35;color:#3D3858;white-space:nowrap}
-.row.on{color:#16113A;font-weight:600;background:#E7F8EE;margin:0 ${U(-8)};padding:${U(7)} ${U(8)};border-radius:${U(10)};border-bottom:none}
+.row{display:flex;align-items:center;gap:${U(10)};padding:${U(7)} 0;border-bottom:${U(1)} solid #EBEBEC;font-size:${U(13.5)};line-height:1.35;color:#3A3A3C;white-space:nowrap}
+.row.on{color:#171717;font-weight:600;background:#EFEFF0;margin:0 ${U(-8)};padding:${U(7)} ${U(8)};border-radius:${U(10)};border-bottom:none}
 .row:last-child{border-bottom:none}
 .rows.two{display:grid;grid-template-columns:1fr 1fr;column-gap:${U(26)};margin-top:${U(4)}}
 .rows.two .row:nth-last-child(-n+2){border-bottom:none}
 .rows.two .row.on{margin:0 ${U(-8)}}
-.ck{width:${U(18)};height:${U(18)};border-radius:${U(6)};border:${U(2)} solid #B9B5D6;flex:none;display:flex;align-items:center;justify-content:center;color:#FFFFFF}
-.ck.y{background:#0FD354;border-color:#0FD354}
+.ck{width:${U(18)};height:${U(18)};border-radius:${U(6)};border:${U(2)} solid #C9C9CC;flex:none;display:flex;align-items:center;justify-content:center;color:#FFFFFF}
+.ck.y{background:#2F7D4A;border-color:#2F7D4A}
 .ck .tick{width:${U(12)};height:${U(12)};margin:0}
 .tick{display:inline-block;width:.95em;height:.95em;vertical-align:-.12em;margin-left:.1em}
+.wait{display:inline-block;margin-top:${U(6)};padding:${U(3)} ${U(10)};border-radius:999px;background:#FFF3D6;color:#9A6B00;font-weight:600}
 .btns{display:flex;gap:${U(8)};margin-top:${U(10)}}
-.btn{font-size:${U(13)};line-height:1.3;font-weight:600;padding:${U(8)} ${U(12)};border-radius:999px;border:${U(2)} solid #16113A;color:#16113A;background:#FFFFFF;white-space:nowrap;text-align:center}
-.btn.p{background:#16113A;color:#FFFFFF}
+.btn{font-size:${U(13)};line-height:1.3;font-weight:600;padding:${U(8)} ${U(12)};border-radius:999px;border:${U(2)} solid #EFEFF0;color:#171717;background:#EFEFF0;white-space:nowrap;text-align:center}
+.btn.p{background:#171717;border-color:#171717;color:#FFFFFF}
 .btns.eq .btn{flex:1}
-.chip{display:inline-flex;align-items:center;gap:${U(5)};padding:${U(3)} ${U(10)} ${U(3)} ${U(3)};border-radius:999px;background:#F1F2F6;font-size:${U(12.5)};line-height:1.4;font-weight:700;color:#16113A;white-space:nowrap}
-.chip .av{width:${U(20)};height:${U(20)};border-radius:50%;background:#FDE7EA;color:#C4283B;display:flex;align-items:center;justify-content:center;font-size:${U(11)}}
+.chip{display:inline-flex;align-items:center;gap:${U(5)};padding:${U(3)} ${U(10)} ${U(3)} ${U(3)};border-radius:999px;background:#EFEFF0;font-size:${U(12.5)};line-height:1.4;font-weight:700;color:#171717;white-space:nowrap}
+.chip .av{width:${U(20)};height:${U(20)};border-radius:50%;background:#FDE7EA;color:#B3263E;display:flex;align-items:center;justify-content:center;font-size:${U(11)}}
 .chip .sun{width:${U(13)};height:${U(13)};margin-left:${U(3)}}
 .days{display:flex;margin-top:${U(12)}}
 .day{flex:1;display:flex;flex-direction:column;align-items:center;gap:${U(7)};min-width:0}
-.dn{font-size:${U(13)};line-height:1.4;font-weight:600;color:#5B5677;white-space:nowrap}
-.dn.today{color:#16113A;font-weight:800}
-.pie{width:${U(25)};height:${U(25)};display:block;flex:none;border-radius:50%;background:conic-gradient(#16113A 0 var(--p),#DDE1EC var(--p) 100%)}
-.dc{font-size:${U(14)};line-height:1.4;font-weight:300;color:#16113A;letter-spacing:.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dn{font-size:${U(13)};line-height:1.4;font-weight:600;color:#5C5C5C;white-space:nowrap}
+.dn.today{color:#171717;font-weight:800}
+.pie{width:${U(25)};height:${U(25)};display:block;flex:none;border-radius:50%;background:conic-gradient(#4C57D9 0 var(--p),#EFEFF0 var(--p) 100%)}
+.dc{font-size:${U(14)};line-height:1.4;font-weight:300;color:#171717;letter-spacing:.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .up{margin-top:${U(14)} !important;align-self:flex-start;font-size:${U(12.5)};line-height:1.4;font-weight:700;color:#2F7D4A;background:#E6F4EA;border-radius:${U(10)};padding:${U(5)} ${U(10)};text-wrap:balance}`;
 
   const blobs = BLOBS.map(([s, l, t, c]) => `<span class="blob" style="width:${s * sr}px;height:${s * sr}px;left:${l * sx}px;top:${t * sy}px;background:${c}"></span>`).join('');
-  const line = `<svg class="line" width="${PW}" height="${d.FH}" viewBox="0 0 ${PW} ${d.FH}"><path d="${scaled}" fill="none" stroke="#16113A" stroke-width="${3 * z}" stroke-dasharray="${12 * z} ${14 * z}" opacity="0.3"/></svg>`;
+  const line = `<svg class="line" width="${PW}" height="${d.FH}" viewBox="0 0 ${PW} ${d.FH}"><path d="${scaled}" fill="none" stroke="#8E8E93" stroke-width="${3 * z}" stroke-dasharray="${12 * z} ${14 * z}" opacity="0.45"/></svg>`;
   const places = [];
   const frames = FRAMES.map((f, i) => {
     let mid, pl;
@@ -290,16 +304,16 @@ body{width:${PW}px;height:${d.FH}px;overflow:hidden;font-family:Inter,system-ui,
 <div class="land" style="left:${lx}px;top:${y2}px"><img src="${url(path.join(IMG, 'oyun-onay-bekliyor.webp'))}" alt="Moyo Oyun onay bekleyen adım"></div>`;
       pl = { l: lx + L.bw + GAME.cardL * s, r: lx + L.bw + GAME.cardR * s, topPx: y2 + L.bw + GAME.rowBottom * s, u: L.u, dotPx: ['top', lx + L.bw + GAME.dotX * s] };
     } else {
-      const file = path.join(REAL, dev, `${f.shot}.png`);
+      const file = path.join(REAL, src, `${f.shot}.png`);
       const [bg, dark] = topColor(file);
-      TOP[f.shot] = [bg, dark === '1' ? '#FFFFFF' : '#0F1B3D'];
+      TOP[f.shot] = [bg, dark === '1' ? '#FFFFFF' : '#000000'];
       mid = `<div class="scr">${d.sb(k, f.shot)}<img src="${url(file)}" alt="${f.alt}"></div>`;
-      const p = f.place[dev](meta[f.shot], g);
+      const p = f.place[src](meta[f.shot], g);
       pl = { ...p, topPx: p.top == null ? null : g.Y(p.top), bottomPx: p.out != null ? g.bottom + p.out : p.bottom != null ? g.Y(p.bottom) : null,
         dotPx: p.dot[0] === 'left' ? ['left', g.Y(p.dot[1])] : [p.dot[0], g.X(p.dot[1])] };
     }
     places.push(pl);
-    const card = `<div class="zoom${f.dark ? ' dark' : ''}${f.cls ? ' ' + f.cls : ''}" style="left:${pl.l}px;width:${pl.r - pl.l}px;--u:${pl.u}px" data-u="${pl.u}" data-top="${pl.topPx ?? ''}" data-bottom="${pl.bottomPx ?? ''}" data-align="${pl.align || ''}" data-dot="${pl.dotPx.join(',')}">${f.card(f.game ? null : meta[f.shot], dev)}</div>`;
+    const card = `<div class="zoom${f.cls ? ' ' + f.cls : ''}" style="left:${pl.l}px;width:${pl.r - pl.l}px;--u:${pl.u}px" data-u="${pl.u}" data-top="${pl.topPx ?? ''}" data-bottom="${pl.bottomPx ?? ''}" data-align="${pl.align || ''}" data-dot="${pl.dotPx.join(',')}">${f.card(f.game ? null : meta[f.shot], src)}</div>`;
     const lines = (a) => a.map((t) => `<span>${t}</span>`).join('');
     const note = f.note ? `<p class="note"><span>${f.note}</span></p>` : '';
     return `<div class="fr"><p class="h">${lines(f.h)}</p><p class="s">${lines(f.s)}</p>${mid}<span class="dot"></span>${card}${note}</div>`;
@@ -333,10 +347,10 @@ body{width:${PW}px;height:${d.FH}px;overflow:hidden;font-family:Inter,system-ui,
 }
 
 (async () => {
-  const which = process.argv.slice(2).length ? process.argv.slice(2) : ['iphone', 'ipad'];
+  const which = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(DEV);
   const b = await chromium.launch();
   for (const dev of which) {
-    const d = DEV[dev], meta = metaOf(dev);
+    const d = DEV[dev], meta = metaOf(d.src || dev);
     const { g, places, circles, html } = page(dev, meta);
     const file = path.join(OUT, `panorama-${dev}.html`);
     fs.writeFileSync(file, html);

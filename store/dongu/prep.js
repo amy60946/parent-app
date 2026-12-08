@@ -1,5 +1,6 @@
 // "A · Döngü" mağaza görselleri için deneme verisi (yalnız tarayıcı deposu; uygulama ve preview/ kodu değişmez).
-// Temel: store/capture/prep.js (koşullar onaylı, Premium etkin, uzman daveti yok, kurgusal uzman/kurum adları).
+// Temel: store/capture/prep.js (koşullar onaylı, uzman daveti yok, kurgusal uzman/kurum adları). Deneme verisindeki 'premium' satırı yalnız
+//   önizlemenin eski ücretsiz plan sınırlarını kaldırır; ekranda görünmez (8 Aralık 2026: Moyo Ebeveyn ücretsiz, ücret ekranı uygulamada yok).
 // Tek hikâye: çocuk "Deniz", "Sabah rutini" (4 adım), öne çıkan adım "Dişlerini fırçala" (rutinin son adımı: listelerde en altta,
 //   büyütülmüş kart hemen altına oturur, başka satırı kapatmaz).
 //   state 'pending'  : bugün "Sabah yatağını topla" onaylı, "Dişlerini fırçala" 08:10'da yapıldı, onay bekliyor (1, 3, 5, 6. kare)
@@ -7,14 +8,14 @@
 //   state 'all'      : sabah rutininin 4 adımı da onaylı (4. kare, haftalık görünüm)
 // Saat: capture.js tarayıcı saatini 22 Kasım 2026 Pazar 09:41'e (Europe/Istanbul) sabitler; tarihler buna göre (bu hafta Pzt 16 – Paz 22 Kasım).
 //   wide (iPad)      : Davranış kayıtlarında dördüncü kayıt, Ödüller'de iki ödül daha (uzun ekranda liste boş kalmasın)
-module.exports.prep = async (p, { clinic = false, state = 'pending', wide = false } = {}) => {
+module.exports.prep = async (p, { clinic = false, state = 'pending', wide = false, solo = false } = {}) => {
   await p.goto('file://' + (process.env.PREVIEW_APP_HTML || require('path').resolve(__dirname, '../../preview/out/app.html')));
   await p.waitForTimeout(2500);
   const cb = p.getByRole('checkbox');
   for (let i = 0; i < 2; i++) { try { await cb.nth(i).click({ timeout: 2000, position: { x: 14, y: 14 } }); await p.waitForTimeout(300); } catch {} }
   try { await p.getByText('Devam et', { exact: true }).click({ timeout: 2000 }); } catch {}
   await p.waitForTimeout(1500);
-  await p.evaluate(({ clinic, state, wide }) => {
+  await p.evaluate(({ clinic, state, wide, solo }) => {
     const K = 'pofi-onizleme-v14';
     const db = JSON.parse(localStorage.getItem(K));
     const U = 'demo-user', F = 'demo-family', C = 'c-nazli';
@@ -122,11 +123,22 @@ module.exports.prep = async (p, { clinic = false, state = 'pending', wide = fals
     ];
     db.messages.forEach((m) => { m.read_at = m.read_at || ago(60); m.body = (m.body || '').replace(/Nazlı/g, 'Deniz'); });
 
+    // solo (8 Aralık 2026; yalnız iPhone Uzmanım): ailede tek çocuk. "Paylaşılan çocuklar" kartı tek satır kalır ve yeni yüzen cam alt
+    //   menünün arkasına bir satır sarkmaz (Arven'in "Paylaşılmıyor" satırı menünün altında yarım görünüyordu).
+    if (solo) {
+      const A = 'c-arven';
+      db.children = db.children.filter((c) => c.id !== A);
+      db.task_assignments = db.task_assignments.filter((a) => a.child_id !== A);
+      db.tasks = db.tasks.filter((t) => db.task_assignments.some((a) => a.task_id === t.id));
+      db.completions = db.completions.filter((c) => c.child_id !== A);
+      db.sun_stone_ledger = db.sun_stone_ledger.filter((x) => x.child_id !== A);
+      db.clinic_links = db.clinic_links.filter((l) => l.child_id !== A);
+    }
     localStorage.setItem(K, JSON.stringify(db));
     // Tek seferlik ipuçları görünmesin (AsyncStorage web'de localStorage)
     ['hint-plus-longpress-v2', 'hint-reward-new', 'onboarding-v1', 'intro-rewards-v2'].forEach((k) => localStorage.setItem(k, '1'));
     localStorage.setItem('push-ask', `2:${Date.now()}`);
-  }, { clinic, state, wide });
+  }, { clinic, state, wide, solo });
   await p.reload();
   await p.waitForTimeout(2500);
   const close = p.getByLabel('Kapat', { exact: true });
