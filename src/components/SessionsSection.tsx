@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNotifications } from '../notifications';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius } from '../theme';
+import { colors, radius, shadow } from '../theme';
 import Info from './Info';
 import Sheet from './Sheet';
 import SessionChangeSheet from './SessionChangeSheet';
@@ -123,13 +123,13 @@ export default function SessionsSection({ links, childName, highlight }: {
         <Info title="Randevular" text={changeable ? INFO_CHANGE : INFO} />
         <Pressable onPress={() => toggle(!listOpen)} hitSlop={10} style={styles.toggle} accessibilityRole="button"
           accessibilityState={{ expanded: listOpen }} accessibilityLabel={listOpen ? 'Randevuları gizle' : 'Randevuları göster'}>
-          <Ionicons name={listOpen ? 'chevron-up' : 'chevron-down'} size={20} color={colors.navy} />
+          <Ionicons name={listOpen ? 'chevron-up' : 'chevron-down'} size={20} color={colors.ink} />
         </Pressable>
       </View>
 
       {!listOpen && (
         <Pressable onPress={() => toggle(true)} style={[styles.card, styles.row]} accessibilityRole="button" accessibilityLabel="Randevuları göster">
-          <Ionicons name="calendar-outline" size={20} color={colors.navy} />
+          <Ionicons name="calendar-outline" size={20} color={colors.ink} />
           <View style={{ flex: 1 }}>
             <Text style={styles.rowTitle}>{next ? `Sıradaki: ${whenLabel(next.startsAt)}` : 'Yaklaşan randevu yok'}</Text>
             <Text style={styles.cap}>{[upcoming.length > 1 ? `${upcoming.length} yaklaşan randevu` : '', past.length ? `${past.length} geçmiş` : ''].filter(Boolean).join(' · ') || 'Dokun, randevuları gör'}</Text>
@@ -182,7 +182,7 @@ export default function SessionsSection({ links, childName, highlight }: {
                       <Text style={styles.cap}>Uzmanın onaylayana kadar mevcut randevu geçerli.</Text>
                       <View style={[styles.btnRow, { alignItems: 'center' }]}>
                         <Pressable onPress={() => withdraw(s)} disabled={!!busy} hitSlop={10} style={styles.tap} accessibilityRole="button">
-                          {busy === `${s.id}:withdraw` ? <ActivityIndicator size="small" color={colors.navy} /> : <Text style={styles.link}>Öneriyi geri al</Text>}
+                          {busy === `${s.id}:withdraw` ? <ActivityIndicator size="small" color={colors.ink} /> : <Text style={styles.link}>Öneriyi geri al</Text>}
                         </Pressable>
                         <View style={{ flex: 1 }} />
                         <Pressable onPress={() => setChangeFor(s)} disabled={!!busy} hitSlop={10} style={styles.tap} accessibilityRole="button">
@@ -201,7 +201,7 @@ export default function SessionsSection({ links, childName, highlight }: {
                   ) : (
                     <View style={styles.btnRow}>
                       <Pressable onPress={() => respond(s, 'ok')} disabled={!!busy} style={[styles.small, styles.smallSoft]} accessibilityRole="button">
-                        {busy === `${s.id}:ok` ? <ActivityIndicator size="small" color={colors.navy} /> : <Text style={styles.smallText}>Geleceğiz</Text>}
+                        {busy === `${s.id}:ok` ? <ActivityIndicator size="small" color={colors.onInk} /> : <Text style={[styles.smallText, { color: colors.onInk }]}>Geleceğiz</Text>}
                       </Pressable>
                       <Pressable onPress={() => setChangeFor(s)} disabled={!!busy} style={styles.small} accessibilityRole="button">
                         <Text style={styles.smallText}>İptal / değiştir</Text>
@@ -231,7 +231,7 @@ export default function SessionsSection({ links, childName, highlight }: {
                   ) : (
                     <View style={styles.btnRow}>
                       <Pressable onPress={() => respond(s, 'ok')} disabled={!!busy} style={[styles.small, styles.smallSoft]} accessibilityRole="button">
-                        {busy === `${s.id}:ok` ? <ActivityIndicator size="small" color={colors.navy} /> : <Text style={styles.smallText}>Geleceğiz</Text>}
+                        {busy === `${s.id}:ok` ? <ActivityIndicator size="small" color={colors.onInk} /> : <Text style={[styles.smallText, { color: colors.onInk }]}>Geleceğiz</Text>}
                       </Pressable>
                       <Pressable onPress={() => { setNote(''); setNoteFor(s); }} disabled={!!busy} style={styles.small} accessibilityRole="button">
                         <Text style={styles.smallText}>Uygun değil</Text>
@@ -241,7 +241,7 @@ export default function SessionsSection({ links, childName, highlight }: {
                 )}
                 {open && (
                   <Pressable onPress={() => ics(s)} style={styles.ics} hitSlop={12} accessibilityRole="button" accessibilityLabel="Takvime ekle">
-                    <Ionicons name="calendar-outline" size={15} color={colors.navy} />
+                    <Ionicons name="calendar-outline" size={15} color={colors.ink} />
                     <Text style={styles.link}>Takvime ekle</Text>
                   </Pressable>
                 )}
@@ -252,7 +252,7 @@ export default function SessionsSection({ links, childName, highlight }: {
         <View style={styles.card}>
           {bookable.map((l, i) => (
             <Pressable key={l.linkId} onPress={() => { setBooking(l.linkId); track('session.list'); }} style={[styles.row, i > 0 && styles.sep]} accessibilityRole="button">
-              <Ionicons name="add-circle-outline" size={20} color={colors.navy} />
+              <Ionicons name="add-circle-outline" size={20} color={colors.ink} />
               <Text style={[styles.rowTitle, { flex: 1 }]}>Randevu al{many ? ` · ${childName(l.childId)}` : ''}</Text>
               <Ionicons name="chevron-forward" size={16} color={colors.faint} />
             </Pressable>
@@ -312,14 +312,14 @@ export default function SessionsSection({ links, childName, highlight }: {
 function ClinicianNote({ text }: { text: string }) {
   return (
     <View style={styles.cnote}>
-      <Ionicons name="chatbox-ellipses-outline" size={16} color={colors.navy} style={{ marginTop: 1 }} />
-      <Text style={[styles.cap, { flex: 1, color: colors.navy }]}><Text style={{ fontWeight: '700' }}>Uzmanından not: </Text>{text}</Text>
+      <Ionicons name="chatbox-ellipses-outline" size={16} color={colors.ink} style={{ marginTop: 1 }} />
+      <Text style={[styles.cap, { flex: 1, color: colors.text }]}><Text style={{ fontWeight: '700' }}>Uzmanından not: </Text>{text}</Text>
     </View>
   );
 }
 
 function StatusChip({ s }: { s: Session }) {
-  const tone = s.status === 'done' ? colors.easy : s.status === 'planned' ? { bg: colors.today, fg: colors.navy }
+  const tone = s.status === 'done' ? colors.easy : s.status === 'planned' ? { bg: colors.inset, fg: colors.text }
     : s.status === 'postponed' ? colors.medium : colors.hard;
   return <View style={[styles.chip, { backgroundColor: tone.bg }]}><Text style={[styles.chipText, { color: tone.fg }]}>{STATUS_LABEL[s.status]}</Text></View>;
 }
@@ -351,7 +351,7 @@ function BookingSheet({ linkId, slots, onClose, onBooked }: { linkId: string | n
         <View style={{ paddingTop: 12, gap: 8 }}>
           {pick && <Text style={[styles.cap, { textAlign: 'center' }]}>{whenLabel(pick.startsAt)} · {pick.durationMin} dk</Text>}
           <Pressable style={[styles.btn, !pick && styles.btnOff]} disabled={!pick || busy} onPress={book} accessibilityRole="button">
-            {busy ? <ActivityIndicator color={colors.onInk} /> : <Text style={[styles.btnText, !pick && { color: colors.muted }]}>{pick ? 'Randevuyu al' : 'Bir saat seç'}</Text>}
+            {busy ? <ActivityIndicator color={colors.onCta} /> : <Text style={styles.btnText}>{pick ? 'Randevuyu al' : 'Bir saat seç'}</Text>}
           </Pressable>
         </View>
       )}>
@@ -359,7 +359,7 @@ function BookingSheet({ linkId, slots, onClose, onBooked }: { linkId: string | n
       <View style={styles.chips}>
         {days.map((x) => (
           <Pressable key={x} onPress={() => { setDay(x); setPick(null); }} style={[styles.pick, x === d && styles.pickOn]} accessibilityRole="button">
-            <Text style={[styles.pickText, x === d && { color: colors.onInk }]}>{dayLabel(new Date(x).toISOString())}</Text>
+            <Text style={[styles.pickText, x === d && { color: colors.onSel }]}>{dayLabel(new Date(x).toISOString())}</Text>
           </Pressable>
         ))}
       </View>
@@ -367,7 +367,7 @@ function BookingSheet({ linkId, slots, onClose, onBooked }: { linkId: string | n
       <View style={styles.chips}>
         {times.map((s) => (
           <Pressable key={s.startsAt} onPress={() => setPick(s)} style={[styles.pick, pick?.startsAt === s.startsAt && styles.pickOn]} accessibilityRole="button">
-            <Text style={[styles.pickText, pick?.startsAt === s.startsAt && { color: colors.onInk }]}>{hhmm(s.startsAt)}</Text>
+            <Text style={[styles.pickText, pick?.startsAt === s.startsAt && { color: colors.onSel }]}>{hhmm(s.startsAt)}</Text>
           </Pressable>
         ))}
       </View>
@@ -377,43 +377,43 @@ function BookingSheet({ linkId, slots, onClose, onBooked }: { linkId: string | n
 }
 
 const styles = StyleSheet.create({
-  section: { fontSize: 16, fontWeight: '800', color: colors.navy },
-  card: { backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 16, borderWidth: 1.5, borderColor: 'transparent' },
+  section: { fontSize: 16, fontWeight: '800', color: colors.text },
+  card: { backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 16, borderWidth: 1.5, borderColor: 'transparent', ...shadow.card },
   offer: { paddingVertical: 14, gap: 4, borderWidth: 1.5, borderColor: colors.gold },
-  hl: { borderColor: colors.navy },
+  hl: { backgroundColor: colors.selSoft },
   hlRow: { backgroundColor: colors.inset, marginHorizontal: -16, paddingHorizontal: 16 },
   item: { paddingVertical: 16, gap: 12 },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 13 },
-  rowTitle: { fontSize: 15, fontWeight: '600', color: colors.navy },
+  rowTitle: { fontSize: 15, fontWeight: '600', color: colors.text },
   kicker: { fontSize: 11, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.3 },
-  when: { fontSize: 16, fontWeight: '700', color: colors.navy },
-  pastWhen: { fontSize: 14, fontWeight: '600', color: colors.navy },
+  when: { fontSize: 16, fontWeight: '700', color: colors.text },
+  pastWhen: { fontSize: 14, fontWeight: '600', color: colors.text },
   cap: { fontSize: 12, lineHeight: 17, color: colors.muted },
-  resp: { fontSize: 14, fontWeight: '600', color: colors.navy },
-  link: { fontSize: 13, fontWeight: '600', color: colors.navy, textDecorationLine: 'underline' },
+  resp: { fontSize: 14, fontWeight: '600', color: colors.text },
+  link: { fontSize: 13, fontWeight: '600', color: colors.link, textDecorationLine: 'underline' },
   ics: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingVertical: 10 },
   tap: { paddingVertical: 6 },
-  btnOff: { backgroundColor: colors.line },
+  btnOff: { opacity: 0.45 },
   btnRow: { flexDirection: 'row', gap: 8, marginTop: 4 },
-  btn: { height: 46, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
-  btnText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
-  small: { flex: 1, height: 46, borderRadius: radius.md, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
-  smallOn: { backgroundColor: colors.navy },
-  smallInline: { height: 46, paddingHorizontal: 16, borderRadius: radius.md, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
-  smallSoft: { backgroundColor: colors.today },
-  smallText: { fontSize: 14, fontWeight: '700', color: colors.navy },
+  btn: { height: 46, borderRadius: radius.pill, backgroundColor: colors.cta, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  btnText: { color: colors.onCta, fontSize: 15, fontWeight: '700' },
+  small: { flex: 1, height: 46, borderRadius: radius.pill, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
+  smallOn: { backgroundColor: colors.ink },
+  smallInline: { height: 46, paddingHorizontal: 16, borderRadius: radius.pill, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
+  smallSoft: { backgroundColor: colors.ink },
+  smallText: { fontSize: 14, fontWeight: '700', color: colors.text },
   chip: { borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
   chipText: { fontSize: 11, fontWeight: '700' },
-  input: { minHeight: 80, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.line, padding: 12, fontSize: 15, color: colors.navy, textAlignVertical: 'top', marginVertical: 10 },
-  h: { fontSize: 13, fontWeight: '600', color: colors.navy, marginBottom: 6 },
+  input: { minHeight: 80, borderRadius: radius.sm, borderWidth: 1, borderColor: 'transparent', backgroundColor: colors.inset, padding: 12, fontSize: 15, color: colors.text, textAlignVertical: 'top', marginVertical: 10 },
+  h: { fontSize: 13, fontWeight: '600', color: colors.text, marginBottom: 6 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  pick: { minWidth: 64, height: 38, paddingHorizontal: 12, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card },
-  pickOn: { backgroundColor: colors.navy, borderColor: colors.navy },
-  pickText: { fontSize: 14, fontWeight: '600', color: colors.navy },
+  pick: { minWidth: 64, height: 38, paddingHorizontal: 12, borderRadius: radius.pill, borderWidth: 1, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.inset },
+  pickOn: { backgroundColor: colors.sel },
+  pickText: { fontSize: 14, fontWeight: '600', color: colors.text },
   toggle: { marginLeft: 'auto', width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card },
   req: { gap: 6, backgroundColor: colors.amberBg, borderRadius: radius.sm, padding: 10 },
-  reqTag: { alignSelf: 'flex-start', fontSize: 11, fontWeight: '700', color: colors.amber, backgroundColor: '#FFE9B0', borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
-  reqText: { fontSize: 13, lineHeight: 18, color: colors.navy },
+  reqTag: { alignSelf: 'flex-start', fontSize: 11, fontWeight: '700', color: colors.amber, backgroundColor: colors.amberEdge, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
+  reqText: { fontSize: 13, lineHeight: 18, color: colors.text },
   cnote: { flexDirection: 'row', gap: 8, alignItems: 'flex-start', backgroundColor: colors.inset, borderRadius: radius.sm, padding: 10 },
 });

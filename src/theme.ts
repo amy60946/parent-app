@@ -39,12 +39,16 @@ export const PALETTE = {
   gold: ['#E9B22B', '#E9B22B'],
   teal: ['#2F6B5E', '#7FD1BD'],
   tealBg: ['#DDF1EC', '#16302B'],
-  blue: ['#2C4A9A', '#93B1FF'],        // grafik: sıklık
+  blue: ['#2C4A9A', '#93B1FF'],        // etiket / kimlik rengi (Mercek'le aynı ad ve değer)
   blueBg: ['#E8EEFB', '#1A2440'],
-  orange: ['#C26A12', '#F0A45A'],      // grafik: ABC
+  orange: ['#C26A12', '#F0A45A'],
   orangeBg: ['#FDEEDD', '#3A2612'],
-  purple: ['#6B4FC0', '#B7A4F5'],      // grafik: süre (vurgu moru değil; arayüzde kullanılmaz)
+  purple: ['#6B4FC0', '#B7A4F5'],      // vurgu moru DEĞİL; yalnız etiket / kimlik
   purpleBg: ['#EEE9FB', '#2A2344'],
+  // rapor grafiğinde kayıt türü (ortak rapor.md §2.5, Okabe–Ito; başka hiçbir yerde kullanılmaz, her zaman şekil ve adla birlikte)
+  kindFreq: ['#0072B2', '#56B4E9'],    // sıklık ●
+  kindAbc: ['#B86E00', '#F0A93A'],     // ABC ◆
+  kindDur: ['#A8508A', '#E39BCB'],     // süre ■
   // oyun parası İnci (sedef; sarı / altın simge yok)
   pearl: ['#ECE9F4', '#34323F'],
   pearlEdge: ['#C9C6DD', '#5A5870'],

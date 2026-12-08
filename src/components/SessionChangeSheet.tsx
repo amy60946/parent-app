@@ -100,7 +100,7 @@ export default function SessionChangeSheet({ session, onClose, onDone }: {
       {mode === 'change' ? (
         <Pressable onPress={send} disabled={!ready || busy} style={[styles.btn, (!ready || busy) && styles.btnOff]} accessibilityRole="button"
           accessibilityState={{ disabled: !ready || busy }}>
-          {busy ? <ActivityIndicator color={colors.onInk} /> : <Text style={styles.btnText}>Öneriyi uzmanıma gönder</Text>}
+          {busy ? <ActivityIndicator color={colors.onCta} /> : <Text style={styles.btnText}>Öneriyi uzmanıma gönder</Text>}
         </Pressable>
       ) : (
         <Pressable onPress={cancel} disabled={busy} style={[styles.btn, styles.btnDanger, busy && { opacity: 0.6 }]} accessibilityRole="button">
@@ -132,10 +132,10 @@ export default function SessionChangeSheet({ session, onClose, onDone }: {
                 <View key={i} style={styles.altRow}>
                   <View style={{ flex: 1 }}>
                     <DateField compact mode="date" value={a.date} onChange={(v) => setAlt(i, { date: v })} placeholder="Gün seç"
-                      minimumDate={minDay} maximumDate={maxDay} />
+                      minimumDate={minDay} maximumDate={maxDay} bg={colors.inset} />
                   </View>
                   <View style={{ width: 104 }}>
-                    <DateField compact mode="time" value={a.time} onChange={(v) => setAlt(i, { time: v })} placeholder="Saat" minuteInterval={15} />
+                    <DateField compact mode="time" value={a.time} onChange={(v) => setAlt(i, { time: v })} placeholder="Saat" minuteInterval={15} bg={colors.inset} />
                   </View>
                   {i > 0 ? (
                     <Pressable onPress={() => removeAlt(i)} hitSlop={10} style={styles.altX} accessibilityRole="button" accessibilityLabel={`${i + 1}. seçeneği kaldır`}>
@@ -146,7 +146,7 @@ export default function SessionChangeSheet({ session, onClose, onDone }: {
               ))}
               {alts.length < MAX_OPTIONS && (
                 <Pressable onPress={addAlt} hitSlop={8} style={styles.addAlt} accessibilityRole="button">
-                  <Ionicons name="add" size={16} color={colors.navy} />
+                  <Ionicons name="add" size={16} color={colors.link} />
                   <Text style={styles.addAltText}>Seçenek ekle</Text>
                 </Pressable>
               )}
@@ -192,22 +192,22 @@ function Choice({ on, disabled, danger, onPress, title, text }: {
 
 const styles = StyleSheet.create({
   cap: { fontSize: 12, lineHeight: 17, color: colors.muted },
-  h: { fontSize: 13, fontWeight: '700', color: colors.navy },
+  h: { fontSize: 13, fontWeight: '700', color: colors.text },
   note: { flexDirection: 'row', gap: 8, alignItems: 'flex-start', backgroundColor: colors.amberBg, borderRadius: radius.sm, padding: 10 },
-  choice: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', borderWidth: 1.5, borderColor: colors.line, borderRadius: radius.md, padding: 12 },
-  choiceOn: { borderColor: colors.navy, backgroundColor: colors.inset },
-  choiceTitle: { fontSize: 15, fontWeight: '700', color: colors.navy },
+  choice: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', borderWidth: 1.5, borderColor: 'transparent', backgroundColor: colors.inset, borderRadius: radius.md, padding: 12 },
+  choiceOn: { backgroundColor: colors.selSoft },
+  choiceTitle: { fontSize: 15, fontWeight: '700', color: colors.text },
   dot: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: colors.faint, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
-  dotOn: { borderColor: colors.navy },
-  dotIn: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.navy },
+  dotOn: { borderColor: colors.sel },
+  dotIn: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.sel },
   altRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   split: { height: StyleSheet.hairlineWidth, backgroundColor: colors.line, marginTop: 12, marginBottom: 4 },
   altX: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
   addAlt: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingVertical: 6 },
-  addAltText: { fontSize: 14, fontWeight: '700', color: colors.navy },
-  input: { minHeight: 70, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.line, padding: 12, fontSize: 15, color: colors.navy, textAlignVertical: 'top' },
-  btn: { height: 48, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
-  btnOff: { backgroundColor: colors.faint },
+  addAltText: { fontSize: 14, fontWeight: '700', color: colors.link },
+  input: { minHeight: 70, borderRadius: radius.sm, borderWidth: 1, borderColor: 'transparent', backgroundColor: colors.inset, padding: 12, fontSize: 15, color: colors.text, textAlignVertical: 'top' },
+  btn: { height: 48, borderRadius: radius.pill, backgroundColor: colors.cta, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  btnOff: { opacity: 0.45 },
   btnDanger: { backgroundColor: colors.dangerBg },
-  btnText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
+  btnText: { color: colors.onCta, fontSize: 15, fontWeight: '700' },
 });

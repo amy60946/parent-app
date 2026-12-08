@@ -76,7 +76,7 @@ export default function FamilyScreen({ onLogout }: { onLogout?: () => void }) {
         {([['general', 'Genel'], ['mail', 'Mesajlar'], ['account', 'Hesap']] as [Tab, string][]).map(([id, label]) => (
           <Pressable key={id} onPress={() => setTab(id)} style={{ alignItems: 'center', gap: 6, paddingVertical: 10 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-              <Text style={{ fontSize: 14, fontWeight: tab === id ? '700' : '500', color: tab === id ? colors.navy : colors.muted }}>{label}</Text>
+              <Text style={{ fontSize: 14, fontWeight: tab === id ? '700' : '500', color: tab === id ? colors.text : colors.muted }}>{label}</Text>
               {id === 'mail' && unread > 0 && <View style={styles.count}><Text style={styles.countText}>{unread}</Text></View>}
             </View>
             <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: tab === id ? colors.ink : 'transparent' }} />
