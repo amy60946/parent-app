@@ -6,6 +6,7 @@ import { colors } from '../theme';
 import { Avatar } from './ui';
 import { childAvatars } from '../data/avatars';
 import { isPhoto } from '../lib/avatarPhoto';
+import { tick } from '../lib/haptics';
 
 // Çocuğun avatarı: ebeveynin fotoğraflarından kare kırpılmış bir fotoğraf ya da hazır simge.
 // photo: seçilen yerel fotoğraf (kaydedilince yüklenir); avatar: hazır simge ya da kayıtlı fotoğraf ('photo:…').
@@ -34,7 +35,7 @@ export default function ChildAvatarPicker({ avatar, photo, onAvatar, onPhoto, si
           : <Ionicons name="image-outline" size={22} color={colors.ink} />}
       </Pressable>
       {list.map((a) => (
-        <Pressable key={a.id} onPress={() => { onAvatar(a.id); onPhoto(null); }} accessibilityLabel={a.name}
+        <Pressable key={a.id} onPress={() => { if (photo || avatar !== a.id) tick(); onAvatar(a.id); onPhoto(null); }} accessibilityLabel={a.name}
           accessibilityState={{ selected: !photo && avatar === a.id }}>
           <Avatar id={a.id} size={size} ring={!photo && avatar === a.id} />
         </Pressable>

@@ -3,6 +3,7 @@ import { View, Text, Pressable, Modal, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, shadow } from '../theme';
 import { useModalOpen } from '../lib/modal';
+import { tap } from '../lib/haptics';
 
 // Ortada kısa bilgi kartı: simge, başlık, bir-iki cümle, ana eylem ve isteğe bağlı ikinci bağlantı.
 // Bildirim izni ön sorusu ve ilk onay kutlaması için (kullanıcı isteği 27 Ekim 2026).
@@ -23,7 +24,7 @@ export default function Dialog({ visible, icon, badge, title, text, primary, onP
           </View>
           <Text style={styles.title} accessibilityRole="header">{title}</Text>
           <Text style={styles.text}>{text}</Text>
-          <Pressable onPress={onPrimary} style={styles.cta} accessibilityRole="button">
+          <Pressable onPress={() => { tap(); onPrimary(); }} style={styles.cta} accessibilityRole="button">
             <Text style={styles.ctaText}>{primary}</Text>
           </Pressable>
           {secondary && onSecondary && (

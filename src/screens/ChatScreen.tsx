@@ -17,6 +17,7 @@ import { useBilling } from '../billing';
 import { useNotifications } from '../notifications';
 import { useModalOpen } from '../lib/modal';
 import { errorText } from '../lib/errors';
+import { tap } from '../lib/haptics';
 
 export const mmss = (ms: number) => {
   const t = Math.max(0, Math.round(ms / 1000));
@@ -83,6 +84,7 @@ export default function ChatScreen({ navigation, route }: any) {
   const send = () => {
     const t = text.trim();
     if (!t || !allow('message')) return;
+    tap();
     sendMessage(childId, t);
     setText('');
   };
@@ -164,7 +166,7 @@ export default function ChatScreen({ navigation, route }: any) {
         <View style={styles.picker}>
           {stickers.map((st) => (
             <Pressable key={st.key} accessibilityLabel={`${st.label} çıkartması gönder`} style={styles.pick}
-              onPress={() => { if (allow('message')) sendSticker(childId, st.key); setPicker(false); }}>
+              onPress={() => { if (allow('message')) { tap(); sendSticker(childId, st.key); } setPicker(false); }}>
               <Ionicons name={st.icon} size={30} color={st.color} />
               <Text style={{ fontSize: 10, color: colors.muted }} numberOfLines={1}>{st.label}</Text>
             </Pressable>
@@ -180,7 +182,7 @@ export default function ChatScreen({ navigation, route }: any) {
               <Text style={{ fontSize: 15, color: colors.text, fontVariant: ['tabular-nums'] }}>{mmss(recState.durationMillis)}</Text>
               <Text style={{ fontSize: 12, color: colors.muted }}>Kaydediliyor…</Text>
             </View>
-            <Pressable accessibilityLabel="Sesli mesajı gönder" onPress={() => stopRecording(true)} style={styles.send}>
+            <Pressable accessibilityLabel="Sesli mesajı gönder" onPress={() => { tap(); stopRecording(true); }} style={styles.send}>
               <Ionicons name="send" size={18} color={colors.onInk} />
             </Pressable>
           </>

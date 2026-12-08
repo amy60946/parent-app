@@ -10,6 +10,7 @@ import { KvkkKind, KvkkRequest, kvkkCreate, kvkkKinds, kvkkStatus, myKvkk } from
 import { formatTR, toISO } from '../dates';
 import { track } from '../lib/track';
 import { errorText } from '../lib/errors';
+import { tick, tap } from '../lib/haptics';
 
 // Aile › Hesap › KVKK başvurusu (hukuk/50 §4; ortak kvkk_request_create / my_kvkk_requests, türler durumlar.md P17).
 // "Kimin için": kendim ya da ailedeki çocuk (p_child). Yanıt e-postayla; durum "Başvurularım"da.
@@ -74,7 +75,7 @@ export default function KvkkScreen({ navigation, route }: any) {
             <Text style={styles.h}>Ne istiyorsun?</Text>
             <View style={styles.list}>
               {kvkkKinds.map((k, i) => (
-                <Pressable key={k.kind} onPress={() => setKind(k.kind)} style={[styles.opt, i > 0 && styles.sep]} accessibilityRole="radio" accessibilityState={{ selected: kind === k.kind }}>
+                <Pressable key={k.kind} onPress={() => { if (kind !== k.kind) tick(); setKind(k.kind); }} style={[styles.opt, i > 0 && styles.sep]} accessibilityRole="radio" accessibilityState={{ selected: kind === k.kind }}>
                   <Ionicons name={kind === k.kind ? 'radio-button-on' : 'radio-button-off'} size={20} color={kind === k.kind ? colors.sel : colors.faint} />
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text style={styles.optText}>{k.label}</Text>
@@ -92,7 +93,7 @@ export default function KvkkScreen({ navigation, route }: any) {
             <Text style={[styles.cap, { alignSelf: 'flex-end' }]}>{detail.length}/{MAX}</Text>
           </View>
           <Text style={styles.cap}>Başvurun hesabına bağlıdır; kimliğini ayrıca kanıtlaman gerekmez. Bazı taleplerde e-posta adresine bir doğrulama bağlantısı gönderebiliriz.</Text>
-          <Pressable onPress={send} disabled={!can} style={[styles.cta, !can && { opacity: 0.45 }]} accessibilityRole="button">
+          <Pressable onPress={() => { tap(); send(); }} disabled={!can} style={[styles.cta, !can && { opacity: 0.45 }]} accessibilityRole="button">
             {busy ? <ActivityIndicator color={colors.onCta} /> : <Text style={styles.ctaText}>Başvuruyu gönder</Text>}
           </Pressable>
         </ScrollView>
@@ -126,7 +127,7 @@ export default function KvkkScreen({ navigation, route }: any) {
 
 function Chip({ label, on, onPress, avatar }: { label: string; on: boolean; onPress: () => void; avatar?: string }) {
   return (
-    <Pressable onPress={onPress} style={[styles.chip, on && styles.chipOn]} accessibilityRole="radio" accessibilityState={{ selected: on }}>
+    <Pressable onPress={() => { if (!on) tick(); onPress(); }} style={[styles.chip, on && styles.chipOn]} accessibilityRole="radio" accessibilityState={{ selected: on }}>
       {avatar && <Avatar id={avatar} size={22} />}
       <Text style={{ fontSize: 14, fontWeight: '600', color: on ? colors.onSel : colors.text }}>{label}</Text>
     </Pressable>

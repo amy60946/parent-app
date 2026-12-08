@@ -8,6 +8,7 @@ import { categories, Category, TemplateAge, templateAges, categoryLabel, skillLa
 import { useStore } from '../store';
 import { routineTasks } from '../data/routines';
 import { familyAge, usePlan } from '../lib/plan';
+import { tick } from '../lib/haptics';
 
 // Akıllı öneri (smart recommendation) sonra eklenecek: ortak/DURUM.md hatırlatıcı
 type Filter = 'all' | 'saved' | 'popular' | Category;
@@ -114,7 +115,7 @@ export default function CreateTaskScreen({ navigation, route }: any) {
         {menu && (
           <View style={styles.menu}>
             {options.map((o, i) => (
-              <Pressable key={o.id} onPress={() => choose(o.id)}
+              <Pressable key={o.id} onPress={() => { tick(); choose(o.id); }}
                 style={[styles.menuRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line }]}>
                 {o.icon ? <Ionicons name={o.icon} size={18} color={colors.ink} /> : null}
                 <Text style={{ flex: 1, fontSize: 15, color: colors.text, fontWeight: filter === o.id ? '700' : '400' }}>{o.label}</Text>
@@ -181,7 +182,7 @@ export default function CreateTaskScreen({ navigation, route }: any) {
           const on = picked.includes(t.id);
           const saved = savedIds.includes(t.id);
           return (
-            <Pressable onPress={() => toggle(t.id)} style={[styles.card, { marginHorizontal: 20 }, on && { backgroundColor: colors.selSoft }]}>
+            <Pressable onPress={() => { tick(); toggle(t.id); }} style={[styles.card, { marginHorizontal: 20 }, on && { backgroundColor: colors.selSoft }]}>
               <View style={[styles.radio, on && { backgroundColor: colors.sel, borderColor: colors.sel }]}>
                 {on && <Ionicons name="checkmark" size={14} color={colors.onSel} />}
               </View>
@@ -194,7 +195,7 @@ export default function CreateTaskScreen({ navigation, route }: any) {
                   </Text>
                 </View>
               </View>
-              <Pressable onPress={() => toggleSaved(t.id)} hitSlop={10} accessibilityLabel="Kaydet">
+              <Pressable onPress={() => { tick(); toggleSaved(t.id); }} hitSlop={10} accessibilityLabel="Kaydet">
                 <Ionicons name={saved ? 'bookmark' : 'bookmark-outline'} size={20} color={saved ? colors.gold : colors.faint} />
               </Pressable>
             </Pressable>
@@ -248,7 +249,7 @@ function Chip({ label, active, onPress, icon, iconColor }: {
 }) {
   return (
     <Pressable
-      onPress={onPress}
+      onPress={() => { if (!active) tick(); onPress(); }}
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
       style={[styles.chip, active && { backgroundColor: colors.sel }]}

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, TextInput, Pressable, ScrollView, Alert, StyleSheet, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -13,7 +13,8 @@ import { useStore } from '../store';
 import { useAuth } from '../lib/auth';
 import { addDays, formatTR, toISO, todayISO } from '../dates';
 import { AbcEvent, addAbc, deleteAbc, listAbc } from '../lib/abc';
-import { ClinicLink, listLinks } from '../lib/clinic';
+import { ClinicLink } from '../lib/clinic';
+import { useCached } from '../lib/cached';
 import { DayPart, dayPartLabel, dayPartOf } from '../data/dayParts';
 import { Voice, mmss } from './ChatScreen';
 import { useBilling } from '../billing';
@@ -21,11 +22,13 @@ import { useCare } from '../lib/care';
 import { CareGoal } from '../lib/clinic';
 import { track } from '../lib/track';
 import { errorText } from '../lib/errors';
+import { tick, tap } from '../lib/haptics';
 
 // Uzmanın bu çocuk için aileye gönderdiği hedefler (çocuk → hedefler); davranış kaydı isteğe bağlı olarak birine bağlanır
 // (kullanıcı kararı 3 Kasım 2026; ortak proposed/20261103120000_abc_goal.sql)
+const NO_LINKS: ClinicLink[] = [];
 type ChildGoals = Record<string, (CareGoal & { clinician: string })[]>;
-function useChildGoals(familyId: string | null): { goals: ChildGoals; title: (id: string) => string | undefined } {
+function useChildGoals(familyId: string | null): { goals: ChildGoals; title: (id: string) => string | undefined; links: ClinicLink[] } {
   const { care } = useCare(familyId);
   return useMemo(() => {
     const goals: ChildGoals = {};
@@ -36,7 +39,7 @@ function useChildGoals(familyId: string | null): { goals: ChildGoals; title: (id
         if (g.status === 'active') (goals[l.childId] ??= []).push({ ...g, clinician: l.clinician || l.clinic });
       }
     }
-    return { goals, title: (id: string) => all.get(id) };
+    return { goals, title: (id: string) => all.get(id), links: care?.links ?? NO_LINKS };
   }, [care]);
 }
 
@@ -44,24 +47,21 @@ function useChildGoals(familyId: string | null): { goals: ChildGoals; title: (id
 // Rızalı paylaşım varsa kayıt o çocuğun uzmanına gider; olmasa da ailenin raporunda kalır.
 export default function AbcScreen({ navigation, route }: any) {
   const { children, familyId } = useStore();
-  const [events, setEvents] = useState<AbcEvent[] | null>(null);
-  const [links, setLinks] = useState<ClinicLink[]>([]);
   const [childFilter, setChildFilter] = useState<string | 'all'>(route.params?.childId ?? 'all');
   const [form, setForm] = useState<boolean>(!!route.params?.new);
   const goals = useChildGoals(familyId);
-
-  const load = useCallback(async () => {
-    if (!familyId) return;
-    try {
-      const [ev, ln] = await Promise.all([listAbc(familyId), listLinks().catch(() => [] as ClinicLink[])]);
-      setEvents(ev);
-      setLinks(ln);
-    } catch (e) {
-      setEvents([]);
-      Alert.alert('Yüklenemedi', errorText(e));
-    }
-  }, [familyId]);
-  useEffect(() => { load(); }, [load]);
+  // Paylaşımlar Uzmanım özetinden (aynı bellek; ayrıca okunmaz). Kayıtlar önce eldeki, öne gelişte arkada yenilenir ("Moyo Mercek: G2").
+  const links = goals.links;
+  const abc = useCached(familyId ? `abc:${familyId}` : null, () => listAbc(familyId!));
+  // İlk okuma başarısızsa liste boş görünür; her yeni hata bugünkü gibi uyarı verir
+  const events: AbcEvent[] | null = abc.data ?? (abc.error && !abc.refreshing ? [] : null);
+  const seenError = useRef(abc.error);
+  useEffect(() => {
+    if (!abc.error || abc.error === seenError.current) return;
+    seenError.current = abc.error;
+    Alert.alert('Yüklenemedi', errorText(abc.error));
+  }, [abc.error]);
+  const load = abc.reload;
 
   const name = (id: string) => children.find((c) => c.id === id)?.name ?? '';
   const shown = (events ?? []).filter((e) => childFilter === 'all' || e.childIds.includes(childFilter));
@@ -87,7 +87,7 @@ export default function AbcScreen({ navigation, route }: any) {
         <AbcForm onDone={() => { setForm(false); load(); }} defaultChild={childFilter === 'all' ? undefined : childFilter} links={links} goals={goals.goals} />
       ) : (
         <ScrollView contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 40 }}>
-          <Pressable style={styles.cta} onPress={() => setForm(true)}>
+          <Pressable style={styles.cta} onPress={() => { tap(); setForm(true); }}>
             <Ionicons name="add" size={20} color={colors.onCta} />
             <Text style={styles.ctaText}>Davranış kaydı ekle</Text>
           </Pressable>
@@ -155,7 +155,7 @@ function Line({ k, v }: { k: string; v: string }) {
 
 function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={[styles.chip, on && { backgroundColor: colors.sel }]}>
+    <Pressable onPress={() => { if (!on) tick(); onPress(); }} style={[styles.chip, on && { backgroundColor: colors.sel }]}>
       <Text style={{ fontSize: 13, fontWeight: '600', color: on ? colors.onSel : colors.text }}>{label}</Text>
     </Pressable>
   );
@@ -256,7 +256,7 @@ function AbcForm({ onDone, defaultChild, links, goals }: { onDone: () => void; d
           {children.map((x) => {
             const on = childIds.includes(x.id);
             return (
-              <Pressable key={x.id} onPress={() => toggleChild(x.id)} accessibilityState={{ selected: on }}
+              <Pressable key={x.id} onPress={() => { tick(); toggleChild(x.id); }} accessibilityState={{ selected: on }}
                 style={{ alignItems: 'center', gap: 4, opacity: on ? 1 : 0.45 }}>
                 <Avatar id={x.avatar} size={48} ring={on} />
                 <Text style={{ fontSize: 11, fontWeight: '600', color: colors.text }}>{on ? '✓ ' : ''}{x.name}</Text>
@@ -305,7 +305,7 @@ function AbcForm({ onDone, defaultChild, links, goals }: { onDone: () => void; d
         )}
         <View style={styles.parts}>
           {PARTS.map((p) => (
-            <Pressable key={p} onPress={() => setPart(p)} style={[styles.part, part === p && styles.partOn]}
+            <Pressable key={p} onPress={() => { if (part !== p) tick(); setPart(p); }} style={[styles.part, part === p && styles.partOn]}
               accessibilityState={{ selected: part === p }}>
               <Text style={{ fontSize: 12, fontWeight: '600', color: part === p ? colors.onSel : colors.muted }}>{dayPartLabel[p]}</Text>
             </Pressable>
@@ -348,7 +348,7 @@ function AbcForm({ onDone, defaultChild, links, goals }: { onDone: () => void; d
         <Text style={styles.section}>Ne kadar zordu?</Text>
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
           {[1, 2, 3, 4, 5].map((n) => (
-            <Pressable key={n} onPress={() => setIntensity(n)} accessibilityLabel={`Şiddet ${n}`}
+            <Pressable key={n} onPress={() => { if (intensity !== n) tick(); setIntensity(n); }} accessibilityLabel={`Şiddet ${n}`}
               style={[styles.dot, intensity === n && { backgroundColor: colors.sel }]}>
               <Text style={{ fontWeight: '700', color: intensity === n ? colors.onSel : colors.text }}>{n}</Text>
             </Pressable>
@@ -357,7 +357,7 @@ function AbcForm({ onDone, defaultChild, links, goals }: { onDone: () => void; d
         <Text style={[styles.cap, { marginTop: 4 }]}>1 hafif · 5 çok zor</Text>
       </View>
 
-      <Pressable style={[styles.cta, busy && { opacity: 0.6 }]} disabled={busy} onPress={save}>
+      <Pressable style={[styles.cta, busy && { opacity: 0.6 }]} disabled={busy} onPress={() => { tap(); save(); }}>
         {busy ? <ActivityIndicator color={colors.onCta} /> : <Text style={styles.ctaText}>Kaydet</Text>}
       </Pressable>
       {/* Acil durum notu kullanıcı isteğiyle kalktı (24 Kasım 2026, hukuk/50 §9); kayıt onay satırı değişmedi */}

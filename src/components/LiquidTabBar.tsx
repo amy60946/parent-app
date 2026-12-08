@@ -1,12 +1,14 @@
 import React, { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo, Animated, Easing, Keyboard, Platform, Pressable, StyleSheet, Text, View,
-  type LayoutChangeEvent, type TextStyle, type ViewStyle,
+  type LayoutChangeEvent, type TextStyle,
 } from 'react-native';
 import { CommonActions } from '@react-navigation/native';
 import { BottomTabBarHeightCallbackContext, type BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { colors } from '../theme';
 import { TAB_BAR_GAP, TAB_BAR_HEIGHT, setTabBarCompact, subscribeTabBarCompact } from '../lib/tabBarScroll';
+import { tick } from '../lib/haptics';
+import { BottomFade, GLASS_CAPSULE, GlassFill, glassSurface } from './Glass';
 
 // Yüzen "liquid" sekme çubuğu (kullanıcı isteği 17 Kasım 2026: "instagram gibi liquid menü; ekran kullanımı yapılınca küçülsün
 // hafif, kullanım durunca büyüsün"; 19 Kasım 2026: "Liquid Glass gibi, referans videodaki gibi aynı tasarım/renk ile yap.
@@ -15,6 +17,10 @@ import { TAB_BAR_GAP, TAB_BAR_HEIGHT, setTabBarCompact, subscribeTabBarCompact }
 // durumda da beyaz; seçili dolu glif; altında küçük beyaz ad, kullanıcı isteği 19 Kasım 2026: "menü isimlerini küçük puntoyla
 // geri ekle"); seçili sekmenin arkasında 75 × 50 açık kapsül katı hap gibi kayar. Kaydırma bağlantısı
 // src/lib/tabBarScroll.ts; hareketi azalt açıkken ölçek ve kayma yok (renkler aynı). Klavye açıkken gizli. Pencere açmaz.
+// RENK (kullanıcı kararı 8 Aralık 2026, Moyo Mercek penceresinde: G6 A + G6.b): AÇIK CAM, simge + ad. Arkası bulanık yarı saydam
+// beyaz yüzey (`Glass.tsx`: web'de tarayıcının, iOS'ta sistemin bulanıklığı; Moyo Mercek ile aynı malzeme), ince kenar, üstte
+// ışık çizgisi, yumuşak gölge; seçili sekmede temanın yazı renginde dolu simge ve kalın ad, ötekiler gri; seçilinin arkasında yarı saydam gri
+// kapsül; çubuğun altında içerik zemine doğru solar. Yukarıdaki koyu grafit tarif (19–20 Kasım) tarihçedir; ölçüler aynı.
 const WIDTH = '88%';
 const MAX_WIDTH = 420;
 const INSET = 5;            // kapsülün haptan uzaklığı
@@ -24,9 +30,13 @@ const CAPSULE_H = TAB_BAR_HEIGHT - INSET * 2;
 const END_CENTER = 42.5;    // ilk ve son simgenin merkezi hapın uçlarından bu kadar içeride
 const COMPACT_SCALE = 0.84;
 const PRESS_SCALE = 1.047;
-const ICON = '#FFFFFF';
-const CAPSULE_REST = 0.17;
-const CAPSULE_MOVING = 0.24;
+// Renk adı varsayılmaz: seçili sekme temanın yazı rengiyle (`colors.text`), ötekiler nötr gri. Moyo'nun renk jetonları
+// Moyo penceresinde yenileniyor (Koordinatör notu 7 Aralık 2026: lacivert kalkıyor); çubuk o değişiklikle kendiliğinden uyar.
+const ICON_ON = colors.text;
+const ICON_OFF = '#66666B';  // açık camın üstünde en az 4,5:1
+const CAPSULE_REST = 0.16;
+const CAPSULE_MOVING = 0.22;
+const FADE_ABOVE = 14;      // solma çubuğun üst kenarından bu kadar yukarıda başlar (Rutinler'deki yüzen "+" 16 yukarıda: ona değmez)
 
 function useReduceMotion() {
   const [on, setOn] = useState(false);
@@ -112,17 +122,22 @@ export default function LiquidTabBar({ state, descriptors, navigation, insets }:
   }, [keyboard, reduce, hide]);
 
   return (
+    <>
+    <Animated.View pointerEvents="none" style={[styles.fade, { height: space + FADE_ABOVE, opacity: hide.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }]}>
+      <BottomFade height={space + FADE_ABOVE} />
+    </Animated.View>
+    {/* Saydamlık animasyonu yok: sistemin bulanıklığı saydam bir üst görünümün içinde çizilmez; çubuk aşağı kayarak çıkar. */}
     <Animated.View
       pointerEvents={keyboard ? 'none' : 'box-none'}
       accessibilityElementsHidden={keyboard}
       importantForAccessibility={keyboard ? 'no-hide-descendants' : 'auto'}
       style={[styles.wrap, {
         bottom: insets.bottom + TAB_BAR_GAP,
-        opacity: hide.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
-        transform: [{ translateY: hide.interpolate({ inputRange: [0, 1], outputRange: [0, space] }) }],
+        transform: [{ translateY: hide.interpolate({ inputRange: [0, 1], outputRange: [0, space + 40] }) }],
       }]}
     >
-      <Animated.View role="tablist" onLayout={onLayout} style={[styles.pill, glass, { transform: [{ scale }] }]}>
+      <Animated.View role="tablist" onLayout={onLayout} style={[styles.pill, glassSurface, { transform: [{ scale }] }]}>
+        <GlassFill radius={TAB_BAR_HEIGHT / 2} />
         {step > 0 && (
           <Animated.View pointerEvents="none" style={[styles.capsule, { opacity: glow, transform: [{ translateX: x }] }]} />
         )}
@@ -142,6 +157,7 @@ export default function LiquidTabBar({ state, descriptors, navigation, insets }:
               data: { behavior: { scrollToTop: focused, popToTop: focused } },
             });
             if (!focused && !event.defaultPrevented) {
+              tick();
               navigation.dispatch({ ...CommonActions.navigate(route.name, route.params), target: state.key });
             }
           };
@@ -164,7 +180,7 @@ export default function LiquidTabBar({ state, descriptors, navigation, insets }:
               accessibilityShowsLargeContentViewer
             >
               <View>
-                {options.tabBarIcon?.({ focused: shown, color: ICON, size: 22 })}
+                {options.tabBarIcon?.({ focused: shown, color: shown ? ICON_ON : ICON_OFF, size: 22 })}
                 {badge !== undefined && (
                   <View style={[styles.badge, { backgroundColor: badgeStyle?.backgroundColor ?? colors.gold }]}>
                     <Text style={[styles.badgeText, { color: badgeStyle?.color ?? colors.navy }]} maxFontSizeMultiplier={1} numberOfLines={1}>
@@ -173,7 +189,7 @@ export default function LiquidTabBar({ state, descriptors, navigation, insets }:
                   </View>
                 )}
               </View>
-              <Text style={[styles.label, { fontWeight: shown ? '700' : '500' }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+              <Text style={[styles.label, { fontWeight: shown ? '700' : '500', color: shown ? ICON_ON : ICON_OFF }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
                 {title}
               </Text>
             </Pressable>
@@ -181,30 +197,25 @@ export default function LiquidTabBar({ state, descriptors, navigation, insets }:
         })}
       </Animated.View>
     </Animated.View>
+    </>
   );
 }
-
-// Koyu grafit cam; gölge neredeyse yok (renkli gölge yok). Web'de arkası hafif bulanık; iOS'ta ek paket gerekmesin diye
-// düz yarı saydam (%85 opak olduğu için fark çok az).
-const glass: ViewStyle = Platform.OS === 'web'
-  ? ({ backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)', boxShadow: '0 4px 20px rgba(0,0,0,0.10)' } as unknown as ViewStyle)
-  : { shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 20, shadowOffset: { width: 0, height: 4 }, elevation: 4 };
 
 const styles = StyleSheet.create({
   wrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   pill: {
     width: WIDTH, maxWidth: MAX_WIDTH, height: TAB_BAR_HEIGHT, borderRadius: TAB_BAR_HEIGHT / 2,
-    backgroundColor: 'rgba(22,24,27,0.85)', borderWidth: BORDER, borderColor: 'rgba(255,255,255,0.12)',
   },
+  fade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   capsule: {
     position: 'absolute', left: 0, top: INSET - BORDER, width: CAPSULE_W, height: CAPSULE_H,
-    borderRadius: CAPSULE_H / 2, backgroundColor: '#FFFFFF',
+    borderRadius: CAPSULE_H / 2, backgroundColor: GLASS_CAPSULE,
   },
   tab: { position: 'absolute', top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', gap: 2 },
-  label: { color: ICON, fontSize: 10, lineHeight: 12, letterSpacing: 0.1 }, // küçük punto (kullanıcı, 19 Kasım 2026)
+  label: { fontSize: 10, lineHeight: 12, letterSpacing: 0.1 }, // küçük punto (kullanıcı, 19 Kasım 2026)
   badge: {
     position: 'absolute', top: -5, left: 14, minWidth: 17, height: 17, borderRadius: 9, paddingHorizontal: 4,
-    alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#16181B',
+    alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#FFFFFF',
   },
   badgeText: { fontSize: 10, lineHeight: 12, fontWeight: '800' },
 });

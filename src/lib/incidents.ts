@@ -1,7 +1,7 @@
-import { useCallback, useState } from 'react';
-import { useFocusEffect } from '@react-navigation/native';
+import { useCallback } from 'react';
 import { supabase } from './supabase';
 import { isMissingRpc } from './clinic';
+import { peekCached, useCached } from './cached';
 
 // Davranış olayı bildir (kullanıcı isteği 9 Kasım 2026: rakibin "Target behaviors & reported incidents" aile ekranlarına sadık;
 // ortak akislar.md 24, veritabani.md 33, durumlar.md P22, öneri 20261110110000_target_behaviors.sql). Mevcut "Davranış kaydı"
@@ -74,16 +74,17 @@ export function incidentError(e: unknown): string {
   return 'Şu an gönderilemedi. İnternet bağlantını kontrol edip tekrar dene.';
 }
 
-// Ekran öne geldikçe okunur. null = sunucuda yok, undefined = yükleniyor.
-export function useTargetBehaviors() {
-  const [list, setList] = useState<BehaviorLink[] | null | undefined>(undefined);
-  useFocusEffect(useCallback(() => {
-    let live = true;
-    familyTargetBehaviors().then((v) => { if (live) setList(v); }).catch(() => { if (live) setList((x) => x ?? []); });
-    return () => { live = false; };
-  }, []));
-  return list;
+// Önce eldeki liste, arkada yenileme ("Moyo Mercek: G2", 7 Aralık 2026: olay bildirme ekranı geç açılıyordu; liste her açılışta
+// baştan okunuyor, gelene kadar boş ekran dönüyordu). Ben, Uzmanım ve olay ekranı aynı listeyi paylaşır; ekran öne geldikçe arkada
+// yenilenir (uygulama Ben sekmesiyle açıldığı için liste olay ekranından önce hazır olur). null = sunucuda yok,
+// undefined = henüz hiç okunmadı (yalnız ilk açılışta). İlk okuma başarısızsa boş liste.
+const BEHAVIORS_KEY = 'incidents:behaviors';
+const DAYS_KEY = 'incidents:days';
+export function useTargetBehaviorsState() {
+  const { data, error, refreshing } = useCached<BehaviorLink[] | null>(BEHAVIORS_KEY, familyTargetBehaviors);
+  return { list: data === undefined && error ? [] : data, refreshing };
 }
+export const useTargetBehaviors = () => useTargetBehaviorsState().list;
 // Olay bildirilebilecek paylaşımlar: uzmanın ebeveyn kaydını açtığı en az bir hedef davranış (yoksa giriş satırı görünmez)
 export const reportable = (list: BehaviorLink[] | null | undefined) => (list ?? []).filter((l) => l.behaviors.length > 0);
 
@@ -129,10 +130,13 @@ export const stripDays = (today = new Date()) =>
 // null = sunucuda "bugün olmadı" yok: kart görünmez
 export async function loadBehaviorDays(): Promise<BehaviorDays | null> {
   const days = stripDays();
-  const none = await loadNoneDays(days[0]);
-  if (none === null) return null;
   const from = new Date(); from.setDate(from.getDate() - (NONE_STRIP_DAYS - 1)); from.setHours(0, 0, 0, 0);
-  const { data, error } = await supabase.from('behavior_incidents').select('behavior_id, occurred_at').gte('occurred_at', from.toISOString());
+  // İki okuma birlikte gider (önce sırayla gidiyordu: kart iki istek süresi bekliyordu)
+  const [none, { data, error }] = await Promise.all([
+    loadNoneDays(days[0]),
+    supabase.from('behavior_incidents').select('behavior_id, occurred_at').gte('occurred_at', from.toISOString()),
+  ]);
+  if (none === null) return null;
   if (error) throw new Error(error.message);
   const out: BehaviorDays = {};
   for (const n of none) (out[n.behaviorId] ??= {})[n.day] = 'none';
@@ -140,17 +144,17 @@ export async function loadBehaviorDays(): Promise<BehaviorDays | null> {
   return out;
 }
 
-// Ekran öne geldikçe okunur (olay bildirip dönünce şerit güncel). undefined = yükleniyor, null = sunucuda yok.
+// Önce eldeki işaretler, ekran öne geldikçe arkada yenileme (olay bildirip dönünce şerit güncel). undefined = henüz hiç okunmadı,
+// null = sunucuda yok (ilk okuma başarısızsa da null: kart görünmez).
 export function useBehaviorDays(enabled: boolean) {
-  const [days, setDays] = useState<BehaviorDays | null | undefined>(undefined);
-  const reload = useCallback(() => loadBehaviorDays().then(setDays).catch(() => setDays((x) => x ?? null)), []);
-  useFocusEffect(useCallback(() => { if (enabled) reload(); }, [enabled, reload]));
+  const { data, error, reload, set } = useCached<BehaviorDays | null>(enabled ? DAYS_KEY : null, loadBehaviorDays);
+  const days = data === undefined && error ? null : data;
   // İşaret koy / kaldır: önce ekranda, sunucu reddederse geri alınır (hata çağırana döner)
   const mark = useCallback(async (linkId: string, behaviorId: string, day: string, on: boolean) => {
-    const prev = days;
-    setDays((x) => { const next = { ...(x ?? {}) }; const row = { ...(next[behaviorId] ?? {}) }; if (on) row[day] = 'none'; else delete row[day]; next[behaviorId] = row; return next; });
+    const prev = peekCached<BehaviorDays | null>(DAYS_KEY);
+    set((x) => { const next = { ...(x ?? {}) }; const row = { ...(next[behaviorId] ?? {}) }; if (on) row[day] = 'none'; else delete row[day]; next[behaviorId] = row; return next; });
     try { await setBehaviorNone(linkId, behaviorId, day, on); }
-    catch (e) { setDays(prev); reload(); throw e; }
-  }, [days, reload]);
+    catch (e) { if (prev !== undefined) set(prev); reload(); throw e; }
+  }, [reload, set]);
   return { days: enabled ? days : undefined, mark };
 }

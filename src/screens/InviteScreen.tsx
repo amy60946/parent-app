@@ -22,6 +22,7 @@ import { requestPremium } from '../lib/billing';
 import { track } from '../lib/track';
 import { joinNames } from '../lib/tr';
 import { PendingInvite, NewChild, acceptInvite, declineInvite, openInvite, INVITE_FINAL, inviteErrorTitle } from '../lib/clinic';
+import { tick, tap } from '../lib/haptics';
 
 // Uzman bağla (kullanıcı isteği 28 Ekim 2026, Joon "Link a therapist" örneğinden; ortak/sozlesme/akislar.md 10 adım 6–6d, 19):
 // "Uzmanından kod aldın mı?" Evet → kod → aynı ekranda "Bu kimin uzmanı?" (ailedeki çocuklar + uzmanın önerdiği yeni çocuk),
@@ -212,7 +213,7 @@ export default function InviteScreen({ navigation, route }: any) {
             <Text style={styles.lead}>Bu kimin uzmanı?</Text>
             <Card style={{ paddingVertical: 4 }}>
               {children.map((c, i) => (
-                <Pressable key={c.id} onPress={() => toggle(c.id)} style={[styles.pickRow, i > 0 && styles.sep]} accessibilityRole="checkbox"
+                <Pressable key={c.id} onPress={() => { tick(); toggle(c.id); }} style={[styles.pickRow, i > 0 && styles.sep]} accessibilityRole="checkbox"
                   accessibilityState={{ checked: picked.includes(c.id) }} accessibilityLabel={c.name}>
                   <Avatar id={c.avatar} size={34} />
                   <Text style={[styles.h, { flex: 1 }]}>{c.name}</Text>
@@ -220,7 +221,7 @@ export default function InviteScreen({ navigation, route }: any) {
                 </Pressable>
               ))}
               {(children.length > 0 || suggested) && (
-                <Pressable onPress={() => setNewOn(!newOn)} style={[styles.pickRow, children.length > 0 && styles.sep]} accessibilityRole="checkbox"
+                <Pressable onPress={() => { tick(); setNewOn(!newOn); }} style={[styles.pickRow, children.length > 0 && styles.sep]} accessibilityRole="checkbox"
                   accessibilityState={{ checked: newOn }}>
                   <View style={styles.newIcon}><Ionicons name={suggested ? 'person-add-outline' : 'add'} size={18} color={colors.ink} /></View>
                   <View style={{ flex: 1 }}>
@@ -240,7 +241,7 @@ export default function InviteScreen({ navigation, route }: any) {
                     <Text style={styles.cap}>Yaş grubu</Text>
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                       {ageBands.map((b) => (
-                        <Pressable key={b.id} onPress={() => setGroup(b.id)} style={[styles.chip, group === b.id && styles.chipOn]} accessibilityState={{ selected: group === b.id }}>
+                        <Pressable key={b.id} onPress={() => { if (group !== b.id) tick(); setGroup(b.id); }} style={[styles.chip, group === b.id && styles.chipOn]} accessibilityState={{ selected: group === b.id }}>
                           <Text style={[styles.chipText, group === b.id && { color: colors.onSel }]}>{b.label}</Text>
                         </Pressable>
                       ))}
@@ -258,7 +259,7 @@ export default function InviteScreen({ navigation, route }: any) {
                       </View>
                       <View style={{ flexDirection: 'row', gap: 8 }}>
                         {(['kız', 'erkek'] as const).map((g) => (
-                          <Pressable key={g} onPress={() => { const v = gender === g ? undefined : g; setGender(v); if (!touched.current) setAvatarState(defaultChildAvatar(v)); }}
+                          <Pressable key={g} onPress={() => { tick(); const v = gender === g ? undefined : g; setGender(v); if (!touched.current) setAvatarState(defaultChildAvatar(v)); }}
                             style={[styles.chip, gender === g && styles.chipOn]}>
                             <Text style={[styles.chipText, gender === g && { color: colors.onSel }]}>{g === 'kız' ? 'Kız' : 'Erkek'}</Text>
                           </Pressable>
@@ -266,7 +267,7 @@ export default function InviteScreen({ navigation, route }: any) {
                       </View>
                       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ gap: 10 }}>
                         {(gender === 'erkek' ? [...childAvatars.slice(6), ...childAvatars.slice(0, 6)] : childAvatars).map((a) => (
-                          <Pressable key={a.id} onPress={() => setAvatar(a.id)} accessibilityLabel={a.name} accessibilityState={{ selected: avatar === a.id }}>
+                          <Pressable key={a.id} onPress={() => { if (avatar !== a.id) tick(); setAvatar(a.id); }} accessibilityLabel={a.name} accessibilityState={{ selected: avatar === a.id }}>
                             <Avatar id={a.id} size={46} ring={avatar === a.id} />
                           </Pressable>
                         ))}
@@ -281,7 +282,7 @@ export default function InviteScreen({ navigation, route }: any) {
           {/* Uzman değişimi: önceki uzmanın kayıtları (adı gizlenir), açık rıza metni uzman-gecis-v1 */}
           {picked.length > 0 && (
             <Card style={{ gap: 10 }}>
-              <Pressable style={styles.checkRow} onPress={() => setHistory(!history)} accessibilityRole="checkbox" accessibilityState={{ checked: history }}>
+              <Pressable style={styles.checkRow} onPress={() => { tick(); setHistory(!history); }} accessibilityRole="checkbox" accessibilityState={{ checked: history }}>
                 <Check on={history} />
                 <Text style={[styles.h, { flex: 1 }]}>Önceki uzmanın kayıtlarını da paylaş (adı gizlenir)</Text>
                 <Info title="Önceki uzmanın kayıtları" text={`${historyConsent(joinNames(pickedNames), who)}\n\nDaha önce başka bir uzmanla paylaşmadıysan aktarılacak kayıt yoktur.`} />
@@ -301,13 +302,13 @@ export default function InviteScreen({ navigation, route }: any) {
               <Text style={[styles.h, { flex: 1, color: colors.amber }]}>{SHARE_WARNING_SHORT}</Text>
               <Info title="Paylaşmadan önce" text={SHARE_WARNING} color={colors.amber} />
             </View>
-            <Pressable style={styles.checkRow} onPress={() => setAgreed(!agreed)} accessibilityRole="checkbox" accessibilityState={{ checked: agreed }}>
+            <Pressable style={styles.checkRow} onPress={() => { tick(); setAgreed(!agreed); }} accessibilityRole="checkbox" accessibilityState={{ checked: agreed }}>
               <Check on={agreed} />
               <Text style={[styles.h, { flex: 1 }]}>Bu uzmanı tanıyorum ve çocuğun velisiyim (yasal temsilcisiyim).</Text>
             </Pressable>
           </View>
 
-          <Pressable style={[styles.cta, { backgroundColor: colors.cta }, !canSend && { opacity: 0.45 }]} disabled={!canSend} onPress={() => send(child(), picked)}
+          <Pressable style={[styles.cta, { backgroundColor: colors.cta }, !canSend && { opacity: 0.45 }]} disabled={!canSend} onPress={() => { tap(); send(child(), picked); }}
             accessibilityRole="button" accessibilityState={{ disabled: !canSend }}>
             {busy ? <ActivityIndicator color={colors.onCta} /> : <Text style={[styles.ctaText, { color: colors.onCta }]}>Uzmanla bağlan</Text>}
           </Pressable>
@@ -382,7 +383,7 @@ function Done({ invite, who, done, fromSetup, onClose, createChildCode }: {
               <CodeBox code={code} busy={busy} onRenew={issue} qr={`pofiadasi://baglan?kod=${code.code}`}
                 shareText={`${target.name} için Moyo Oyun giriş kodu: ${code.code} (15 dakika geçerli)`} />
             ) : (
-              <Pressable style={[styles.cta, busy && { opacity: 0.6 }]} disabled={busy} onPress={issue}>
+              <Pressable style={[styles.cta, busy && { opacity: 0.6 }]} disabled={busy} onPress={() => { tap(); issue(); }}>
                 {busy ? <ActivityIndicator color={colors.onInk} /> : <Text style={styles.ctaText}>Giriş kodu üret</Text>}
               </Pressable>
             )}

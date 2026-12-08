@@ -7,6 +7,7 @@ import { IconButton } from '../components/ui';
 import { Bar, Check, Field, Footer, s as p } from '../components/TrainingParts';
 import { Answer, TModule, TYPE_WORD, completeModule, moduleItems, patchTrainings, reloadTrainings, trainingError, useTrainings } from '../lib/trainings';
 import { track } from '../lib/track';
+import { tick } from '../lib/haptics';
 
 // Oynatıcı (ortak akislar.md 23 adım 5; rakibin aile uygulamasına sadık, ClinicApp training/ParentPreview.tsx ile aynı akış):
 // üstte "%x · n öğe kaldı"; okuma sayfa sayfa, son sayfada "Bu metni okudum" işaretlenmeden "Sonraki" açılmaz; test giriş kartı,
@@ -91,7 +92,7 @@ export default function TrainingPlayerScreen({ navigation, route }: any) {
         {(sec?.paragraphs ?? []).map((x, j) => <Text key={j} style={p.p}>{x}</Text>)}
         {(sec?.bullets ?? []).map((b, j) => <Text key={`b${j}`} style={p.p}>{/^\d+[.)]\s/.test(b) ? b : `• ${b}`}</Text>)}
         {last && (
-          <Pressable onPress={() => !done && setReadOk((x) => ({ ...x, [it.key]: !x[it.key] }))} style={styles.checkRow}
+          <Pressable onPress={() => { if (!done) { tick(); setReadOk((x) => ({ ...x, [it.key]: !x[it.key] })); } }} style={styles.checkRow}
             accessibilityRole="checkbox" accessibilityState={{ checked: ok }}>
             <Check on={ok} />
             <Text style={p.p}>Bu metni okudum</Text>
@@ -114,7 +115,7 @@ export default function TrainingPlayerScreen({ navigation, route }: any) {
           {q.options.map((o, j) => {
             const on = pick === j, right = j === q.answer;
             return (
-              <Pressable key={j} disabled={shown} onPress={() => setPicks((x) => ({ ...x, [id]: j }))}
+              <Pressable key={j} disabled={shown} onPress={() => { if (pick !== j) tick(); setPicks((x) => ({ ...x, [id]: j })); }}
                 style={[p.opt, on && !shown && p.optOn, shown && right && styles.rightOpt, shown && on && !right && styles.wrongOpt]}
                 accessibilityRole="radio" accessibilityState={{ selected: on }}>
                 <Text style={[p.p, { flex: 1 }]}>{o}</Text>

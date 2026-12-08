@@ -26,6 +26,7 @@ import { useSetup } from '../setupContext';
 import { useKeyboardHeight } from '../lib/useKeyboardHeight';
 import ChildAvatarPicker, { LocalPhoto } from '../components/ChildAvatarPicker';
 import { uploadChildPhoto } from '../lib/avatarPhoto';
+import { tick, tap } from '../lib/haptics';
 
 // İlk kurulum (kullanıcı kararları 27 Ekim 2026; ortak/sozlesme/akislar.md 16):
 // aile soruları → sıradaki (çocuğunu ekle / kodum var) → çocuk (uzman daveti ya da form) → çocuk soruları → çocukların
@@ -268,7 +269,7 @@ function CenterBody({ icon, title, text, primary, secondary, info, points, foot,
 
 function Cta({ label, onPress, busy, disabled, ghost }: Btn & { ghost?: boolean }) {
   return (
-    <Pressable onPress={onPress} disabled={busy || disabled} accessibilityRole="button" accessibilityState={{ disabled: !!(busy || disabled) }}
+    <Pressable onPress={() => { if (!ghost) tap(); onPress(); }} disabled={busy || disabled} accessibilityRole="button" accessibilityState={{ disabled: !!(busy || disabled) }}
       style={[ghost ? styles.ghost : styles.cta, (busy || disabled) && { opacity: 0.45 }]}>
       {busy ? <ActivityIndicator color={ghost ? colors.ink : colors.onCta} /> : <Text style={ghost ? styles.ghostText : styles.ctaText}>{label}</Text>}
     </Pressable>
@@ -355,7 +356,7 @@ export function Questionnaire({ steps, childId, onDone, onBackFirst }: {
           {options.map((o) => {
             const on = chosen.includes(o.key);
             return (
-              <Pressable key={o.key} onPress={() => (step.multi ? toggle(o.key, o.exclusive) : answer([o.key]))}
+              <Pressable key={o.key} onPress={() => { tick(); if (step.multi) toggle(o.key, o.exclusive); else answer([o.key]); }}
                 accessibilityRole={step.multi ? 'checkbox' : 'button'} accessibilityState={{ checked: on, selected: on }}
                 style={[styles.option, on && styles.optionOn]}>
                 <Text style={[styles.optionText, on && { color: colors.onSelSoft, fontWeight: '700' }]}>{o.label}</Text>
@@ -420,7 +421,7 @@ function ChildForm({ first, onSaved, onBack }: { first: boolean; onSaved: (id: s
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {([['kız', 'Kız'], ['erkek', 'Erkek']] as const).map(([k, l]) => (
-            <Pressable key={k} onPress={() => pickGender(gender === k ? undefined : k)} style={[styles.chip, gender === k && styles.chipOn]}
+            <Pressable key={k} onPress={() => { tick(); pickGender(gender === k ? undefined : k); }} style={[styles.chip, gender === k && styles.chipOn]}
               accessibilityState={{ selected: gender === k }}>
               <Text style={[styles.chipText, gender === k && { color: colors.onSel }]}>{l}</Text>
             </Pressable>

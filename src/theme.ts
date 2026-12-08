@@ -50,6 +50,8 @@ export const PALETTE = {
   kindFreq: ['#0072B2', '#56B4E9'],    // sıklık ●
   kindAbc: ['#B86E00', '#F0A93A'],     // ABC ◆
   kindDur: ['#A8508A', '#E39BCB'],     // süre ■
+  badge: ['#B3263E', '#F27E90'],       // okunmamış rozeti (iOS kalıbı kırmızı; Moyo Mercek'in değeri)
+  onBadge: ['#FFFFFF', '#171717'],
   // oyun parası İnci (sedef; sarı / altın simge yok)
   pearl: ['#ECE9F4', '#34323F'],
   pearlEdge: ['#C9C6DD', '#5A5870'],

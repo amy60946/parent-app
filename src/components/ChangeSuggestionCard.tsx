@@ -9,6 +9,7 @@ import { formatTR, todayISO } from '../dates';
 import { WEEKDAYS } from '../data/routines';
 import { track } from '../lib/track';
 import { errorText } from '../lib/errors';
+import { tap } from '../lib/haptics';
 
 // Uzmanın değişiklik önerisi (kullanıcı kararları 30 Ekim ve 2 Kasım 2026; ortak akislar.md 12.1 adım 6–8): uzman ailede ekli
 // göreve doğrudan dokunmaz; yeni saat / gün / tekrar ya da "görevi çıkar" önerir. Aynı rutinin değişiklikleri tek kart.
@@ -111,7 +112,7 @@ export default function ChangeSuggestionCard({ items, childName, onDecided }: { 
       {busy ? <ActivityIndicator color={colors.ink} style={{ marginVertical: 8 }} /> : (
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Pressable style={[styles.ghost, { flex: 1 }]} onPress={decline} accessibilityRole="button"><Text style={styles.ghostText}>Şimdilik değil</Text></Pressable>
-          <Pressable style={[styles.cta, { flex: 1 }]} onPress={apply} accessibilityRole="button"><Text style={styles.ctaText}>Uygula</Text></Pressable>
+          <Pressable style={[styles.cta, { flex: 1 }]} onPress={() => { tap(); apply(); }} accessibilityRole="button"><Text style={styles.ctaText}>Uygula</Text></Pressable>
         </View>
       )}
     </View>

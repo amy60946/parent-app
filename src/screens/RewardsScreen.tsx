@@ -25,6 +25,7 @@ import {
 } from '../data/rewardTemplates';
 import { formatTR, toISO } from '../dates';
 import { afterModal, useModalOpen } from '../lib/modal';
+import { tick, tap } from '../lib/haptics';
 
 // İlk açılışta 3 adımlık "kullanıyormuş gibi" tur (kullanıcı isteği 3 Kasım 2026: uzun açıklama yerine); ⓘ yeniden açar.
 // Coin / Güneş Taşı bilgi notu (hukuk/50 §8) turun son kartında.
@@ -243,7 +244,7 @@ export default function RewardsScreen({ navigation }: any) {
                 <Pressable onPress={() => decide(q, false)} style={[styles.round, { backgroundColor: colors.card }]} accessibilityLabel="Şimdi olmaz">
                   <Ionicons name="close" size={20} color={colors.ink} />
                 </Pressable>
-                <Pressable onPress={() => decide(q, true)} disabled={b < q.cost} style={[styles.round, { backgroundColor: b < q.cost ? colors.inset : colors.ink }]}
+                <Pressable onPress={() => { tap(); decide(q, true); }} disabled={b < q.cost} style={[styles.round, { backgroundColor: b < q.cost ? colors.inset : colors.ink }]}
                   accessibilityLabel={b < q.cost ? `${q.cost - b} Güneş Taşı eksik` : 'Onayla'}>
                   <Ionicons name="checkmark" size={20} color={b < q.cost ? colors.muted : colors.onInk} />
                 </Pressable>
@@ -261,7 +262,7 @@ export default function RewardsScreen({ navigation }: any) {
               </View>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
                 {fresh.slice(0, 6).map((t) => (
-                  <Pressable key={t.title} onPress={() => addTemplate(t)} style={styles.suggest} accessibilityLabel={`${t.title} ekle, ${priceText(t)}`}>
+                  <Pressable key={t.title} onPress={() => { tap(); addTemplate(t); }} style={styles.suggest} accessibilityLabel={`${t.title} ekle, ${priceText(t)}`}>
                     <Ionicons name="add" size={16} color={colors.ink} />
                     <Text style={{ fontSize: 13, fontWeight: '600', color: colors.text }}>{t.title}</Text>
                     <Text style={{ fontSize: 12, fontWeight: '600', color: colors.muted }}>{t.kind === 'exchange' && t.unit ? `${t.cost} = ${t.unitAmount} ${unitShort[t.unit]}` : t.cost}</Text>
@@ -333,7 +334,7 @@ export default function RewardsScreen({ navigation }: any) {
       )}
 
       {children.length > 0 && !confirm && (
-        <Pressable onPress={() => openEditor({})} style={styles.fab} accessibilityLabel="Yeni ödül">
+        <Pressable onPress={() => { tap(); openEditor({}); }} style={styles.fab} accessibilityLabel="Yeni ödül">
           <Ionicons name="add" size={20} color={colors.onCta} />
           <Text style={{ color: colors.onCta, fontSize: 15, fontWeight: '700' }}>Yeni ödül</Text>
         </Pressable>
@@ -428,7 +429,7 @@ function ConfirmCard({ title, sub, ok, tint, letter, onCancel, onOk }: {
       </View>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <Pressable onPress={onCancel} style={[styles.btn, { flex: 1, backgroundColor: colors.inset }]}><Text style={[styles.btnText, { color: colors.text }]}>Vazgeç</Text></Pressable>
-        <Pressable onPress={onOk} style={[styles.btn, { flex: 2, backgroundColor: colors.ink }]}><Text style={styles.btnText}>{ok}</Text></Pressable>
+        <Pressable onPress={() => { tap(); onOk(); }} style={[styles.btn, { flex: 2, backgroundColor: colors.ink }]}><Text style={styles.btnText}>{ok}</Text></Pressable>
       </View>
     </View>
   );
@@ -447,10 +448,10 @@ function Stepper({ value, min, max, onChange }: { value: number; min: number; ma
   const set = (n: number) => onChange(Math.max(min, Math.min(max, n)));
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      <IconButton name="remove" label="Azalt" onPress={() => set(value - 1)} style={styles.stepBtn} color={colors.onInk} />
+      <IconButton name="remove" label="Azalt" onPress={() => { tick(); set(value - 1); }} style={styles.stepBtn} color={colors.onInk} />
       <TextInput value={String(value)} onChangeText={(t) => set(Number(t.replace(/\D/g, '')) || min)} keyboardType="number-pad"
         style={[styles.stepInput, { flex: 1, minWidth: 0, width: 0 }]} accessibilityLabel="Adet" />
-      <IconButton name="add" label="Artır" onPress={() => set(value + 1)} style={styles.stepBtn} color={colors.onInk} />
+      <IconButton name="add" label="Artır" onPress={() => { tick(); set(value + 1); }} style={styles.stepBtn} color={colors.onInk} />
     </View>
   );
 }
@@ -487,7 +488,7 @@ function SuggestionsModal({ visible, rewards, onClose, onAdd, onCustom, tip }: {
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
             {(['all', ...Object.keys(groupLabel)] as (RewardGroup | 'all')[]).map((g) => (
-              <Pressable key={g} onPress={() => setGroup(g)} style={[styles.chip, styles.chipLine, { backgroundColor: colors.card }, group === g && styles.chipOn]}
+              <Pressable key={g} onPress={() => { if (group !== g) tick(); setGroup(g); }} style={[styles.chip, styles.chipLine, { backgroundColor: colors.card }, group === g && styles.chipOn]}
                 accessibilityRole="tab" accessibilityState={{ selected: group === g }}>
                 <Text style={{ fontSize: 13, fontWeight: '600', color: group === g ? colors.onSel : colors.text }}>{g === 'all' ? 'Tümü' : groupLabel[g]}</Text>
               </Pressable>
@@ -509,7 +510,7 @@ function SuggestionsModal({ visible, rewards, onClose, onAdd, onCustom, tip }: {
                     {added(t) ? (
                       <View style={styles.added}><Ionicons name="checkmark" size={14} color={colors.easy.fg} /><Text style={{ fontSize: 13, fontWeight: '700', color: colors.easy.fg }}>Eklendi</Text></View>
                     ) : (
-                      <Pressable onPress={() => onAdd(t)} style={styles.addBtn} accessibilityLabel={`${t.title} ekle`}>
+                      <Pressable onPress={() => { tap(); onAdd(t); }} style={styles.addBtn} accessibilityLabel={`${t.title} ekle`}>
                         <Text style={{ fontSize: 13, fontWeight: '700', color: colors.text }}>Ekle</Text>
                       </Pressable>
                     )}
@@ -624,7 +625,7 @@ function RewardEditor({ value, kids, moves, balances: bal, onClose, onSave, onDe
     return { name: k.name, w, days: w > 0 && cost > 0 ? Math.max(1, Math.round((cost / w) * 7)) : 0 };
   });
   const Pill = ({ on, label, onPress, a11y }: { on: boolean; label: string; onPress: () => void; a11y?: string }) => (
-    <Pressable onPress={onPress} style={[styles.pill, on && styles.pillOn]} accessibilityState={{ selected: on }} accessibilityLabel={a11y}>
+    <Pressable onPress={() => { if (!on) tick(); onPress(); }} style={[styles.pill, on && styles.pillOn]} accessibilityState={{ selected: on }} accessibilityLabel={a11y}>
       <Text style={{ fontSize: 15, fontWeight: '700', color: on ? colors.onSel : colors.text }}>{label}</Text>
     </Pressable>
   );
@@ -643,7 +644,7 @@ function RewardEditor({ value, kids, moves, balances: bal, onClose, onSave, onDe
             <Text style={{ fontSize: 15, color: colors.text }}>Vazgeç</Text>
           </Pressable>
           <Text style={[styles.modalTitle, { fontSize: 17 }]}>{editing ? 'Ödülü düzenle' : 'Yeni ödül'}</Text>
-          <Pressable onPress={save} style={styles.saveBtn} accessibilityLabel="Kaydet">
+          <Pressable onPress={() => { tap(); save(); }} style={styles.saveBtn} accessibilityLabel="Kaydet">
             <Text style={{ fontSize: 15, fontWeight: '700', color: colors.onCta }}>Kaydet</Text>
           </Pressable>
         </View>
@@ -671,7 +672,7 @@ function RewardEditor({ value, kids, moves, balances: bal, onClose, onSave, onDe
             {pickIcon && (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 {rewardIcons.map((i) => (
-                  <Pressable key={i} onPress={() => { setIcon(iconKey(i)); setPickIcon(false); }}
+                  <Pressable key={i} onPress={() => { if (iconKey(i) !== icon) tick(); setIcon(iconKey(i)); setPickIcon(false); }}
                     style={[styles.iconCell, iconKey(i) === icon && { backgroundColor: colors.selSoft }]} accessibilityLabel={String(i)}>
                     <Ionicons name={i} size={22} color={colors.ink} />
                   </Pressable>
@@ -731,7 +732,7 @@ function RewardEditor({ value, kids, moves, balances: bal, onClose, onSave, onDe
               <Text style={styles.h}>Kimler için <Text style={{ fontWeight: '500', color: colors.muted }}>(yanında harcanabilir Güneş Taşı)</Text></Text>
               <View style={styles.pills}>
                 <Pill on={who.length === 0} label="Herkes" onPress={() => setWho([])} />
-                {kids.map((k) => <Pill key={k.id} on={who.includes(k.id)} label={`${k.name} · ${bal[k.id] ?? 0} Güneş Taşı`} onPress={() => toggle(k.id)} />)}
+                {kids.map((k) => <Pill key={k.id} on={who.includes(k.id)} label={`${k.name} · ${bal[k.id] ?? 0} Güneş Taşı`} onPress={() => { if (who.includes(k.id)) tick(); toggle(k.id); }} />)}
               </View>
             </View>
           )}
@@ -774,7 +775,7 @@ function DeductSheet({ childId, kids, balances: bal, moves, onClose, onDeduct }:
         {kids.length > 1 && (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {kids.map((k) => (
-              <Pressable key={k.id} onPress={() => setId(k.id)} style={[styles.chip, styles.chipLine, id === k.id && styles.chipOn]} accessibilityState={{ selected: id === k.id }}>
+              <Pressable key={k.id} onPress={() => { if (id !== k.id) tick(); setId(k.id); }} style={[styles.chip, styles.chipLine, id === k.id && styles.chipOn]} accessibilityState={{ selected: id === k.id }}>
                 <Text style={{ fontSize: 13, fontWeight: '600', color: id === k.id ? colors.onSel : colors.text }}>{k.name} · {bal[k.id] ?? 0}</Text>
               </Pressable>
             ))}
@@ -783,12 +784,12 @@ function DeductSheet({ childId, kids, balances: bal, moves, onClose, onDeduct }:
         <Text style={styles.boxTitle}>Kaç Güneş Taşı?</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {amounts.map((a) => (
-            <Pressable key={a} onPress={() => { setN(a); setOther(false); }} style={[styles.chip, styles.chipLine, styles.amount, !other && n === a && styles.chipOn]}
+            <Pressable key={a} onPress={() => { if (other || n !== a) tick(); setN(a); setOther(false); }} style={[styles.chip, styles.chipLine, styles.amount, !other && n === a && styles.chipOn]}
               accessibilityLabel={`${a} Güneş Taşı`} accessibilityState={{ selected: !other && n === a }}>
               <Text style={{ fontSize: 15, fontWeight: '700', color: !other && n === a ? colors.onSel : colors.text }}>{a}</Text>
             </Pressable>
           ))}
-          <Pressable onPress={() => setOther(true)} style={[styles.chip, styles.chipLine, other && styles.chipOn]}>
+          <Pressable onPress={() => { if (!other) tick(); setOther(true); }} style={[styles.chip, styles.chipLine, other && styles.chipOn]}>
             <Text style={{ fontSize: 13, fontWeight: '600', color: other ? colors.onSel : colors.text }}>Başka…</Text>
           </Pressable>
         </View>
@@ -796,7 +797,7 @@ function DeductSheet({ childId, kids, balances: bal, moves, onClose, onDeduct }:
         <Text style={styles.boxTitle}>Neden? <Text style={{ fontWeight: '500', color: colors.muted }}>(isteğe bağlı · çocuk görür)</Text></Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {reasons.map((r) => (
-            <Pressable key={r} onPress={() => setNote(note === r ? '' : r)} style={[styles.chip, styles.chipLine, note === r && styles.chipOn]}>
+            <Pressable key={r} onPress={() => { tick(); setNote(note === r ? '' : r); }} style={[styles.chip, styles.chipLine, note === r && styles.chipOn]}>
               <Text style={{ fontSize: 13, fontWeight: '600', color: note === r ? colors.onSel : colors.text }}>{r}</Text>
             </Pressable>
           ))}
@@ -819,7 +820,7 @@ function DeductSheet({ childId, kids, balances: bal, moves, onClose, onDeduct }:
         )}
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Pressable onPress={onClose} style={[styles.btn, { flex: 1, backgroundColor: colors.inset }]}><Text style={[styles.btnText, { color: colors.text }]}>Vazgeç</Text></Pressable>
-          <Pressable onPress={submit} disabled={!id || b < n} style={[styles.btn, { flex: 2, backgroundColor: colors.danger }, (!id || b < n) && { opacity: 0.45 }]}>
+          <Pressable onPress={() => { tap(); submit(); }} disabled={!id || b < n} style={[styles.btn, { flex: 2, backgroundColor: colors.danger }, (!id || b < n) && { opacity: 0.45 }]}>
             <Text style={[styles.btnText, { color: colors.white }]}>{b < n ? 'Bakiye yetersiz' : `${n} Güneş Taşı düşür`}</Text>
           </Pressable>
         </View>

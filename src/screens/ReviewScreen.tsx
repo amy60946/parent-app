@@ -15,7 +15,7 @@ import { supabase } from '../lib/supabase';
 import { shouldAskPush } from '../lib/notifications';
 import { isFirstApproval } from '../lib/firsts';
 import { afterModal } from '../lib/modal';
-import { tapLight } from '../lib/haptics';
+import { tapLight, tick, tap } from '../lib/haptics';
 
 type Item = { key: string; task: Task; child: Child; date: string };
 
@@ -83,13 +83,13 @@ export default function ReviewScreen({ navigation, route }: any) {
         <Info title="İnceleme" text="Adıma dokun: motive etmek ne kadar zordu, Güneş Taşı, not; ardından Onayla, Tekrar dene ya da Reddet. Sağdaki ✓ hızlı onaydır (Güneş Taşı zorluğa göre)." />
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 16, gap: 16 }}>
-        <Pressable onPress={() => setFilter('all')} style={{ alignItems: 'center', gap: 4 }}>
+        <Pressable onPress={() => { if (filter !== 'all') tick(); setFilter('all'); }} style={{ alignItems: 'center', gap: 4 }}>
           <View style={[styles.all, filter === 'all' && { borderWidth: 2, borderColor: colors.sel }]}>
             <Text style={{ color: colors.onInk, fontWeight: '700', fontSize: 12 }}>Tümü</Text>
           </View>
         </Pressable>
         {children.map((c) => (
-          <Pressable key={c.id} onPress={() => setFilter(c.id)} style={{ alignItems: 'center', gap: 4, opacity: filter === 'all' || filter === c.id ? 1 : 0.5 }}>
+          <Pressable key={c.id} onPress={() => { if (filter !== c.id) tick(); setFilter(c.id); }} style={{ alignItems: 'center', gap: 4, opacity: filter === 'all' || filter === c.id ? 1 : 0.5 }}>
             <Avatar id={c.avatar} size={48} ring={filter === c.id} />
             <Text style={{ fontSize: 11, color: colors.text, fontWeight: '600' }}>{c.name}</Text>
           </Pressable>
@@ -176,6 +176,7 @@ function ReviewSheet({ item, onClose, onDecide }: {
       Alert.alert('Yalnız bugünün adımı', 'Geçmiş günün adımı oyunda kapanmış olur; tekrar denenemez. Onaylayabilir ya da reddedebilirsin.');
       return;
     }
+    tap();
     setBusy(true);
     await onDecide(d, { note, motivation, stones: stones === base ? null : stones });
     setBusy(false);
@@ -215,7 +216,7 @@ function ReviewSheet({ item, onClose, onDecide }: {
         <View style={styles.scale} accessibilityRole="adjustable" accessibilityLabel="Motive etme zorluğu" accessibilityValue={{ text: motivation ? `${motivation} / 5` : 'seçilmedi' }}>
           <View style={styles.track} />
           {[1, 2, 3, 4, 5].map((n) => (
-            <Pressable key={n} onPress={() => setMotivation(n)} hitSlop={10} accessibilityLabel={`${n}`}
+            <Pressable key={n} onPress={() => { if (motivation !== n) tick(); setMotivation(n); }} hitSlop={10} accessibilityLabel={`${n}`}
               style={[styles.dot, motivation != null && n <= motivation && styles.dotOn, motivation === n && styles.dotSel]} />
           ))}
         </View>
@@ -236,14 +237,14 @@ function ReviewSheet({ item, onClose, onDecide }: {
           <Info title="Güneş Taşı" text={`Onaylayınca ${child.name} bu kadar Güneş Taşı kazanır. Varsayılan zorluğa göre: Kolay 1, Orta 2, Zor 3. Özenle yaptıysa artır, eksik kaldıysa azalt (0–${MAX_STONES}). İnci ödülü değişmez.`} />
         </View>
         <View style={styles.stepper}>
-          <Pressable onPress={() => setStones((n) => Math.max(0, n - 1))} disabled={stones <= 0} style={[styles.step, stones <= 0 && { opacity: 0.35 }]} accessibilityLabel="Azalt">
+          <Pressable onPress={() => { tick(); setStones((n) => Math.max(0, n - 1)); }} disabled={stones <= 0} style={[styles.step, stones <= 0 && { opacity: 0.35 }]} accessibilityLabel="Azalt">
             <Ionicons name="remove" size={20} color={colors.onInk} />
           </Pressable>
           <View style={styles.stepVal}>
             <View style={styles.stone} />
             <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text }}>{stones}</Text>
           </View>
-          <Pressable onPress={() => setStones((n) => Math.min(MAX_STONES, n + 1))} disabled={stones >= MAX_STONES} style={[styles.step, stones >= MAX_STONES && { opacity: 0.35 }]} accessibilityLabel="Artır">
+          <Pressable onPress={() => { tick(); setStones((n) => Math.min(MAX_STONES, n + 1)); }} disabled={stones >= MAX_STONES} style={[styles.step, stones >= MAX_STONES && { opacity: 0.35 }]} accessibilityLabel="Artır">
             <Ionicons name="add" size={20} color={colors.onInk} />
           </Pressable>
         </View>

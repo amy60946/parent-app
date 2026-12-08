@@ -12,6 +12,7 @@ import { supabase } from '../lib/supabase';
 import { giftItems, giftKinds, giftName, GiftKind } from '../data/giftItems';
 import { track } from '../lib/track';
 import { errorText } from '../lib/errors';
+import { tick, tap } from '../lib/haptics';
 
 // Hediye dükkânı (kullanıcı isteği 27 Ekim 2026; ortak akislar.md 18): ebeveyn görevlerinden kazanılan taşla çocuğa oyunda eşya.
 // Liste ve fiyat sunucudan (gift_items), ad ve simge uygulamada (data/giftItems). Gönderilen hediye oyunda posta kutusuna düşer.
@@ -75,7 +76,7 @@ export default function GiftShopScreen({ navigation }: any) {
             renderItem={({ item: c }) => {
               const on = kid === c.id;
               return (
-                <Pressable onPress={() => setKid(c.id)} disabled={children.length < 2} style={[styles.kid, on && styles.kidOn]}
+                <Pressable onPress={() => { if (!on) tick(); setKid(c.id); }} disabled={children.length < 2} style={[styles.kid, on && styles.kidOn]}
                   accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`${c.name} için`}>
                   <Avatar id={c.avatar} size={28} />
                   <Text style={{ fontSize: 14, fontWeight: on ? '800' : '600', color: on ? colors.onSel : colors.text }}>{c.name}</Text>
@@ -106,7 +107,7 @@ export default function GiftShopScreen({ navigation }: any) {
           const on = pick === item.id;
           const short = item.stones > bal;
           return (
-            <Pressable onPress={() => setPick(on ? null : item.id)} style={[styles.item, on && { backgroundColor: colors.selSoft }]}
+            <Pressable onPress={() => { tick(); setPick(on ? null : item.id); }} style={[styles.item, on && { backgroundColor: colors.selSoft }]}
               accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`${giftName(item.id)}, ${item.stones} Güneş Taşı`}>
               <View style={styles.icon}><Ionicons name={meta?.icon ?? 'gift-outline'} size={22} color={colors.ink} /></View>
               <Text style={{ flex: 1, fontSize: 15, fontWeight: '600', color: colors.text }}>{giftName(item.id)}</Text>
@@ -122,7 +123,7 @@ export default function GiftShopScreen({ navigation }: any) {
         <View style={styles.bottom}>
           <TextInput value={note} onChangeText={(v) => setNote(v.slice(0, NOTE_MAX))} placeholder={`${child.name} için kısa bir not (isteğe bağlı)`}
             placeholderTextColor={colors.muted} style={styles.input} />
-          <Pressable onPress={send} disabled={busy || chosen.stones > bal} style={[styles.cta, (busy || chosen.stones > bal) && { opacity: 0.5 }]} accessibilityRole="button">
+          <Pressable onPress={() => { tap(); send(); }} disabled={busy || chosen.stones > bal} style={[styles.cta, (busy || chosen.stones > bal) && { opacity: 0.5 }]} accessibilityRole="button">
             <Ionicons name="gift-outline" size={18} color={colors.onCta} />
             <Text style={styles.ctaText}>{chosen.stones > bal ? `Güneş Taşı yetmiyor · ${chosen.stones - bal} eksik` : `Hediye gönder · ${chosen.stones} Güneş Taşı`}</Text>
           </Pressable>

@@ -6,6 +6,7 @@ import { BehaviorDays, BehaviorLink, DayMark, noneError, stripDays } from '../li
 import { DAY_SHORT, formatTR, fromISO } from '../dates';
 import { track } from '../lib/track';
 import { afterModal } from '../lib/modal';
+import { tick, tap } from '../lib/haptics';
 import Sheet from './Sheet';
 import Info from './Info';
 
@@ -107,7 +108,7 @@ function DayStrip({ r, c }: { r: Row; c: Ctx }) {
         const m = row[d];
         const isToday = d === c.today;
         return (
-          <Pressable key={d} onPress={() => c.toggle(r.l.linkId, r.b.id, d, m !== 'none')} disabled={m === 'incident' || !!c.busy}
+          <Pressable key={d} onPress={() => { tick(); c.toggle(r.l.linkId, r.b.id, d, m !== 'none'); }} disabled={m === 'incident' || !!c.busy}
             style={styles.cell} hitSlop={4} accessibilityRole="button" accessibilityLabel={dayLabel(d, c.today, m)} accessibilityHint={hintOf(m)}
             accessibilityState={{ disabled: m === 'incident', selected: m === 'none' }}>
             <Text style={[styles.day, isToday && styles.dayToday]}>{isToday ? 'Bugün' : dayName(d)}</Text>
@@ -178,7 +179,7 @@ function CardK1(c: Ctx) {
               <Title r={r} many={c.many} />
               <View style={styles.smalls}>{prev.map((d) => <Small key={d} m={row[d]} />)}</View>
             </Pressable>
-            <Pressable onPress={() => c.toggle(r.l.linkId, r.b.id, c.today, now !== 'none')} disabled={now === 'incident' || !!c.busy}
+            <Pressable onPress={() => { if (now !== 'none') tap(); else tick(); c.toggle(r.l.linkId, r.b.id, c.today, now !== 'none'); }} disabled={now === 'incident' || !!c.busy}
               style={styles.hit} accessibilityRole="button" accessibilityLabel={dayLabel(c.today, c.today, now)} accessibilityHint={hintOf(now)}
               accessibilityState={{ disabled: now === 'incident', selected: now === 'none' }}>
               <Big m={now} strong busy={c.busy === `${r.b.id}:${c.today}`} />

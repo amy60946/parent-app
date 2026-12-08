@@ -5,6 +5,7 @@ import { colors, radius } from '../theme';
 import { IconButton } from './ui';
 import { QrCode } from './QrCode';
 import type { IssuedCode } from '../store';
+import { tap } from '../lib/haptics';
 
 // Kalan süre (saniye); her saniye güncellenir
 function useSecondsLeft(expiresAt: string) {
@@ -39,7 +40,7 @@ export function CodeBox({ code, shareText, onRenew, busy, qr }: { code: IssuedCo
       {expired ? (
         <View style={{ gap: 8 }}>
           <Text style={{ fontSize: 13, fontWeight: '600', color: colors.danger }}>Kodun süresi doldu. Kullanmak için yeni kod al.</Text>
-          <Pressable style={[styles.cta, busy && { opacity: 0.6 }]} disabled={busy} onPress={onRenew} accessibilityLabel="Yeni kod al">
+          <Pressable style={[styles.cta, busy && { opacity: 0.6 }]} disabled={busy} onPress={() => { tap(); onRenew(); }} accessibilityLabel="Yeni kod al">
             {busy ? <ActivityIndicator color={colors.onInk} /> : <Text style={styles.ctaText}>Yeni kod al</Text>}
           </Pressable>
         </View>

@@ -6,6 +6,7 @@ import { AppError, hintOf, errorText } from '../lib/errors';
 import { PendingInvite, inviteErrorTitle, openInvite } from '../lib/clinic';
 import { track } from '../lib/track';
 import { GUEST_CODE, redeemGuestPass } from '../lib/guestPass';
+import { tap } from '../lib/haptics';
 
 // Tek kod kutusu (kullanıcı kararı 26 Ekim 2026, "B"): ebeveyn kodun türünü bilmek zorunda değil.
 // 8 karakter: başka bir ailenin hediye ettiği 30 günlük misafir kartı (akislar.md 19). 6 karakter: önce uzman daveti
@@ -82,7 +83,7 @@ export default function CodeEntry({ onResult, autoFocus }: { onResult: (r: CodeR
         style={[styles.input, !!error && { borderColor: colors.danger }]}
       />
       {!!error && <Text style={{ fontSize: 13, color: colors.danger }}>{error}</Text>}
-      <Pressable style={[styles.cta, (busy || (code.length !== 6 && code.length !== 8)) && { opacity: 0.5 }]} disabled={busy} onPress={submit} accessibilityRole="button">
+      <Pressable style={[styles.cta, (busy || (code.length !== 6 && code.length !== 8)) && { opacity: 0.5 }]} disabled={busy} onPress={() => { tap(); submit(); }} accessibilityRole="button">
         {busy ? <ActivityIndicator color={colors.onInk} /> : <Text style={styles.ctaText}>Devam</Text>}
       </Pressable>
     </View>

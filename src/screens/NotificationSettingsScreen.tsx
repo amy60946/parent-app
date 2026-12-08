@@ -8,6 +8,7 @@ import { IconButton } from '../components/ui';
 import { pushEnabled, pushPermission, setPushEnabled } from '../lib/notifications';
 import { NotifPrefKey, NotifPrefs, loadNotifPrefs, saveNotifPref } from '../lib/notificationPrefs';
 import { track } from '../lib/track';
+import { tick } from '../lib/haptics';
 
 // Bildirim ayarları (kullanıcı kararları 20 Kasım 2026; ortak akislar.md 25 "5a" ve "Sunucu motoru", metin hukuk/50 §14.1).
 // Giriş iki yerden: Bildirimler listesinin sağ üstündeki dişli ve Aile › Hesap › Bildirim ayarları.
@@ -91,7 +92,7 @@ export default function NotificationSettingsScreen({ navigation }: any) {
                 <Text style={styles.h}>Telefona bildirim gönder</Text>
                 <Text style={styles.cap}>Kapalıyken bildirimler yalnız uygulamada görünür.</Text>
               </View>
-              <Switch value={push} onValueChange={togglePush} trackColor={{ true: colors.sel }} accessibilityLabel="Telefona bildirim gönder" />
+              <Switch value={push} onValueChange={(v) => { tick(); togglePush(v); }} trackColor={{ true: colors.sel }} accessibilityLabel="Telefona bildirim gönder" />
             </View>
           </View>
         )}
@@ -106,7 +107,7 @@ export default function NotificationSettingsScreen({ navigation }: any) {
                 <Text style={styles.h}>{r.title}</Text>
                 <Text style={styles.cap}>{r.text}</Text>
               </View>
-              <Switch value={!!prefs[r.key]} onValueChange={(v) => toggle(r.key, v)} trackColor={{ true: colors.sel }} accessibilityLabel={r.title} />
+              <Switch value={!!prefs[r.key]} onValueChange={(v) => { tick(); toggle(r.key, v); }} trackColor={{ true: colors.sel }} accessibilityLabel={r.title} />
             </View>
           ))}
         </View>

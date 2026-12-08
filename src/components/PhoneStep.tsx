@@ -6,6 +6,7 @@ import { colors, radius } from '../theme';
 import { track } from '../lib/track';
 import { COUNTRIES, Country, sendPhoneCode, smsUnavailable, toE164, validLocal, verifyPhoneCode } from '../lib/phone';
 import { errorText } from '../lib/errors';
+import { tick, tap } from '../lib/haptics';
 
 // Uzman bağlandıktan sonra telefon numarası (iki yönlü doğrulama): numara → 6 haneli SMS kodu → hesaba yazılır.
 // "Şimdilik geç" her adımda. Bayrak `parent_sms_verify` kapalıyken çağıran bu adımı hiç göstermez (lib/phone.ts).
@@ -83,7 +84,7 @@ export default function PhoneStep({ onDone }: { onDone: (verified: boolean) => v
         </Text>
       </View>
 
-      <Pressable onPress={sentTo ? verify : send} disabled={busy} style={[styles.cta, busy && { opacity: 0.6 }]} accessibilityRole="button">
+      <Pressable onPress={() => { tap(); (sentTo ? verify : send)(); }} disabled={busy} style={[styles.cta, busy && { opacity: 0.6 }]} accessibilityRole="button">
         {busy ? <ActivityIndicator color={colors.onCta} /> : <Text style={styles.ctaText}>{sentTo ? 'Doğrula' : 'Kod gönder'}</Text>}
       </Pressable>
       {sentTo && (
@@ -97,7 +98,7 @@ export default function PhoneStep({ onDone }: { onDone: (verified: boolean) => v
 
       <Sheet visible={pick} title="Ülke kodu" onClose={() => setPick(false)}>
         {COUNTRIES.map((c, i) => (
-          <Pressable key={c.code} onPress={() => { setCountry(c); setPick(false); }} style={[styles.countryRow, i > 0 && styles.sep]}
+          <Pressable key={c.code} onPress={() => { tick(); setCountry(c); setPick(false); }} style={[styles.countryRow, i > 0 && styles.sep]}
             accessibilityRole="button" accessibilityState={{ selected: c.code === country.code }}>
             <Text style={[styles.dialText, { flex: 1 }]}>{c.name}</Text>
             <Text style={styles.cap}>+{c.dial}</Text>

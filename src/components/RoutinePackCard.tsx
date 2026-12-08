@@ -8,6 +8,7 @@ import { suggestionTask } from './SuggestionCard';
 import { WEEKDAYS } from '../data/routines';
 import { track } from '../lib/track';
 import { errorText } from '../lib/errors';
+import { tick, tap } from '../lib/haptics';
 
 // Günlük rutin paketi (kullanıcı kararı B, 28 Ekim 2026; ortak akislar.md 5.4 v2 adım 5–6): uzmanın aynı rutinle önerdiği
 // görevler tek kart. "Hepsini ekle" ya da "Düzenle" (görev çıkar, tekrarı değiştir) → seçilenler ayrı görev olur ve rutinine
@@ -45,6 +46,7 @@ export default function RoutinePackCard({ items, childName, goal, onDecided, hig
 
   const add = async () => {
     if (!kept.length) return Alert.alert('En az bir adım seç');
+    tap();
     setBusy(true);
     try {
       const dropped = list.filter((s) => !kept.includes(s));
@@ -93,7 +95,7 @@ export default function RoutinePackCard({ items, childName, goal, onDecided, hig
 
       <View style={{ gap: 2 }}>
         {list.map((s) => (
-          <Pressable key={s.id} disabled={!edit} onPress={() => setOn((p) => ({ ...p, [s.id]: !p[s.id] }))} style={styles.row}
+          <Pressable key={s.id} disabled={!edit} onPress={() => { tick(); setOn((p) => ({ ...p, [s.id]: !p[s.id] })); }} style={styles.row}
             accessibilityRole={edit ? 'checkbox' : undefined} accessibilityState={edit ? { checked: !!on[s.id] } : undefined}>
             {edit && <Ionicons name={on[s.id] ? 'checkbox' : 'square-outline'} size={20} color={on[s.id] ? colors.sel : colors.muted} />}
             <Text style={{ fontSize: 18 }}>{s.emoji}</Text>
@@ -108,7 +110,7 @@ export default function RoutinePackCard({ items, childName, goal, onDecided, hig
           <Text style={styles.cap}>Tekrar</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             {REPEATS.map((x) => (
-              <Pressable key={x.id} onPress={() => setRepeat(x.id)} style={[styles.chip, repeat === x.id && styles.chipOn]} accessibilityState={{ selected: repeat === x.id }}>
+              <Pressable key={x.id} onPress={() => { if (repeat !== x.id) tick(); setRepeat(x.id); }} style={[styles.chip, repeat === x.id && styles.chipOn]} accessibilityState={{ selected: repeat === x.id }}>
                 <Text style={[styles.chipText, repeat === x.id && { color: colors.onSel }]}>{x.label}</Text>
               </Pressable>
             ))}

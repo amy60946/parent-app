@@ -6,6 +6,7 @@ import { formatTR, todayISO } from '../dates';
 import { Suggestion, decideSuggestion, linkSuggestionTask, suggestionsDecided } from '../lib/clinic';
 import { errorText } from '../lib/errors';
 import { Pearl } from './ui';
+import { tap } from '../lib/haptics';
 
 // Kabul edilen öneri → görev: alanlar birebir taşınır, başlangıç yoksa ya da geçmişse bugün (akislar.md 5.4, 3a).
 // Rutin paketindeyse görev rutinine bağlanır (5.4 v2 adım 6); override: paket düzenlemesinde seçilen tekrar.
@@ -63,7 +64,7 @@ export default function SuggestionCard({ s, childName, goal, onDecided }: { s: S
         <Pressable style={[styles.ghost, { flex: 1 }]} disabled={busy} onPress={() => decide(false)} accessibilityRole="button">
           <Text style={{ color: colors.text, fontWeight: '600' }}>Şimdilik değil</Text>
         </Pressable>
-        <Pressable style={[styles.cta, { flex: 1 }, busy && { opacity: 0.6 }]} disabled={busy} onPress={() => decide(true)} accessibilityRole="button">
+        <Pressable style={[styles.cta, { flex: 1 }, busy && { opacity: 0.6 }]} disabled={busy} onPress={() => { tap(); decide(true); }} accessibilityRole="button">
           <Text style={styles.ctaText}>Rutinlere ekle</Text>
         </Pressable>
       </View>

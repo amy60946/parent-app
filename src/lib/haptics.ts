@@ -1,9 +1,15 @@
 import * as Haptics from 'expo-haptics';
 
-// Hafif dokunma titreşimi (kullanıcı isteği 30 Kasım 2026, "Moyo Ebeveyn: 2"): hızlı onay tikine basınca,
-// Instagram'da beğeniye basınca olduğu gibi çok hafif ve kısa (iOS: "light impact").
-// Telefonda dokunsal geri bildirim kapalıysa ya da cihaz desteklemiyorsa hiçbir şey olmaz; hata verilmez.
-// Şimdilik yalnız onay tikinde; öteki önemli düğmeler kullanıcının "sonra" listesinde.
-export function tapLight() {
-  try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {}); } catch {}
+// Çok hafif dokunsal geri bildirim (iPhone / iPad; Moyo Mercek'le aynı kural). Hata yutulur, beklenmez.
+// Cihazda kapalıysa ya da desteklenmiyorsa hiçbir şey olmaz. Web'de haptics.web.ts (boş).
+// tick: sekme / seçim değişimi · tap: ekranın ana işlem düğmesi.
+export function tick(): void {
+  try { Haptics.selectionAsync().catch(() => {}); } catch { /* yok say */ }
 }
+
+export function tap(): void {
+  try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {}); } catch { /* yok say */ }
+}
+
+// Hızlı onay tikinde (30 Kasım 2026, "Moyo Ebeveyn: 2"); tap ile aynı.
+export function tapLight(): void { tap(); }

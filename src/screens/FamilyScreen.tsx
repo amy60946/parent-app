@@ -32,6 +32,7 @@ import { startOfWeek } from '../dates';
 import { afterModal } from '../lib/modal';
 import { useTabBarScroll } from '../lib/tabBarScroll';
 import { errorText } from '../lib/errors';
+import { tick, tap } from '../lib/haptics';
 
 type Tab = 'general' | 'mail' | 'account';
 const soon = () => Alert.alert('Yakında', 'Bu özellik sonraki sürümde.');
@@ -60,9 +61,9 @@ export default function FamilyScreen({ onLogout }: { onLogout?: () => void }) {
 
       {/* Avatar satırı ve sekmeler ezilmez (flexShrink 0): Hesap'taki uzun liste iOS'ta satırı küçültüp üstüne çıkıyordu (geri bildirim 28 Ekim) */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ paddingHorizontal: 20, paddingVertical: 14, gap: 16, alignItems: 'flex-start' }}>
-        <Person label={parent.nickname || 'Ben'} avatar={parent.avatar} active={who === 'me'} onPress={() => setWho('me')} />
+        <Person label={parent.nickname || 'Ben'} avatar={parent.avatar} active={who === 'me'} onPress={() => { if (who !== 'me') tick(); setWho('me'); }} />
         {children.map((c) => (
-          <Person key={c.id} label={c.name} avatar={c.avatar} active={who === c.id} onPress={() => setWho(c.id)} />
+          <Person key={c.id} label={c.name} avatar={c.avatar} active={who === c.id} onPress={() => { if (who !== c.id) tick(); setWho(c.id); }} />
         ))}
         <View style={{ alignItems: 'center', gap: 4 }}>
           <Pressable onPress={() => setSheet(true)} accessibilityLabel="Ekle" style={styles.plus}>
@@ -74,7 +75,7 @@ export default function FamilyScreen({ onLogout }: { onLogout?: () => void }) {
 
       <View style={styles.tabs}>
         {([['general', 'Genel'], ['mail', 'Mesajlar'], ['account', 'Hesap']] as [Tab, string][]).map(([id, label]) => (
-          <Pressable key={id} onPress={() => setTab(id)} style={{ alignItems: 'center', gap: 6, paddingVertical: 10 }}>
+          <Pressable key={id} onPress={() => { if (tab !== id) tick(); setTab(id); }} style={{ alignItems: 'center', gap: 6, paddingVertical: 10 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
               <Text style={{ fontSize: 14, fontWeight: tab === id ? '700' : '500', color: tab === id ? colors.text : colors.muted }}>{label}</Text>
               {id === 'mail' && unread > 0 && <View style={styles.count}><Text style={styles.countText}>{unread}</Text></View>}
@@ -293,7 +294,7 @@ function ChildInfo({ id }: { id: string }) {
           <CodeBox code={code} busy={busy} onRenew={issue} qr={`pofiadasi://baglan?kod=${code.code}`}
             shareText={`${c.name} için Moyo Oyun giriş kodu: ${code.code} (15 dakika geçerli)`} />
         ) : (
-          <Pressable style={[styles.cta, busy && { opacity: 0.6 }]} disabled={busy} onPress={issue}>
+          <Pressable style={[styles.cta, busy && { opacity: 0.6 }]} disabled={busy} onPress={() => { tap(); issue(); }}>
             <Text style={styles.ctaText}>Giriş kodu üret</Text>
           </Pressable>
         )}
@@ -334,7 +335,7 @@ function EditButtons({ onCancel, onSave, busy, disabled }: { onCancel: () => voi
       <Pressable onPress={onCancel} style={[styles.editBtn, { backgroundColor: colors.inset }]} accessibilityRole="button">
         <Text style={{ fontSize: 15, fontWeight: '600', color: colors.text }}>Vazgeç</Text>
       </Pressable>
-      <Pressable onPress={onSave} disabled={busy || disabled} style={[styles.editBtn, { backgroundColor: colors.ink }, (busy || disabled) && { opacity: 0.45 }]} accessibilityRole="button">
+      <Pressable onPress={() => { tap(); onSave(); }} disabled={busy || disabled} style={[styles.editBtn, { backgroundColor: colors.ink }, (busy || disabled) && { opacity: 0.45 }]} accessibilityRole="button">
         {busy ? <ActivityIndicator color={colors.onInk} /> : <Text style={{ fontSize: 15, fontWeight: '700', color: colors.onInk }}>Kaydet</Text>}
       </Pressable>
     </View>
@@ -607,7 +608,7 @@ function AddSheet({ visible, onClose }: { visible: boolean; onClose: () => void 
             <Text style={[styles.cap, { marginBottom: 6 }]}>Oyundaki yaş grubu</Text>
             <AgeBandPicker value={band ?? undefined} birthday={birthday} onChange={setBand} />
           </View>
-          <Pressable style={[styles.cta, { backgroundColor: colors.cta }, busy && { opacity: 0.6 }]} disabled={busy} onPress={save}><Text style={[styles.ctaText, { color: colors.onCta }]}>Çocuğu ekle</Text></Pressable>
+          <Pressable style={[styles.cta, { backgroundColor: colors.cta }, busy && { opacity: 0.6 }]} disabled={busy} onPress={() => { tap(); save(); }}><Text style={[styles.ctaText, { color: colors.onCta }]}>Çocuğu ekle</Text></Pressable>
           {/* Veli beyanı satırı kaldırıldı (kullanıcı kararı 3 Kasım 2026): beyan Kullanım Koşulları'nda (hukuk/50 §1.4) */}
         </>
       ) : (
@@ -622,7 +623,7 @@ function AddSheet({ visible, onClose }: { visible: boolean; onClose: () => void 
             <Pressable
               style={[styles.cta, { backgroundColor: colors.cta }, busy && { opacity: 0.6 }]}
               disabled={busy}
-              onPress={invite}
+              onPress={() => { tap(); invite(); }}
             >
               <Text style={[styles.ctaText, { color: colors.onCta }]}>Davet kodu üret</Text>
             </Pressable>
@@ -637,7 +638,7 @@ function AddSheet({ visible, onClose }: { visible: boolean; onClose: () => void 
 function AgeBandPicker({ value, birthday, onChange }: { value?: AgeBand; birthday?: string; onChange: (b: AgeBand | null) => void }) {
   const auto = suggestAgeBand(birthday);
   const chip = (on: boolean, label: string, onPress: () => void) => (
-    <Pressable key={label} onPress={onPress} accessibilityState={{ selected: on }}
+    <Pressable key={label} onPress={() => { if (!on) tick(); onPress(); }} accessibilityState={{ selected: on }}
       style={{ height: 38, paddingHorizontal: 14, borderRadius: 19, justifyContent: 'center', borderWidth: 1,
         borderColor: 'transparent', backgroundColor: on ? colors.sel : colors.inset }}>
       <Text style={{ fontSize: 13, fontWeight: '600', color: on ? colors.onSel : colors.text }}>{label}</Text>

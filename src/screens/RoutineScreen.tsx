@@ -12,6 +12,7 @@ import { taskDayPartOf } from '../data/dayParts';
 import { routineById, routineTasks, WEEKDAYS, WEEKEND } from '../data/routines';
 import { uuid } from '../lib/uuid';
 import { track } from '../lib/track';
+import { tick, tap } from '../lib/haptics';
 
 type Row = { on: boolean; title: string; time: string };
 
@@ -34,6 +35,7 @@ export default function RoutineScreen({ navigation, route }: any) {
   const add = () => {
     if (!kids.length) return Alert.alert('En az bir çocuk seç');
     if (!count) return Alert.alert('En az bir adım seç');
+    tap();
     // Görevler rutinine bağlanır (ortak akislar.md 5.4 v2 adım 6): onay ve coin yine görev görev
     const routineId = uuid();
     let pos = 0;
@@ -81,7 +83,7 @@ export default function RoutineScreen({ navigation, route }: any) {
               {children.map((c) => {
                 const on = kids.includes(c.id);
                 return (
-                  <Pressable key={c.id} onPress={() => toggleKid(c.id)} style={[styles.kid, on && styles.kidOn]} accessibilityRole="checkbox" accessibilityState={{ checked: on }}>
+                  <Pressable key={c.id} onPress={() => { tick(); toggleKid(c.id); }} style={[styles.kid, on && styles.kidOn]} accessibilityRole="checkbox" accessibilityState={{ checked: on }}>
                     <Avatar id={c.avatar} size={26} />
                     <Text style={{ fontSize: 14, fontWeight: '600', color: on ? colors.onSel : colors.text }}>{c.name}</Text>
                   </Pressable>
@@ -109,7 +111,7 @@ export default function RoutineScreen({ navigation, route }: any) {
             const row = rows[i];
             return (
               <View key={t.id} style={[styles.item, !row.on && { opacity: 0.5 }]}>
-                <Pressable onPress={() => set(i, { on: !row.on })} hitSlop={8} accessibilityRole="checkbox" accessibilityState={{ checked: row.on }}
+                <Pressable onPress={() => { tick(); set(i, { on: !row.on }); }} hitSlop={8} accessibilityRole="checkbox" accessibilityState={{ checked: row.on }}
                   accessibilityLabel={row.title} style={[styles.check, row.on && styles.checkOn]}>
                   {row.on && <Ionicons name="checkmark" size={14} color={colors.onSel} />}
                 </Pressable>

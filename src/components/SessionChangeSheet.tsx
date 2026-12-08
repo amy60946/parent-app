@@ -9,6 +9,7 @@ import {
 } from '../lib/sessions';
 import { addDays, toISO } from '../dates';
 import { track } from '../lib/track';
+import { tick, tap } from '../lib/haptics';
 
 // "İptal / değiştir" (kullanıcının 30 Kasım listesi, Moyo Ebeveyn 5.a ve 5.a.i; ortak akislar.md 20.1).
 // İki yol: yeni gün ya da saat önermek (uzmanın onayına gider, yanıt gelene kadar eski randevu geçerli) ya da doğrudan iptal
@@ -98,7 +99,7 @@ export default function SessionChangeSheet({ session, onClose, onDone }: {
   const footer = (
     <View style={{ paddingTop: 12, gap: 8 }}>
       {mode === 'change' ? (
-        <Pressable onPress={send} disabled={!ready || busy} style={[styles.btn, (!ready || busy) && styles.btnOff]} accessibilityRole="button"
+        <Pressable onPress={() => { tap(); send(); }} disabled={!ready || busy} style={[styles.btn, (!ready || busy) && styles.btnOff]} accessibilityRole="button"
           accessibilityState={{ disabled: !ready || busy }}>
           {busy ? <ActivityIndicator color={colors.onCta} /> : <Text style={styles.btnText}>Öneriyi uzmanıma gönder</Text>}
         </Pressable>
@@ -179,7 +180,7 @@ function Choice({ on, disabled, danger, onPress, title, text }: {
   on: boolean; disabled?: boolean; danger?: boolean; onPress: () => void; title: string; text: string;
 }) {
   return (
-    <Pressable onPress={onPress} disabled={disabled} style={[styles.choice, on && styles.choiceOn, disabled && { opacity: 0.45 }]}
+    <Pressable onPress={() => { if (!on) tick(); onPress(); }} disabled={disabled} style={[styles.choice, on && styles.choiceOn, disabled && { opacity: 0.45 }]}
       accessibilityRole="radio" accessibilityState={{ checked: on, disabled: !!disabled }}>
       <View style={[styles.dot, on && styles.dotOn]}>{on && <View style={styles.dotIn} />}</View>
       <View style={{ flex: 1, gap: 2 }}>
