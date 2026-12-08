@@ -25,8 +25,21 @@ const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim());
 // Tanıtım sitesindeki tanım (moyoapp.com.tr/ebeveyn, 24 Kasım 2026), uygulamanın "sen" diliyle
 const MOYO_DEFINITION = 'Çocuğunun günlük rutinini planla, zorlandığı anları not et, ilerlemeyi gör.';
 
-function Layout({ title, subtitle, onBack, children }: {
-  title: string; subtitle?: string; onBack?: () => void; children: React.ReactNode;
+// Uygulama simgesi (M1) marka yazısının üstünde (8 Aralık 2026). Ekran okuyucu atlar: yazının etiketi yeter.
+// Gölge sarmalayıcıda; görselin köşesi kırpıldığında gölge kesilmesin.
+function AppIcon({ size = 76 }: { size?: number }) {
+  const r = Math.round((size * 17) / 76);
+  return (
+    <View style={{ width: size, height: size, borderRadius: r, ...shadow.card }} accessible={false}
+      accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Image source={require('../../assets/icon.png')} style={{ width: size, height: size, borderRadius: r }} accessible={false}
+        accessibilityIgnoresInvertColors />
+    </View>
+  );
+}
+
+function Layout({ title, subtitle, onBack, logo, children }: {
+  title: string; subtitle?: string; onBack?: () => void; logo?: boolean; children: React.ReactNode;
 }) {
   return (
     <SafeAreaView style={styles.safe}>
@@ -36,7 +49,9 @@ function Layout({ title, subtitle, onBack, children }: {
           <View style={{ height: 36, justifyContent: 'center' }}>
             {onBack && <IconButton name="chevron-back" label="Geri" onPress={onBack} />}
           </View>
-          <Text style={styles.brand}>Moyo</Text>
+          {/* Giriş formunda simge küçük (56 pt): klavye açılınca şifre alanı küçük telefonda da görünür kalsın */}
+          {logo && <View style={{ marginTop: 28 }}><AppIcon size={56} /></View>}
+          <Text style={[styles.brand, logo && { marginTop: 16 }]}>Moyo</Text>
           <Text style={styles.title}>{title}</Text>
           {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
           <View style={{ gap: 12, marginTop: 24 }}>{children}</View>
@@ -151,7 +166,7 @@ export function LoginScreen({ navigation }: any) {
   };
 
   return (
-    <Layout title="Ebeveyn girişi" subtitle="Ailenin rutinlerine kaldığın yerden devam et.">
+    <Layout title="Ebeveyn girişi" subtitle="Ailenin rutinlerine kaldığın yerden devam et." logo>
       <Input value={email} onChangeText={setEmail} placeholder="E-posta" keyboardType="email-address"
         autoCapitalize="none" autoComplete="email" textContentType="emailAddress" />
       <Input value={password} onChangeText={setPassword} placeholder="Şifre" secure
@@ -186,6 +201,7 @@ export function WelcomeScreen({ navigation }: any) {
       {/* Kullanıcı isteği 24 Kasım 2026: marka yazısı + Moyo'nun tanımı (tanıtım sitesindeki tanım, uygulamanın "sen" diliyle);
           eski slogan kalktı. Geniş ekranda (web, iPad) içerik ve düğmeler ortada, en çok 420 nokta. */}
       <View style={[styles.narrow, { flex: 1, padding: 24, justifyContent: 'center', alignItems: 'center', gap: 16 }]}>
+        <AppIcon />
         <Image source={require('../../assets/brand-wordmark.png')} style={{ width: 180, height: 66, tintColor: colors.wordmark }} resizeMode="contain"
           accessibilityRole="image" accessibilityLabel="Moyo" accessibilityIgnoresInvertColors />
         <Text style={[styles.subtitle, { fontSize: 16, lineHeight: 23, textAlign: 'center', marginTop: 0 }]}>{MOYO_DEFINITION}</Text>

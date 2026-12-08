@@ -401,7 +401,7 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
       const { error } = await op();
       if (error) {
         const show = () => {
-          // Ücretsiz plan sınırı: üyelik ekranı (ortak/sozlesme/durumlar.md 12); üyelik ekranı kapalıysa (parent_paywall) düz uyarı
+          // Ücretsiz plan sınırı (ortak/sozlesme/durumlar.md 12): üyelik ekranı yok (8 Aralık 2026), requestPremium false → sunucunun metni
           if (error.hint === 'premium_required' && requestPremium(error.message)) return;
           Alert.alert('Kaydedilemedi', errorText(error));
         };

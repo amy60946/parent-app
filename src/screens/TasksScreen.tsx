@@ -13,7 +13,6 @@ import { SuggestionCounts, countSuggestions, onSuggestionsChange, pendingSuggest
 import NotificationBell from '../components/NotificationBell';
 import { TaskDayPart, dayPartLabel, taskDayPartOf } from '../data/dayParts';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import TrialBanner from '../components/TrialBanner';
 import { useBilling } from '../billing';
 import { familyAge, usePlan } from '../lib/plan';
 import { useParentTasks, doneKey, ParentAssign, Member } from '../parentTasks';
@@ -190,7 +189,6 @@ export default function TasksScreen({ navigation, route }: any) {
         </View>
         <NotificationBell />
       </View>
-      <TrialBanner />
       {!!suggestedText && (
         <Pressable onPress={() => navigation.navigate('Uzmanım')} style={styles.suggest} accessibilityLabel="Uzman önerilerini gör">
           <Ionicons name="briefcase-outline" size={16} color={colors.ink} />

@@ -1,11 +1,11 @@
 # Bugün › "Hedef davranışlar" kartı · sade alternatifler
 
 Kullanıcı isteği 7 Aralık 2026: "Bugün menüsündeki hedef davranış içeriği daha minimal nasıl sunulabilir (yuvarlaklı olan gösterim)."
-Durum: **önizleme, karar bekliyor.** İşlev ve sunucu aynı: bugün "olmadı" işaretleme ve geri alma, geçmiş 7 günü sonradan işaretleme,
+Durum: **karar verildi 8 Aralık 2026: K1** (öteki düzenler ve önizleme seçimi kaldırıldı). İşlev ve sunucu aynı: bugün "olmadı" işaretleme ve geri alma, geçmiş 7 günü sonradan işaretleme,
 "Olay bildir", üç durumun ayrımı (kayıt yok ≠ olmadı ≠ olay bildirildi). Seri, puan, hatırlatma, iyi / kötü rengi yok; mor yalnız
 bağlantıda ve (K2'de) seçili günde.
 Benchmark ve kaynaklar: `docs/arastirma/gorunum-benchmark-2026-12.md` (Kalıp A, B, C).
-Kod: `src/components/BehaviorDaysCard.tsx` (dört düzen tek dosyada; önizleme kabuğu `<html data-kart>` ile seçer).
+Kod: `src/components/BehaviorDaysCard.tsx` (yalnız K1; aşağıdaki K2 ve K3 tarifleri tarihçedir).
 
 ## Ortak kurallar
 
@@ -66,9 +66,7 @@ Bugünkü düzenin kısaltılmışı (3 davranışta ≈ 370 pt): düğme satır
 
 ## Önizlemede seçim
 
-`src/lib/previewOption.ts` (yerelde hep `undefined`) / `previewOption.web.ts` (`<html data-kart="simdi|k1|k2|k3">` özniteliğini izler).
-`BehaviorDaysCard` uygulamada karara kadar `simdi` (bugünkü düzen) çizer; önizleme kabuğu özniteliği değiştirir. Karardan sonra seçilen
-kalır, ötekiler ve `previewOption` silinir.
+Karardan sonra (8 Aralık 2026) `BehaviorDaysCard` yalnız K1'i çizer; `previewOption` ve önizleme kabuğu (`preview/gorunum.html`) silindi.
 
 ## Denetim (8 Aralık 2026, ekran görüntüleri alt ajanda incelendi)
 

@@ -6,17 +6,13 @@ import { BehaviorDays, BehaviorLink, DayMark, noneError, stripDays } from '../li
 import { DAY_SHORT, formatTR, fromISO } from '../dates';
 import { track } from '../lib/track';
 import { afterModal } from '../lib/modal';
-import { usePreviewOption } from '../lib/previewOption';
 import Sheet from './Sheet';
 import Info from './Info';
 
 // "Bugün olmadı" (rapor Aşama 2 adım 7, ortak akislar.md 24; kullanıcı kararı 2 Aralık 2026: ana ekranda kart, düğme bütün gün).
 // Üç durum biçimle ayrılır, renkle değil: boş = kayıt yok, ✓ = "olmadı" (dokununca geri alınır), ● = o gün olay bildirildi.
 // Uzmanın grafiğinde "kayıt yok" ile "olmadı" böyle ayrılır. Seri / puan / renkli iyi-kötü / mor yok.
-//
-// ÖNİZLEME (kullanıcı isteği 7 Aralık 2026: "daha minimal nasıl sunulabilir"): dört düzen aynı veri ve işlemle çizilir;
-// önizleme kabuğu <html data-kart="simdi|k1|k2|k3"> ile seçer, uygulamada karara kadar `simdi`. Tarif ve benchmark:
-// docs/tasarim/hedef-davranis-karti.md. Karardan sonra seçilen düzen kalır, ötekiler ve `usePreviewOption` silinir.
+// Düzen K1 "tek satır" (kullanıcı kararı 8 Aralık 2026; tarif ve benchmark docs/tasarim/hedef-davranis-karti.md).
 type Props = {
   links: BehaviorLink[];
   days: BehaviorDays;
@@ -33,7 +29,6 @@ type Ctx = {
 
 const dayName = (iso: string) => DAY_SHORT[(fromISO(iso).getDay() + 6) % 7];
 const STATE_TEXT: Record<DayMark | 'empty', string> = { none: 'olmadı', incident: 'olay bildirildi', empty: 'kayıt yok' };
-const STATE_CAP: Record<DayMark | 'empty', string> = { none: 'Olmadı', incident: 'Olay bildirildi', empty: 'Kayıt yok' };
 const dayLabel = (d: string, today: string, m: Mark) => `${d === today ? 'Bugün' : formatTR(d)}: ${STATE_TEXT[m ?? 'empty']}`;
 const hintOf = (m: Mark) => (m === 'incident' ? undefined : m === 'none' ? 'Geri almak için dokun' : '"Olmadı" diye işaretlemek için dokun');
 const previous = (row: Record<string, DayMark>, prev: string[]) => {
@@ -43,7 +38,6 @@ const previous = (row: Record<string, DayMark>, prev: string[]) => {
 };
 
 export default function BehaviorDaysCard({ links, days, mark, onReport }: Props) {
-  const variant = usePreviewOption('kart') ?? 'simdi';
   const strip = stripDays();
   const today = strip[strip.length - 1];
   const [busy, setBusy] = useState<string | null>(null); // "davranış:gün"
@@ -61,19 +55,12 @@ export default function BehaviorDaysCard({ links, days, mark, onReport }: Props)
     <View style={{ gap: 12 }}>
       <View style={styles.head}>
         <Text style={styles.section}>Hedef davranışlar</Text>
-        {variant === 'simdi' && <Text style={styles.cap}>son 7 gün</Text>}
-        {variant !== 'simdi' && (
-          <Info title="İşaretler">
-            <Legend column />
-            <Text style={styles.infoText}>{variant === 'k1'
-              ? 'Bugünün dairesine dokunarak "olmadı" diye işaretlersin; yeniden dokununca geri alınır. Önceki günler küçük işaretlerle görünür; satıra dokununca son 7 gün açılır.'
-              : variant === 'k2'
-                ? 'Üstten günü seç, sonra daireye dokunarak "olmadı" diye işaretle; yeniden dokununca geri alınır.'
-                : 'Bir güne dokunarak "olmadı" diye işaretlersin; yeniden dokununca geri alınır. Geçmiş günleri de işaretleyebilirsin.'}</Text>
-          </Info>
-        )}
+        <Info title="İşaretler">
+          <Legend column />
+          <Text style={styles.infoText}>Bugünün dairesine dokunarak "olmadı" diye işaretlersin; yeniden dokununca geri alınır. Önceki günler küçük işaretlerle görünür; satıra dokununca son 7 gün açılır.</Text>
+        </Info>
       </View>
-      {variant === 'k1' ? <CardK1 {...ctx} /> : variant === 'k2' ? <CardK2 {...ctx} /> : variant === 'k3' ? <CardK3 {...ctx} /> : <CardNow {...ctx} />}
+      <CardK1 {...ctx} />
     </View>
   );
 }
@@ -81,10 +68,10 @@ export default function BehaviorDaysCard({ links, days, mark, onReport }: Props)
 /* ---------- ortak parçalar ---------- */
 
 // Büyük daire (dokunulan). Küçük işaretle aynı mantık: dolu = olmadı, halka + nokta = olay bildirildi, boş = kayıt yok.
-function Big({ m, size = 32, busy, strong, dashed }: { m: Mark; size?: number; busy?: boolean; strong?: boolean; dashed?: boolean }) {
+function Big({ m, size = 32, busy, strong }: { m: Mark; size?: number; busy?: boolean; strong?: boolean }) {
   const pip = Math.round(size * 0.31);
   return (
-    <View style={[styles.big, { width: size, height: size, borderRadius: size / 2 }, dashed && !m && styles.bigDashed, !m && strong && styles.bigStrong,
+    <View style={[styles.big, { width: size, height: size, borderRadius: size / 2 }, !m && strong && styles.bigStrong,
       m === 'none' && styles.bigNone, m === 'incident' && styles.bigIncident]}>
       {busy ? <ActivityIndicator size="small" color={m === 'none' ? colors.onInk : colors.ink} />
         : m === 'none' ? <Ionicons name="checkmark" size={Math.round(size * 0.56)} color={colors.onInk} />
@@ -112,7 +99,7 @@ function Legend({ column }: { column?: boolean }) {
 }
 
 // 7 günün daireleri gün adlarıyla; her biri dokunulur
-function DayStrip({ r, c, size = 32, dashed }: { r: Row; c: Ctx; size?: number; dashed?: boolean }) {
+function DayStrip({ r, c }: { r: Row; c: Ctx }) {
   const row = c.days[r.b.id] ?? {};
   return (
     <View style={styles.strip}>
@@ -124,7 +111,7 @@ function DayStrip({ r, c, size = 32, dashed }: { r: Row; c: Ctx; size?: number; 
             style={styles.cell} hitSlop={4} accessibilityRole="button" accessibilityLabel={dayLabel(d, c.today, m)} accessibilityHint={hintOf(m)}
             accessibilityState={{ disabled: m === 'incident', selected: m === 'none' }}>
             <Text style={[styles.day, isToday && styles.dayToday]}>{isToday ? 'Bugün' : dayName(d)}</Text>
-            <Big m={m} size={size} strong={isToday} dashed={dashed} busy={c.busy === `${r.b.id}:${d}`} />
+            <Big m={m} strong={isToday} busy={c.busy === `${r.b.id}:${d}`} />
           </Pressable>
         );
       })}
@@ -132,52 +119,11 @@ function DayStrip({ r, c, size = 32, dashed }: { r: Row; c: Ctx; size?: number; 
   );
 }
 
-function Title({ r, many, row }: { r: Row; many: boolean; row?: boolean }) {
+function Title({ r, many }: { r: Row; many: boolean }) {
   return (
-    <View style={row ? styles.titleBox : styles.titleCol}>
+    <View style={styles.titleBox}>
       <Text style={styles.title} numberOfLines={2}>{r.b.title}</Text>
       {many && !!r.l.childName && <Text style={styles.cap}>{r.l.childName}</Text>}
-    </View>
-  );
-}
-
-/* ---------- bugünkü düzen ---------- */
-
-function CardNow(c: Ctx) {
-  return (
-    <View style={styles.card}>
-      {c.rows.map((r, i) => {
-        const now = (c.days[r.b.id] ?? {})[c.today];
-        return (
-          <View key={r.b.id} style={[styles.item, i > 0 && styles.sep]}>
-            <Title r={r} many={c.many} />
-            <DayStrip r={r} c={c} dashed />
-            {now === 'incident' ? (
-              <View style={styles.actions}><Text style={styles.state}>Bugün olay bildirildi.</Text></View>
-            ) : now === 'none' ? (
-              <View style={styles.actions}>
-                <Text style={[styles.state, { flex: 1 }]}>Bugün olmadı diye işaretlendi.</Text>
-                <Pressable onPress={() => c.toggle(r.l.linkId, r.b.id, c.today, false)} disabled={!!c.busy} hitSlop={10} accessibilityRole="button">
-                  <Text style={styles.link}>Geri al</Text>
-                </Pressable>
-              </View>
-            ) : (
-              <View style={styles.actions}>
-                <Pressable onPress={() => c.toggle(r.l.linkId, r.b.id, c.today, true)} disabled={!!c.busy} style={[styles.btn, styles.btnMain]} accessibilityRole="button">
-                  <Text style={styles.btnMainText}>Bugün olmadı</Text>
-                </Pressable>
-                <Pressable onPress={() => c.onReport(r.l.linkId, r.b.id)} style={styles.btn} accessibilityRole="button">
-                  <Text style={styles.btnText}>Olay bildir</Text>
-                </Pressable>
-              </View>
-            )}
-          </View>
-        );
-      })}
-      <View style={styles.key}>
-        <Legend />
-        <Text style={styles.keyText}>Geçmiş bir güne dokunarak da işaretleyebilirsin.</Text>
-      </View>
     </View>
   );
 }
@@ -196,7 +142,7 @@ function ReportFoot({ c }: { c: Ctx }) {
           {c.rows.map((r, i) => (
             <Pressable key={r.b.id} onPress={() => { setPick(false); afterModal(() => c.onReport(r.l.linkId, r.b.id)); }}
               style={[styles.pickRow, i > 0 && styles.sep]} accessibilityRole="button">
-              <Title r={r} many={c.many} row />
+              <Title r={r} many={c.many} />
               <Ionicons name="chevron-forward" size={18} color={colors.faint} />
             </Pressable>
           ))}
@@ -206,7 +152,7 @@ function ReportFoot({ c }: { c: Ctx }) {
   );
 }
 
-/* ---------- K1 · tek satır ---------- */
+/* ---------- kart: her davranış tek satır ---------- */
 
 function CardK1(c: Ctx) {
   const [open, setOpen] = useState<string | null>(null);
@@ -229,7 +175,7 @@ function CardK1(c: Ctx) {
           <View key={r.b.id} style={[styles.k1Row, i > 0 && styles.sep]}>
             <Pressable onPress={() => setOpen(r.b.id)} style={styles.k1Main} accessibilityRole="button"
               accessibilityLabel={`${r.b.title}. ${previous(row, prev)}`} accessibilityHint="Son 7 günü ve olay bildirmeyi açar">
-              <Title r={r} many={c.many} row />
+              <Title r={r} many={c.many} />
               <View style={styles.smalls}>{prev.map((d) => <Small key={d} m={row[d]} />)}</View>
             </Pressable>
             <Pressable onPress={() => c.toggle(r.l.linkId, r.b.id, c.today, now !== 'none')} disabled={now === 'incident' || !!c.busy}
@@ -244,7 +190,7 @@ function CardK1(c: Ctx) {
       <Sheet visible={!!cur} title={shown?.b.title ?? ''} onClose={() => setOpen(null)}
         footer={shown && (
           <Pressable onPress={() => report(shown)} style={styles.sheetBtn} accessibilityRole="button">
-            <Text style={styles.btnMainText}>Olay bildir</Text>
+            <Text style={styles.sheetBtnText}>Olay bildir</Text>
           </Pressable>
         )}>
         {shown && (
@@ -260,63 +206,6 @@ function CardK1(c: Ctx) {
   );
 }
 
-/* ---------- K2 · ortak gün şeridi ---------- */
-
-function CardK2(c: Ctx) {
-  const [sel, setSel] = useState(c.today);
-  const day = c.strip.includes(sel) ? sel : c.today; // gece yarısından sonra eski seçim kalmasın
-  return (
-    <View style={styles.card}>
-      <View style={styles.k2Days}>
-        {c.strip.map((d) => {
-          const on = d === day;
-          return (
-            <Pressable key={d} onPress={() => setSel(d)} style={styles.k2Cell} accessibilityRole="button" accessibilityState={{ selected: on }}
-              accessibilityLabel={d === c.today ? 'Bugün' : formatTR(d)}>
-              <View style={[styles.k2Pill, on && styles.k2PillOn]}>
-                <Text style={[styles.k2Day, on && styles.k2DayOn, d === c.today && styles.k2Today]} numberOfLines={1}>{d === c.today ? 'Bugün' : dayName(d)}</Text>
-              </View>
-            </Pressable>
-          );
-        })}
-      </View>
-      {c.rows.map((r) => {
-        const m = (c.days[r.b.id] ?? {})[day];
-        return (
-          <View key={r.b.id} style={[styles.k2Row, styles.sep]}>
-            <View style={styles.titleBox}>
-              <Text style={styles.title} numberOfLines={2}>{r.b.title}</Text>
-              <Text style={styles.cap}>{c.many && !!r.l.childName ? `${r.l.childName} · ` : ''}{STATE_CAP[m ?? 'empty']}</Text>
-            </View>
-            <Pressable onPress={() => c.toggle(r.l.linkId, r.b.id, day, m !== 'none')} disabled={m === 'incident' || !!c.busy}
-              style={styles.hit} accessibilityRole="button" accessibilityLabel={dayLabel(day, c.today, m)} accessibilityHint={hintOf(m)}
-              accessibilityState={{ disabled: m === 'incident', selected: m === 'none' }}>
-              <Big m={m} strong busy={c.busy === `${r.b.id}:${day}`} />
-            </Pressable>
-          </View>
-        );
-      })}
-      <ReportFoot c={c} />
-    </View>
-  );
-}
-
-/* ---------- K3 · sade şerit ---------- */
-
-function CardK3(c: Ctx) {
-  return (
-    <View style={styles.card}>
-      {c.rows.map((r, i) => (
-        <View key={r.b.id} style={[styles.k3Item, i > 0 && styles.sep]}>
-          <Title r={r} many={c.many} />
-          <DayStrip r={r} c={c} size={28} />
-        </View>
-      ))}
-      <ReportFoot c={c} />
-    </View>
-  );
-}
-
 const HIT = 44;                      // dokunma alanı
 const SMALL = 10;
 const SMALL_GAP = 6;
@@ -327,18 +216,15 @@ const styles = StyleSheet.create({
   section: { fontSize: 16, fontWeight: '800', color: colors.text },
   cap: { fontSize: 12, lineHeight: 16, color: colors.muted },
   card: { backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 16, ...shadow.card },
-  item: { paddingVertical: 14, gap: 12 },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   titleBox: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, gap: 1 }, // yalnız satırın içinde
-  titleCol: { gap: 1 },
   title: { fontSize: 15, fontWeight: '700', color: colors.text },
   link: { fontSize: 14, fontWeight: '700', color: colors.link },
   infoText: { fontSize: 14, lineHeight: 21, color: colors.text },
 
   // daireler
   big: { borderWidth: 1.5, borderColor: colors.faint, alignItems: 'center', justifyContent: 'center' },
-  bigDashed: { borderStyle: 'dashed' },
-  bigStrong: { borderColor: colors.muted }, // dokunulacak boş daire (bugün / seçili gün): zeminle en az 3:1
+  bigStrong: { borderColor: colors.muted }, // dokunulacak boş daire (bugün): zeminle en az 3:1
   bigNone: { backgroundColor: colors.ink, borderColor: colors.ink },
   bigIncident: { borderColor: colors.ink },
   smNone: { width: SMALL, height: SMALL, borderRadius: SMALL / 2, backgroundColor: colors.ink },
@@ -354,14 +240,7 @@ const styles = StyleSheet.create({
   day: { fontSize: 12, color: colors.muted },
   dayToday: { color: colors.text, fontWeight: '700' },
 
-  // bugünkü düzen
-  actions: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, width: '100%', maxWidth: 440 }, // üç durumda aynı yükseklik: dokununca alt satırlar oynamaz
-  btn: { flex: 1, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.inset },
-  btnText: { fontSize: 14, fontWeight: '700', color: colors.text },
-  btnMain: { backgroundColor: colors.ink },
-  btnMainText: { fontSize: 14, fontWeight: '700', color: colors.onInk },
-  state: { fontSize: 14, lineHeight: 20, color: colors.muted },
-  key: { paddingVertical: 12, gap: 6, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
+  // işaret açıklaması
   keyRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 8 },
   keyItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   keyText: { fontSize: 12, lineHeight: 16, color: colors.muted },
@@ -373,19 +252,7 @@ const styles = StyleSheet.create({
   k1Main: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, minHeight: HIT, flexDirection: 'row', alignItems: 'center', gap: 12 },
   smalls: { width: PREV_W, flexDirection: 'row', alignItems: 'center', gap: SMALL_GAP },
   sheetBtn: { height: 50, borderRadius: radius.pill, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center', marginTop: 16 },
-
-  // K2
-  k2Days: { flexDirection: 'row', paddingTop: 12, paddingBottom: 8, width: '100%', maxWidth: 440 },
-  k2Cell: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: HIT },
-  k2Pill: { minWidth: 40, maxWidth: '100%', height: 32, paddingHorizontal: 3, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
-  k2PillOn: { backgroundColor: colors.sel },
-  k2Day: { fontSize: 12, color: colors.muted },
-  k2DayOn: { color: colors.onSel, fontWeight: '700' },
-  k2Today: { fontSize: 11, letterSpacing: -0.2 },
-  k2Row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 60, paddingVertical: 8 },
+  sheetBtnText: { fontSize: 14, fontWeight: '700', color: colors.onInk },
   foot: { minHeight: 48, justifyContent: 'center' },
   pickRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, paddingVertical: 8 },
-
-  // K3
-  k3Item: { paddingVertical: 14, gap: 12 },
 });

@@ -2,7 +2,7 @@
 
 Kullanıcı isteği 7 Aralık 2026 (Koordinatör penceresinden): "Moyo arayüzlerinde logodaki mor ton kullanılsın; uygulamadaki lacivert
 renkler beyaza (açık tona) dönsün; düğmeler vb. siyah ve mor; mor en az oranda; Moyo Mercek'teki arayüz diline benzesin."
-Durum: **önizleme** (karar bekleyenler: morun dozu, koyu görünüm, "moyo" yazısının rengi). Ana dala ve TestFlight'a kullanıcı onayıyla.
+Durum: **karar verildi 8 Aralık 2026: mor Az (ACCENT_LEVEL 1), moyo yazısı siyah, koyu görünüm sonraki iş.** Ana dala ve TestFlight'a kullanıcı onayıyla.
 
 Dayanak Moyo Mercek'in yeni görünümü: clinic-app `src/theme.ts` ve `docs/tasarim/yeni-gorunum-uygulama.md`. Jeton adları ve nötr
 değerler aynıdır; Moyo'ya özgü olan mor (anlam jetonları) ve aşağıdaki çizgi kuralıdır.

@@ -53,7 +53,6 @@ import TrainingTaskScreen, { TrainingTodoScreen } from './src/screens/TrainingTa
 import IncidentScreen from './src/screens/IncidentScreen';
 import { whenNoModal } from './src/lib/modal';
 import { SessionReminderSync } from './src/components/SessionsSection';
-import PaywallScreen from './src/screens/PaywallScreen';
 import RewardsScreen from './src/screens/RewardsScreen';
 import InviteScreen from './src/screens/InviteScreen';
 import CarePlanScreen from './src/screens/CarePlanScreen';
@@ -291,13 +290,9 @@ function Main() {
   }, [ready]);
   React.useEffect(() => onNotificationTap((data) => { pendingTap.current = data; flushTap(); }), [flushTap]);
   React.useEffect(() => { if (ready && setup === 'done') flushTap(); }, [ready, setup, flushTap]);
-  const paywall = React.useCallback((reason?: string) => {
-    // Açık bir pencere (ör. Aile › Çocuk ekle) varken iOS ekranı açmaz: pencere kapanınca aç (lib/modal)
-    whenNoModal(() => { if (navRef.isReady()) navRef.navigate('Paywall', { reason }); });
-  }, []);
   if (!ready || setup === 'loading') return <Loading />;
   return (
-    <BillingProvider onPaywall={paywall}>
+    <BillingProvider>
     <SetupCtx.Provider value={{ finish: finishSetup }}>
     <Stack.Navigator screenOptions={{ headerShown: false }} screenLayout={columnLayout} initialRouteName={setup === 'needed' ? 'Setup' : 'Tabs'}>
       <Stack.Screen name="Setup" component={SetupScreen} options={{ gestureEnabled: false }} />
@@ -326,7 +321,6 @@ function Main() {
       <Stack.Screen name="TrainingTodo" component={TrainingTodoScreen} options={{ presentation: 'modal' }} />
       <Stack.Screen name="Incident" component={IncidentScreen} options={{ presentation: 'modal', gestureEnabled: false }} />
       <Stack.Screen name="Rewards" component={RewardsScreen} />
-      <Stack.Screen name="Paywall" component={PaywallScreen} options={{ presentation: 'modal' }} />
       <Stack.Screen name="Invite" component={InviteScreen} options={{ presentation: 'modal', gestureEnabled: false }} />
       <Stack.Screen name="CarePlan" component={CarePlanScreen} />
       <Stack.Screen name="Review" component={ReviewScreen} />

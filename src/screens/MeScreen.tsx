@@ -19,7 +19,6 @@ import { useAuth } from '../lib/auth';
 import { useCare } from '../lib/care';
 import { intakeStatus } from '../lib/intake';
 import { countSuggestions } from '../lib/clinic';
-import TrialBanner from '../components/TrialBanner';
 import { KEPT_NOTE, openTaskCount, trainingPct, useTrainings } from '../lib/trainings';
 import { reportable, useBehaviorDays, useTargetBehaviors } from '../lib/incidents';
 import BehaviorDaysCard from '../components/BehaviorDaysCard';
@@ -144,8 +143,6 @@ export default function MeScreen({ navigation }: any) {
           )}
           <NotificationBell />
         </View>
-
-        <TrialBanner style={{ marginHorizontal: 0, marginTop: 0, marginBottom: 0 }} />
 
         {/* Geniş ekranda (yatay iPad) iki sütun: solda yapılacaklar, sağda program ve ilerleme. Dar ekranda aynı sıra alt alta. */}
         <View style={wide ? styles.cols : styles.stack}>

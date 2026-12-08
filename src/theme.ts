@@ -66,9 +66,9 @@ export type ColorName = keyof typeof PALETTE;
  *   2 = 1 + seçili durumlar (seçili gün, çip, anahtar, onay kutusu)
  *   3 = 2 + her ekranın TEK ana düğmesi
  * Ekran dosyaları anlam jetonu kullanır (`link`, `progress`, `sel`, `cta` …); doz burada tek yerden değişir. */
-export const ACCENT_LEVEL: 1 | 2 | 3 = 2;
+export const ACCENT_LEVEL: 1 | 2 | 3 = 1;
 /* "moyo" yazısı siyah mı (true) lacivert mi (false; marka kiti). KARAR BEKLİYOR; önizlemede <html data-yazi="siyah">. */
-export const WORDMARK_INK: boolean = false;
+export const WORDMARK_INK: boolean = true;
 
 // Anlam jetonu → temel jeton (doza göre)
 const SEMANTIC = {

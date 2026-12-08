@@ -398,10 +398,10 @@ function Mail() {
 
 /* ---------- Hesap ---------- */
 
-type AccountRow = 'manage' | 'join' | 'clinic' | 'notifications' | 'notifSettings' | 'membership' | 'guide' | 'legal' | 'other';
+type AccountRow = 'manage' | 'join' | 'clinic' | 'notifications' | 'notifSettings' | 'guide' | 'legal' | 'other';
 
+// Moyo ücretsiz (8 Aralık 2026): Üyelik satırı yok; App Store aboneliği olan aile iOS Ayarlar › Abonelikler'den yönetir
 const accountRows: { icon: keyof typeof Ionicons.glyphMap; label: string; id?: AccountRow }[] = [
-  { icon: 'sunny-outline', label: 'Üyelik', id: 'membership' },
   { icon: 'person-outline', label: 'Hesabı yönet', id: 'manage' },
   { icon: 'keypad-outline', label: 'Kod gir', id: 'join' },
   { icon: 'notifications-outline', label: 'Bildirimler', id: 'notifications' },
@@ -419,26 +419,19 @@ const accountRows: { icon: keyof typeof Ionicons.glyphMap; label: string; id?: A
 function Account({ onLogout }: { onLogout?: () => void }) {
   const [open, setOpen] = useState<AccountRow | null>(null);
   const navigation = useNavigation<any>();
-  const { access, paywall } = useBilling();
   const bar = useTabBarScroll();
-  // Moyo ücretsiz (bayrak parent_paywall kapalı): Üyelik satırı yok; Apple'da etkin aboneliği olan aile yönetebilsin diye onlarda kalır
-  const rows = accountRows.filter((r) => r.id !== 'membership' || paywall || access?.state === 'premium');
   const pick = (id: AccountRow) => (id === 'notifications' ? navigation.navigate('Notifications')
     : id === 'notifSettings' ? navigation.navigate('NotificationSettings')
-    : id === 'membership' ? navigation.navigate('Paywall')
     : id === 'clinic' ? navigation.navigate('Uzmanım')
     : id === 'legal' ? navigation.navigate('LegalDocs') : setOpen(id));
-  const memberText = !access ? '' : access.state === 'premium' ? (access.plan === 'yearly' ? 'Yıllık' : 'Aylık')
-    : access.state === 'clinic' ? 'Klinik' : access.state === 'expired' ? 'Ücretsiz' : ''; // deneme sayacı yok (7 Aralık 2026)
   return (
     <ScrollView {...bar.scrollProps} contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: bar.contentInsetBottom }}>
       <Card style={{ padding: 0 }}>
-        {rows.map((r, i) => (
+        {accountRows.map((r, i) => (
           <Pressable key={r.label} onPress={r.id ? () => pick(r.id!) : soon} style={styles.accRow}>
             {i > 0 && <View style={[styles.rowSep, { left: 50 }]} />}
             <Ionicons name={r.icon} size={20} color={colors.ink} />
             <Text style={{ flex: 1, fontSize: 15, color: colors.text }}>{r.label}</Text>
-            {r.id === 'membership' && !!memberText && <Text style={{ fontSize: 13, color: colors.muted }}>{memberText}</Text>}
             <Ionicons name="chevron-forward" size={16} color={colors.faint} />
           </Pressable>
         ))}

@@ -76,8 +76,8 @@ function nudgeTarget(kind: unknown): [string, object?] {
     case 'routine_none': return ['CreateTask'];
     case 'done_none': return ['Tabs', { screen: 'Maceralar' }];
     case 'review_waiting': return ['Review'];
-    case 'trial_ending': return flagOn(PARENT_PAYWALL_FLAG) ? ['Paywall'] : ['Tabs', { screen: 'Ben' }];
-    default: return ['Tabs', { screen: 'Ben' }]; // inactive ve bilinmeyenler
+    // trial_ending: üyelik ekranı yok (Moyo ücretsiz, 8 Aralık 2026) → ana ekran
+    default: return ['Tabs', { screen: 'Ben' }]; // inactive, trial_ending ve bilinmeyenler
   }
 }
 export function openNotification(navigation: any, n: Pick<AppNotification, 'kind' | 'data'>) {
