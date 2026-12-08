@@ -190,7 +190,7 @@
     }
     clearTimeout(timer);
     try { localStorage.removeItem('pofi-onizleme-v14'); } catch (e) { /* depolama kapalı */ }
-    frame.src = 'app.html?' + Date.now();
+    try { frame.contentWindow.location.reload(); } catch (e) { frame.src = 'app.html'; }
     armed = false; reset.textContent = 'Baştan başlat'; reset.classList.remove('confirm');
   });
 
