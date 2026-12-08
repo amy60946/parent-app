@@ -15,7 +15,7 @@ export default function TrialBanner({ style }: { style?: ViewStyle }) {
   return (
     <Pressable onPress={() => navigation.navigate('Paywall')} style={[styles.bar, { backgroundColor: colors.amberBg }, style]}
       accessibilityLabel={`${text}. Planları gör`}>
-      <Ionicons name="lock-open-outline" size={15} color={colors.navy} />
+      <Ionicons name="lock-open-outline" size={15} color={colors.amber} />
       <Text style={styles.text}>{text}</Text>
       <Text style={styles.link}>Premium'a geç ›</Text>
     </Pressable>
@@ -23,7 +23,7 @@ export default function TrialBanner({ style }: { style?: ViewStyle }) {
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 20, marginTop: 6, marginBottom: 12, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.sm, backgroundColor: colors.today },
-  text: { flex: 1, fontSize: 13, fontWeight: '600', color: colors.navy },
-  link: { fontSize: 13, fontWeight: '700', color: colors.navy },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 20, marginTop: 6, marginBottom: 12, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.sm, backgroundColor: colors.inset },
+  text: { flex: 1, fontSize: 13, fontWeight: '600', color: colors.text },
+  link: { fontSize: 13, fontWeight: '700', color: colors.link },
 });

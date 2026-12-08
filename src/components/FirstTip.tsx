@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import { View, Text, Pressable, Modal, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { colors, radius } from '../theme';
+import { colors, radius, shadow } from '../theme';
 import { Tip } from '../data/rewardTips';
 import { afterModal, useModalOpen } from '../lib/modal';
 
@@ -39,7 +39,7 @@ export function useFirstTip() {
       <Pressable style={styles.backdrop} onPress={dismiss} accessibilityLabel="Kapat">
         {tip && (
           <Pressable style={styles.card} onPress={() => {}} accessibilityRole="alert">
-            <View style={styles.icon}><Ionicons name={tip.icon} size={24} color={colors.navy} /></View>
+            <View style={styles.icon}><Ionicons name={tip.icon} size={24} color={colors.amber} /></View>
             <Text style={styles.title}>{tip.title}</Text>
             <View style={{ gap: 8 }}>
               {tip.lines.map((l) => (
@@ -60,11 +60,11 @@ export function useFirstTip() {
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: colors.scrim, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  card: { width: '100%', maxWidth: 420, backgroundColor: colors.card, borderRadius: radius.lg, padding: 22, gap: 14 },
+  card: { width: '100%', maxWidth: 420, backgroundColor: colors.card, borderRadius: radius.lg, padding: 22, gap: 14, ...shadow.float },
   icon: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.amberBg, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 19, fontWeight: '800', color: colors.navy },
+  title: { fontSize: 19, fontWeight: '800', color: colors.text },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.gold, marginTop: 8 },
-  line: { flex: 1, fontSize: 15, lineHeight: 21, color: colors.navy },
-  cta: { height: 52, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
-  ctaText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
+  line: { flex: 1, fontSize: 15, lineHeight: 21, color: colors.text },
+  cta: { height: 52, borderRadius: radius.pill, backgroundColor: colors.cta, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
+  ctaText: { color: colors.onCta, fontSize: 15, fontWeight: '700' },
 });

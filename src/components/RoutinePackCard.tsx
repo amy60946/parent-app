@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, Pressable, Alert, StyleSheet, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius } from '../theme';
+import { colors, radius, shadow } from '../theme';
 import { useStore } from '../store';
 import { Suggestion, decideSuggestion, linkSuggestionTask, suggestionsDecided } from '../lib/clinic';
 import { suggestionTask } from './SuggestionCard';
@@ -78,7 +78,7 @@ export default function RoutinePackCard({ items, childName, goal, onDecided, hig
   return (
     <View style={[styles.card, highlight && styles.hl]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <View style={styles.icon}><Ionicons name={(r.icon as keyof typeof Ionicons.glyphMap) || 'repeat-outline'} size={20} color={colors.navy} /></View>
+        <View style={styles.icon}><Ionicons name={(r.icon as keyof typeof Ionicons.glyphMap) || 'repeat-outline'} size={20} color={colors.ink} /></View>
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={styles.h}>{r.title}</Text>
           <Text style={styles.cap}>{[childName, `${list.length} adım`, span, repeatText(list[0])].filter(Boolean).join(' · ')}</Text>
@@ -95,7 +95,7 @@ export default function RoutinePackCard({ items, childName, goal, onDecided, hig
         {list.map((s) => (
           <Pressable key={s.id} disabled={!edit} onPress={() => setOn((p) => ({ ...p, [s.id]: !p[s.id] }))} style={styles.row}
             accessibilityRole={edit ? 'checkbox' : undefined} accessibilityState={edit ? { checked: !!on[s.id] } : undefined}>
-            {edit && <Ionicons name={on[s.id] ? 'checkbox' : 'square-outline'} size={20} color={colors.navy} />}
+            {edit && <Ionicons name={on[s.id] ? 'checkbox' : 'square-outline'} size={20} color={on[s.id] ? colors.sel : colors.muted} />}
             <Text style={{ fontSize: 18 }}>{s.emoji}</Text>
             <Text style={[styles.item, edit && !on[s.id] && { color: colors.faint, textDecorationLine: 'line-through' }]} numberOfLines={1}>{s.title}</Text>
             {!!s.reminder && <Text style={styles.cap}>{s.reminder}</Text>}
@@ -109,14 +109,14 @@ export default function RoutinePackCard({ items, childName, goal, onDecided, hig
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             {REPEATS.map((x) => (
               <Pressable key={x.id} onPress={() => setRepeat(x.id)} style={[styles.chip, repeat === x.id && styles.chipOn]} accessibilityState={{ selected: repeat === x.id }}>
-                <Text style={[styles.chipText, repeat === x.id && { color: colors.onInk }]}>{x.label}</Text>
+                <Text style={[styles.chipText, repeat === x.id && { color: colors.onSel }]}>{x.label}</Text>
               </Pressable>
             ))}
           </View>
         </View>
       )}
 
-      {busy ? <ActivityIndicator color={colors.navy} style={{ marginVertical: 8 }} /> : edit ? (
+      {busy ? <ActivityIndicator color={colors.ink} style={{ marginVertical: 8 }} /> : edit ? (
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Pressable style={[styles.ghost, { flex: 1 }]} onPress={() => setEdit(false)} accessibilityRole="button">
             <Text style={styles.ghostText}>Vazgeç</Text>
@@ -139,20 +139,20 @@ export default function RoutinePackCard({ items, childName, goal, onDecided, hig
 }
 
 const styles = StyleSheet.create({
-  card: { gap: 14, backgroundColor: colors.card, borderRadius: radius.md, padding: 16 },
+  card: { gap: 14, backgroundColor: colors.card, borderRadius: radius.md, padding: 16, ...shadow.card },
   hl: { borderWidth: 2, borderColor: colors.gold },
-  icon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.amberBg, alignItems: 'center', justifyContent: 'center' },
-  h: { fontSize: 16, fontWeight: '700', color: colors.navy },
+  icon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
+  h: { fontSize: 16, fontWeight: '700', color: colors.text },
   cap: { fontSize: 12, color: colors.muted },
   goal: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: colors.tealBg, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4, maxWidth: '100%' },
   goalText: { fontSize: 12, fontWeight: '600', color: colors.teal, flexShrink: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
-  item: { flex: 1, fontSize: 14, color: colors.navy },
-  chip: { paddingHorizontal: 12, height: 32, borderRadius: 16, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
-  chipOn: { backgroundColor: colors.navy, borderColor: colors.navy },
-  chipText: { fontSize: 12, fontWeight: '600', color: colors.navy },
-  cta: { height: 48, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
+  item: { flex: 1, fontSize: 14, color: colors.text },
+  chip: { paddingHorizontal: 12, height: 32, borderRadius: 16, borderWidth: 1, borderColor: 'transparent', backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
+  chipOn: { backgroundColor: colors.sel },
+  chipText: { fontSize: 12, fontWeight: '600', color: colors.text },
+  cta: { height: 48, borderRadius: radius.pill, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   ctaText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
-  ghost: { height: 48, borderRadius: radius.md, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
-  ghostText: { color: colors.navy, fontWeight: '600' },
+  ghost: { height: 48, borderRadius: radius.pill, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
+  ghostText: { color: colors.text, fontWeight: '600' },
 });

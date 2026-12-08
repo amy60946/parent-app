@@ -15,7 +15,8 @@ import { columnLayout } from './src/components/Column';
 import LiquidTabBar from './src/components/LiquidTabBar';
 import { StoreProvider, useStore } from './src/store';
 import { AuthProvider, useAuth, takeJustSignedUp } from './src/lib/auth';
-import { colors } from './src/theme';
+import { colors, PALETTE } from './src/theme';
+import { loadAppearance } from './src/lib/appearance';
 import TasksScreen from './src/screens/TasksScreen';
 import ReviewScreen from './src/screens/ReviewScreen';
 import MeScreen from './src/screens/MeScreen';
@@ -83,6 +84,10 @@ const Stack = createNativeStackNavigator();
 const navRef = createNavigationContainerRef<any>();
 
 const navTheme = { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: colors.bg } };
+// Gezinme seçeneklerine dinamik renk (colors.*) verilmez: kitaplık rengi kendi hesaplayabilir; sabit değer kullanılır.
+const BADGE_STYLE = { backgroundColor: PALETTE.gold[0], color: PALETTE.ink[0] };
+
+loadAppearance(); // görünüm seçimi (karara kadar hep Açık; src/lib/appearance.ts)
 
 // Sekmeler (kullanıcı isteği 28 Ekim 2026, Joon "Me / Care" örneği): Ben (ana sayfa; İnceleme içinde) · Uzmanım · Görevler · Gelişim · Aile
 // 3 Kasım 2026: ana sayfa sekmesi yalnız ev simgesi; Uzmanım simgesi artısız çanta (sağlık çağrışımı olmasın)
@@ -122,13 +127,13 @@ function Tabs() {
         component={MeScreen}
         options={{
           tabBarLabel: 'Bugün', tabBarAccessibilityLabel: 'Bugün, ana sayfa',
-          tabBarBadge: pending || undefined, tabBarBadgeStyle: { backgroundColor: colors.gold, color: colors.navy },
+          tabBarBadge: pending || undefined, tabBarBadgeStyle: BADGE_STYLE,
         }}
       />
       <Tab.Screen name="Uzmanım" component={CareScreen} />
       <Tab.Screen name="Maceralar" component={TasksScreen} options={{ tabBarLabel: 'Rutinler' }} />
       <Tab.Screen name="Gelişim" component={ProgressScreen} />
-      <Tab.Screen name="Aile" options={{ tabBarBadge: unread || undefined, tabBarBadgeStyle: { backgroundColor: colors.gold, color: colors.navy } }}>
+      <Tab.Screen name="Aile" options={{ tabBarBadge: unread || undefined, tabBarBadgeStyle: BADGE_STYLE }}>
         {() => <FamilyScreen onLogout={signOut} />}
       </Tab.Screen>
     </Tab.Navigator>

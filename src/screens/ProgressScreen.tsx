@@ -3,7 +3,7 @@ import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
 import NotificationBell from '../components/NotificationBell';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius } from '../theme';
+import { colors, radius, shadow } from '../theme';
 import Svg, { Circle } from 'react-native-svg';
 import { Avatar, Card } from '../components/ui';
 import { useStore, taskOccursOn, completionKey } from '../store';
@@ -26,15 +26,15 @@ import { useTabBarScroll } from '../lib/tabBarScroll';
 // rakamları ince formatta yazarak ürüne geçir"; su dolu rakam ve öteki alternatifler seçilmedi).
 const WEEKS_BACK = 8;
 
-// Günün pastası: gri zemin, tamamlanan oran lacivert dilim
+// Günün pastası: gri zemin, tamamlanan oran ilerleme rengiyle (progress)
 function DayPie({ ratio, size = 30, faded }: { ratio: number; size?: number; faded?: boolean }) {
   const r = size / 4, c = 2 * Math.PI * r, mid = size / 2;
   return (
     <Svg width={size} height={size} style={{ opacity: faded ? 0.45 : 1 }}>
-      <Circle cx={mid} cy={mid} r={mid} fill="#DDE1EC" />
+      <Circle cx={mid} cy={mid} r={mid} fill={colors.inset} />
       {ratio > 0 && (ratio >= 1
-        ? <Circle cx={mid} cy={mid} r={mid} fill={colors.navy} />
-        : <Circle cx={mid} cy={mid} r={r} fill="none" stroke={colors.navy} strokeWidth={mid} strokeDasharray={`${c * ratio} ${c}`} transform={`rotate(-90 ${mid} ${mid})`} />)}
+        ? <Circle cx={mid} cy={mid} r={mid} fill={colors.progress} />
+        : <Circle cx={mid} cy={mid} r={r} fill="none" stroke={colors.progress} strokeWidth={mid} strokeDasharray={`${c * ratio} ${c}`} transform={`rotate(-90 ${mid} ${mid})`} />)}
     </Svg>
   );
 }
@@ -126,8 +126,8 @@ export default function ProgressScreen({ navigation, route }: any) {
       <ScrollView {...bar.scrollProps} contentContainerStyle={{ padding: 20, paddingBottom: bar.contentInsetBottom, gap: 16 }}>
         {/* Davranış kayıtları arşivi (yeni kayıt: Görevler'de + düğmesine basılı tut) */}
         <Pressable style={styles.abcList} onPress={() => navigation.navigate('Abc')} accessibilityLabel="Davranış kayıtları">
-          <Ionicons name="document-text-outline" size={18} color={colors.navy} />
-          <Text style={{ flex: 1, color: colors.navy, fontSize: 14, fontWeight: '600' }}>Davranış kayıtları</Text>
+          <Ionicons name="document-text-outline" size={18} color={colors.ink} />
+          <Text style={{ flex: 1, color: colors.text, fontSize: 14, fontWeight: '600' }}>Davranış kayıtları</Text>
           <Ionicons name="chevron-forward" size={16} color={colors.faint} />
         </Pressable>
 
@@ -136,13 +136,13 @@ export default function ProgressScreen({ navigation, route }: any) {
             <Pressable key={c.id} onPress={() => setChildId(c.id)} style={{ alignItems: 'center', gap: 4, opacity: c.id === child?.id ? 1 : 0.5 }}
               accessibilityRole="button" accessibilityLabel={`${c.name} gelişimi`}>
               <Avatar id={c.avatar} size={48} ring={c.id === child?.id} />
-              <Text style={{ fontSize: 11, color: colors.navy, fontWeight: '600' }}>{c.name}</Text>
+              <Text style={{ fontSize: 11, color: colors.text, fontWeight: '600' }}>{c.name}</Text>
             </Pressable>
           ))}
           {lessonsOn && <Pressable onPress={() => setChildId('me')} style={{ alignItems: 'center', gap: 4, opacity: me ? 1 : 0.5 }}
             accessibilityRole="button" accessibilityLabel="Ben: senin gelişimin">
             <Avatar id={parent.avatar} size={48} ring={me} />
-            <Text style={{ fontSize: 11, color: colors.navy, fontWeight: '600' }}>Ben</Text>
+            <Text style={{ fontSize: 11, color: colors.text, fontWeight: '600' }}>Ben</Text>
           </Pressable>}
         </View>
 
@@ -159,11 +159,11 @@ export default function ProgressScreen({ navigation, route }: any) {
           <Text style={[styles.title, { flex: 1 }]}>{genitive(child.name)} haftası</Text>
           <Pressable onPress={() => setWeek((w) => Math.max(-WEEKS_BACK, w - 1))} disabled={week <= -WEEKS_BACK} hitSlop={8}
             style={[styles.weekBtn, week <= -WEEKS_BACK && { opacity: 0.35 }]} accessibilityRole="button" accessibilityLabel="Önceki hafta">
-            <Ionicons name="chevron-back" size={18} color={colors.navy} />
+            <Ionicons name="chevron-back" size={18} color={colors.ink} />
           </Pressable>
           <Pressable onPress={() => setWeek((w) => Math.min(0, w + 1))} disabled={week >= 0} hitSlop={8}
             style={[styles.weekBtn, week >= 0 && { opacity: 0.35 }]} accessibilityRole="button" accessibilityLabel="Sonraki hafta">
-            <Ionicons name="chevron-forward" size={18} color={colors.navy} />
+            <Ionicons name="chevron-forward" size={18} color={colors.ink} />
           </Pressable>
         </View>
 
@@ -185,7 +185,7 @@ export default function ProgressScreen({ navigation, route }: any) {
           <View style={{ flexDirection: 'row' }} accessible accessibilityLabel={data.days.map((x) => `${DAY_SHORT[(x.d.getDay() + 6) % 7]} ${x.future ? 'henüz yok' : x.total ? `${x.done} / ${x.total}` : 'adım yok'}`).join(', ')}>
             {data.days.map((x) => (
               <View key={x.iso} style={{ flex: 1, alignItems: 'center', gap: 6 }}>
-                <Text style={[styles.dayName, x.iso === todayIso && { color: colors.navy, fontWeight: '800' }]}>{DAY_SHORT[(x.d.getDay() + 6) % 7]}</Text>
+                <Text style={[styles.dayName, x.iso === todayIso && { color: colors.text, fontWeight: '800' }]}>{DAY_SHORT[(x.d.getDay() + 6) % 7]}</Text>
                 <DayPie ratio={x.total ? x.done / x.total : 0} faded={x.future || !x.total} />
                 {/* "12/14" gibi iki basamak: tek satır, sütuna sığmazsa yazı küçülür (en çok %60); komşu güne taşmaz */}
                 <Text style={styles.dayCount} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{x.future ? '' : x.total ? `${x.done}/${x.total}` : '–'}</Text>
@@ -243,7 +243,7 @@ export default function ProgressScreen({ navigation, route }: any) {
               <Pressable key={r.id} onPress={() => navigation.navigate('Report', { reportId: r.id })} accessibilityRole="button"
                 accessibilityLabel={`${r.title}${r.seenAt ? '' : ', yeni'}`}
                 style={[styles.reportRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line }]}>
-                <Ionicons name="document-text-outline" size={20} color={colors.navy} />
+                <Ionicons name="document-text-outline" size={20} color={colors.ink} />
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={[styles.reportTitle, !r.seenAt && { fontWeight: '700' }]} numberOfLines={2}>{r.title}</Text>
                   {!!r.clinicianName && <Text style={styles.cap}>{r.clinicianName}</Text>}
@@ -265,31 +265,31 @@ export default function ProgressScreen({ navigation, route }: any) {
 }
 
 const styles = StyleSheet.create({
-  abcMain: { flex: 1, flexDirection: 'row', gap: 8, height: 50, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
-  abcList: { flexDirection: 'row', gap: 10, height: 48, paddingHorizontal: 16, borderRadius: radius.md, backgroundColor: colors.card, alignItems: 'center' },
+  abcMain: { flex: 1, flexDirection: 'row', gap: 8, height: 50, borderRadius: radius.pill, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
+  abcList: { flexDirection: 'row', gap: 10, height: 48, paddingHorizontal: 16, borderRadius: radius.md, backgroundColor: colors.card, alignItems: 'center', ...shadow.card },
   safe: { flex: 1, backgroundColor: colors.bg },
-  title: { fontSize: 17, fontWeight: '700', color: colors.navy },
-  headline: { fontSize: 17, lineHeight: 24, fontWeight: '700', color: colors.navy },
-  pill: { alignSelf: 'flex-start', borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: colors.today },
+  title: { fontSize: 17, fontWeight: '700', color: colors.text },
+  headline: { fontSize: 17, lineHeight: 24, fontWeight: '700', color: colors.text },
+  pill: { alignSelf: 'flex-start', borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: colors.inset },
   pillGood: { backgroundColor: colors.easy.bg },
-  pillText: { fontSize: 12, fontWeight: '700', color: colors.navy },
+  pillText: { fontSize: 12, fontWeight: '700', color: colors.text },
   weekBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   dayName: { fontSize: 11, color: colors.muted, fontWeight: '600' },
-  dayCount: { alignSelf: 'stretch', textAlign: 'center', paddingHorizontal: 1, fontSize: 12, color: colors.navy, fontWeight: '300', letterSpacing: 0.2, minHeight: 15, fontVariant: ['tabular-nums'] },
-  section: { fontSize: 15, fontWeight: '800', color: colors.navy },
+  dayCount: { alignSelf: 'stretch', textAlign: 'center', paddingHorizontal: 1, fontSize: 12, color: colors.text, fontWeight: '300', letterSpacing: 0.2, minHeight: 15, fontVariant: ['tabular-nums'] },
+  section: { fontSize: 15, fontWeight: '800', color: colors.text },
   stepRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   emoji: { fontSize: 22, width: 30, textAlign: 'center' },
-  stepTitle: { flex: 1, fontSize: 15, fontWeight: '600', color: colors.navy },
-  stepNum: { fontSize: 14, fontWeight: '700', color: colors.navy },
+  stepTitle: { flex: 1, fontSize: 15, fontWeight: '600', color: colors.text },
+  stepNum: { fontSize: 14, fontWeight: '700', color: colors.text },
   next: { gap: 10, backgroundColor: colors.inset, borderRadius: radius.md, padding: 16 },
-  nextText: { fontSize: 15, lineHeight: 21, color: colors.navy },
-  nextBtn: { alignSelf: 'flex-start', height: 44, paddingHorizontal: 18, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
+  nextText: { fontSize: 15, lineHeight: 21, color: colors.text },
+  nextBtn: { alignSelf: 'flex-start', height: 44, paddingHorizontal: 18, borderRadius: radius.pill, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   nextBtnText: { fontSize: 15, fontWeight: '700', color: colors.onInk },
-  big: { fontSize: 18, fontWeight: '700', color: colors.navy },
+  big: { fontSize: 18, fontWeight: '700', color: colors.text },
   cap: { fontSize: 11, color: colors.muted, marginTop: 2 },
-  h: { fontSize: 13, fontWeight: '600', color: colors.navy },
+  h: { fontSize: 13, fontWeight: '600', color: colors.text },
   reportRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, minHeight: 56 },
-  reportTitle: { fontSize: 15, fontWeight: '600', color: colors.navy },
-  newDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: colors.gold },
+  reportTitle: { fontSize: 15, fontWeight: '600', color: colors.text },
+  newDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: colors.progress },
 });

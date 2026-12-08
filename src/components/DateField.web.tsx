@@ -14,15 +14,16 @@ type Props = {
   minimumDate?: Date;
   minuteInterval?: 1 | 5 | 10 | 15 | 30;
   compact?: boolean;
+  bg?: string; // telefondaki DateField ile aynı: kartın içinde colors.inset
 };
 
-export default function DateField({ mode, value, onChange, clearable, maximumDate, minimumDate, minuteInterval, compact }: Props) {
+export default function DateField({ mode, value, onChange, clearable, maximumDate, minimumDate, minuteInterval, compact, bg = colors.card }: Props) {
   const max = maximumDate ? maximumDate.toISOString().slice(0, 10) : undefined;
   const min = minimumDate ? minimumDate.toISOString().slice(0, 10) : undefined;
   return (
     <View style={{
-      backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: compact ? 12 : 14, minHeight: compact ? 40 : 48,
-      borderWidth: compact ? 1 : 1.5, borderColor: colors.line, // telefondaki DateField ile aynı çerçeve
+      backgroundColor: bg, borderRadius: radius.md, paddingHorizontal: compact ? 12 : 14, minHeight: compact ? 40 : 48,
+      borderWidth: compact ? 1 : 1.5, borderColor: 'transparent', // telefondaki DateField ile aynı (çerçeve yok, yer kaymasın)
       flexDirection: 'row', alignItems: 'center', gap: 8,
     }}>
       {React.createElement('input', {
@@ -35,7 +36,7 @@ export default function DateField({ mode, value, onChange, clearable, maximumDat
         onChange: (e: { target: { value: string } }) => onChange(e.target.value || undefined),
         style: {
           flex: 1, minWidth: 0, border: 0, outline: 'none', background: 'transparent', padding: compact ? '9px 0' : '14px 0',
-          fontSize: compact ? 14 : 15, fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif', color: value ? colors.navy : colors.muted,
+          fontSize: compact ? 14 : 15, fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif', color: value ? colors.text : colors.muted,
         },
       })}
       {clearable && !!value && (

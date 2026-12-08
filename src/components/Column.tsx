@@ -19,7 +19,7 @@ export default function Column({ children, max = COLUMN, bg = colors.bg }: { chi
 // Gezinme düzeni (screenLayout): ekran adına göre sütun genişliği ve zemin; FULL ekranlar tam genişlik (kendi düzenleri var)
 const FULL = new Set(['Tabs', 'Welcome']); // Tabs: sekme çubuğu tam genişlik, sekmeler kendi sütununda
 const WIDE = new Set(['Ben']);
-const BG: Record<string, string> = { Paywall: '#fff', Chat: '#EEF0F5' };
+const BG: Record<string, string> = { Paywall: colors.card, Chat: colors.bg };
 export function columnLayout({ route, children }: { route: { name: string }; children: React.ReactElement }) {
   if (FULL.has(route.name)) return children;
   return <Column max={WIDE.has(route.name) ? WIDE_COLUMN : COLUMN} bg={BG[route.name]}>{children}</Column>;

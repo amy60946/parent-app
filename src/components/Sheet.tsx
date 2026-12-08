@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, Pressable, Modal, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors } from '../theme';
+import { colors, shadow } from '../theme';
 import { IconButton } from './ui';
 import { useKeyboardHeight } from '../lib/useKeyboardHeight';
 import { useModalOpen } from '../lib/modal';
@@ -48,7 +48,7 @@ export default function Sheet({ visible, title, onClose, children, header, foote
 
 const styles = StyleSheet.create({
   // iPad'de ortada en çok 640 nokta (telefonda tam genişlik)
-  sheet: { width: '100%', maxWidth: 640, alignSelf: 'center', backgroundColor: colors.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20 },
+  sheet: { width: '100%', maxWidth: 640, alignSelf: 'center', backgroundColor: colors.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, ...shadow.sheet },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
-  title: { fontSize: 16, fontWeight: '700', color: colors.navy },
+  title: { fontSize: 16, fontWeight: '700', color: colors.text },
 });

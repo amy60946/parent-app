@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, Pressable, Platform } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius } from '../theme';
+import { colors, radius, shadow, PALETTE } from '../theme';
 import { formatTR, fromISO, toISO } from '../dates';
 
 type Props = {
@@ -16,11 +16,12 @@ type Props = {
   minuteInterval?: 1 | 5 | 10 | 15 | 30; // saat seçicide dakika adımı (iOS)
   compact?: boolean; // daha alçak kutu (ör. randevu önerisi satırı)
   onOpenChange?: (open: boolean) => void; // seçici açılınca ekran ana düğmeyi gizleyip seçiciye kaydırabilir
+  bg?: string; // alanın dolgusu: sayfa zemininde card (varsayılan), kartın / pencerenin içinde colors.inset (çerçeve yok)
 };
 
 const box = {
   backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 14, minHeight: 48,
-  borderWidth: 1.5, borderColor: colors.line,
+  borderWidth: 1.5, borderColor: 'transparent',
   flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const,
 };
 
@@ -43,9 +44,9 @@ const fromDate = (mode: Props['mode'], d: Date) =>
     : `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
 // iOS: alanın altında açılan seçici + Vazgeç / Tamam (formun Kaydet düğmesiyle karışmasın). Telefon karanlık moddaysa
-// yazılar beyaz kalıp boş görünmesin diye seçici her zaman açık temada çizilir.
+// yazılar beyaz kalıp boş görünmesin diye seçici her zaman açık temada çizilir; zemini de bu yüzden koyu görünümde de beyaz.
 // Android: sistemin kendi tarih/saat penceresi (Tamam/İptal içinde).
-export default function DateField({ mode, value, onChange, placeholder, clearable, maximumDate, minimumDate, minuteInterval, compact, onOpenChange }: Props) {
+export default function DateField({ mode, value, onChange, placeholder, clearable, maximumDate, minimumDate, minuteInterval, compact, onOpenChange, bg = colors.card }: Props) {
   const [open, setOpenState] = useState(false);
   const setOpen = (v: boolean) => { setOpenState(v); onOpenChange?.(v); };
   const [draft, setDraft] = useState<Date>(() => toDate(mode, value));
@@ -59,9 +60,9 @@ export default function DateField({ mode, value, onChange, placeholder, clearabl
 
   return (
     <View>
-      <View style={[box, compact && { minHeight: 40, paddingHorizontal: 12, borderWidth: 1 }, open && { borderWidth: 1.5, borderColor: colors.navy }]}>
+      <View style={[box, { backgroundColor: bg }, compact && { minHeight: 40, paddingHorizontal: 12, borderWidth: 1 }, open && { backgroundColor: colors.selSoft }]}>
         <Pressable style={{ flex: 1, paddingVertical: compact ? 9 : 14 }} onPress={open ? () => setOpen(false) : show}>
-          <Text style={{ fontSize: compact ? 14 : 15, color: value ? colors.navy : colors.muted }} numberOfLines={1}>{label}</Text>
+          <Text style={{ fontSize: compact ? 14 : 15, color: value ? colors.text : colors.muted }} numberOfLines={1}>{label}</Text>
         </Pressable>
         {clearable && !!value && !open && (
           <Pressable onPress={() => onChange(undefined)} hitSlop={10} accessibilityLabel="Temizle">
@@ -86,7 +87,7 @@ export default function DateField({ mode, value, onChange, placeholder, clearabl
       )}
 
       {open && Platform.OS !== 'android' && (
-        <View style={{ backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.line, marginTop: 8, paddingTop: 4, overflow: 'hidden' }}>
+        <View style={{ backgroundColor: colors.white, borderRadius: radius.md, ...shadow.card, marginTop: 8, paddingTop: 4, overflow: 'hidden' }}>
           <DateTimePicker
             value={draft}
             mode={mode}
@@ -94,7 +95,7 @@ export default function DateField({ mode, value, onChange, placeholder, clearabl
             locale="tr-TR"
             display="spinner"
             themeVariant="light"
-            textColor={colors.navy}
+            textColor={PALETTE.text[0]}
             maximumDate={maximumDate}
             minimumDate={minimumDate}
             minuteInterval={minuteInterval}
@@ -104,13 +105,13 @@ export default function DateField({ mode, value, onChange, placeholder, clearabl
           <View style={{ flexDirection: 'row', gap: 10, padding: 12 }}>
             <Pressable
               onPress={() => setOpen(false)}
-              style={{ flex: 1, height: 44, borderRadius: radius.sm, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' }}
+              style={{ flex: 1, height: 44, borderRadius: radius.pill, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' }}
             >
-              <Text style={{ fontSize: 15, fontWeight: '600', color: colors.navy }}>Vazgeç</Text>
+              <Text style={{ fontSize: 15, fontWeight: '600', color: colors.text }}>Vazgeç</Text>
             </Pressable>
             <Pressable
               onPress={() => { onChange(fromDate(mode, draft)); setOpen(false); }}
-              style={{ flex: 1, height: 44, borderRadius: radius.sm, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' }}
+              style={{ flex: 1, height: 44, borderRadius: radius.pill, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}
             >
               <Text style={{ fontSize: 15, fontWeight: '700', color: colors.onInk }}>Tamam</Text>
             </Pressable>

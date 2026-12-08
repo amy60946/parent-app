@@ -2,7 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { View, Text, TextInput, Pressable, ScrollView, StyleSheet, Animated } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius } from '../theme';
+import { colors, radius, shadow } from '../theme';
 import { DifficultyBadge, IconButton } from '../components/ui';
 import { categories, Category, TemplateAge, templateAges, categoryLabel, skillLabel } from '../data/templates';
 import { useStore } from '../store';
@@ -87,10 +87,10 @@ export default function CreateTaskScreen({ navigation, route }: any) {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }}
             contentContainerStyle={{ gap: 10, paddingHorizontal: 20, paddingTop: 8 }}>
             {plan.routines.map((r) => (
-              <Pressable key={r.id} onPress={() => navigation.navigate('Routine', { id: r.id })} style={[styles.routine, { backgroundColor: r.tint }]}
+              <Pressable key={r.id} onPress={() => navigation.navigate('Routine', { id: r.id })} style={[styles.routine, { backgroundColor: colors.card }]}
                 accessibilityRole="button" accessibilityLabel={`Hazır rutin: ${r.title}${plan.recommended === r.id ? ', sana önerilen' : ''}`}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <Ionicons name={r.icon} size={22} color={colors.navy} />
+                  <Ionicons name={r.icon} size={22} color={colors.ink} />
                   {plan.recommended === r.id && <Text style={styles.forYou}>Sana önerilen</Text>}
                 </View>
                 <Text style={styles.routineTitle} numberOfLines={2}>{r.title}</Text>
@@ -105,8 +105,8 @@ export default function CreateTaskScreen({ navigation, route }: any) {
       <View style={{ paddingHorizontal: 20, marginTop: 12 }}>
         <Pressable onPress={() => setMenu((m) => !m)} style={styles.dropdown} accessibilityRole="button"
           accessibilityState={{ expanded: menu }} accessibilityLabel={`Filtre: ${current.label}`}>
-          {current.icon && <Ionicons name={current.icon} size={18} color={colors.navy} />}
-          <Text style={{ flex: 1, fontSize: 15, fontWeight: '600', color: colors.navy }} numberOfLines={1}>
+          {current.icon && <Ionicons name={current.icon} size={18} color={colors.ink} />}
+          <Text style={{ flex: 1, fontSize: 15, fontWeight: '600', color: colors.text }} numberOfLines={1}>
             {current.label}{filter === 'saved' && savedCount ? ` · ${savedCount}` : ''}
           </Text>
           <Ionicons name={menu ? 'chevron-up' : 'chevron-down'} size={18} color={colors.muted} />
@@ -116,9 +116,9 @@ export default function CreateTaskScreen({ navigation, route }: any) {
             {options.map((o, i) => (
               <Pressable key={o.id} onPress={() => choose(o.id)}
                 style={[styles.menuRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line }]}>
-                {o.icon ? <Ionicons name={o.icon} size={18} color={colors.navy} /> : null}
-                <Text style={{ flex: 1, fontSize: 15, color: colors.navy, fontWeight: filter === o.id ? '700' : '400' }}>{o.label}</Text>
-                {filter === o.id && <Ionicons name="checkmark" size={18} color={colors.navy} />}
+                {o.icon ? <Ionicons name={o.icon} size={18} color={colors.ink} /> : null}
+                <Text style={{ flex: 1, fontSize: 15, color: colors.text, fontWeight: filter === o.id ? '700' : '400' }}>{o.label}</Text>
+                {filter === o.id && <Ionicons name="checkmark" size={18} color={colors.ink} />}
               </Pressable>
             ))}
           </View>
@@ -155,7 +155,7 @@ export default function CreateTaskScreen({ navigation, route }: any) {
           onChangeText={setQuery}
           placeholder="Şablon ara"
           placeholderTextColor={colors.muted}
-          style={{ flex: 1, fontSize: 15, color: colors.navy, letterSpacing: 0 }}
+          style={{ flex: 1, fontSize: 15, color: colors.text, letterSpacing: 0 }}
         />
       </View>
 
@@ -181,9 +181,9 @@ export default function CreateTaskScreen({ navigation, route }: any) {
           const on = picked.includes(t.id);
           const saved = savedIds.includes(t.id);
           return (
-            <Pressable onPress={() => toggle(t.id)} style={[styles.card, { marginHorizontal: 20 }, on && { borderColor: colors.navy }]}>
-              <View style={[styles.radio, on && { backgroundColor: colors.navy, borderColor: colors.navy }]}>
-                {on && <Ionicons name="checkmark" size={14} color={colors.onInk} />}
+            <Pressable onPress={() => toggle(t.id)} style={[styles.card, { marginHorizontal: 20 }, on && { backgroundColor: colors.selSoft }]}>
+              <View style={[styles.radio, on && { backgroundColor: colors.sel, borderColor: colors.sel }]}>
+                {on && <Ionicons name="checkmark" size={14} color={colors.onSel} />}
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.cardTitle}>{t.title}</Text>
@@ -206,9 +206,9 @@ export default function CreateTaskScreen({ navigation, route }: any) {
         <Animated.View pointerEvents={stripOn ? 'auto' : 'none'} style={[styles.strip, { opacity: stripOpacity, transform: [{ translateY: stripShift }] }]}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 20, alignItems: 'center' }}>
             {plan.routines.map((r) => (
-              <Pressable key={r.id} onPress={() => navigation.navigate('Routine', { id: r.id })} style={[styles.routineMini, { backgroundColor: r.tint }]}
+              <Pressable key={r.id} onPress={() => navigation.navigate('Routine', { id: r.id })} style={[styles.routineMini, { backgroundColor: colors.card }]}
                 accessibilityRole="button" accessibilityLabel={`Hazır rutin: ${r.title}`}>
-                <Ionicons name={r.icon} size={15} color={colors.navy} />
+                <Ionicons name={r.icon} size={15} color={colors.ink} />
                 <Text style={styles.routineMiniTitle} numberOfLines={1}>{r.title}</Text>
               </Pressable>
             ))}
@@ -230,10 +230,10 @@ export default function CreateTaskScreen({ navigation, route }: any) {
           Aradığını bulamadın mı?
         </Text>
         <Pressable
-          style={[styles.cta, picked.length > 0 && { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line }]}
+          style={[styles.cta, picked.length > 0 && { backgroundColor: colors.inset }]}
           onPress={() => navigation.navigate('TaskDetails', { custom: true, date })}
         >
-          <Text style={[styles.ctaText, picked.length > 0 && { color: colors.navy }]}>
+          <Text style={[styles.ctaText, picked.length > 0 && { color: colors.text }]}>
             <Text style={{ fontSize: 22, lineHeight: 22 }}>+ </Text>Yeni bir adım oluştur
           </Text>
         </Pressable>
@@ -251,10 +251,10 @@ function Chip({ label, active, onPress, icon, iconColor }: {
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
-      style={[styles.chip, active && { backgroundColor: colors.navy, borderColor: colors.navy }]}
+      style={[styles.chip, active && { backgroundColor: colors.sel }]}
     >
-      {icon && <Ionicons name={icon} size={16} color={iconColor ?? (active ? colors.onInk : colors.navy)} />}
-      <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: '600', color: active ? colors.onInk : colors.navy }}>{label}</Text>
+      {icon && <Ionicons name={icon} size={16} color={iconColor ?? (active ? colors.onSel : colors.ink)} />}
+      <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: '600', color: active ? colors.onSel : colors.text }}>{label}</Text>
     </Pressable>
   );
 }
@@ -263,32 +263,32 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   // Alttan açılan pencerede (modal) üst güvenli alan yok: başlık kenara yapışmasın
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 18, paddingBottom: 6 },
-  topTitle: { fontSize: 16, fontWeight: '700', color: colors.navy },
+  topTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
   search: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.card, borderRadius: radius.md, marginHorizontal: 20, marginTop: 14, paddingHorizontal: 14, height: 46 },
-  dropdown: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 48, paddingHorizontal: 14, borderRadius: radius.md, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
-  menu: { marginTop: 6, borderRadius: radius.md, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, overflow: 'hidden' },
+  dropdown: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 48, paddingHorizontal: 14, borderRadius: radius.md, backgroundColor: colors.card, ...shadow.card },
+  menu: { marginTop: 6, borderRadius: radius.md, backgroundColor: colors.card, ...shadow.float, overflow: 'hidden' },
   menuRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, height: 46 },
   chip: {
     flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 16,
-    borderRadius: radius.pill, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line,
+    borderRadius: radius.pill, backgroundColor: colors.card, borderWidth: 1, borderColor: 'transparent',
   },
   hint: { fontSize: 12, color: colors.muted, paddingHorizontal: 20, marginTop: 10, marginBottom: 2 },
-  section: { fontSize: 13, fontWeight: '700', color: colors.navy, paddingHorizontal: 20 },
-  routine: { width: 140, minHeight: 104, borderRadius: radius.md, padding: 12, gap: 4, justifyContent: 'space-between' }, // iki satırlık adda alt yazı taşmasın
-  routineTitle: { fontSize: 14, fontWeight: '700', color: colors.navy },
+  section: { fontSize: 13, fontWeight: '700', color: colors.text, paddingHorizontal: 20 },
+  routine: { width: 140, minHeight: 104, borderRadius: radius.md, padding: 12, gap: 4, justifyContent: 'space-between', ...shadow.card }, // iki satırlık adda alt yazı taşmasın
+  routineTitle: { fontSize: 14, fontWeight: '700', color: colors.text },
   routineSub: { fontSize: 11, color: colors.muted },
   strip: { position: 'absolute', left: 0, right: 0, top: 0, height: 50, justifyContent: 'center', backgroundColor: colors.bg,
     borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
-  forYou: { fontSize: 10, fontWeight: '800', color: colors.navy, backgroundColor: 'rgba(255,255,255,0.75)', borderRadius: 999, paddingHorizontal: 7, paddingVertical: 2, overflow: 'hidden' },
-  routineMini: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, borderRadius: radius.pill, paddingHorizontal: 12 },
-  routineMiniTitle: { fontSize: 13, fontWeight: '700', color: colors.navy },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radius.md, padding: 16, borderWidth: 1.5, borderColor: 'transparent' },
+  forYou: { fontSize: 10, fontWeight: '800', color: colors.text, backgroundColor: colors.inset, borderRadius: 999, paddingHorizontal: 7, paddingVertical: 2, overflow: 'hidden' },
+  routineMini: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, borderRadius: radius.pill, paddingHorizontal: 12, ...shadow.card },
+  routineMiniTitle: { fontSize: 13, fontWeight: '700', color: colors.text },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radius.md, padding: 16, borderWidth: 1.5, borderColor: 'transparent', ...shadow.card },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: colors.faint, alignItems: 'center', justifyContent: 'center' },
-  cardTitle: { fontSize: 15, fontWeight: '600', color: colors.navy },
-  used: { fontSize: 13, fontWeight: '600', color: colors.navy },
+  cardTitle: { fontSize: 15, fontWeight: '600', color: colors.text },
+  used: { fontSize: 13, fontWeight: '600', color: colors.text },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.card, paddingHorizontal: 20, paddingTop: 14, paddingBottom: 28 },
-  cta: { height: 52, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
-  ctaText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
+  cta: { height: 52, borderRadius: radius.pill, backgroundColor: colors.cta, alignItems: 'center', justifyContent: 'center' },
+  ctaText: { color: colors.onCta, fontSize: 15, fontWeight: '700' },
 });
 
 const Gap = () => <View style={{ height: 14 }} />;

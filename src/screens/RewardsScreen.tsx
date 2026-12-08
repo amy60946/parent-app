@@ -4,7 +4,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons';
 import ReanimatedSwipeable, { SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { colors, radius } from '../theme';
+import { colors, radius, shadow } from '../theme';
 import { Avatar, IconButton, Card } from '../components/ui';
 import Sheet from '../components/Sheet';
 import Info, { InfoTitle } from '../components/Info';
@@ -33,8 +33,8 @@ const reasons = ['Söz tutmadı', 'Kurala uymadı', 'Kardeşiyle kavga', 'Saygı
 const amounts = [1, 2, 3, 5];
 // Değiş tokuşta "kaç kez" seçenekleri (taşı yetenler gösterilir)
 const exchangeSteps = [1, 2, 3, 6];
-// Çocuk harfleri için renkler (sırayla)
-const tints: [string, string][] = [['#FDE7EA', '#B3263E'], ['#E6F4EA', '#2F7D4A'], ['#E6EAF5', '#2C4A9A'], ['#FFF1DB', '#8A5A00'], ['#F1E6F7', '#6B3A8A']];
+// Çocuk harfleri için renkler (sırayla; veri renkleri, koyu görünümde kendi çiftleriyle)
+const tints: [string, string][] = [[colors.dangerBg, colors.danger], [colors.okBg, colors.ok], [colors.blueBg, colors.blue], [colors.amberBg, colors.amber], [colors.purpleBg, colors.purple]];
 const initial = (name: string) => name.trim().charAt(0).toLocaleUpperCase('tr-TR') || '?';
 // Ayrılma eki: Nazlı'dan, Arven'den, Ahmet'ten
 const fromName = (name: string) => {
@@ -218,10 +218,10 @@ export default function RewardsScreen({ navigation }: any) {
                   <View style={[styles.letter, { width: 32, height: 32, borderRadius: 16, backgroundColor: bg }]}>
                     <Text style={{ fontWeight: '800', color: fg }}>{initial(c.name)}</Text>
                   </View>
-                  <Text numberOfLines={1} style={{ flex: 1, fontSize: 14, fontWeight: '600', color: colors.navy }}>{c.name}</Text>
+                  <Text numberOfLines={1} style={{ flex: 1, fontSize: 14, fontWeight: '600', color: colors.text }}>{c.name}</Text>
                   <Ionicons name="sunny" size={14} color={colors.gold} />
-                  {loading ? <ActivityIndicator color={colors.navy} /> : (
-                    <Text style={{ fontSize: 16, fontWeight: '800', color: colors.navy }}>{bal[c.id] ?? 0}</Text>
+                  {loading ? <ActivityIndicator color={colors.ink} /> : (
+                    <Text style={{ fontSize: 16, fontWeight: '800', color: colors.text }}>{bal[c.id] ?? 0}</Text>
                   )}
                   <Ionicons name="chevron-forward" size={14} color={colors.faint} />
                 </Pressable>
@@ -235,15 +235,15 @@ export default function RewardsScreen({ navigation }: any) {
               <View key={q.id} style={styles.request}>
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontSize: 12, fontWeight: '600', color: colors.amber }}>{nameOf(q.childId)} istiyor</Text>
-                  <Text style={{ fontSize: 15, fontWeight: '700', color: colors.navy }}>
+                  <Text style={{ fontSize: 15, fontWeight: '700', color: colors.text }}>
                     {q.title}{q.unit && q.amount ? ` · ${q.amount} ${unitShort[q.unit]}` : ''} · {q.cost} Güneş Taşı
                   </Text>
                   {b < q.cost && <Text style={{ fontSize: 12, color: colors.danger }}>{q.cost - b} Güneş Taşı eksik</Text>}
                 </View>
                 <Pressable onPress={() => decide(q, false)} style={[styles.round, { backgroundColor: colors.card }]} accessibilityLabel="Şimdi olmaz">
-                  <Ionicons name="close" size={20} color={colors.navy} />
+                  <Ionicons name="close" size={20} color={colors.ink} />
                 </Pressable>
-                <Pressable onPress={() => decide(q, true)} disabled={b < q.cost} style={[styles.round, { backgroundColor: b < q.cost ? colors.line : colors.navy }]}
+                <Pressable onPress={() => decide(q, true)} disabled={b < q.cost} style={[styles.round, { backgroundColor: b < q.cost ? colors.inset : colors.ink }]}
                   accessibilityLabel={b < q.cost ? `${q.cost - b} Güneş Taşı eksik` : 'Onayla'}>
                   <Ionicons name="checkmark" size={20} color={b < q.cost ? colors.muted : colors.onInk} />
                 </Pressable>
@@ -256,14 +256,14 @@ export default function RewardsScreen({ navigation }: any) {
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <Text style={[styles.cap, { flex: 1, fontWeight: '700', color: colors.text, fontSize: 13 }]}>Öneriler · dokun, eklensin</Text>
                 <Pressable onPress={() => { if (allow('reward')) setSuggest(true); }} hitSlop={10} style={styles.allBtn} accessibilityLabel="Bütün öneriler">
-                  <Text style={{ fontSize: 14, fontWeight: '700', color: colors.navy }}>Tümü ›</Text>
+                  <Text style={{ fontSize: 14, fontWeight: '700', color: colors.link }}>Tümü ›</Text>
                 </Pressable>
               </View>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
                 {fresh.slice(0, 6).map((t) => (
                   <Pressable key={t.title} onPress={() => addTemplate(t)} style={styles.suggest} accessibilityLabel={`${t.title} ekle, ${priceText(t)}`}>
-                    <Ionicons name="add" size={16} color={colors.navy} />
-                    <Text style={{ fontSize: 13, fontWeight: '600', color: colors.navy }}>{t.title}</Text>
+                    <Ionicons name="add" size={16} color={colors.ink} />
+                    <Text style={{ fontSize: 13, fontWeight: '600', color: colors.text }}>{t.title}</Text>
                     <Text style={{ fontSize: 12, fontWeight: '600', color: colors.muted }}>{t.kind === 'exchange' && t.unit ? `${t.cost} = ${t.unitAmount} ${unitShort[t.unit]}` : t.cost}</Text>
                   </Pressable>
                 ))}
@@ -284,13 +284,13 @@ export default function RewardsScreen({ navigation }: any) {
                 const pb = picked ? bal[picked] ?? 0 : 0;
                 return (
                   <SwipeRow key={r.id} label={r.title} onDelete={() => removeReward(r)}>
-                  <View style={[i > 0 && styles.sep, { backgroundColor: colors.card }, (open || (confirm?.type === 'give' && confirm.reward.id === r.id)) && { backgroundColor: colors.amberBg }]}>
+                  <View style={[i > 0 && styles.sep, { backgroundColor: colors.card }, (open || (confirm?.type === 'give' && confirm.reward.id === r.id)) && { backgroundColor: colors.selSoft }]}>
                     <View style={styles.row}>
                       <Pressable onPress={() => openEditor({ reward: r })} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}
                         accessibilityLabel={`${r.title}, ${priceText(r)}. Düzenle`}>
-                        <View style={styles.icon}><Ionicons name={iconOf(r.icon)} size={20} color={colors.navy} /></View>
+                        <View style={styles.icon}><Ionicons name={iconOf(r.icon)} size={20} color={colors.ink} /></View>
                         <View style={{ flex: 1 }}>
-                          <Text style={{ fontSize: 15, fontWeight: '600', color: colors.navy }}>{r.title}</Text>
+                          <Text style={{ fontSize: 15, fontWeight: '600', color: colors.text }}>{r.title}</Text>
                           <Text style={{ fontSize: 12, color: colors.muted }}>{priceText(r)}</Text>
                         </View>
                       </Pressable>
@@ -316,7 +316,7 @@ export default function RewardsScreen({ navigation }: any) {
                             return (
                               <Pressable key={q} onPress={() => setConfirm({ type: 'give', reward: r, childId: picked!, quantity: q })}
                                 style={[styles.chip, styles.chipLine, on && styles.chipOn]} accessibilityLabel={`${q * r.unitAmount!} ${unitLabel[r.unit!]}, ${q * r.cost} Güneş Taşı`}>
-                                <Text style={{ fontSize: 13, fontWeight: '700', color: on ? colors.onInk : colors.navy }}>{q * r.unitAmount!} {unitShort[r.unit!]} · {q * r.cost}</Text>
+                                <Text style={{ fontSize: 13, fontWeight: '700', color: on ? colors.onSel : colors.text }}>{q * r.unitAmount!} {unitShort[r.unit!]} · {q * r.cost}</Text>
                               </Pressable>
                             );
                           })}
@@ -334,8 +334,8 @@ export default function RewardsScreen({ navigation }: any) {
 
       {children.length > 0 && !confirm && (
         <Pressable onPress={() => openEditor({})} style={styles.fab} accessibilityLabel="Yeni ödül">
-          <Ionicons name="add" size={20} color={colors.onInk} />
-          <Text style={{ color: colors.onInk, fontSize: 15, fontWeight: '700' }}>Yeni ödül</Text>
+          <Ionicons name="add" size={20} color={colors.onCta} />
+          <Text style={{ color: colors.onCta, fontSize: 15, fontWeight: '700' }}>Yeni ödül</Text>
         </Pressable>
       )}
       {toast && !confirm && (
@@ -345,7 +345,7 @@ export default function RewardsScreen({ navigation }: any) {
           {toast.edit && (
             <Pressable onPress={() => { const r = rewards.find((x) => sameTitle(x.title, toast.edit!)); setToast(null); if (r) openEditor({ reward: r }); }}
               hitSlop={8} style={{ paddingHorizontal: 10, paddingVertical: 8 }}>
-              <Text style={{ color: '#FFD66B', fontSize: 14, fontWeight: '700' }}>Düzenle</Text>
+              <Text style={{ color: toast.warn ? colors.amber : colors.onInk, fontSize: 14, fontWeight: '700', textDecorationLine: 'underline' }}>Düzenle</Text>
             </Pressable>
           )}
         </View>
@@ -389,8 +389,8 @@ function SwipeRow({ label, onDelete, children }: { label: string; onDelete: () =
     <ReanimatedSwipeable ref={ref} friction={1.5} rightThreshold={40} overshootRight={false}
       renderRightActions={() => (
         <Pressable onPress={() => { ref.current?.close(); onDelete(); }} style={styles.deleteAction} accessibilityLabel={`${label} ödülünü sil`}>
-          <Ionicons name="trash-outline" size={22} color={colors.onInk} />
-          <Text style={{ color: colors.onInk, fontSize: 12, fontWeight: '700', marginTop: 2 }}>Sil</Text>
+          <Ionicons name="trash-outline" size={22} color={colors.white} />
+          <Text style={{ color: colors.white, fontSize: 12, fontWeight: '700', marginTop: 2 }}>Sil</Text>
         </Pressable>
       )}>
       {children}
@@ -422,13 +422,13 @@ function ConfirmCard({ title, sub, ok, tint, letter, onCancel, onOk }: {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={[styles.letter, { backgroundColor: tint[0] }]}><Text style={{ fontSize: 17, fontWeight: '800', color: tint[1] }}>{letter}</Text></View>
         <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: 16, fontWeight: '700', color: colors.navy }}>{title}</Text>
+          <Text style={{ fontSize: 16, fontWeight: '700', color: colors.text }}>{title}</Text>
           <Text style={{ fontSize: 13, color: colors.muted }}>{sub}</Text>
         </View>
       </View>
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Pressable onPress={onCancel} style={[styles.btn, { flex: 1, backgroundColor: colors.inset }]}><Text style={[styles.btnText, { color: colors.navy }]}>Vazgeç</Text></Pressable>
-        <Pressable onPress={onOk} style={[styles.btn, { flex: 2, backgroundColor: colors.navy }]}><Text style={styles.btnText}>{ok}</Text></Pressable>
+        <Pressable onPress={onCancel} style={[styles.btn, { flex: 1, backgroundColor: colors.inset }]}><Text style={[styles.btnText, { color: colors.text }]}>Vazgeç</Text></Pressable>
+        <Pressable onPress={onOk} style={[styles.btn, { flex: 2, backgroundColor: colors.ink }]}><Text style={styles.btnText}>{ok}</Text></Pressable>
       </View>
     </View>
   );
@@ -438,7 +438,7 @@ function Cost({ n, suffix = '' }: { n: number; suffix?: string }) {
   return (
     <View style={styles.cost}>
       <Ionicons name="sunny" size={12} color={colors.gold} />
-      <Text style={{ fontSize: 12, fontWeight: '700', color: colors.navy }}>{n}{suffix}</Text>
+      <Text style={{ fontSize: 12, fontWeight: '700', color: colors.text }}>{n}{suffix}</Text>
     </View>
   );
 }
@@ -483,13 +483,13 @@ function SuggestionsModal({ visible, rewards, onClose, onAdd, onCustom, tip }: {
           <View style={styles.search}>
             <Ionicons name="search" size={18} color={colors.muted} />
             <TextInput value={q} onChangeText={setQ} placeholder="Ara: dondurma, harçlık…" placeholderTextColor={colors.faint}
-              style={{ flex: 1, fontSize: 15, color: colors.navy, paddingVertical: 10 }} accessibilityLabel="Önerilerde ara" />
+              style={{ flex: 1, fontSize: 15, color: colors.text, paddingVertical: 10 }} accessibilityLabel="Önerilerde ara" />
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
             {(['all', ...Object.keys(groupLabel)] as (RewardGroup | 'all')[]).map((g) => (
-              <Pressable key={g} onPress={() => setGroup(g)} style={[styles.chip, styles.chipLine, group === g && styles.chipOn]}
+              <Pressable key={g} onPress={() => setGroup(g)} style={[styles.chip, styles.chipLine, { backgroundColor: colors.card }, group === g && styles.chipOn]}
                 accessibilityRole="tab" accessibilityState={{ selected: group === g }}>
-                <Text style={{ fontSize: 13, fontWeight: '600', color: group === g ? colors.onInk : colors.navy }}>{g === 'all' ? 'Tümü' : groupLabel[g]}</Text>
+                <Text style={{ fontSize: 13, fontWeight: '600', color: group === g ? colors.onSel : colors.text }}>{g === 'all' ? 'Tümü' : groupLabel[g]}</Text>
               </Pressable>
             ))}
           </ScrollView>
@@ -501,16 +501,16 @@ function SuggestionsModal({ visible, rewards, onClose, onAdd, onCustom, tip }: {
               <Card style={{ padding: 0, overflow: 'hidden', marginBottom: 8 }}>
                 {list.filter((t) => t.group === g).map((t, i) => (
                   <View key={t.title} style={[styles.row, i > 0 && styles.sep]}>
-                    <View style={styles.icon}><Ionicons name={t.icon} size={20} color={colors.navy} /></View>
+                    <View style={styles.icon}><Ionicons name={t.icon} size={20} color={colors.ink} /></View>
                     <View style={{ flex: 1 }}>
-                      <Text style={{ fontSize: 15, fontWeight: '600', color: colors.navy }}>{t.title}</Text>
+                      <Text style={{ fontSize: 15, fontWeight: '600', color: colors.text }}>{t.title}</Text>
                       <Text style={{ fontSize: 12, color: colors.muted }}>{priceText(t)}</Text>
                     </View>
                     {added(t) ? (
                       <View style={styles.added}><Ionicons name="checkmark" size={14} color={colors.easy.fg} /><Text style={{ fontSize: 13, fontWeight: '700', color: colors.easy.fg }}>Eklendi</Text></View>
                     ) : (
                       <Pressable onPress={() => onAdd(t)} style={styles.addBtn} accessibilityLabel={`${t.title} ekle`}>
-                        <Text style={{ fontSize: 13, fontWeight: '700', color: colors.navy }}>Ekle</Text>
+                        <Text style={{ fontSize: 13, fontWeight: '700', color: colors.text }}>Ekle</Text>
                       </Pressable>
                     )}
                   </View>
@@ -625,7 +625,7 @@ function RewardEditor({ value, kids, moves, balances: bal, onClose, onSave, onDe
   });
   const Pill = ({ on, label, onPress, a11y }: { on: boolean; label: string; onPress: () => void; a11y?: string }) => (
     <Pressable onPress={onPress} style={[styles.pill, on && styles.pillOn]} accessibilityState={{ selected: on }} accessibilityLabel={a11y}>
-      <Text style={{ fontSize: 15, fontWeight: '700', color: on ? colors.onInk : colors.navy }}>{label}</Text>
+      <Text style={{ fontSize: 15, fontWeight: '700', color: on ? colors.onSel : colors.text }}>{label}</Text>
     </Pressable>
   );
   const bold = (t: string) => {
@@ -644,25 +644,25 @@ function RewardEditor({ value, kids, moves, balances: bal, onClose, onSave, onDe
           </Pressable>
           <Text style={[styles.modalTitle, { fontSize: 17 }]}>{editing ? 'Ödülü düzenle' : 'Yeni ödül'}</Text>
           <Pressable onPress={save} style={styles.saveBtn} accessibilityLabel="Kaydet">
-            <Text style={{ fontSize: 15, fontWeight: '700', color: colors.onInk }}>Kaydet</Text>
+            <Text style={{ fontSize: 15, fontWeight: '700', color: colors.onCta }}>Kaydet</Text>
           </Pressable>
         </View>
         <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 18, paddingBottom: 32 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
           <View style={{ gap: 8 }}>
             <View style={styles.nameBox}>
               <Pressable onPress={() => setPickIcon(!pickIcon)} style={styles.nameIcon} accessibilityLabel="Simge seç">
-                <Ionicons name={iconOf(icon)} size={20} color={colors.navy} />
+                <Ionicons name={iconOf(icon)} size={20} color={colors.ink} />
               </Pressable>
               <TextInput value={title} onChangeText={typeTitle} maxLength={60} autoFocus={!value?.reward && !value?.template}
                 placeholder="Ödülün adı: dondurma, park…" placeholderTextColor={colors.faint} accessibilityLabel="Ödül adı"
-                style={{ flex: 1, minWidth: 0, fontSize: 17, fontWeight: '600', color: colors.navy, paddingVertical: 12 }} />
+                style={{ flex: 1, minWidth: 0, fontSize: 17, fontWeight: '600', color: colors.text, paddingVertical: 12 }} />
             </View>
             {matches.length > 0 && (
               <View style={styles.matches}>
                 {matches.map((t, i) => (
                   <Pressable key={t.title} onPress={() => useTemplate(t)} style={[styles.match, i > 0 && styles.sep]} accessibilityLabel={`${t.title}, ${priceText(t)}`}>
-                    <Ionicons name={t.icon} size={18} color={colors.navy} />
-                    <Text style={{ flex: 1, fontSize: 15, color: colors.navy }}>{bold(t.title)}</Text>
+                    <Ionicons name={t.icon} size={18} color={colors.ink} />
+                    <Text style={{ flex: 1, fontSize: 15, color: colors.text }}>{bold(t.title)}</Text>
                     <Text style={{ fontSize: 13, color: colors.muted }}>{priceText(t)}</Text>
                   </Pressable>
                 ))}
@@ -672,8 +672,8 @@ function RewardEditor({ value, kids, moves, balances: bal, onClose, onSave, onDe
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 {rewardIcons.map((i) => (
                   <Pressable key={i} onPress={() => { setIcon(iconKey(i)); setPickIcon(false); }}
-                    style={[styles.iconCell, iconKey(i) === icon && { borderColor: colors.navy }]} accessibilityLabel={String(i)}>
-                    <Ionicons name={i} size={22} color={colors.navy} />
+                    style={[styles.iconCell, iconKey(i) === icon && { backgroundColor: colors.selSoft }]} accessibilityLabel={String(i)}>
+                    <Ionicons name={i} size={22} color={colors.ink} />
                   </Pressable>
                 ))}
               </View>
@@ -684,7 +684,7 @@ function RewardEditor({ value, kids, moves, balances: bal, onClose, onSave, onDe
             <View style={{ gap: 10 }}>
               <View style={styles.rate}>
                 <Text style={{ fontSize: 13, color: colors.muted }}>Değiş tokuş oranı</Text>
-                <Text style={{ fontSize: 26, fontWeight: '800', color: colors.navy }}>{cost} Güneş Taşı = {amount} {unitShort[mode as RewardUnit]}</Text>
+                <Text style={{ fontSize: 26, fontWeight: '800', color: colors.text }}>{cost} Güneş Taşı = {amount} {unitShort[mode as RewardUnit]}</Text>
                 <Text style={{ fontSize: 12, color: colors.muted }}>Verirken kaç kez verileceğini seçersin.</Text>
               </View>
               <View style={styles.pills}>
@@ -698,7 +698,7 @@ function RewardEditor({ value, kids, moves, balances: bal, onClose, onSave, onDe
                 {rateAmounts[mode as RewardUnit].map((a) => <Pill key={a} on={amount === a} label={`${a} ${unitShort[mode as RewardUnit]}`} onPress={() => setAmount(a)} />)}
               </View>
               <Pressable onPress={() => { setMode('item'); setOther(!prices.includes(cost)); }} hitSlop={8} style={{ alignSelf: 'flex-start', paddingVertical: 6 }}>
-                <Text style={{ fontSize: 13, fontWeight: '600', color: colors.navy, textDecorationLine: 'underline' }}>Tek seferlik ödül olarak kaydet</Text>
+                <Text style={{ fontSize: 13, fontWeight: '600', color: colors.link, textDecorationLine: 'underline' }}>Tek seferlik ödül olarak kaydet</Text>
               </Pressable>
             </View>
           ) : (
@@ -775,7 +775,7 @@ function DeductSheet({ childId, kids, balances: bal, moves, onClose, onDeduct }:
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {kids.map((k) => (
               <Pressable key={k.id} onPress={() => setId(k.id)} style={[styles.chip, styles.chipLine, id === k.id && styles.chipOn]} accessibilityState={{ selected: id === k.id }}>
-                <Text style={{ fontSize: 13, fontWeight: '600', color: id === k.id ? colors.onInk : colors.navy }}>{k.name} · {bal[k.id] ?? 0}</Text>
+                <Text style={{ fontSize: 13, fontWeight: '600', color: id === k.id ? colors.onSel : colors.text }}>{k.name} · {bal[k.id] ?? 0}</Text>
               </Pressable>
             ))}
           </View>
@@ -785,11 +785,11 @@ function DeductSheet({ childId, kids, balances: bal, moves, onClose, onDeduct }:
           {amounts.map((a) => (
             <Pressable key={a} onPress={() => { setN(a); setOther(false); }} style={[styles.chip, styles.chipLine, styles.amount, !other && n === a && styles.chipOn]}
               accessibilityLabel={`${a} Güneş Taşı`} accessibilityState={{ selected: !other && n === a }}>
-              <Text style={{ fontSize: 15, fontWeight: '700', color: !other && n === a ? colors.onInk : colors.navy }}>{a}</Text>
+              <Text style={{ fontSize: 15, fontWeight: '700', color: !other && n === a ? colors.onSel : colors.text }}>{a}</Text>
             </Pressable>
           ))}
           <Pressable onPress={() => setOther(true)} style={[styles.chip, styles.chipLine, other && styles.chipOn]}>
-            <Text style={{ fontSize: 13, fontWeight: '600', color: other ? colors.onInk : colors.navy }}>Başka…</Text>
+            <Text style={{ fontSize: 13, fontWeight: '600', color: other ? colors.onSel : colors.text }}>Başka…</Text>
           </Pressable>
         </View>
         {other && <Stepper value={n} min={1} max={100} onChange={setN} />}
@@ -797,7 +797,7 @@ function DeductSheet({ childId, kids, balances: bal, moves, onClose, onDeduct }:
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {reasons.map((r) => (
             <Pressable key={r} onPress={() => setNote(note === r ? '' : r)} style={[styles.chip, styles.chipLine, note === r && styles.chipOn]}>
-              <Text style={{ fontSize: 13, fontWeight: '600', color: note === r ? colors.onInk : colors.navy }}>{r}</Text>
+              <Text style={{ fontSize: 13, fontWeight: '600', color: note === r ? colors.onSel : colors.text }}>{r}</Text>
             </Pressable>
           ))}
         </View>
@@ -818,9 +818,9 @@ function DeductSheet({ childId, kids, balances: bal, moves, onClose, onDeduct }:
           </View>
         )}
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Pressable onPress={onClose} style={[styles.btn, { flex: 1, backgroundColor: colors.inset }]}><Text style={[styles.btnText, { color: colors.navy }]}>Vazgeç</Text></Pressable>
+          <Pressable onPress={onClose} style={[styles.btn, { flex: 1, backgroundColor: colors.inset }]}><Text style={[styles.btnText, { color: colors.text }]}>Vazgeç</Text></Pressable>
           <Pressable onPress={submit} disabled={!id || b < n} style={[styles.btn, { flex: 2, backgroundColor: colors.danger }, (!id || b < n) && { opacity: 0.45 }]}>
-            <Text style={styles.btnText}>{b < n ? 'Bakiye yetersiz' : `${n} Güneş Taşı düşür`}</Text>
+            <Text style={[styles.btnText, { color: colors.white }]}>{b < n ? 'Bakiye yetersiz' : `${n} Güneş Taşı düşür`}</Text>
           </Pressable>
         </View>
       </View>
@@ -882,7 +882,7 @@ function HistorySheet({ visible, moves: all, nameOf, onClose, childId, balance, 
           {lines.map((l, i) => (
             <View key={l.key} style={[{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 }, i > 0 && styles.sep]}>
               <View style={{ flex: 1 }}>
-                <Text style={{ fontSize: 14, color: colors.navy }}>{l.label}</Text>
+                <Text style={{ fontSize: 14, color: colors.text }}>{l.label}</Text>
                 <Text style={{ fontSize: 11, color: colors.muted }}>{childId ? '' : `${nameOf(l.childId)} · `}{dayText(l.at)}</Text>
               </View>
               <Text style={{ fontSize: 15, fontWeight: '700', color: l.amount > 0 ? colors.easy.fg : colors.danger }}>{l.amount > 0 ? `+${l.amount}` : l.amount}</Text>
@@ -898,9 +898,9 @@ function HistorySheet({ visible, moves: all, nameOf, onClose, childId, balance, 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 6 },
-  title: { flex: 1, fontSize: 20, fontWeight: '700', color: colors.navy, marginLeft: 4 },
+  title: { flex: 1, fontSize: 20, fontWeight: '700', color: colors.text, marginLeft: 4 },
   empty: { color: colors.muted, textAlign: 'center', marginTop: 48, paddingHorizontal: 32 },
-  h: { fontSize: 16, fontWeight: '700', color: colors.navy },
+  h: { fontSize: 16, fontWeight: '700', color: colors.text },
   cap: { fontSize: 12, color: colors.muted },
   allKids: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'transparent' },
   sun: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.amberBg, alignItems: 'center', justifyContent: 'center' },
@@ -910,64 +910,64 @@ const styles = StyleSheet.create({
   deductBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 50, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.hard.bg, backgroundColor: colors.dangerBg },
   icon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
   cost: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.amberBg, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 3 },
-  give: { minWidth: 64, height: 34, borderRadius: 17, paddingHorizontal: 12, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
+  give: { minWidth: 64, height: 34, borderRadius: 17, paddingHorizontal: 12, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   smallBtn: { flex: 1, height: 40, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
-  example: { width: 140, height: 130, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 10 },
+  example: { width: 140, height: 130, borderRadius: radius.md, backgroundColor: colors.card, ...shadow.card, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 10 },
   modalHead: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8 },
-  modalTitle: { flex: 1, textAlign: 'center', fontSize: 18, fontWeight: '700', color: colors.navy },
-  tpl: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.md, backgroundColor: colors.card },
-  use: { paddingHorizontal: 16, height: 34, borderRadius: 17, backgroundColor: '#FFE7B3', alignItems: 'center', justifyContent: 'center' },
+  modalTitle: { flex: 1, textAlign: 'center', fontSize: 18, fontWeight: '700', color: colors.text },
+  tpl: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.md, backgroundColor: colors.card, ...shadow.card },
+  use: { paddingHorizontal: 16, height: 34, borderRadius: 17, backgroundColor: colors.amberBg, alignItems: 'center', justifyContent: 'center' },
   typeCard: { flex: 1, alignItems: 'center', padding: 14, borderRadius: radius.md, backgroundColor: colors.card, borderWidth: 1.5, borderColor: 'transparent', gap: 2 },
-  typeOn: { borderColor: colors.navy },
+  typeOn: { backgroundColor: colors.selSoft },
   unitRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.md, backgroundColor: colors.card, borderWidth: 1.5, borderColor: 'transparent' },
   reminder: { fontSize: 13, lineHeight: 19, color: colors.muted, fontStyle: 'italic' },
-  numBox: { letterSpacing: 0, width: 96, height: 52, borderRadius: radius.sm, backgroundColor: colors.card, fontSize: 20, fontWeight: '700', color: colors.navy, textAlign: 'center' },
-  unitText: { fontSize: 16, fontWeight: '700', color: colors.navy },
-  check: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 10, borderRadius: radius.sm, backgroundColor: colors.card, borderWidth: 1.5, borderColor: colors.line },
-  iconPick: { width: 64, height: 64, borderRadius: 32, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.navy, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
-  iconCell: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.card, borderWidth: 1.5, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
+  numBox: { letterSpacing: 0, width: 96, height: 52, borderRadius: radius.sm, backgroundColor: colors.card, fontSize: 20, fontWeight: '700', color: colors.text, textAlign: 'center' },
+  unitText: { fontSize: 16, fontWeight: '700', color: colors.text },
+  check: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 10, borderRadius: radius.sm, backgroundColor: colors.inset, borderWidth: 1.5, borderColor: 'transparent' },
+  iconPick: { width: 64, height: 64, borderRadius: 32, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.faint, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
+  iconCell: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.inset, borderWidth: 1.5, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
   warn: { flexDirection: 'row', gap: 8, padding: 12, borderRadius: radius.sm, backgroundColor: colors.amberBg },
-  balance: { minWidth: 150, height: 52, borderRadius: radius.md, backgroundColor: colors.card, flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 10, paddingRight: 8 },
+  balance: { minWidth: 150, height: 52, borderRadius: radius.md, backgroundColor: colors.card, flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 10, paddingRight: 8, ...shadow.card },
   letter: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   letterShort: { backgroundColor: colors.inset },
-  letterOn: { borderWidth: 3, borderColor: colors.navy },
+  letterOn: { borderWidth: 3, borderColor: colors.sel },
   request: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.amberBg, borderRadius: radius.md, paddingVertical: 8, paddingLeft: 12, paddingRight: 8 },
   round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  suggest: { height: 40, paddingLeft: 10, paddingRight: 14, borderRadius: 20, backgroundColor: colors.card, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  suggest: { height: 40, paddingLeft: 10, paddingRight: 14, borderRadius: 20, backgroundColor: colors.card, flexDirection: 'row', alignItems: 'center', gap: 6, ...shadow.card },
   toastWarn: { backgroundColor: colors.amberBg, borderWidth: 1.5, borderColor: colors.gold, paddingLeft: 12, gap: 10 },
   deleteAction: { width: 84, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center' },
   allBtn: { minHeight: 44, paddingHorizontal: 10, justifyContent: 'center', marginRight: -10 },
   editorHead: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8 },
-  saveBtn: { minWidth: 72, height: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
-  nameBox: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingHorizontal: 12, borderRadius: 16, borderWidth: 2, borderColor: colors.navy },
-  nameIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
-  matches: { borderRadius: 14, backgroundColor: colors.bg, overflow: 'hidden' },
+  saveBtn: { minWidth: 72, height: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: colors.cta, alignItems: 'center', justifyContent: 'center' },
+  nameBox: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingHorizontal: 12, borderRadius: 16, borderWidth: 2, borderColor: 'transparent', backgroundColor: colors.inset },
+  nameIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  matches: { borderRadius: 14, backgroundColor: colors.inset, overflow: 'hidden' },
   match: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: 14 },
-  rate: { backgroundColor: colors.bg, borderRadius: 18, padding: 16, alignItems: 'center', gap: 4 },
+  rate: { backgroundColor: colors.inset, borderRadius: 18, padding: 16, alignItems: 'center', gap: 4 },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  pill: { minWidth: 52, height: 44, paddingHorizontal: 14, borderRadius: 22, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
-  pillOn: { backgroundColor: colors.navy, borderColor: colors.navy },
+  pill: { minWidth: 52, height: 44, paddingHorizontal: 14, borderRadius: 22, borderWidth: 1, borderColor: 'transparent', backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
+  pillOn: { backgroundColor: colors.sel },
   avgNote: { gap: 4, backgroundColor: colors.amberBg, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 },
-  chipLine: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.faint, minHeight: 40, justifyContent: 'center' },
+  chipLine: { backgroundColor: colors.inset, borderWidth: 1, borderColor: 'transparent', minHeight: 40, justifyContent: 'center' },
   amount: { minWidth: 44, alignItems: 'center' },
-  fab: { position: 'absolute', right: 20, bottom: 34, height: 56, paddingHorizontal: 22, borderRadius: 28, backgroundColor: colors.navy, flexDirection: 'row', alignItems: 'center', gap: 8, shadowColor: '#0F1B3D', shadowOpacity: 0.3, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
-  toast: { position: 'absolute', left: 16, right: 16, bottom: 100, backgroundColor: colors.navy, borderRadius: 14, paddingVertical: 6, paddingLeft: 16, paddingRight: 6, minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  confirm: { position: 'absolute', left: 12, right: 12, backgroundColor: colors.card, borderRadius: 22, padding: 16, gap: 14, shadowColor: '#0F1B3D', shadowOpacity: 0.22, shadowRadius: 30, shadowOffset: { width: 0, height: 10 }, elevation: 10 },
-  btn: { height: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  fab: { position: 'absolute', right: 20, bottom: 34, height: 56, paddingHorizontal: 22, borderRadius: 28, backgroundColor: colors.cta, flexDirection: 'row', alignItems: 'center', gap: 8, ...shadow.float, elevation: 6 },
+  toast: { position: 'absolute', left: 16, right: 16, bottom: 100, backgroundColor: colors.ink, borderRadius: 14, paddingVertical: 6, paddingLeft: 16, paddingRight: 6, minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  confirm: { position: 'absolute', left: 12, right: 12, backgroundColor: colors.card, borderRadius: 22, padding: 16, gap: 14, ...shadow.sheet, elevation: 10 },
+  btn: { height: 52, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   btnText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
-  search: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 12 },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.card, borderRadius: 12, paddingHorizontal: 12 },
   groupTitle: { fontSize: 12, fontWeight: '700', color: colors.muted, letterSpacing: 0.5, textTransform: 'uppercase', marginTop: 6 },
   added: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 36, paddingHorizontal: 12, borderRadius: 18, backgroundColor: colors.okBg },
-  addBtn: { height: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1, borderColor: colors.navy, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
-  info: { backgroundColor: colors.bg, borderRadius: radius.sm, padding: 12 },
-  box: { gap: 10, padding: 14, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line },
-  boxTitle: { fontSize: 15, fontWeight: '700', color: colors.navy },
-  who: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card },
-  input: { letterSpacing: 0, backgroundColor: colors.card, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: colors.navy },
-  stepBtn: { backgroundColor: colors.navy, width: 44, height: 44, borderRadius: 22 },
-  stepInput: { letterSpacing: 0, textAlign: 'center', fontSize: 20, fontWeight: '800', color: colors.navy, backgroundColor: colors.inset, borderRadius: radius.sm, paddingVertical: 10 },
+  addBtn: { height: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1, borderColor: 'transparent', backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
+  info: { backgroundColor: colors.inset, borderRadius: radius.sm, padding: 12 },
+  box: { gap: 10, padding: 14, borderRadius: radius.md, backgroundColor: colors.inset },
+  boxTitle: { fontSize: 15, fontWeight: '700', color: colors.text },
+  who: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: radius.sm, backgroundColor: colors.inset },
+  input: { letterSpacing: 0, backgroundColor: colors.inset, borderRadius: radius.sm, borderWidth: 1, borderColor: 'transparent', paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: colors.text },
+  stepBtn: { backgroundColor: colors.ink, width: 44, height: 44, borderRadius: 22 },
+  stepInput: { letterSpacing: 0, textAlign: 'center', fontSize: 20, fontWeight: '800', color: colors.text, backgroundColor: colors.inset, borderRadius: radius.sm, paddingVertical: 10 },
   chip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.pill, backgroundColor: colors.inset },
-  chipOn: { backgroundColor: colors.navy },
-  secondary: { height: 52, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.navy, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card },
-  secondaryText: { color: colors.navy, fontSize: 15, fontWeight: '700' },
+  chipOn: { backgroundColor: colors.sel },
+  secondary: { height: 52, borderRadius: radius.pill, borderWidth: 1.5, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card },
+  secondaryText: { color: colors.text, fontSize: 15, fontWeight: '700' },
 });

@@ -5,7 +5,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import DraggableFlatList, { ScaleDecorator, RenderItemParams } from 'react-native-draggable-flatlist';
 import ReanimatedSwipeable, { SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
-import { colors, radius } from '../theme';
+import { colors, radius, shadow } from '../theme';
 import { Avatar, DifficultyBadge } from '../components/ui';
 import { useStore, taskOccursOn, completionKey, Task, CompletionStatus } from '../store';
 import { DAY_SHORT, addDays, formatTR, fromISO, monthYear, startOfWeek, toISO, todayISO } from '../dates';
@@ -193,8 +193,8 @@ export default function TasksScreen({ navigation, route }: any) {
       <TrialBanner />
       {!!suggestedText && (
         <Pressable onPress={() => navigation.navigate('Uzmanım')} style={styles.suggest} accessibilityLabel="Uzman önerilerini gör">
-          <Ionicons name="briefcase-outline" size={16} color={colors.navy} />
-          <Text style={{ flex: 1, fontSize: 13, color: colors.navy, fontWeight: '600' }}>Uzmanından {suggestedText}</Text>
+          <Ionicons name="briefcase-outline" size={16} color={colors.ink} />
+          <Text style={{ flex: 1, fontSize: 13, color: colors.text, fontWeight: '600' }}>Uzmanından {suggestedText}</Text>
           <Ionicons name="chevron-forward" size={14} color={colors.muted} />
         </Pressable>
       )}
@@ -229,11 +229,11 @@ export default function TasksScreen({ navigation, route }: any) {
                   <View
                     style={[
                       styles.dayNum,
-                      isToday && !isSel && { backgroundColor: colors.today },
-                      isSel && { backgroundColor: colors.navy },
+                      isToday && !isSel && { backgroundColor: colors.inset },
+                      isSel && { backgroundColor: colors.sel },
                     ]}
                   >
-                    <Text style={{ fontSize: 15, fontWeight: isSel || isToday ? '700' : '500', color: isSel ? colors.onInk : colors.navy }}>
+                    <Text style={{ fontSize: 15, fontWeight: isSel || isToday ? '700' : '500', color: isSel ? colors.onSel : colors.text }}>
                       {d.getDate()}
                     </Text>
                   </View>
@@ -252,7 +252,7 @@ export default function TasksScreen({ navigation, route }: any) {
           return (
             <Pressable key={p} onPress={() => setPart(p)} style={[styles.part, on && styles.partOn]}
               accessibilityRole="button" accessibilityState={{ selected: on }}>
-              <Text numberOfLines={1} style={{ fontSize: 12, fontWeight: '600', color: on ? colors.navy : colors.muted }}>{label}</Text>
+              <Text numberOfLines={1} style={{ fontSize: 12, fontWeight: '600', color: on ? colors.text : colors.muted }}>{label}</Text>
             </Pressable>
           );
         })}
@@ -293,7 +293,7 @@ export default function TasksScreen({ navigation, route }: any) {
         ListEmptyComponent={
           childFilter === 'me' ? (
             <View style={{ alignItems: 'center', gap: 6, marginTop: 40, paddingHorizontal: 12 }}>
-              <Text style={{ fontSize: 15, fontWeight: '700', color: colors.navy }}>Bu gün sana atanmış adım yok</Text>
+              <Text style={{ fontSize: 15, fontWeight: '700', color: colors.text }}>Bu gün sana atanmış adım yok</Text>
               <Text style={{ fontSize: 13, color: colors.muted, textAlign: 'center' }}>
                 Bir adımı açıp Ebeveynler bölümünden kendine de atayabilirsin. "Yaptım" dedikçe Güneş Taşı kazanır, çocuğuna oyunda hediye gönderirsin.
               </Text>
@@ -301,15 +301,15 @@ export default function TasksScreen({ navigation, route }: any) {
           ) : tasks.length === 0 ? (
             // Ailenin hiç görevi yok: hazır rutinle başlamak tek dokunuş (kullanıcı isteği 27 Ekim 2026)
             <View style={styles.starter}>
-              <Text style={{ fontSize: 16, fontWeight: '700', color: colors.navy }}>Bir rutinle başla</Text>
+              <Text style={{ fontSize: 16, fontWeight: '700', color: colors.text }}>Bir rutinle başla</Text>
               <Text style={{ fontSize: 13, color: colors.muted }}>Birkaç adımı tek seferde ekle, sonra dilediğin gibi düzenle.</Text>
               {plan.routines.slice(0, 3).map((r) => (
                 <Pressable key={r.id} onPress={() => { if (allow('task')) navigation.navigate('Routine', { id: r.id }); }}
-                  style={[styles.starterRow, { backgroundColor: r.tint }]} accessibilityRole="button">
-                  <Ionicons name={r.icon} size={20} color={colors.navy} />
-                  <Text style={{ flex: 1, fontSize: 14, fontWeight: '600', color: colors.navy }}>{r.title}</Text>
+                  style={[styles.starterRow, { backgroundColor: colors.inset }]} accessibilityRole="button">
+                  <Ionicons name={r.icon} size={20} color={colors.ink} />
+                  <Text style={{ flex: 1, fontSize: 14, fontWeight: '600', color: colors.text }}>{r.title}</Text>
                   {plan.recommended === r.id && <Text style={styles.forYou}>Sana önerilen</Text>}
-                  <Ionicons name="chevron-forward" size={16} color={colors.navy} />
+                  <Ionicons name="chevron-forward" size={16} color={colors.ink} />
                 </Pressable>
               ))}
               <Text style={{ fontSize: 12, color: colors.muted, textAlign: 'center' }}>Ya da sağ alttaki + ile tek adım ekle.</Text>
@@ -323,24 +323,24 @@ export default function TasksScreen({ navigation, route }: any) {
       />
       </View>
 
-      {dial && <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(245,246,248,0.7)' }]} onPress={() => setDial(null)} accessibilityLabel="Kapat" />}
+      {dial && <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg, opacity: 0.7 }]} onPress={() => setDial(null)} accessibilityLabel="Kapat" />}
       {dial === 'menu' && (
         <View style={[styles.dial, { bottom: bar.barSpace + 88 }]}>
           {newReward && (
             <Pressable onPress={seenNewReward} style={styles.newTip} accessibilityLabel="İpucunu kapat">
               <Text style={{ fontSize: 12, fontWeight: '700', color: colors.onInk }}>Yeni: Ödüller</Text>
-              <Text style={{ fontSize: 12, color: '#D6DBEA' }}>Adımlardan Güneş Taşı kazanılır; ödülü sen belirlersin.</Text>
+              <Text style={{ fontSize: 12, color: colors.onInk, opacity: 0.8 }}>Adımlardan Güneş Taşı kazanılır; ödülü sen belirlersin.</Text>
             </Pressable>
           )}
           <Pressable style={styles.dialItem} accessibilityLabel="Ödüller ve Güneş Taşı"
             onPress={() => { seenNewReward(); go('Rewards', childFilter !== 'all' ? { childId: childFilter } : undefined); }}>
             <Text style={styles.dialLabel}>Ödül</Text>
-            <View style={styles.dialIcon}><Ionicons name="gift-outline" size={20} color={colors.navy} /></View>
+            <View style={styles.dialIcon}><Ionicons name="gift-outline" size={20} color={colors.ink} /></View>
           </Pressable>
           <Pressable style={styles.dialItem} accessibilityLabel="Davranış kaydı ekle"
             onPress={() => go('Abc', { new: true })}>
             <Text style={styles.dialLabel}>Davranış kaydı</Text>
-            <View style={styles.dialIcon}><Ionicons name="document-text-outline" size={20} color={colors.navy} /></View>
+            <View style={styles.dialIcon}><Ionicons name="document-text-outline" size={20} color={colors.ink} /></View>
           </Pressable>
         </View>
       )}
@@ -356,7 +356,7 @@ export default function TasksScreen({ navigation, route }: any) {
         onLongPress={() => { setDial('menu'); seenHint(); }}
         delayLongPress={350}
       >
-        <Ionicons name={dial ? 'close' : 'add'} size={32} color={colors.onInk} />
+        <Ionicons name={dial ? 'close' : 'add'} size={32} color={colors.onCta} />
       </Pressable>
     </SafeAreaView>
   );
@@ -365,7 +365,7 @@ export default function TasksScreen({ navigation, route }: any) {
 const statusMeta: Record<CompletionStatus, { label: string; bg: string; fg: string; icon: keyof typeof Ionicons.glyphMap }> = {
   pending: { label: 'Onay bekliyor', bg: colors.medium.bg, fg: colors.medium.fg, icon: 'time-outline' },
   approved: { label: 'Tamamlandı', bg: colors.easy.bg, fg: colors.easy.fg, icon: 'checkmark-circle' },
-  declined: { label: 'Yapamadı', bg: '#ECEEF3', fg: colors.muted, icon: 'remove-circle-outline' },
+  declined: { label: 'Yapamadı', bg: colors.inset, fg: colors.muted, icon: 'remove-circle-outline' },
   rejected: { label: 'Reddedildi', bg: colors.hard.bg, fg: colors.hard.fg, icon: 'close-circle-outline' },
   retry: { label: 'Tekrar denesin', bg: colors.medium.bg, fg: colors.medium.fg, icon: 'refresh' },
 };
@@ -409,8 +409,8 @@ function TaskRow({ item, date, kids, completions, members, me, done, onDone, act
             accessibilityLabel="Adımı sil"
             style={styles.deleteAction}
           >
-            <Ionicons name="trash-outline" size={22} color={colors.onInk} />
-            <Text style={{ color: colors.onInk, fontSize: 12, fontWeight: '700', marginTop: 2 }}>Sil</Text>
+            <Ionicons name="trash-outline" size={22} color={colors.white} />
+            <Text style={{ color: colors.white, fontSize: 12, fontWeight: '700', marginTop: 2 }}>Sil</Text>
           </Pressable>
         )}
       >
@@ -454,7 +454,7 @@ function TaskRow({ item, date, kids, completions, members, me, done, onDone, act
             ].filter((x) => x.avatar).slice(0, 4).map((x, i) => (
               <View key={x.key} style={{ marginLeft: i === 0 ? 0 : -10 }}>
                 <Avatar id={x.avatar!} size={28} />
-                {x.ok && <View style={styles.doneDot}><Ionicons name="checkmark" size={9} color={colors.onInk} /></View>}
+                {x.ok && <View style={styles.doneDot}><Ionicons name="checkmark" size={9} color={colors.white} /></View>}
               </View>
             ))}
           </View>
@@ -463,11 +463,11 @@ function TaskRow({ item, date, kids, completions, members, me, done, onDone, act
               accessibilityRole="checkbox" accessibilityState={{ checked: myDone, disabled: !markable }}
               accessibilityLabel={myDone ? 'Yaptım işaretini kaldır' : 'Yaptım'}
               style={[styles.myDone, myDone && styles.myDoneOn, !markable && { opacity: 0.35 }]}>
-              <Ionicons name="checkmark" size={18} color={myDone ? colors.onInk : colors.faint} />
+              <Ionicons name="checkmark" size={18} color={myDone ? colors.white : colors.faint} />
             </Pressable>
           )}
           <Pressable onPress={onEdit} hitSlop={8} accessibilityLabel="Adımı düzenle" style={styles.editBtn}>
-            <Ionicons name="create-outline" size={18} color={colors.navy} />
+            <Ionicons name="create-outline" size={18} color={colors.ink} />
           </Pressable>
         </Pressable>
       </ReanimatedSwipeable>
@@ -492,16 +492,16 @@ const addDaysISO = (iso: string, n: number) => toISO(addDays(fromISO(iso), n));
 
 function Chip({ label, active, onPress, avatar }: { label: string; active: boolean; onPress: () => void; avatar?: string }) {
   return (
-    <Pressable onPress={onPress} style={[styles.chip, active && { backgroundColor: colors.navy }]}>
+    <Pressable onPress={onPress} style={[styles.chip, active && { backgroundColor: colors.sel }]}>
       {avatar && <Avatar id={avatar} size={20} />}
-      <Text style={{ fontSize: 13, fontWeight: '600', color: active ? colors.onInk : colors.navy }}>{label}</Text>
+      <Text style={{ fontSize: 13, fontWeight: '600', color: active ? colors.onSel : colors.text }}>{label}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  starter: { backgroundColor: colors.card, borderRadius: radius.lg, padding: 16, gap: 10, marginTop: 12 },
-forYou: { fontSize: 11, fontWeight: '700', color: colors.navy, backgroundColor: 'rgba(255,255,255,0.7)', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
+  starter: { backgroundColor: colors.card, borderRadius: radius.lg, padding: 16, gap: 10, marginTop: 12, ...shadow.card },
+forYou: { fontSize: 11, fontWeight: '700', color: colors.text, backgroundColor: colors.card, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
     starterRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: radius.md, paddingHorizontal: 14, height: 48 },
   suggest: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 20, marginBottom: 12, paddingHorizontal: 16, paddingVertical: 12, borderRadius: radius.md, backgroundColor: colors.amberBg },
   safe: { flex: 1, backgroundColor: colors.bg },
@@ -511,15 +511,15 @@ forYou: { fontSize: 11, fontWeight: '700', color: colors.navy, backgroundColor: 
   part: { flex: 1, height: 38, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   partOn: { backgroundColor: colors.card },
   badge: { position: 'absolute', top: -6, right: -8, minWidth: 16, height: 16, borderRadius: 8, paddingHorizontal: 3, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center' },
-  badgeText: { fontSize: 10, fontWeight: '800', color: colors.navy },
-  title: { fontSize: 17, fontWeight: '700', color: colors.navy },
+  badgeText: { fontSize: 10, fontWeight: '800', color: colors.black },
+  title: { fontSize: 17, fontWeight: '700', color: colors.text },
   month: { fontSize: 13, color: colors.muted, marginTop: 2 },
   dayCell: { flex: 1, alignItems: 'center', gap: 6 },
   dayName: { fontSize: 11, color: colors.muted, fontWeight: '500' },
   dayNum: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 10, borderRadius: radius.pill, backgroundColor: colors.card },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: radius.md, paddingVertical: 16, paddingLeft: 8, paddingRight: 12 },
-  rowActive: { shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: radius.md, paddingVertical: 16, paddingLeft: 8, paddingRight: 12, ...shadow.card },
+  rowActive: { ...shadow.float, elevation: 8 },
   handle: { width: 28, alignItems: 'center', justifyContent: 'center', alignSelf: 'stretch' },
   doneDot: { position: 'absolute', right: -2, bottom: -2, width: 14, height: 14, borderRadius: 7, backgroundColor: colors.easy.fg, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: colors.card },
   myDone: { width: 36, height: 36, borderRadius: 18, borderWidth: 1.5, borderColor: colors.faint, alignItems: 'center', justifyContent: 'center' },
@@ -529,21 +529,21 @@ forYou: { fontSize: 11, fontWeight: '700', color: colors.navy, backgroundColor: 
   status: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill },
   hint: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 4, marginBottom: 10 },
   hintText: { fontSize: 11, color: colors.muted },
-  rowTitle: { fontSize: 15, fontWeight: '600', color: colors.navy, flexShrink: 1 },
+  rowTitle: { fontSize: 15, fontWeight: '600', color: colors.text, flexShrink: 1 },
   rowDesc: { fontSize: 12, color: colors.muted, marginTop: 3 },
   meta: { fontSize: 11, color: colors.muted },
   dial: { position: 'absolute', right: 20, bottom: 96, alignItems: 'flex-end', gap: 12 },
   dialItem: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  dialLabel: { fontSize: 14, fontWeight: '700', color: colors.navy, backgroundColor: colors.card, paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.sm, overflow: 'hidden' },
+  dialLabel: { fontSize: 14, fontWeight: '700', color: colors.text, backgroundColor: colors.card, paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.sm, overflow: 'hidden' },
   dialIcon: {
     width: 48, height: 48, borderRadius: 24, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', marginRight: 6,
-    shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 5,
+    ...shadow.float, elevation: 5,
   },
-  newTip: { maxWidth: 250, gap: 2, padding: 12, borderRadius: radius.md, backgroundColor: colors.navy, marginRight: 6 },
-  hintBubble: { position: 'absolute', right: 90, bottom: 36, maxWidth: 220, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.md, backgroundColor: colors.navy },
+  newTip: { maxWidth: 250, gap: 2, padding: 12, borderRadius: radius.md, backgroundColor: colors.ink, marginRight: 6 },
+  hintBubble: { position: 'absolute', right: 90, bottom: 36, maxWidth: 220, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.md, backgroundColor: colors.ink },
   fab: {
     position: 'absolute', right: 20, bottom: 24, width: 60, height: 60, borderRadius: 30,
-    backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center',
-    shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 6,
+    backgroundColor: colors.cta, alignItems: 'center', justifyContent: 'center',
+    ...shadow.float, elevation: 6,
   },
 });
