@@ -10,7 +10,7 @@ import ChangeSuggestionCard from '../components/ChangeSuggestionCard';
 import VerifiedBadge from '../components/VerifiedBadge';
 import { Avatar, IconButton, Toggle } from '../components/ui';
 import { ClinicianAvatar } from '../components/ClinicianAvatar';
-import { colors, radius } from '../theme';
+import { colors, radius, shadow } from '../theme';
 import { COLUMN } from '../components/Column';
 import { useStore } from '../store';
 import { useAuth } from '../lib/auth';
@@ -55,7 +55,7 @@ export default function ClinicianScreen({ navigation, route }: any) {
     ?? (lookup && sessionLink === null ? clinicians[0]?.clinicId : undefined);
   // Randevu aranırken "Bu uzmanla paylaşım yok." bir an görünmesin
   if (lookup && sessionLink === undefined) {
-    return <SafeAreaView style={styles.safe}><ActivityIndicator color={colors.navy} style={{ marginTop: 60 }} /></SafeAreaView>;
+    return <SafeAreaView style={styles.safe}><ActivityIndicator color={colors.ink} style={{ marginTop: 60 }} /></SafeAreaView>;
   }
   // Toplu öneri bildiriminden (clinic_suggestion data.routine_group; akislar.md 7.1) gelince o rutin paketi
   return <ClinicianView navigation={navigation} clinicId={clinicId} sessionId={sessionId} routineGroup={route.params?.routineGroup} {...state} />;
@@ -88,7 +88,7 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
   const planOn = useFlag(CARE_PLAN_FLAG); // Takip Planı kapalıyken Program bölümü ve plan bağlantıları yok (akislar.md 12.2)
   const trainingOn = useFlag(PARENT_TRAINING_FLAG); // ebeveyn eğitimi kapalıyken (23 Kasım 2026) eğitim görevleri ve metni yok
 
-  if (!care) return <SafeAreaView style={styles.safe}><ActivityIndicator color={colors.navy} style={{ marginTop: 60 }} /></SafeAreaView>;
+  if (!care) return <SafeAreaView style={styles.safe}><ActivityIndicator color={colors.ink} style={{ marginTop: 60 }} /></SafeAreaView>;
   if (!c) {
     return (
       <SafeAreaView style={styles.safe} edges={['top']}>
@@ -196,19 +196,19 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
         {/* Sekmede: düğmeler üst satırda sağda (Uzman bağla + yönet), ad ve unvan alt satırda tam genişlik (telefonda kesilmesin) */}
         {tab && (
           <View style={{ flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingTop: 6 }}>
-            <IconButton name="settings-outline" label="Uzmanı yönet" onPress={() => setManage(true)} color={colors.onInk} style={styles.heroBtn} />
+            <IconButton name="settings-outline" label="Uzmanı yönet" onPress={() => setManage(true)} color={colors.ink} style={styles.heroBtn} />
             {/* Uzman bağlıyken yalnız "+" (kullanıcı isteği 24 Kasım 2026); başka çocuk için başka uzman bağlanabilir */}
-            <IconButton name="add" label="Yeni uzman bağla" onPress={tab.onConnect} color={colors.navy} style={styles.connect} />
+            <IconButton name="add" label="Yeni uzman bağla" onPress={tab.onConnect} color={colors.onInk} style={styles.connect} />
           </View>
         )}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: tab ? 16 : 12, paddingTop: tab ? 4 : 6, paddingBottom: 18 }}>
-          {!tab && <IconButton name="chevron-back" label="Geri" onPress={() => navigation.goBack()} color={colors.onInk} style={styles.heroBtn} />}
-          <ClinicianAvatar name={c.name} size={46} light />
+          {!tab && <IconButton name="chevron-back" label="Geri" onPress={() => navigation.goBack()} color={colors.ink} style={styles.heroBtn} />}
+          <ClinicianAvatar name={c.name} size={46} />
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={styles.heroName} numberOfLines={1}>{c.name}</Text>
             <Text style={styles.heroCap} numberOfLines={2}>{[c.title, c.clinic !== c.name ? c.clinic : ''].filter(Boolean).join(' · ') || 'Uzman'}</Text>
           </View>
-          {!tab && <IconButton name="settings-outline" label="Uzmanı yönet" onPress={() => setManage(true)} color={colors.onInk} style={styles.heroBtn} />}
+          {!tab && <IconButton name="settings-outline" label="Uzmanı yönet" onPress={() => setManage(true)} color={colors.ink} style={styles.heroBtn} />}
         </View>
       </SafeAreaView>
 
@@ -234,7 +234,7 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
               </Pressable>
               <Pressable onPress={() => practice(t)} hitSlop={8} accessibilityRole="checkbox" accessibilityState={{ checked: t.doneToday }}
                 accessibilityLabel={`${t.module.title}: bugün uyguladım`} style={[styles.box, t.doneToday && styles.boxOn]}>
-                {t.doneToday && <Ionicons name="checkmark" size={18} color={colors.onInk} />}
+                {t.doneToday && <Ionicons name="checkmark" size={18} color={colors.white} />}
               </Pressable>
             </View>
           ))}
@@ -322,7 +322,7 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
                 {l.historyAvailable && (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginLeft: 46 }}>
                     <View style={{ flex: 1 }}>
-                      <Text style={{ fontSize: 13, fontWeight: '600', color: colors.navy }}>Önceki uzmanın kayıtları</Text>
+                      <Text style={{ fontSize: 13, fontWeight: '600', color: colors.text }}>Önceki uzmanın kayıtları</Text>
                       <Text style={styles.cap}>{l.historyShared ? 'Paylaşılıyor · önceki uzmanın adı gizli' : 'Paylaşılmıyor'}</Text>
                     </View>
                     <Toggle value={l.historyShared} onChange={(on) => history(l, on)} />
@@ -340,7 +340,7 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
               </View>
               <Pressable onPress={() => add(k.id)} hitSlop={8} accessibilityLabel={`${k.name} çocuğunu da paylaş`}
                 style={{ height: 36, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ color: colors.navy, fontSize: 14, fontWeight: '700' }}>Ekle</Text>
+                <Text style={{ color: colors.text, fontSize: 14, fontWeight: '700' }}>Ekle</Text>
               </Pressable>
             </View>
           ))}
@@ -359,7 +359,7 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
                 {k && <Avatar id={k.avatar} size={32} />}
                 <Text style={[styles.rowTitle, { flex: 1 }]}>{childName(l.childId)}</Text>
                 <Pressable onPress={() => unlink(l)} disabled={!!busy} hitSlop={8} accessibilityRole="button" accessibilityLabel={`${childName(l.childId)} çocuğunu uzmandan ayır`}>
-                  {busy === l.linkId ? <ActivityIndicator color={colors.navy} /> : <Text style={styles.unlink}>Ayır</Text>}
+                  {busy === l.linkId ? <ActivityIndicator color={colors.ink} /> : <Text style={styles.unlink}>Ayır</Text>}
                 </Pressable>
               </View>
             );
@@ -388,26 +388,26 @@ function Section({ title, info, children }: { title: string; info?: string; chil
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
-  hero: { backgroundColor: colors.navy, borderBottomLeftRadius: 24, borderBottomRightRadius: 24 },
-  heroBtn: { backgroundColor: 'rgba(255,255,255,0.14)' },
+  hero: { backgroundColor: colors.card, borderBottomLeftRadius: 24, borderBottomRightRadius: 24, ...shadow.card },
+  heroBtn: { backgroundColor: colors.inset },
   heroWide: { marginHorizontal: 20, marginTop: 12, borderRadius: 24 },
-  heroName: { fontSize: 20, fontWeight: '800', color: colors.onInk },
-  heroCap: { fontSize: 13, color: 'rgba(255,255,255,0.75)' },
-  connect: { backgroundColor: colors.card },
-  section: { fontSize: 16, fontWeight: '800', color: colors.navy },
+  heroName: { fontSize: 20, fontWeight: '800', color: colors.text },
+  heroCap: { fontSize: 13, color: colors.muted },
+  connect: { backgroundColor: colors.ink },
+  section: { fontSize: 16, fontWeight: '800', color: colors.text },
   text: { fontSize: 14, lineHeight: 20, color: colors.muted },
   cap: { fontSize: 12, lineHeight: 16, color: colors.muted },
   kicker: { fontSize: 11, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.3 },
-  card: { backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 16 },
+  card: { backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 16, ...shadow.card },
   manageCard: { backgroundColor: colors.inset, borderRadius: radius.md, paddingHorizontal: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13 },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
-  rowTitle: { fontSize: 15, fontWeight: '600', color: colors.navy },
-  box: { width: 28, height: 28, borderRadius: 8, borderWidth: 1.5, borderColor: colors.navy, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card },
+  rowTitle: { fontSize: 15, fontWeight: '600', color: colors.text },
+  box: { width: 28, height: 28, borderRadius: 8, borderWidth: 1.5, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.inset },
   boxOn: { backgroundColor: colors.easy.fg, borderColor: colors.easy.fg },
   bar: { height: 6, borderRadius: 3, backgroundColor: colors.inset, overflow: 'hidden' },
-  barFill: { height: 6, borderRadius: 3, backgroundColor: '#3FA98D' },
-  unlink: { fontSize: 14, fontWeight: '700', color: colors.navy },
-  remove: { height: 48, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#F2C9D0', backgroundColor: colors.dangerBg },
+  barFill: { height: 6, borderRadius: 3, backgroundColor: colors.progress },
+  unlink: { fontSize: 14, fontWeight: '700', color: colors.text },
+  remove: { height: 48, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'transparent', backgroundColor: colors.dangerBg },
   removeText: { fontSize: 15, fontWeight: '700', color: colors.danger },
 });

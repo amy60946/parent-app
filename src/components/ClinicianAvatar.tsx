@@ -8,8 +8,8 @@ import { colors } from '../theme';
 export function ClinicianAvatar({ name, size = 44, light }: { name: string; size?: number; light?: boolean }) {
   const letter = name.trim().replace(/^(dr\.?|uzm\.?|psk\.?|prof\.?)\s+/i, '').charAt(0).toLocaleUpperCase('tr-TR') || '?';
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: light ? 'rgba(255,255,255,0.18)' : colors.today, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ fontSize: size * 0.42, fontWeight: '800', color: light ? colors.onInk : colors.navy }}>{letter}</Text>
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: light ? colors.card : colors.inset, alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ fontSize: size * 0.42, fontWeight: '800', color: colors.text }}>{letter}</Text>
     </View>
   );
 }

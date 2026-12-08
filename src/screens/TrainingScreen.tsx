@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius } from '../theme';
+import { colors, radius, shadow } from '../theme';
 import { IconButton } from '../components/ui';
 import { Bar, Check, TRAINING_NOTE } from '../components/TrainingParts';
 import { KEPT_NOTE, Training, TYPE_WORD, moduleItems, trainingPct, useTrainings } from '../lib/trainings';
@@ -31,7 +31,7 @@ export default function TrainingScreen({ navigation, route }: any) {
         {header}
         <ScrollView contentContainerStyle={styles.pad}>
           <Text style={styles.big} accessibilityRole="header">Görevlerin</Text>
-          {list === undefined && <ActivityIndicator color={colors.navy} />}
+          {list === undefined && <ActivityIndicator color={colors.ink} />}
           {list !== undefined && !mine.length && <Text style={styles.cap}>Şu an uzmanından bekleyen görev yok.</Text>}
           {mine.map((x) => (
             <View key={x.id} style={{ gap: 8 }}>
@@ -48,7 +48,7 @@ export default function TrainingScreen({ navigation, route }: any) {
     return (
       <SafeAreaView style={styles.safe} edges={['top']}>
         {header}
-        {list === undefined ? <ActivityIndicator color={colors.navy} style={{ marginTop: 40 }} />
+        {list === undefined ? <ActivityIndicator color={colors.ink} style={{ marginTop: 40 }} />
           : <Text style={[styles.cap, { textAlign: 'center', padding: 24 }]}>Bu eğitim şu an açılamıyor. Uzmanın eğitimi kapatmış ya da paylaşım bitmiş olabilir.</Text>}
       </SafeAreaView>
     );
@@ -148,20 +148,20 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingTop: 6, paddingBottom: 2 },
   pad: { padding: 20, paddingTop: 8, gap: 16 },
-  big: { fontSize: 22, fontWeight: '800', color: colors.navy, flexShrink: 1 },
+  big: { fontSize: 22, fontWeight: '800', color: colors.text, flexShrink: 1 },
   cap: { fontSize: 13, lineHeight: 18, color: colors.muted },
-  titleCard: { backgroundColor: colors.today, borderRadius: radius.md, padding: 16, gap: 6 },
-  chip: { alignSelf: 'flex-start', backgroundColor: '#EEE8F7', borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
-  chipText: { fontSize: 12, fontWeight: '700', color: '#5B3F99' },
-  sec: { fontSize: 14, fontWeight: '800', color: colors.navy },
+  titleCard: { backgroundColor: colors.card, borderRadius: radius.md, padding: 16, gap: 6, ...shadow.card },
+  chip: { alignSelf: 'flex-start', backgroundColor: colors.okBg, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
+  chipText: { fontSize: 12, fontWeight: '700', color: colors.ok },
+  sec: { fontSize: 14, fontWeight: '800', color: colors.text },
   secRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  pct: { fontSize: 14, fontWeight: '800', color: colors.navy, flexShrink: 0, minWidth: 44, textAlign: 'right' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 13 },
-  rowText: { fontSize: 15, color: colors.navy, flexShrink: 1 },
+  pct: { fontSize: 14, fontWeight: '800', color: colors.text, flexShrink: 0, minWidth: 44, textAlign: 'right' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 13, ...shadow.card },
+  rowText: { fontSize: 15, color: colors.text, flexShrink: 1 },
   upper: { textTransform: 'uppercase', fontWeight: '700', letterSpacing: 0.3, fontSize: 14 },
   tiny: { fontSize: 12, color: colors.muted, fontWeight: '600' },
   note: { fontSize: 11, lineHeight: 16, color: colors.muted, textAlign: 'center', marginTop: 4 },
   sticky: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: 14, backgroundColor: colors.bg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
-  primary: { height: 52, borderRadius: radius.pill, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
-  primaryText: { color: colors.onInk, fontSize: 16, fontWeight: '700' },
+  primary: { height: 52, borderRadius: radius.pill, backgroundColor: colors.cta, alignItems: 'center', justifyContent: 'center' },
+  primaryText: { color: colors.onCta, fontSize: 16, fontWeight: '700' },
 });
