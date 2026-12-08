@@ -291,8 +291,8 @@ const styles = StyleSheet.create({
   cap: { fontSize: 11, color: colors.muted, marginTop: 2 },
   h: { fontSize: 13, fontWeight: '600', color: colors.text },
   reportRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, minHeight: 56 },
-  // Ayırıcı öteki kartlardaki gibi satırın iç boşluğu kadar içeriden başlar
-  reportSep: { position: 'absolute', top: 0, left: 16, right: 0, height: StyleSheet.hairlineWidth, backgroundColor: colors.line },
+  // Ayırıcı yazının hizasından başlar (iç boşluk 16 + simge 40 + aralık 12)
+  reportSep: { position: 'absolute', top: 0, left: 68, right: 0, height: StyleSheet.hairlineWidth, backgroundColor: colors.line },
   reportTitle: { fontSize: 15, fontWeight: '600', color: colors.text },
   newDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: colors.progress },
 });

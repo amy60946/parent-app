@@ -15,7 +15,8 @@ Kod: `src/components/BehaviorDaysCard.tsx` (dört düzen tek dosyada; önizleme 
 - Durum işaretleri **biçimle** ayrılır, renkle değil (hepsi `ink` / `faint`); büyük ve küçük işaret aynı mantıkla:
   - **olmadı** = dolu: büyük dairede `ink` dolgu + `onInk` tik; küçükte dolu `ink` daire
   - **olay bildirildi** = halka + nokta: 1,5 px `ink` halka, ortada `ink` nokta (büyükte dokunulmaz)
-  - **kayıt yok** = boş: büyükte 1,5 px `faint` halka (içi boş; soluk tik denendi, "işaretlenmiş" gibi okunduğu için kalktı); küçükte 6 × 2 pt `faint` çizgi
+  - **kayıt yok** = boş: büyükte 1,5 px halka, içi boş (soluk tik denendi, "işaretlenmiş" gibi okunduğu için kalktı); dokunulacak daire
+    (bugün, K2'de seçili gün) `muted` halka (zeminle en az 3:1), öteki boş günler `faint`; küçükte 6 × 2 pt `faint` çizgi
   - büyük daire 32 pt (K3'te 28 pt), dokunma alanı en az 44 pt; küçük işaret 10 pt, yalnız gösterir
 - Üç yeni düzende bölüm başlığının yanında (i): üç işaretin açıklaması + o düzenin tek cümlelik kullanımı (`Info`). Kartta açıklama satırı yok.
 - Üç yeni düzende kartın altında tek **"Olay bildir"** bağlantısı (`link`): tek davranış varsa doğrudan, birden çoksa "Hangi davranış?" sayfası.
@@ -43,7 +44,7 @@ Her davranış tek satır (3 davranışta kart ≈ 260 pt; bugünkü ≈ 520 pt)
 
 Kartın üstünde **bir kez** 7 günlük seçici; altında her davranış için seçili günün tek dairesi (3 davranışta ≈ 300 pt).
 
-    Pzt  Sal  Çar  Per  Cum  Cmt  [Bugün]     ← seçili gün `sel` dolgu + `onSel` yazı (hap); kaydı olan günün altında 4 pt `ink` nokta
+    Pzt  Sal  Çar  Per  Cum  Cmt  [Bugün]     ← seçili gün `sel` dolgu + `onSel` yazı (hap; "Bugün" 11 pt sığsın diye)
     Ekranı kapatırken ağlama           (✓)
     Olmadı                                     ← başlığın altında 12 pt `muted` durum yazısı (seçili gün için)
     Kardeşine vurma                    ( )
@@ -74,4 +75,5 @@ kalır, ötekiler ve `previewOption` silinir.
 İlk tur bulguları ve yapılanlar: bugünkü düzende başlık gün adlarının üstüne biniyordu (düzeltildi); büyük dairede "olay" gri dolgu + nokta,
 küçükte "olmadı" dolu nokta olduğu için karışıyordu (ikisi aynı mantığa getirildi); boş dairedeki soluk tik kalktı; K3'te tek harfli gün
 adları belirsizdi (üç harfli oldu) ve her satırdaki "Olay bildir" bağlantısı moru çoğaltıyordu (kartın altında tek bağlantı); K2'de
-"Bugün" hapı dardı (iç boşluk azaldı); açıklama üç düzende (i) düğmesine alındı.
+"Bugün" hapı dardı (iç boşluk azaldı); açıklama üç düzende (i) düğmesine alındı. İkinci tur: K2'de günlerin altındaki "kayıt var"
+noktası K1'deki "olmadı" işaretiyle karıştığı için kalktı, seçili "Bugün" 11 pt (kesilmesin), dokunulacak boş dairenin halkası `muted`.

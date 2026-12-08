@@ -435,7 +435,7 @@ function Account({ onLogout }: { onLogout?: () => void }) {
       <Card style={{ padding: 0 }}>
         {rows.map((r, i) => (
           <Pressable key={r.label} onPress={r.id ? () => pick(r.id!) : soon} style={styles.accRow}>
-            {i > 0 && <View style={[styles.rowSep, { left: 16 }]} />}
+            {i > 0 && <View style={[styles.rowSep, { left: 50 }]} />}
             <Ionicons name={r.icon} size={20} color={colors.ink} />
             <Text style={{ flex: 1, fontSize: 15, color: colors.text }}>{r.label}</Text>
             {r.id === 'membership' && !!memberText && <Text style={{ fontSize: 13, color: colors.muted }}>{memberText}</Text>}

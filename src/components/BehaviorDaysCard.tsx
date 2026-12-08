@@ -68,7 +68,7 @@ export default function BehaviorDaysCard({ links, days, mark, onReport }: Props)
             <Text style={styles.infoText}>{variant === 'k1'
               ? 'Bugünün dairesine dokunarak "olmadı" diye işaretlersin; yeniden dokununca geri alınır. Önceki günler küçük işaretlerle görünür; satıra dokununca son 7 gün açılır.'
               : variant === 'k2'
-                ? 'Üstten günü seç, sonra daireye dokunarak "olmadı" diye işaretle; yeniden dokununca geri alınır. Altında nokta olan günde kayıt var.'
+                ? 'Üstten günü seç, sonra daireye dokunarak "olmadı" diye işaretle; yeniden dokununca geri alınır.'
                 : 'Bir güne dokunarak "olmadı" diye işaretlersin; yeniden dokununca geri alınır. Geçmiş günleri de işaretleyebilirsin.'}</Text>
           </Info>
         )}
@@ -124,7 +124,7 @@ function DayStrip({ r, c, size = 32, dashed }: { r: Row; c: Ctx; size?: number; 
             style={styles.cell} hitSlop={4} accessibilityRole="button" accessibilityLabel={dayLabel(d, c.today, m)} accessibilityHint={hintOf(m)}
             accessibilityState={{ disabled: m === 'incident', selected: m === 'none' }}>
             <Text style={[styles.day, isToday && styles.dayToday]}>{isToday ? 'Bugün' : dayName(d)}</Text>
-            <Big m={m} size={size} strong={isToday && !!dashed} dashed={dashed} busy={c.busy === `${r.b.id}:${d}`} />
+            <Big m={m} size={size} strong={isToday} dashed={dashed} busy={c.busy === `${r.b.id}:${d}`} />
           </Pressable>
         );
       })}
@@ -235,7 +235,7 @@ function CardK1(c: Ctx) {
             <Pressable onPress={() => c.toggle(r.l.linkId, r.b.id, c.today, now !== 'none')} disabled={now === 'incident' || !!c.busy}
               style={styles.hit} accessibilityRole="button" accessibilityLabel={dayLabel(c.today, c.today, now)} accessibilityHint={hintOf(now)}
               accessibilityState={{ disabled: now === 'incident', selected: now === 'none' }}>
-              <Big m={now} busy={c.busy === `${r.b.id}:${c.today}`} />
+              <Big m={now} strong busy={c.busy === `${r.b.id}:${c.today}`} />
             </Pressable>
           </View>
         );
@@ -270,14 +270,12 @@ function CardK2(c: Ctx) {
       <View style={styles.k2Days}>
         {c.strip.map((d) => {
           const on = d === day;
-          const any = c.rows.some((r) => !!(c.days[r.b.id] ?? {})[d]);
           return (
             <Pressable key={d} onPress={() => setSel(d)} style={styles.k2Cell} accessibilityRole="button" accessibilityState={{ selected: on }}
-              accessibilityLabel={`${d === c.today ? 'Bugün' : formatTR(d)}${any ? ', kayıt var' : ''}`}>
+              accessibilityLabel={d === c.today ? 'Bugün' : formatTR(d)}>
               <View style={[styles.k2Pill, on && styles.k2PillOn]}>
-                <Text style={[styles.k2Day, on && styles.k2DayOn]} numberOfLines={1}>{d === c.today ? 'Bugün' : dayName(d)}</Text>
+                <Text style={[styles.k2Day, on && styles.k2DayOn, d === c.today && styles.k2Today]} numberOfLines={1}>{d === c.today ? 'Bugün' : dayName(d)}</Text>
               </View>
-              <View style={[styles.k2Dot, !any && { opacity: 0 }]} />
             </Pressable>
           );
         })}
@@ -293,7 +291,7 @@ function CardK2(c: Ctx) {
             <Pressable onPress={() => c.toggle(r.l.linkId, r.b.id, day, m !== 'none')} disabled={m === 'incident' || !!c.busy}
               style={styles.hit} accessibilityRole="button" accessibilityLabel={dayLabel(day, c.today, m)} accessibilityHint={hintOf(m)}
               accessibilityState={{ disabled: m === 'incident', selected: m === 'none' }}>
-              <Big m={m} busy={c.busy === `${r.b.id}:${day}`} />
+              <Big m={m} strong busy={c.busy === `${r.b.id}:${day}`} />
             </Pressable>
           </View>
         );
@@ -340,7 +338,7 @@ const styles = StyleSheet.create({
   // daireler
   big: { borderWidth: 1.5, borderColor: colors.faint, alignItems: 'center', justifyContent: 'center' },
   bigDashed: { borderStyle: 'dashed' },
-  bigStrong: { borderColor: colors.ink },
+  bigStrong: { borderColor: colors.muted }, // dokunulacak boş daire (bugün / seçili gün): zeminle en az 3:1
   bigNone: { backgroundColor: colors.ink, borderColor: colors.ink },
   bigIncident: { borderColor: colors.ink },
   smNone: { width: SMALL, height: SMALL, borderRadius: SMALL / 2, backgroundColor: colors.ink },
@@ -378,12 +376,12 @@ const styles = StyleSheet.create({
 
   // K2
   k2Days: { flexDirection: 'row', paddingTop: 12, paddingBottom: 8, width: '100%', maxWidth: 440 },
-  k2Cell: { flex: 1, alignItems: 'center', gap: 4, minHeight: HIT },
-  k2Pill: { minWidth: 40, maxWidth: '100%', height: 30, paddingHorizontal: 4, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  k2Cell: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: HIT },
+  k2Pill: { minWidth: 40, maxWidth: '100%', height: 32, paddingHorizontal: 3, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   k2PillOn: { backgroundColor: colors.sel },
   k2Day: { fontSize: 12, color: colors.muted },
   k2DayOn: { color: colors.onSel, fontWeight: '700' },
-  k2Dot: { width: 4, height: 4, borderRadius: 2, backgroundColor: colors.ink },
+  k2Today: { fontSize: 11, letterSpacing: -0.2 },
   k2Row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 60, paddingVertical: 8 },
   foot: { minHeight: 48, justifyContent: 'center' },
   pickRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, paddingVertical: 8 },

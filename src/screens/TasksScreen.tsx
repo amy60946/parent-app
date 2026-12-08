@@ -509,7 +509,7 @@ forYou: { fontSize: 11, fontWeight: '700', color: colors.text, backgroundColor: 
   filters: { position: 'absolute', left: 0, right: 0, top: 0, zIndex: 2, backgroundColor: colors.bg, paddingBottom: 4 },
   parts: { flexDirection: 'row', marginHorizontal: 20, marginTop: 10, padding: 3, borderRadius: radius.pill, backgroundColor: colors.inset },
   part: { flex: 1, height: 38, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
-  partOn: { backgroundColor: colors.card },
+  partOn: { backgroundColor: colors.raised },
   badge: { position: 'absolute', top: -6, right: -8, minWidth: 16, height: 16, borderRadius: 8, paddingHorizontal: 3, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center' },
   badgeText: { fontSize: 10, fontWeight: '800', color: colors.black },
   title: { fontSize: 17, fontWeight: '700', color: colors.text },
