@@ -119,5 +119,5 @@ const styles = StyleSheet.create({
   card: { backgroundColor: colors.card, borderRadius: radius.md, padding: 16, ...shadow.card },
   seg: { flexDirection: 'row', backgroundColor: colors.inset, borderRadius: radius.sm, padding: 3 },
   segItem: { flex: 1, alignItems: 'center', paddingVertical: 11, borderRadius: 8 },
-  segActive: { backgroundColor: colors.card },
+  segActive: { backgroundColor: colors.raised },
 });

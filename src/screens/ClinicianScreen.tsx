@@ -408,6 +408,6 @@ const styles = StyleSheet.create({
   bar: { height: 6, borderRadius: 3, backgroundColor: colors.inset, overflow: 'hidden' },
   barFill: { height: 6, borderRadius: 3, backgroundColor: colors.progress },
   unlink: { fontSize: 14, fontWeight: '700', color: colors.text },
-  remove: { height: 48, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'transparent', backgroundColor: colors.dangerBg },
+  remove: { height: 48, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'transparent', backgroundColor: colors.inset },
   removeText: { fontSize: 15, fontWeight: '700', color: colors.danger },
 });

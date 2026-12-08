@@ -140,7 +140,7 @@ export default function SessionsSection({ links, childName, highlight }: {
 
       {offers.map((s) => (
         <View key={s.id} style={[styles.card, styles.offer, highlight === s.id && styles.hl]}>
-          <Text style={styles.kicker}>Boşalan saat · {many ? childName(s.childId) : s.clinician}</Text>
+          <Text style={[styles.kicker, styles.offerTag]}>Boşalan saat · {many ? childName(s.childId) : s.clinician}</Text>
           <Text style={styles.when}>{whenLabel(s.startsAt)}</Text>
           <Text style={styles.cap}>{[`${s.durationMin} dk`, s.kindLabel, placeLabel(s)].join(' · ')}</Text>
           {!!feeLabel(s) && <Text style={styles.cap}>{feeLabel(s)}</Text>}
@@ -379,7 +379,8 @@ function BookingSheet({ linkId, slots, onClose, onBooked }: { linkId: string | n
 const styles = StyleSheet.create({
   section: { fontSize: 16, fontWeight: '800', color: colors.text },
   card: { backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 16, borderWidth: 1.5, borderColor: 'transparent', ...shadow.card },
-  offer: { paddingVertical: 14, gap: 4, borderWidth: 1.5, borderColor: colors.gold },
+  offer: { paddingVertical: 14, gap: 4 },
+  offerTag: { alignSelf: 'flex-start', color: colors.amber, backgroundColor: colors.amberBg, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
   hl: { backgroundColor: colors.selSoft },
   hlRow: { backgroundColor: colors.inset, marginHorizontal: -16, paddingHorizontal: 16 },
   item: { paddingVertical: 16, gap: 12 },
@@ -391,7 +392,7 @@ const styles = StyleSheet.create({
   pastWhen: { fontSize: 14, fontWeight: '600', color: colors.text },
   cap: { fontSize: 12, lineHeight: 17, color: colors.muted },
   resp: { fontSize: 14, fontWeight: '600', color: colors.text },
-  link: { fontSize: 13, fontWeight: '600', color: colors.link, textDecorationLine: 'underline' },
+  link: { fontSize: 13, fontWeight: '700', color: colors.link },
   ics: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingVertical: 10 },
   tap: { paddingVertical: 6 },
   btnOff: { opacity: 0.45 },
@@ -412,8 +413,8 @@ const styles = StyleSheet.create({
   pickOn: { backgroundColor: colors.sel },
   pickText: { fontSize: 14, fontWeight: '600', color: colors.text },
   toggle: { marginLeft: 'auto', width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card },
-  req: { gap: 6, backgroundColor: colors.amberBg, borderRadius: radius.sm, padding: 10 },
-  reqTag: { alignSelf: 'flex-start', fontSize: 11, fontWeight: '700', color: colors.amber, backgroundColor: colors.amberEdge, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
+  req: { gap: 6, backgroundColor: colors.inset, borderRadius: radius.sm, padding: 10 },
+  reqTag: { alignSelf: 'flex-start', fontSize: 11, fontWeight: '700', color: colors.amber, backgroundColor: colors.amberBg, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
   reqText: { fontSize: 13, lineHeight: 18, color: colors.text },
   cnote: { flexDirection: 'row', gap: 8, alignItems: 'flex-start', backgroundColor: colors.inset, borderRadius: radius.sm, padding: 10 },
 });

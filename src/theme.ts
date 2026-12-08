@@ -13,6 +13,7 @@ export const PALETTE = {
   bg: ['#F4F4F5', '#0E0E10'],          // sayfa zemini
   card: ['#FFFFFF', '#1B1B1E'],        // kart, pencere, alan
   inset: ['#EFEFF0', '#27272B'],       // kartın içindeki gri dolgu, seçili satır, iz
+  raised: ['#FFFFFF', '#3F3F45'],      // gri izin üstünde kabaran hap (üst seçicinin seçili parçası); koyuda izden AÇIK
   line: ['#EBEBEC', '#2E2E33'],        // ince çizgi
   // yazı ve ana vurgu
   ink: ['#171717', '#F2F2F3'],         // ana düğme, vurgulu yazı ve simge

@@ -64,6 +64,14 @@ Kural: bir ekranda en çok bir `cta`. Emin değilsen `ink` kullan ve teslim notu
   Kartın içindeki alt kutu `inset`, gölgesiz.
 - **Ana düğme:** hap (`borderRadius: radius.pill`), yükseklik aynı; `cta` + `onCta` (ekranın tek ana düğmesi) ya da `ink` + `onInk`.
 - Pasif (disabled) düğme: `opacity` ile; ayrı gri dolgu yazma.
+- **Pastel büyük zemin yok** (8 Aralık denetimi): sarı / nane / pembe bant ve düğme zemini `card` + `shadow.card` ya da `inset` olur; vurgu
+  gerekiyorsa yalnız küçük etiket (`amber` yazı + `amberBg` hap) ya da rozet sayısı (`gold` + `black`). Renkli 1 px çerçeveli kart yok.
+- **Bağlantı:** tek başına duran bağlantı ("Tümü ›", "Geri al", "Takvime ekle") `link`, 700, altı çizgisiz; cümlenin içindeki bağlantı
+  (yasal metin) altı çizili kalır (yalnız renge dayanmasın).
+- **Üst seçici (`Segmented`):** gri iz `inset`, seçili parça `raised` (açıkta beyaz, koyuda izden açık gri); mor değil (gezinme parçası,
+  seçim çipi değil). Çip, gün ve onay kutusu `sel`.
+- **Rapor grafiği:** kayıt türü renkleri yalnız `kindFreq` / `kindAbc` / `kindDur` (ortak `rapor.md` §2.5); `blue` / `orange` / `purple`
+  etiket ve kimlik rengidir, grafikte ve vurgu olarak kullanılmaz.
 - Yazı boyutları, yerleşim, akış, metin, `testID`, olay adları (`track`), titreşim çağrıları DEĞİŞMEZ. Bu iş yalnız görünümdür.
 
 ## 4. `onInk` denetimi (koyu görünüm buradan bozulur)

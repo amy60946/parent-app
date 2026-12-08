@@ -147,8 +147,8 @@ const styles = StyleSheet.create({
   pick: { flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: 240, height: 40, paddingLeft: 7, paddingRight: 12, borderRadius: radius.pill, backgroundColor: colors.card },
   pickOn: { backgroundColor: colors.sel },
   pickText: { flexShrink: 1, fontSize: 14, fontWeight: '700', color: colors.text },
-  invite: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.amberBg, borderRadius: radius.md, padding: 14, borderWidth: 1, borderColor: colors.amberEdge },
-  tip: { backgroundColor: colors.amberBg, borderRadius: radius.lg, padding: 16, gap: 8 },
-  tipBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 4, paddingHorizontal: 14, height: 40, borderRadius: radius.pill, backgroundColor: colors.card },
+  invite: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radius.md, padding: 14, ...shadow.card },
+  tip: { backgroundColor: colors.card, borderRadius: radius.lg, padding: 16, gap: 8, ...shadow.card },
+  tipBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 4, paddingHorizontal: 14, height: 40, borderRadius: radius.pill, backgroundColor: colors.inset },
   tipBtnText: { fontSize: 14, fontWeight: '700', color: colors.text },
 });

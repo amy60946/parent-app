@@ -272,7 +272,7 @@ const styles = StyleSheet.create({
   chipText: { fontSize: 14, fontWeight: '700', color: colors.text },
   noneRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 4, marginTop: 16, minHeight: 32 },
   noneText: { fontSize: 14, color: colors.muted, flexShrink: 1 },
-  noneLink: { fontSize: 14, fontWeight: '700', color: colors.link, textDecorationLine: 'underline' },
+  noneLink: { fontSize: 14, fontWeight: '700', color: colors.link },
   primary: { height: 52, borderRadius: radius.pill, backgroundColor: colors.cta, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
   primaryText: { color: colors.onCta, fontSize: 16, fontWeight: '700' },
   ghost: { height: 50, borderRadius: radius.pill, borderWidth: 1, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.inset },
