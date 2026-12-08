@@ -26,7 +26,7 @@ export function CodeBox({ code, shareText, onRenew, busy, qr }: { code: IssuedCo
   return (
     <View style={{ gap: 8 }}>
       <View style={[styles.codeBox, expired && { opacity: 0.5 }]}>
-        <Text style={{ flex: 1, fontSize: 28, fontWeight: '800', letterSpacing: 6, color: colors.navy, textDecorationLine: expired ? 'line-through' : 'none' }}>{code.code}</Text>
+        <Text style={{ flex: 1, fontSize: 28, fontWeight: '800', letterSpacing: 6, color: colors.text, textDecorationLine: expired ? 'line-through' : 'none' }}>{code.code}</Text>
         {!expired && (
           <>
             <IconButton name="copy-outline" label="Kopyala" style={{ backgroundColor: colors.card }}
@@ -62,8 +62,8 @@ export function CodeBox({ code, shareText, onRenew, busy, qr }: { code: IssuedCo
 
 const styles = StyleSheet.create({
   cap: { fontSize: 12, color: colors.muted },
-  cta: { height: 52, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
+  cta: { height: 52, borderRadius: radius.pill, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   ctaText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
-  qrWrap: { alignItems: 'center', gap: 8, backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, paddingVertical: 16, paddingHorizontal: 12 },
+  qrWrap: { alignItems: 'center', gap: 8, backgroundColor: colors.card, borderRadius: radius.md, paddingVertical: 16, paddingHorizontal: 12 },
   codeBox: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.inset, borderRadius: radius.md, padding: 14 },
 });

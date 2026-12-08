@@ -2,7 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { View, Text, TextInput, Pressable, ScrollView, Alert, StyleSheet, ActivityIndicator, KeyboardAvoidingView, Platform, Share } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius } from '../theme';
+import { colors, radius, shadow } from '../theme';
 import { Avatar, Card, IconButton, Segmented } from '../components/ui';
 import DateField from '../components/DateField';
 import VerifiedBadge from '../components/VerifiedBadge';
@@ -177,7 +177,7 @@ export default function InviteScreen({ navigation, route }: any) {
                     if (c.length === 6) check(c);
                   }}
                   onSubmitEditing={() => check()} style={styles.codeInput} accessibilityLabel="Uzman kodu" />
-                {checking && <ActivityIndicator color={colors.navy} />}
+                {checking && <ActivityIndicator color={colors.ink} />}
               </View>
               {!!codeError && <Text style={{ fontSize: 13, color: colors.danger }}>{codeError}</Text>}
               <Text style={styles.cap}>Kod, uzmanının gönderdiği e-postada ya da mesajdadır. Kodu yazınca kimin davet ettiğini görürsün.</Text>
@@ -188,8 +188,8 @@ export default function InviteScreen({ navigation, route }: any) {
                 <Text style={styles.h}>Sorun değil</Text>
                 <Text style={styles.small}>Moyo'yu uzmanın olmadan da kullanabilirsin. Çocuğunla çalışan bir uzman varsa ClinicApp'te hesap açıp sana bir davet kodu gönderebilir.</Text>
                 <Pressable onPress={() => { track('invite.tell'); Share.share({ message: TELL_CLINICIAN }).catch(() => {}); }} style={styles.share} accessibilityRole="button">
-                  <Ionicons name="share-outline" size={16} color={colors.navy} />
-                  <Text style={{ fontSize: 14, fontWeight: '700', color: colors.navy }}>Uzmanına anlat</Text>
+                  <Ionicons name="share-outline" size={16} color={colors.ink} />
+                  <Text style={{ fontSize: 14, fontWeight: '700', color: colors.text }}>Uzmanına anlat</Text>
                 </Pressable>
               </Card>
               <Pressable style={styles.cta} onPress={close} accessibilityRole="button"><Text style={styles.ctaText}>Şimdilik geç</Text></Pressable>
@@ -222,7 +222,7 @@ export default function InviteScreen({ navigation, route }: any) {
               {(children.length > 0 || suggested) && (
                 <Pressable onPress={() => setNewOn(!newOn)} style={[styles.pickRow, children.length > 0 && styles.sep]} accessibilityRole="checkbox"
                   accessibilityState={{ checked: newOn }}>
-                  <View style={styles.newIcon}><Ionicons name={suggested ? 'person-add-outline' : 'add'} size={18} color={colors.navy} /></View>
+                  <View style={styles.newIcon}><Ionicons name={suggested ? 'person-add-outline' : 'add'} size={18} color={colors.ink} /></View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.h}>{suggested ? `${invite.childName} (yeni)` : 'Yeni çocuk ekle'}</Text>
                     {suggested && <Text style={styles.cap}>Uzmanının yazdığı bilgiler{label ? ` · ${label}` : ''}; kontrol edip düzeltebilirsin</Text>}
@@ -241,14 +241,14 @@ export default function InviteScreen({ navigation, route }: any) {
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                       {ageBands.map((b) => (
                         <Pressable key={b.id} onPress={() => setGroup(b.id)} style={[styles.chip, group === b.id && styles.chipOn]} accessibilityState={{ selected: group === b.id }}>
-                          <Text style={[styles.chipText, group === b.id && { color: colors.onInk }]}>{b.label}</Text>
+                          <Text style={[styles.chipText, group === b.id && { color: colors.onSel }]}>{b.label}</Text>
                         </Pressable>
                       ))}
                     </View>
                   </View>
                   <Pressable onPress={() => setMore(!more)} hitSlop={6} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                    <Text style={{ fontSize: 13, fontWeight: '600', color: colors.navy }}>Doğum günü, cinsiyet, simge (isteğe bağlı)</Text>
-                    <Ionicons name={more ? 'chevron-up' : 'chevron-down'} size={14} color={colors.navy} />
+                    <Text style={{ fontSize: 13, fontWeight: '600', color: colors.link }}>Doğum günü, cinsiyet, simge (isteğe bağlı)</Text>
+                    <Ionicons name={more ? 'chevron-up' : 'chevron-down'} size={14} color={colors.link} />
                   </Pressable>
                   {more && (
                     <View style={{ gap: 12 }}>
@@ -260,7 +260,7 @@ export default function InviteScreen({ navigation, route }: any) {
                         {(['kız', 'erkek'] as const).map((g) => (
                           <Pressable key={g} onPress={() => { const v = gender === g ? undefined : g; setGender(v); if (!touched.current) setAvatarState(defaultChildAvatar(v)); }}
                             style={[styles.chip, gender === g && styles.chipOn]}>
-                            <Text style={[styles.chipText, gender === g && { color: colors.onInk }]}>{g === 'kız' ? 'Kız' : 'Erkek'}</Text>
+                            <Text style={[styles.chipText, gender === g && { color: colors.onSel }]}>{g === 'kız' ? 'Kız' : 'Erkek'}</Text>
                           </Pressable>
                         ))}
                       </View>
@@ -307,9 +307,9 @@ export default function InviteScreen({ navigation, route }: any) {
             </Pressable>
           </View>
 
-          <Pressable style={[styles.cta, !canSend && { opacity: 0.45 }]} disabled={!canSend} onPress={() => send(child(), picked)}
+          <Pressable style={[styles.cta, { backgroundColor: colors.cta }, !canSend && { opacity: 0.45 }]} disabled={!canSend} onPress={() => send(child(), picked)}
             accessibilityRole="button" accessibilityState={{ disabled: !canSend }}>
-            {busy ? <ActivityIndicator color={colors.onInk} /> : <Text style={styles.ctaText}>Uzmanla bağlan</Text>}
+            {busy ? <ActivityIndicator color={colors.onCta} /> : <Text style={[styles.ctaText, { color: colors.onCta }]}>Uzmanla bağlan</Text>}
           </Pressable>
           <Pressable onPress={decline} hitSlop={8} style={{ alignSelf: 'center', paddingVertical: 6 }}>
             <Text style={{ fontSize: 14, fontWeight: '600', color: colors.danger }}>Bu davet bana ait değil</Text>
@@ -366,7 +366,7 @@ function Done({ invite, who, done, fromSetup, onClose, createChildCode }: {
       </View>
       <ScrollView contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: 48 }}>
         <View style={styles.doneCard}>
-          <View style={styles.doneIcon}><Ionicons name="checkmark" size={34} color={colors.onInk} /></View>
+          <View style={styles.doneIcon}><Ionicons name="checkmark" size={34} color={colors.white} /></View>
           <Text style={[styles.lead, { textAlign: 'center' }]} accessibilityRole="header">Hesaplar başarıyla bağlandı</Text>
           <Text style={[styles.small, { textAlign: 'center' }]}>
             {who} artık {names} için görevleri ve davranış kayıtlarını görebilir{invite.hasPlan ? '; programı Uzmanım sekmesinde' : ''}. Paylaşımı istediğin an Uzmanım sekmesinden durdurabilirsin.
@@ -389,7 +389,7 @@ function Done({ invite, who, done, fromSetup, onClose, createChildCode }: {
           </Card>
         )}
         <Pressable style={fromSetup ? styles.cta : styles.ghost} onPress={onClose} accessibilityRole="button">
-          <Text style={fromSetup ? styles.ctaText : { color: colors.navy, fontWeight: '700' }}>
+          <Text style={fromSetup ? styles.ctaText : { color: colors.text, fontWeight: '700' }}>
             {fromSetup ? 'Devam' : target && !target.linked && !code ? 'Sonra bağlarım' : 'Tamam'}
           </Text>
         </Pressable>
@@ -401,8 +401,8 @@ function Done({ invite, who, done, fromSetup, onClose, createChildCode }: {
 
 function Check({ on }: { on: boolean }) {
   return (
-    <View style={[styles.box, on && { backgroundColor: colors.navy, borderColor: colors.navy }]}>
-      {on && <Ionicons name="checkmark" size={15} color={colors.onInk} />}
+    <View style={[styles.box, on && { backgroundColor: colors.sel, borderColor: colors.sel }]}>
+      {on && <Ionicons name="checkmark" size={15} color={colors.onSel} />}
     </View>
   );
 }
@@ -410,29 +410,29 @@ function Check({ on }: { on: boolean }) {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 10 },
-  headerTitle: { fontSize: 20, fontWeight: '800', color: colors.navy },
-  lead: { fontSize: 18, fontWeight: '700', color: colors.navy, lineHeight: 25 },
-  label: { fontSize: 13, fontWeight: '700', color: colors.navy },
-  h: { fontSize: 15, fontWeight: '600', color: colors.navy },
+  headerTitle: { fontSize: 20, fontWeight: '800', color: colors.text },
+  lead: { fontSize: 18, fontWeight: '700', color: colors.text, lineHeight: 25 },
+  label: { fontSize: 13, fontWeight: '700', color: colors.text },
+  h: { fontSize: 15, fontWeight: '600', color: colors.text },
   cap: { fontSize: 12, lineHeight: 17, color: colors.muted },
   small: { fontSize: 14, color: colors.muted, lineHeight: 20 },
-  input: { backgroundColor: colors.inset, borderRadius: radius.sm, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: colors.navy, marginTop: 4 },
-  codeWrap: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: radius.sm, borderWidth: 1.5, borderColor: colors.line, paddingHorizontal: 14, height: 54 },
-  codeInput: { flex: 1, fontSize: 20, fontWeight: '800', letterSpacing: 4, color: colors.navy },
-  share: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 2, paddingHorizontal: 14, height: 40, borderRadius: radius.pill, backgroundColor: colors.today },
+  input: { backgroundColor: colors.inset, borderRadius: radius.sm, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: colors.text, marginTop: 4 },
+  codeWrap: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: radius.sm, borderWidth: 1.5, borderColor: 'transparent', paddingHorizontal: 14, height: 54 },
+  codeInput: { flex: 1, fontSize: 20, fontWeight: '800', letterSpacing: 4, color: colors.text },
+  share: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 2, paddingHorizontal: 14, height: 40, borderRadius: radius.pill, backgroundColor: colors.inset },
   pickRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
-  newIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.today, alignItems: 'center', justifyContent: 'center' },
-  chip: { paddingHorizontal: 14, height: 36, borderRadius: 18, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
-  chipOn: { backgroundColor: colors.navy, borderColor: colors.navy },
-  chipText: { fontSize: 13, fontWeight: '600', color: colors.navy },
+  newIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
+  chip: { paddingHorizontal: 14, height: 36, borderRadius: 18, borderWidth: 1, borderColor: 'transparent', backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
+  chipOn: { backgroundColor: colors.sel, borderColor: colors.sel },
+  chipText: { fontSize: 13, fontWeight: '600', color: colors.text },
   checkRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   box: { width: 24, height: 24, borderRadius: 7, borderWidth: 1.5, borderColor: colors.faint, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   note: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.inset, borderRadius: radius.sm, padding: 12 },
   warn: { gap: 12, backgroundColor: colors.amberBg, borderRadius: radius.md, padding: 14, borderWidth: 1, borderColor: colors.amberEdge },
-  cta: { height: 52, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
+  cta: { height: 52, borderRadius: radius.pill, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   ctaText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
-  ghost: { height: 48, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card },
-  doneCard: { alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: radius.lg, padding: 24 },
+  ghost: { height: 48, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.inset },
+  doneCard: { alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: radius.lg, padding: 24, ...shadow.card },
   doneIcon: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.easy.fg, alignItems: 'center', justifyContent: 'center' },
 });

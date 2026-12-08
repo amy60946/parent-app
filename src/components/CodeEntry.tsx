@@ -91,7 +91,7 @@ export default function CodeEntry({ onResult, autoFocus }: { onResult: (r: CodeR
 
 const styles = StyleSheet.create({
   input: { backgroundColor: colors.inset, borderRadius: radius.sm, borderWidth: 1.5, borderColor: 'transparent', paddingVertical: 14,
-    fontSize: 26, fontWeight: '800', letterSpacing: 8, textAlign: 'center', color: colors.navy },
-  cta: { height: 52, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
+    fontSize: 26, fontWeight: '800', letterSpacing: 8, textAlign: 'center', color: colors.text },
+  cta: { height: 52, borderRadius: radius.pill, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   ctaText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
 });
