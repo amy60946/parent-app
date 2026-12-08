@@ -89,7 +89,7 @@ export default function PaywallScreen({ navigation, route }: any) {
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 28, gap: 18 }}>
         <View style={{ gap: 8 }}>
-          <View style={styles.mark}><Ionicons name="sunny" size={26} color={colors.gold} /></View>
+          <View style={styles.mark}><Ionicons name="sunny" size={26} color={colors.ink} /></View>
           <Text style={styles.title}>{title}</Text>
           <Text style={styles.sub}>{member ? memberText(access) : sub}</Text>
         </View>
@@ -108,7 +108,7 @@ export default function PaywallScreen({ navigation, route }: any) {
               {premiumFeatures.map((f) => (
                 <View key={f} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                   <Ionicons name="checkmark-circle" size={20} color={colors.easy.fg} />
-                  <Text style={{ fontSize: 15, color: colors.navy }}>{f}</Text>
+                  <Text style={{ fontSize: 15, color: colors.text }}>{f}</Text>
                 </View>
               ))}
             </View>
@@ -120,25 +120,25 @@ export default function PaywallScreen({ navigation, route }: any) {
                 return (
                   <Pressable key={id} onPress={() => setPlan(id)} style={[styles.plan, on && styles.planOn]}
                     accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`${p.title} ${p.price} / ${p.period}`}>
-                    <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={22} color={colors.navy} />
+                    <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={22} color={on ? colors.sel : colors.faint} />
                     <View style={{ flex: 1, gap: 2 }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                        <Text style={{ fontSize: 16, fontWeight: '700', color: colors.navy }}>{p.title}</Text>
+                        <Text style={{ fontSize: 16, fontWeight: '700', color: colors.text }}>{p.title}</Text>
                         {p.badge && <View style={styles.badge}><Text style={styles.badgeText}>{p.badge}</Text></View>}
                       </View>
                       <Text style={{ fontSize: 12, color: colors.muted }}>{p.note}</Text>
                     </View>
-                    <Text style={{ fontSize: 15, fontWeight: '700', color: colors.navy }}>{p.price}<Text style={{ fontSize: 12, fontWeight: '500', color: colors.muted }}> / {p.period}</Text></Text>
+                    <Text style={{ fontSize: 15, fontWeight: '700', color: colors.text }}>{p.price}<Text style={{ fontSize: 12, fontWeight: '500', color: colors.muted }}> / {p.period}</Text></Text>
                   </Pressable>
                 );
               })}
             </View>
 
             <Pressable style={[styles.cta, busy && { opacity: 0.6 }]} disabled={busy} onPress={buy} accessibilityLabel="Üyeliği başlat">
-              {busy ? <ActivityIndicator color={colors.onInk} /> : <Text style={styles.ctaText}>Devam et</Text>}
+              {busy ? <ActivityIndicator color={colors.onCta} /> : <Text style={styles.ctaText}>Devam et</Text>}
             </Pressable>
             <Pressable onPress={restore} disabled={busy} hitSlop={8} style={{ alignSelf: 'center' }}>
-              <Text style={{ fontSize: 14, fontWeight: '600', color: colors.navy }}>Satın alımları geri yükle</Text>
+              <Text style={{ fontSize: 14, fontWeight: '600', color: colors.link }}>Satın alımları geri yükle</Text>
             </Pressable>
             {state === 'expired' && (
               <Pressable onPress={() => navigation.goBack()} hitSlop={8} style={{ alignSelf: 'center', alignItems: 'center', gap: 4 }}>
@@ -176,17 +176,17 @@ function memberText(a: ReturnType<typeof useBilling>['access']) {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.card },
   head: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 16, paddingVertical: 8 },
-  mark: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.amberBg, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 24, fontWeight: '800', color: colors.navy },
+  mark: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
+  title: { fontSize: 24, fontWeight: '800', color: colors.text },
   sub: { fontSize: 15, lineHeight: 21, color: colors.muted },
-  plan: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.line },
-  planOn: { borderColor: colors.navy, backgroundColor: colors.inset },
+  plan: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: radius.md, borderWidth: 1.5, borderColor: 'transparent', backgroundColor: colors.inset },
+  planOn: { borderColor: 'transparent', backgroundColor: colors.selSoft },
   badge: { backgroundColor: colors.easy.bg, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2 },
   badgeText: { fontSize: 11, fontWeight: '700', color: colors.easy.fg },
-  cta: { height: 54, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
-  ctaText: { color: colors.onInk, fontSize: 16, fontWeight: '700' },
-  secondary: { height: 50, borderRadius: radius.md, borderWidth: 1, borderColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
-  secondaryText: { color: colors.navy, fontSize: 15, fontWeight: '700' },
+  cta: { height: 54, borderRadius: radius.pill, backgroundColor: colors.cta, alignItems: 'center', justifyContent: 'center' },
+  ctaText: { color: colors.onCta, fontSize: 16, fontWeight: '700' },
+  secondary: { height: 50, borderRadius: radius.pill, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
+  secondaryText: { color: colors.text, fontSize: 15, fontWeight: '700' },
   legal: { fontSize: 11, lineHeight: 16, color: colors.muted, textAlign: 'center' },
-  legalLink: { color: colors.navy, fontWeight: '700', textDecorationLine: 'underline' },
+  legalLink: { color: colors.link, fontWeight: '700', textDecorationLine: 'underline' },
 });

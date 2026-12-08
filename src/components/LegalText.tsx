@@ -33,18 +33,18 @@ export function LegalTextView({ docKey, version, onClose }: { docKey: string; ve
       <View style={styles.head}>
         {stack.length > 1 && (
           <Pressable onPress={back} hitSlop={10} accessibilityRole="button" accessibilityLabel="Önceki metin" style={styles.close}>
-            <Ionicons name="chevron-back" size={20} color={colors.navy} />
+            <Ionicons name="chevron-back" size={20} color={colors.ink} />
           </Pressable>
         )}
         <Text style={styles.headTitle} numberOfLines={1}>{doc?.title ?? 'Yasal metin'}</Text>
         <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel="Kapat" style={styles.close}>
-          <Ionicons name="close" size={20} color={colors.navy} />
+          <Ionicons name="close" size={20} color={colors.ink} />
         </Pressable>
       </View>
       {failed ? (
         <Text style={[styles.p, { padding: 20 }]}>Metin açılamadı. İnternet bağlantını kontrol edip tekrar dene.</Text>
       ) : !doc ? (
-        <ActivityIndicator color={colors.navy} style={{ marginTop: 40 }} />
+        <ActivityIndicator color={colors.ink} style={{ marginTop: 40 }} />
       ) : (
         <ScrollView key={`${cur.key}@${cur.version ?? ''}#${stack.length}`} contentContainerStyle={{ padding: 20, paddingBottom: 48, gap: 8 }}>
           {doc.draft && <View style={styles.draft}><Text style={styles.draftText}>TASLAK: avukat onayından önceki metin</Text></View>}
@@ -133,7 +133,7 @@ function Table({ rows }: { rows: string[][] }) {
     <View style={{ gap: 6 }}>
       {list.map((r, i) => (
         <View key={i} style={styles.row}>
-          <Inline text={r[0] ?? ''} style={[styles.p, { fontWeight: '700', color: colors.navy }]} />
+          <Inline text={r[0] ?? ''} style={[styles.p, { fontWeight: '700', color: colors.text }]} />
           {r.slice(1).map((c, j) => !!c && (
             <Inline key={j} text={named && head.length > 2 && head[j + 1] ? `**${head[j + 1]}:** ${c}` : c} style={styles.p} />
           ))}
@@ -145,15 +145,15 @@ function Table({ rows }: { rows: string[][] }) {
 
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
-  headTitle: { flex: 1, fontSize: 16, fontWeight: '700', color: colors.navy },
+  headTitle: { flex: 1, fontSize: 16, fontWeight: '700', color: colors.text },
   close: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
   draft: { backgroundColor: colors.amberBg, borderRadius: radius.sm, padding: 10 },
   draftText: { fontSize: 12, fontWeight: '700', color: colors.amber },
-  h1: { fontSize: 20, fontWeight: '800', color: colors.navy, marginTop: 4 },
-  h2: { fontSize: 17, fontWeight: '800', color: colors.navy, marginTop: 12 },
-  h3: { fontSize: 15, fontWeight: '700', color: colors.navy, marginTop: 8 },
+  h1: { fontSize: 20, fontWeight: '800', color: colors.text, marginTop: 4 },
+  h2: { fontSize: 17, fontWeight: '800', color: colors.text, marginTop: 12 },
+  h3: { fontSize: 15, fontWeight: '700', color: colors.text, marginTop: 8 },
   p: { fontSize: 14, lineHeight: 21, color: colors.text },
   quote: { borderLeftWidth: 3, borderLeftColor: colors.line, paddingLeft: 12, gap: 8 },
-  link: { color: colors.navy, fontWeight: '700', textDecorationLine: 'underline' },
+  link: { color: colors.link, fontWeight: '700', textDecorationLine: 'underline' },
   row: { backgroundColor: colors.inset, borderRadius: radius.sm, paddingHorizontal: 12, paddingVertical: 10, gap: 2 },
 });

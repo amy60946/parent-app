@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, Pressable, ScrollView, Modal, Alert, Share, Linking, StyleSheet, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius } from '../theme';
+import { colors, radius, shadow } from '../theme';
 import { Avatar, Segmented } from '../components/ui';
 import Info from '../components/Info';
 import { CodeBox } from '../components/CodeBox';
@@ -43,7 +43,7 @@ export default function DeviceSetupScreen({ navigation }: any) {
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 40, gap: 14, flexGrow: 1 }}>
         <View style={{ alignItems: 'center', gap: 8 }}>
-          <View style={styles.icon}><Ionicons name="tablet-portrait-outline" size={40} color={colors.navy} /></View>
+          <View style={styles.icon}><Ionicons name="tablet-portrait-outline" size={40} color={colors.ink} /></View>
           <Text style={styles.title} accessibilityRole="header">{title}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <Text style={styles.text}>Son adım: Moyo Oyun'a giriş</Text>
@@ -102,7 +102,7 @@ function DeviceSheet({ child, onClose }: { child: Child; onClose: () => void }) 
         <View style={styles.sheet}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <Text style={[styles.h, { flex: 1, fontSize: 17 }]}>{child.name} hangi cihazı kullanacak?</Text>
-            <Pressable onPress={onClose} hitSlop={10} accessibilityLabel="Kapat"><Ionicons name="close" size={22} color={colors.navy} /></Pressable>
+            <Pressable onPress={onClose} hitSlop={10} accessibilityLabel="Kapat"><Ionicons name="close" size={22} color={colors.ink} /></Pressable>
           </View>
           <Segmented options={[{ id: 'other', label: 'Başka cihaz' }, { id: 'this', label: 'Bu cihaz' }]} value={where} onChange={setWhere} />
           {child.linked ? (
@@ -116,12 +116,12 @@ function DeviceSheet({ child, onClose }: { child: Child; onClose: () => void }) 
                 <Text style={styles.text}>{where === 'other' ? `Moyo Oyun'u ${genitive(child.name)} oynayacağı cihaza indir` : 'Moyo Oyun\'u bu cihaza indir'}</Text>
                 {where === 'other' ? (
                   <Pressable onPress={shareLink} style={styles.storeBtn} accessibilityRole="button">
-                    <Ionicons name="share-outline" size={16} color={colors.navy} />
+                    <Ionicons name="share-outline" size={16} color={colors.ink} />
                     <Text style={styles.storeText}>İndirme bağlantısını paylaş</Text>
                   </Pressable>
                 ) : GAME_URL ? (
                   <Pressable onPress={() => Linking.openURL(GAME_URL)} style={styles.storeBtn} accessibilityRole="button">
-                    <Ionicons name="logo-apple-appstore" size={16} color={colors.navy} />
+                    <Ionicons name="logo-apple-appstore" size={16} color={colors.ink} />
                     <Text style={styles.storeText}>App Store'da aç</Text>
                   </Pressable>
                 ) : (
@@ -133,14 +133,14 @@ function DeviceSheet({ child, onClose }: { child: Child; onClose: () => void }) 
                 <CodeBox code={code} busy={busy} onRenew={issue} qr={where === 'other' ? `pofiadasi://baglan?kod=${code.code}` : undefined}
                   shareText={`${child.name} için Moyo Oyun giriş kodu: ${code.code} (15 dakika geçerli)`} />
               ) : (
-                <ActivityIndicator color={colors.navy} />
+                <ActivityIndicator color={colors.ink} />
               )}
               <Text style={[styles.cap, { textAlign: 'center' }]}>Bağlanınca burada ✓ görünür.</Text>
             </ScrollView>
           )}
           <Pressable onPress={onClose} style={styles.cta} accessibilityRole="button">
-            <Ionicons name="checkmark" size={18} color={colors.onInk} />
-            <Text style={{ color: colors.onInk, fontSize: 15, fontWeight: '700' }}>{child.linked ? 'Bitti' : 'Kurdum'}</Text>
+            <Ionicons name="checkmark" size={18} color={colors.onCta} />
+            <Text style={{ color: colors.onCta, fontSize: 15, fontWeight: '700' }}>{child.linked ? 'Bitti' : 'Kurdum'}</Text>
           </Pressable>
         </View>
       </View>
@@ -150,21 +150,21 @@ function DeviceSheet({ child, onClose }: { child: Child; onClose: () => void }) 
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
-  icon: { width: 84, height: 84, borderRadius: 42, backgroundColor: colors.today, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 22, fontWeight: '800', color: colors.navy, textAlign: 'center' },
+  icon: { width: 84, height: 84, borderRadius: 42, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
+  title: { fontSize: 22, fontWeight: '800', color: colors.text, textAlign: 'center' },
   text: { fontSize: 14, color: colors.muted },
   cap: { fontSize: 12, color: colors.muted },
-  h: { fontSize: 15, fontWeight: '700', color: colors.navy },
+  h: { fontSize: 15, fontWeight: '700', color: colors.text },
   section: { fontSize: 13, fontWeight: '600', color: colors.muted, marginTop: 12 },
-  link: { fontSize: 14, fontWeight: '600', color: colors.navy },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radius.md, padding: 14 },
-  start: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.navy, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 8 },
+  link: { fontSize: 14, fontWeight: '600', color: colors.link },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radius.md, padding: 14, ...shadow.card },
+  start: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.ink, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 8 },
   done: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.easy.bg, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6 },
   doneText: { color: colors.easy.fg, fontWeight: '700', fontSize: 13 },
   backdrop: { flex: 1, backgroundColor: colors.scrim, justifyContent: 'center', padding: 16 },
-  sheet: { width: '100%', maxWidth: 480, alignSelf: 'center', backgroundColor: colors.card, borderRadius: radius.lg, padding: 18, gap: 14 },
+  sheet: { width: '100%', maxWidth: 480, alignSelf: 'center', backgroundColor: colors.card, borderRadius: radius.lg, padding: 18, gap: 14, ...shadow.sheet },
   store: { backgroundColor: colors.inset, borderRadius: radius.md, padding: 14, gap: 10, alignItems: 'center' },
-  storeBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.card, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1, borderColor: colors.line },
-  storeText: { color: colors.navy, fontWeight: '700' },
-  cta: { flexDirection: 'row', gap: 6, height: 50, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
+  storeBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.card, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10 },
+  storeText: { color: colors.text, fontWeight: '700' },
+  cta: { flexDirection: 'row', gap: 6, height: 50, borderRadius: radius.pill, backgroundColor: colors.cta, alignItems: 'center', justifyContent: 'center' },
 });

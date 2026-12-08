@@ -3,7 +3,7 @@ import { Modal, View, Text, Pressable, StyleSheet, useWindowDimensions, ViewStyl
 import Svg, { Path } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { colors } from '../theme';
+import { colors, PALETTE } from '../theme';
 import { track } from '../lib/track';
 import { Avatar as Face } from './ui';
 import { useParentTasks } from '../parentTasks';
@@ -24,9 +24,8 @@ const W = 390;
 const H = 844;
 const GOLD = colors.gold;
 const HALO = 'rgba(233,178,43,0.3)';
-const DIM = 'rgba(15,27,61,0.62)';
-// Açık zemin (#F5F6F8) üstünde karartmanın görünen rengi: ölçeklenen sahnenin dışındaki boşluk
-const DIM_SOLID = '#666E84';
+// Karartma pencere perdesiyle aynı; ölçeklenen sahnenin dışındaki boşluk da zemin + perde (sahneyle aynı ton, iki görünümde)
+const DIM = colors.scrim;
 
 type StepId = 'task' | 'review' | 'rewards' | 'chat' | 'progress' | 'parent' | 'clinic' | 'rAdd' | 'rUnlock' | 'rClaim' | 'rGive';
 // rewards: Ödüller ekranının ilk açılışı ve ⓘ (kullanıcı isteği 3 Kasım 2026: uzun açıklama yerine aynı "kullanıyormuş gibi" kartlar)
@@ -79,7 +78,8 @@ export default function Onboarding({ visible, onClose, mode = 'full', ask = fals
   useModalOpen(visible); // açıkken modal ekran açılamaz (lib/modal whenNoModal)
   return (
     <Modal visible={visible} animationType="fade" presentationStyle="overFullScreen" transparent onRequestClose={() => (asking ? later() : finish(false))}>
-      <View style={{ flex: 1, backgroundColor: DIM_SOLID, justifyContent: 'flex-end', alignItems: 'center' }}>
+      <View style={{ flex: 1, backgroundColor: colors.bg, justifyContent: 'flex-end', alignItems: 'center' }}>
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: DIM }]} />
         <View style={{ width: W * s, height: H * s }}>
           <View style={{ position: 'absolute', left: (W * s - W) / 2, top: (H * s - H) / 2, width: W, height: H, transform: [{ scale: s }], overflow: 'hidden', backgroundColor: colors.bg }}>
             {asking ? <Ask total={total} onShow={show} onLater={later} />
@@ -127,7 +127,7 @@ function Ring({ style, radius, badge, badgeAt, inner, children }: {
 function Badge({ n, style }: { n: number; style: ViewStyle }) {
   return (
     <View style={[{ position: 'absolute', width: 26, height: 26, borderRadius: 13, backgroundColor: GOLD, alignItems: 'center', justifyContent: 'center' }, style]}>
-      <Text style={{ fontSize: 13, fontWeight: '800', color: colors.navy }}>{n}</Text>
+      <Text style={{ fontSize: 13, fontWeight: '800', color: colors.black }}>{n}</Text>
     </View>
   );
 }
@@ -145,7 +145,7 @@ function TabBar({ hide, active }: { hide: number; active?: number }) {
     <View style={st.tabBar}>
       {TAB_NAMES.map((t, i) => (
         <View key={i} style={{ flex: 1, alignItems: 'center' }}>
-          {i !== hide && <Text style={[st.tabText, i === active && { color: colors.navy, fontWeight: '800' }]}>{t}</Text>}
+          {i !== hide && <Text style={[st.tabText, i === active && { color: colors.text, fontWeight: '800' }]}>{t}</Text>}
         </View>
       ))}
     </View>
@@ -155,14 +155,14 @@ function TabBar({ hide, active }: { hide: number; active?: number }) {
 function TabRing({ index }: { index: number }) {
   return (
     <Ring style={{ left: Math.max(14, Math.min(W - 78, tabX(index) - 32)), bottom: 14, width: 64, height: 60 }} radius={16} badge={1} badgeAt={{ top: -12, left: -10 }}>
-      <Ionicons name={TAB_ICONS[index]} size={22} color={colors.navy} />
-      {!!TAB_NAMES[index] && <Text style={{ fontSize: 12, fontWeight: '800', color: colors.navy, marginTop: 3 }}>{TAB_NAMES[index]}</Text>}
+      <Ionicons name={TAB_ICONS[index]} size={22} color={colors.ink} />
+      {!!TAB_NAMES[index] && <Text style={{ fontSize: 12, fontWeight: '800', color: colors.text, marginTop: 3 }}>{TAB_NAMES[index]}</Text>}
     </Ring>
   );
 }
 
 // Üst satırdaki kişi: gerçek avatar görseli (Okti) + ad
-function Person({ x, id, label, labelColor = colors.navy }: { x: number; id: string; label: string; labelColor?: string }) {
+function Person({ x, id, label, labelColor = colors.text }: { x: number; id: string; label: string; labelColor?: string }) {
   return (
     <View style={{ position: 'absolute', left: x, top: 56, alignItems: 'center', gap: 4 }}>
       <Face id={id} size={54} />
@@ -180,7 +180,7 @@ function Segments({ active, hide }: { active?: number; hide?: number }) {
   return (
     <View style={{ position: 'absolute', left: 0, right: 0, top: 146, flexDirection: 'row', justifyContent: 'center', gap: 36 }}>
       {['Genel', 'Mesajlar', 'Hesap'].map((t, i) => (
-        <Text key={t} style={{ fontSize: 15, fontWeight: '600', color: i === hide ? 'transparent' : i === active ? colors.navy : colors.muted }}>{t}</Text>
+        <Text key={t} style={{ fontSize: 15, fontWeight: '600', color: i === hide ? 'transparent' : i === active ? colors.text : colors.muted }}>{t}</Text>
       ))}
     </View>
   );
@@ -206,7 +206,7 @@ function Coach({ step, total, title, text, note, onNext, onBack, onSkip, style }
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 }}>
         <View style={{ flexDirection: 'row', gap: 5 }} accessible accessibilityLabel={`Adım ${step + 1} / ${total}`}>
           {Array.from({ length: total }, (_, i) => (
-            <View key={i} style={{ width: i === step ? 18 : 7, height: 7, borderRadius: 4, backgroundColor: i === step ? colors.navy : colors.faint }} />
+            <View key={i} style={{ width: i === step ? 18 : 7, height: 7, borderRadius: 4, backgroundColor: i === step ? colors.progress : colors.faint }} />
           ))}
         </View>
         <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -223,7 +223,7 @@ function Coach({ step, total, title, text, note, onNext, onBack, onSkip, style }
 function BackBtn({ onPress }: { onPress: () => void }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel="Geri" style={st.back}>
-      <Ionicons name="arrow-back" size={20} color={colors.navy} />
+      <Ionicons name="arrow-back" size={20} color={colors.ink} />
     </Pressable>
   );
 }
@@ -235,8 +235,8 @@ const WEEK = [['Pzt', '26'], ['Sal', '27'], ['Çar', '28'], ['Per', '29'], ['Cum
 function Chips({ top, on }: { top: number; on: 'all' | 'me' }) {
   return (
     <View style={{ position: 'absolute', left: 20, top, flexDirection: 'row', gap: 8 }}>
-      <View style={[st.fchip, on === 'all' && st.fchipOn]}><Text style={[st.fchipText, on === 'all' && { color: colors.onInk }]}>Tümü</Text></View>
-      <View style={[st.fchip, on === 'me' && st.fchipOn]}><Face id={PARENT_FACE} size={22} /><Text style={[st.fchipText, on === 'me' && { color: colors.onInk }]}>Ben</Text></View>
+      <View style={[st.fchip, on === 'all' && st.fchipOn]}><Text style={[st.fchipText, on === 'all' && { color: colors.onSel }]}>Tümü</Text></View>
+      <View style={[st.fchip, on === 'me' && st.fchipOn]}><Face id={PARENT_FACE} size={22} /><Text style={[st.fchipText, on === 'me' && { color: colors.onSel }]}>Ben</Text></View>
       <View style={st.fchip}><Face id={CHILD_FACE} size={22} /><Text style={st.fchipText}>Nazlı</Text></View>
     </View>
   );
@@ -252,41 +252,41 @@ function StepTask(p: StepProps) {
   return (
     <>
       <View style={{ position: 'absolute', left: 20, top: 54, gap: 2 }}>
-        <Text style={{ fontSize: 26, fontWeight: '800', color: colors.navy }}>Rutinler</Text>
+        <Text style={{ fontSize: 26, fontWeight: '800', color: colors.text }}>Rutinler</Text>
         <Text style={{ fontSize: 13, color: colors.muted }}>Ekim 2026</Text>
       </View>
       <View style={{ position: 'absolute', left: 20, right: 20, top: 124, flexDirection: 'row' }}>
         {WEEK.map(([d, n]) => (
           <View key={d} style={{ flex: 1, alignItems: 'center' }}>
             <Text style={{ fontSize: 12, color: colors.muted }}>{d}</Text>
-            <Text style={{ fontSize: 16, fontWeight: '700', color: colors.navy }}>{n}</Text>
+            <Text style={{ fontSize: 16, fontWeight: '700', color: colors.text }}>{n}</Text>
           </View>
         ))}
       </View>
       <Chips top={176} on="all" />
       <Block top={226} height={82} style={{ paddingVertical: 14, paddingHorizontal: 16, gap: 6 }}>
-        <Text style={{ fontSize: 15, fontWeight: '600', color: colors.navy }}>Dişlerini fırçala</Text>
+        <Text style={{ fontSize: 15, fontWeight: '600', color: colors.text }}>Dişlerini fırçala</Text>
         <Text style={st.chip}>Kolay · 5</Text>
       </Block>
       <Block top={320} height={82} />
       <Block top={414} height={82} />
       <TabBar hide={2} />
       <Dim />
-      <Ring style={{ right: 20, bottom: 106, width: 62, height: 62 }} radius={31} badge={2} badgeAt={{ top: -10, left: -10 }} inner={{ backgroundColor: colors.navy }}>
+      <Ring style={{ right: 20, bottom: 106, width: 62, height: 62 }} radius={31} badge={2} badgeAt={{ top: -10, left: -10 }} inner={{ backgroundColor: colors.ink }}>
         <Ionicons name="add" size={32} color={colors.onInk} />
       </Ring>
       <TabRing index={2} />
       <Trail d="M238 800 L300 800 Q330 800 330 770 L330 742" />
       {/* + sonrası açılan Görev Oluştur'un üstündeki hazır rutinlerin önizlemesi */}
       <View pointerEvents="none" style={st.preview}>
-        <Text style={{ fontSize: 12, fontWeight: '700', color: colors.navy }}>Hazır rutinler</Text>
+        <Text style={{ fontSize: 12, fontWeight: '700', color: colors.text }}>Hazır rutinler</Text>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <View style={[st.tile, { backgroundColor: '#FDEBD3' }]}>
-            <Ionicons name="sunny-outline" size={16} color={colors.navy} />
+          <View style={[st.tile, { backgroundColor: colors.amberBg }]}>
+            <Ionicons name="sunny-outline" size={16} color={colors.ink} />
             <Text style={st.tileText}>Sabah rutini</Text>
           </View>
           <View style={[st.tile, { backgroundColor: colors.inset }]}>
-            <Ionicons name="school-outline" size={16} color={colors.navy} />
+            <Ionicons name="school-outline" size={16} color={colors.ink} />
             <Text style={st.tileText}>Okul dönüşü</Text>
           </View>
         </View>
@@ -304,7 +304,7 @@ function StepReview(p: StepProps) {
   return (
     <>
       <View style={{ position: 'absolute', left: 20, top: 54, gap: 2 }}>
-        <Text style={{ fontSize: 26, fontWeight: '800', color: colors.navy }}>Merhaba!</Text>
+        <Text style={{ fontSize: 26, fontWeight: '800', color: colors.text }}>Merhaba!</Text>
         <Text style={{ fontSize: 13, color: colors.muted }}>28 Ekim, Salı</Text>
       </View>
       <Block top={216} height={120} />
@@ -316,20 +316,20 @@ function StepReview(p: StepProps) {
         inner={{ backgroundColor: colors.tealBg, flexDirection: 'row', justifyContent: 'flex-start', paddingHorizontal: 18, gap: 12 }}>
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={{ fontSize: 12, fontWeight: '700', color: colors.teal }}>Onay bekleyen</Text>
-          <Text style={{ fontSize: 18, fontWeight: '800', color: colors.navy }}>1 adım onayını bekliyor</Text>
+          <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text }}>1 adım onayını bekliyor</Text>
         </View>
-        <Ionicons name="chevron-forward" size={20} color={colors.navy} />
+        <Ionicons name="chevron-forward" size={20} color={colors.ink} />
       </Ring>
       {/* Onay bekleyen'e dokununca açılan İnceleme'nin önizlemesi */}
       <View pointerEvents="none" style={[st.preview, st.reviewPreview]}>
-        <Text style={{ fontSize: 12, fontWeight: '700', color: colors.navy }}>İnceleme</Text>
+        <Text style={{ fontSize: 12, fontWeight: '700', color: colors.text }}>İnceleme</Text>
         <View style={st.previewRow}>
           <Face id={CHILD_FACE} size={32} />
           <View style={{ flex: 1 }}>
             <Text style={st.previewText}>Yatağını topla</Text>
             <Text style={{ fontSize: 11, color: colors.muted }}>Nazlı · bugün</Text>
           </View>
-          <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="checkmark" size={18} color={colors.onInk} />
           </View>
         </View>
@@ -348,18 +348,18 @@ function StepParent(p: StepProps) {
     <>
       <View pointerEvents="none" style={{ position: 'absolute', left: 20, top: 56, alignItems: 'center', gap: 4 }}>
         <Face id={PARENT_FACE} size={54} ring />
-        <Text style={{ fontSize: 11, fontWeight: '700', color: colors.navy }}>Anne</Text>
+        <Text style={{ fontSize: 11, fontWeight: '700', color: colors.text }}>Anne</Text>
       </View>
       <Person x={90} id={CHILD_FACE} label="Nazlı" />
       <Segments active={0} />
       <Block top={190} height={84} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16 }}>
         <Face id={PARENT_FACE} size={52} />
-        <Text style={{ fontSize: 16, fontWeight: '700', color: colors.navy }}>Anne</Text>
+        <Text style={{ fontSize: 16, fontWeight: '700', color: colors.text }}>Anne</Text>
       </Block>
-      <Text style={{ position: 'absolute', left: 20, top: 292, fontSize: 16, fontWeight: '700', color: colors.navy }}>Güneş Taşım</Text>
+      <Text style={{ position: 'absolute', left: 20, top: 292, fontSize: 16, fontWeight: '700', color: colors.text }}>Güneş Taşım</Text>
       <Block top={322} height={88} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16 }}>
         <View style={st.coinDot} />
-        <Text style={{ fontSize: 24, fontWeight: '800', color: colors.navy }}>5</Text>
+        <Text style={{ fontSize: 24, fontWeight: '800', color: colors.text }}>5</Text>
         <Text style={{ flex: 1, fontSize: 12, color: colors.muted }}>kullanılabilir</Text>
         <View style={{ width: 140 }} />
       </Block>
@@ -367,8 +367,8 @@ function StepParent(p: StepProps) {
       <Dim />
       <Trail d="M351 760 L380 760 L380 380 Q380 366 366 366 L356 366" />
       <Ring style={{ right: 32, top: 344, width: 140, height: 44 }} radius={22} badge={2} badgeAt={{ top: -12, right: -12 }} inner={{ backgroundColor: colors.amberBg, flexDirection: 'row', gap: 6 }}>
-        <Ionicons name="gift-outline" size={16} color={colors.navy} />
-        <Text style={{ fontSize: 13, fontWeight: '800', color: colors.navy }}>Hediye dükkânı</Text>
+        <Ionicons name="gift-outline" size={16} color={colors.ink} />
+        <Text style={{ fontSize: 13, fontWeight: '800', color: colors.text }}>Hediye dükkânı</Text>
       </Ring>
       <TabRing index={4} />
       <Coach {...p} title="Sen de katıl" text={`Örneğin 'Ailece bir hafta' rutinine kendini de ekle, 'Yaptım'a tıkla. Sen de Güneş Taşı kazan, bunlarla ${k.adA} oyunda hediye gönder.`} style={{ left: 20, right: 32, top: 440 }} />
@@ -381,21 +381,21 @@ function StepParent(p: StepProps) {
 function StepClinic({ onNext, onBack, step, total }: StepProps) {
   return (
     <>
-      <Text style={{ position: 'absolute', left: 20, top: 54, fontSize: 26, fontWeight: '800', color: colors.navy }}>Uzmanım</Text>
+      <Text style={{ position: 'absolute', left: 20, top: 54, fontSize: 26, fontWeight: '800', color: colors.text }}>Uzmanım</Text>
       <Block top={210} height={110} style={{ backgroundColor: colors.amberBg }} />
       <TabBar hide={1} />
       <Dim />
       <Trail d="M117 760 L117 196" />
       <Ring style={{ left: 20, right: 20, top: 110, height: 72 }} radius={18} badge={2} badgeAt={{ top: -14, right: -10 }}
         inner={{ flexDirection: 'row', justifyContent: 'flex-start', gap: 12, paddingHorizontal: 16 }}>
-        <View style={{ width: 42, height: 42, borderRadius: 21, borderWidth: 1.5, borderColor: colors.line, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="add" size={20} color={colors.navy} />
+        <View style={{ width: 42, height: 42, borderRadius: 21, borderWidth: 1.5, borderColor: colors.faint, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="add" size={20} color={colors.ink} />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: 16, fontWeight: '800', color: colors.navy }}>Uzman bağla</Text>
+          <Text style={{ fontSize: 16, fontWeight: '800', color: colors.text }}>Uzman bağla</Text>
           <Text style={{ fontSize: 12, color: colors.muted }}>Uzmanından aldığın kodla</Text>
         </View>
-        <Ionicons name="chevron-forward" size={16} color={colors.navy} />
+        <Ionicons name="chevron-forward" size={16} color={colors.ink} />
       </Ring>
       <TabRing index={1} />
       <View style={[st.card, { left: 20, right: 20, top: 360 }]}>
@@ -409,7 +409,7 @@ function StepClinic({ onNext, onBack, step, total }: StepProps) {
         <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-end' }}>
           {onBack && <BackBtn onPress={onBack} />}
           <Pressable onPress={onNext} accessibilityRole="button" style={[st.start, { flex: 1 }]}>
-            <Text style={{ fontSize: 15, fontWeight: '700', color: colors.onInk }}>Başla</Text>
+            <Text style={{ fontSize: 15, fontWeight: '700', color: colors.onCta }}>Başla</Text>
           </Pressable>
         </View>
       </View>
@@ -424,7 +424,7 @@ function StepRewards(p: StepProps) {
   return (
     <>
       <View style={{ position: 'absolute', left: 20, top: 54, gap: 2 }}>
-        <Text style={{ fontSize: 26, fontWeight: '800', color: colors.navy }}>Merhaba!</Text>
+        <Text style={{ fontSize: 26, fontWeight: '800', color: colors.text }}>Merhaba!</Text>
         <Text style={{ fontSize: 13, color: colors.muted }}>Bugün</Text>
       </View>
       <Block top={122} height={80} style={{ backgroundColor: colors.tealBg }} />
@@ -439,14 +439,14 @@ function StepRewards(p: StepProps) {
       <Dim />
       <Ring style={{ left: 20 + (W - 56) / 3 + 8 + 14, top: 646, width: (W - 56) / 3 - 28, height: 44 }} radius={12} badge={1} badgeAt={{ top: -12, right: -12 }}
         inner={{ flexDirection: 'row', gap: 6 }}>
-        <Ionicons name="gift-outline" size={18} color={colors.navy} />
+        <Ionicons name="gift-outline" size={18} color={colors.ink} />
         <Text style={st.quickText}>Ödül</Text>
       </Ring>
       <View pointerEvents="none" style={[st.preview, { top: 470, bottom: 'auto', right: 20 }]}>
-        <Text style={{ fontSize: 12, fontWeight: '700', color: colors.navy }}>Ödüller</Text>
+        <Text style={{ fontSize: 12, fontWeight: '700', color: colors.text }}>Ödüller</Text>
         {[['film-outline', 'Film gecesi', '12'], ['football-outline', 'Parkta oyun', '8']].map(([ic, t, n]) => (
           <View key={t} style={st.previewRow}>
-            <Ionicons name={ic as keyof typeof Ionicons.glyphMap} size={18} color={colors.navy} />
+            <Ionicons name={ic as keyof typeof Ionicons.glyphMap} size={18} color={colors.ink} />
             <Text style={[st.previewText, { flex: 1 }]}>{t}</Text>
             <View style={st.coinDot} /><Text style={st.previewText}>{n}</Text>
           </View>
@@ -468,9 +468,9 @@ function StepChat(p: StepProps) {
       <Segments active={0} hide={1} />
       <Block top={190} height={300} style={{ padding: 16, gap: 10 }}>
         <View style={{ alignSelf: 'flex-start', backgroundColor: colors.inset, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 12 }}>
-          <Text style={{ fontSize: 14, color: colors.navy }}>Anne bugün çok eğlendim!</Text>
+          <Text style={{ fontSize: 14, color: colors.text }}>Anne bugün çok eğlendim!</Text>
         </View>
-        <View style={{ alignSelf: 'flex-end', backgroundColor: colors.navy, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 12 }}>
+        <View style={{ alignSelf: 'flex-end', backgroundColor: colors.ink, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 12 }}>
           <Text style={{ fontSize: 14, color: colors.onInk }}>Seninle gurur duyuyorum 🌟</Text>
         </View>
       </Block>
@@ -478,7 +478,7 @@ function StepChat(p: StepProps) {
       <Dim />
       <Trail d="M351 760 L380 760 L380 210 Q380 198 368 198 L205 198 Q193 198 193 186" />
       <Ring style={{ left: 150, top: 140, width: 86, height: 32 }} radius={16} badge={2} badgeAt={{ top: -14, right: -14 }}>
-        <Text style={{ fontSize: 15, fontWeight: '800', color: colors.navy }}>Mesajlar</Text>
+        <Text style={{ fontSize: 15, fontWeight: '800', color: colors.text }}>Mesajlar</Text>
       </Ring>
       <TabRing index={4} />
       <Coach {...p} title="Mesaj gönder" text={`Aile › Mesajlar: yazı, fotoğraf, sesli mesaj ya da emoji gönder. ${k.Ad} oyunda okur, sana yazıyla ya da emojiyle döner.`} style={{ left: 20, right: 32, top: 400 }} />
@@ -493,13 +493,13 @@ const BARS = [40, 70, 55, 90, 65, 80, 100];
 function StepProgress(p: StepProps) {
   return (
     <>
-      <Text style={{ position: 'absolute', left: 20, top: 54, fontSize: 26, fontWeight: '800', color: colors.navy }}>Gelişim</Text>
+      <Text style={{ position: 'absolute', left: 20, top: 54, fontSize: 26, fontWeight: '800', color: colors.text }}>Gelişim</Text>
       <Block top={330} height={120} />
       <TabBar hide={3} />
       <Dim />
       <Ring style={{ left: 20, right: 20, top: 110, height: 190 }} radius={18} badge={2} badgeAt={{ top: -12, right: -12 }} inner={{ alignItems: 'stretch', justifyContent: 'flex-start', padding: 16, gap: 10 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text style={{ fontSize: 15, fontWeight: '800', color: colors.navy }}>Günlük tutarlılık</Text>
+          <Text style={{ fontSize: 15, fontWeight: '800', color: colors.text }}>Günlük tutarlılık</Text>
           <Text style={{ fontSize: 13, fontWeight: '700', color: colors.ok }}>Seri: 4 gün</Text>
         </View>
         <View style={{ flex: 1, flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
@@ -516,8 +516,8 @@ function StepProgress(p: StepProps) {
 
 // Örnek çocuklar: harf ve renkler Ödüller ekranındakiyle aynı düzen
 const KIDS: { name: string; bal: number; tint: [string, string] }[] = [
-  { name: 'Nazlı', bal: 14, tint: ['#FDE7EA', '#B3263E'] },
-  { name: 'Can', bal: 6, tint: ['#E6F4EA', '#2F7D4A'] },
+  { name: 'Nazlı', bal: 14, tint: [colors.dangerBg, colors.danger] },
+  { name: 'Can', bal: 6, tint: [colors.okBg, colors.ok] },
 ];
 const R_ROWS: { icon: keyof typeof Ionicons.glyphMap; title: string; price: string; cost: number }[] = [
   { icon: 'film-outline', title: 'Film gecesi', price: '12 Güneş Taşı', cost: 12 },
@@ -540,9 +540,9 @@ function Balance({ k }: { k: number }) {
   return (
     <>
       <KidLetter k={k} size={32} />
-      <Text style={{ flex: 1, fontSize: 14, fontWeight: '600', color: colors.navy }}>{KIDS[k].name}</Text>
+      <Text style={{ flex: 1, fontSize: 14, fontWeight: '600', color: colors.text }}>{KIDS[k].name}</Text>
       <Ionicons name="sunny" size={14} color={GOLD} />
-      <Text style={{ fontSize: 16, fontWeight: '800', color: colors.navy }}>{KIDS[k].bal}</Text>
+      <Text style={{ fontSize: 16, fontWeight: '800', color: colors.text }}>{KIDS[k].bal}</Text>
       <Ionicons name="chevron-forward" size={14} color={colors.faint} />
     </>
   );
@@ -554,8 +554,8 @@ function Suggestions() {
     <View style={{ flexDirection: 'row', gap: 8 }}>
       {SUGGEST.map(([t, n]) => (
         <View key={t} style={st.sugChip}>
-          <Ionicons name="add" size={15} color={colors.navy} />
-          <Text style={{ fontSize: 13, fontWeight: '600', color: colors.navy }}>{t}</Text>
+          <Ionicons name="add" size={15} color={colors.ink} />
+          <Text style={{ fontSize: 13, fontWeight: '600', color: colors.text }}>{t}</Text>
           <Text style={{ fontSize: 12, fontWeight: '600', color: colors.muted }}>{n}</Text>
         </View>
       ))}
@@ -569,10 +569,10 @@ function RequestBand({ name }: { name: string }) {
     <>
       <View style={{ flex: 1 }}>
         <Text style={{ fontSize: 12, fontWeight: '600', color: colors.amber }}>{name} istiyor</Text>
-        <Text style={{ fontSize: 15, fontWeight: '700', color: colors.navy }}>Parkta oyun · 8 Güneş Taşı</Text>
+        <Text style={{ fontSize: 15, fontWeight: '700', color: colors.text }}>Parkta oyun · 8 Güneş Taşı</Text>
       </View>
-      <View style={[st.round, { backgroundColor: colors.card }]}><Ionicons name="close" size={18} color={colors.navy} /></View>
-      <View style={[st.round, { backgroundColor: colors.navy }]}><Ionicons name="checkmark" size={18} color={colors.onInk} /></View>
+      <View style={[st.round, { backgroundColor: colors.card }]}><Ionicons name="close" size={18} color={colors.ink} /></View>
+      <View style={[st.round, { backgroundColor: colors.ink }]}><Ionicons name="checkmark" size={18} color={colors.onInk} /></View>
     </>
   );
 }
@@ -581,10 +581,10 @@ function RewardsMock({ hide }: { hide?: 'bal' | 'sug' | 'letter' | 'req' }) {
   return (
     <>
       <View style={{ position: 'absolute', left: 14, right: 14, top: 50, height: 40, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <Ionicons name="chevron-back" size={22} color={colors.navy} />
-        <Text style={{ flex: 1, fontSize: 20, fontWeight: '700', color: colors.navy }}>Ödüller</Text>
-        <Ionicons name="information-circle-outline" size={22} color={colors.navy} />
-        <Ionicons name="time-outline" size={22} color={colors.navy} />
+        <Ionicons name="chevron-back" size={22} color={colors.ink} />
+        <Text style={{ flex: 1, fontSize: 20, fontWeight: '700', color: colors.text }}>Ödüller</Text>
+        <Ionicons name="information-circle-outline" size={22} color={colors.ink} />
+        <Ionicons name="time-outline" size={22} color={colors.ink} />
       </View>
       {hide !== 'bal' && KIDS.map((_, k) => (
         <View key={k} style={[st.balance, { left: 20 + k * ((W - 48) / 2 + 8), top: R_TOP.bal, width: (W - 48) / 2 }]}><Balance k={k} /></View>
@@ -592,16 +592,16 @@ function RewardsMock({ hide }: { hide?: 'bal' | 'sug' | 'letter' | 'req' }) {
       {hide !== 'req' && <View style={[st.request, { top: R_TOP.req }]}><RequestBand name="Nazlı" /></View>}
       <View style={{ position: 'absolute', left: 20, right: 20, top: R_TOP.sugLabel, flexDirection: 'row' }}>
         <Text style={{ flex: 1, fontSize: 13, fontWeight: '700', color: colors.text }}>Öneriler · dokun, eklensin</Text>
-        <Text style={{ fontSize: 14, fontWeight: '700', color: colors.navy }}>Tümü ›</Text>
+        <Text style={{ fontSize: 14, fontWeight: '700', color: colors.link }}>Tümü ›</Text>
       </View>
       {hide !== 'sug' && <View style={{ position: 'absolute', left: 20, top: R_TOP.sug }}><Suggestions /></View>}
-      <Text style={{ position: 'absolute', left: 20, top: R_TOP.title, fontSize: 16, fontWeight: '700', color: colors.navy }}>Ödüller</Text>
+      <Text style={{ position: 'absolute', left: 20, top: R_TOP.title, fontSize: 16, fontWeight: '700', color: colors.text }}>Ödüller</Text>
       <Block top={R_TOP.card} height={R_ROWS.length * 64} style={{ borderRadius: 14 }}>
         {R_ROWS.map((r, i) => (
           <View key={r.title} style={{ height: 64, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, borderTopWidth: i ? 1 : 0, borderTopColor: colors.line }}>
-            <View style={st.rIcon}><Ionicons name={r.icon} size={20} color={colors.navy} /></View>
+            <View style={st.rIcon}><Ionicons name={r.icon} size={20} color={colors.ink} /></View>
             <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 15, fontWeight: '600', color: colors.navy }}>{r.title}</Text>
+              <Text style={{ fontSize: 15, fontWeight: '600', color: colors.text }}>{r.title}</Text>
               <Text style={{ fontSize: 12, color: colors.muted }}>{r.price}</Text>
             </View>
             {KIDS.map((kid, k) => (
@@ -630,7 +630,7 @@ function StepAdd(p: StepProps) {
         <Suggestions />
       </Ring>
       <Ring style={{ right: 20, bottom: 34, width: 150, height: 56 }} radius={28} badge={2} badgeAt={{ top: -12, left: -12 }}
-        inner={{ backgroundColor: colors.navy, flexDirection: 'row', gap: 8 }}>
+        inner={{ backgroundColor: colors.ink, flexDirection: 'row', gap: 8 }}>
         <Ionicons name="add" size={20} color={colors.onInk} />
         <Text style={{ color: colors.onInk, fontSize: 15, fontWeight: '700' }}>Yeni ödül</Text>
       </Ring>
@@ -675,7 +675,7 @@ function GameRow({ r, claim }: { r: (typeof G_REWARDS)[number]; claim?: boolean 
       <Text style={{ flex: 1, fontSize: 15, fontWeight: '700', color: '#4A2F12' }}>{r.title}</Text>
       <View style={st.gStone} />
       <Text style={{ fontSize: 14, fontWeight: '800', color: '#4A2F12' }}>{r.cost}</Text>
-      {claim && <View style={st.gAsk}><Text style={{ fontSize: 13, fontWeight: '800', color: colors.onInk }}>İste</Text></View>}
+      {claim && <View style={st.gAsk}><Text style={{ fontSize: 13, fontWeight: '800', color: colors.white }}>İste</Text></View>}
     </>
   );
 }
@@ -727,7 +727,7 @@ function StepClaim(p: StepProps) {
       <GameShop hide="row" />
       <Dim />
       <Ring style={{ left: 20 + G.pad, right: 20 + G.pad, top: gRowTop(1), height: G.rowH }} radius={12} badge={1} badgeAt={{ top: -12, left: -12 }}
-        inner={{ flexDirection: 'row', justifyContent: 'flex-start', gap: 8, paddingHorizontal: 12, backgroundColor: colors.amberBg }}>
+        inner={{ flexDirection: 'row', justifyContent: 'flex-start', gap: 8, paddingHorizontal: 12, backgroundColor: PALETTE.amberBg[0] }}>
         <GameRow r={G_REWARDS[1]} claim />
       </Ring>
       <Coach {...p} title="Güneş Taşı kullanarak talep eder" text={`${k.Ad} yeterli Güneş Taşı biriktirince ödülü oyundan ister. Güneş Taşı, onayladığın adımlardan gelir: kolay 1, orta 2, zor 3.`}
@@ -742,7 +742,7 @@ function Ask({ total, onShow, onLater }: { total: number; onShow: () => void; on
   return (
     <>
       <View style={{ position: 'absolute', left: 20, top: 54 }}>
-        <Text style={{ fontSize: 26, fontWeight: '800', color: colors.navy }}>Merhaba!</Text>
+        <Text style={{ fontSize: 26, fontWeight: '800', color: colors.text }}>Merhaba!</Text>
       </View>
       <Block top={122} height={80} style={{ backgroundColor: colors.tealBg }} />
       <Block top={216} height={150} />
@@ -753,7 +753,7 @@ function Ask({ total, onShow, onLater }: { total: number; onShow: () => void; on
         <Text style={st.title} accessibilityRole="header">Moyo nasıl çalışır?</Text>
         <Text style={st.text}>Sorumluluk verirsin, çocuğun oyunda macera olarak yapar, sen onaylarsın. Kısaca göstereyim mi?</Text>
         <Pressable onPress={onShow} accessibilityRole="button" style={st.start}>
-          <Text style={{ fontSize: 15, fontWeight: '700', color: colors.onInk }}>Göster</Text>
+          <Text style={{ fontSize: 15, fontWeight: '700', color: colors.onCta }}>Göster</Text>
         </Pressable>
         <Pressable onPress={onLater} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'center', paddingVertical: 4 }}>
           <Text style={{ fontSize: 14, fontWeight: '600', color: colors.muted }}>Şimdi değil</Text>
@@ -774,28 +774,28 @@ const st = StyleSheet.create({
   tabText: { fontSize: 11, fontWeight: '600', color: colors.muted },
   avatar: { width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center' },
   card: { position: 'absolute', backgroundColor: colors.card, borderRadius: 22, padding: 18, gap: 10, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 20, shadowOffset: { width: 0, height: 16 }, elevation: 12 },
-  counter: { fontSize: 12, fontWeight: '700', color: colors.amber, backgroundColor: colors.amberBg, borderRadius: 10, paddingVertical: 3, paddingHorizontal: 9, overflow: 'hidden' },
-  title: { fontSize: 24, fontWeight: '800', color: colors.navy },
+  counter: { fontSize: 12, fontWeight: '700', color: colors.muted, backgroundColor: colors.inset, borderRadius: 10, paddingVertical: 3, paddingHorizontal: 9, overflow: 'hidden' },
+  title: { fontSize: 24, fontWeight: '800', color: colors.text },
   text: { fontSize: 15, color: colors.muted },
-  next: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
-  back: { width: 48, height: 48, borderRadius: 24, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
-  start: { marginTop: 4, height: 50, borderRadius: 14, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
+  next: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
+  back: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
+  start: { marginTop: 4, height: 50, borderRadius: 999, backgroundColor: colors.cta, alignItems: 'center', justifyContent: 'center' },
   chip: { alignSelf: 'flex-start', fontSize: 11, fontWeight: '700', color: colors.ok, backgroundColor: colors.okBg, borderRadius: 8, paddingVertical: 2, paddingHorizontal: 8, overflow: 'hidden' },
   preview: { position: 'absolute', left: 20, right: 110, bottom: 100, backgroundColor: colors.card, borderRadius: 18, padding: 12, gap: 8, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 10 }, elevation: 8 },
   previewRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   reviewPreview: { top: 232, bottom: 'auto', right: 20 },
-  previewText: { fontSize: 13, fontWeight: '600', color: colors.navy },
+  previewText: { fontSize: 13, fontWeight: '600', color: colors.text },
   check: { width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   coin: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.amberBg, borderRadius: 999, paddingHorizontal: 10, height: 30 },
   coinDot: { width: 14, height: 14, borderRadius: 7, backgroundColor: colors.gold },
-  fchip: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingLeft: 6, paddingRight: 12, borderRadius: 999, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
-  fchipOn: { backgroundColor: colors.navy, borderColor: colors.navy, paddingLeft: 12 },
-  fchipText: { fontSize: 13, fontWeight: '700', color: colors.navy },
+  fchip: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingLeft: 6, paddingRight: 12, borderRadius: 999, backgroundColor: colors.card, borderWidth: 1, borderColor: 'transparent' },
+  fchipOn: { backgroundColor: colors.sel, borderColor: colors.sel, paddingLeft: 12 },
+  fchipText: { fontSize: 13, fontWeight: '700', color: colors.text },
   tile: { flex: 1, borderRadius: 12, padding: 10, gap: 6, height: 70 },
-  tileText: { fontSize: 12, fontWeight: '700', color: colors.navy },
-  previewBtn: { height: 34, borderRadius: 10, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
-  quick: { flex: 1, height: 44, borderRadius: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
-  quickText: { fontSize: 13, fontWeight: '700', color: colors.navy },
+  tileText: { fontSize: 12, fontWeight: '700', color: colors.text },
+  previewBtn: { height: 34, borderRadius: 999, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
+  quick: { flex: 1, height: 44, borderRadius: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
+  quickText: { fontSize: 13, fontWeight: '700', color: colors.text },
   note: { fontSize: 12, lineHeight: 17, color: colors.muted },
   balance: { position: 'absolute', height: 52, borderRadius: 14, backgroundColor: colors.card, flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 10, paddingRight: 8 },
   request: { position: 'absolute', left: 20, right: 20, height: 58, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.amberBg, borderRadius: 14, paddingLeft: 12, paddingRight: 8 },
@@ -803,12 +803,12 @@ const st = StyleSheet.create({
   gBoard: { position: 'absolute', left: 20, right: 20, backgroundColor: '#F4E4BC', borderRadius: 16, borderWidth: 3, borderColor: '#8A5A2B' },
   gTab: { position: 'absolute', height: 36, borderRadius: 10, backgroundColor: '#E6D2A2', alignItems: 'center', justifyContent: 'center' },
   gTabOn: { backgroundColor: '#8A5A2B' },
-  gRow: { position: 'absolute', left: 34, right: 34, height: 54, borderRadius: 12, backgroundColor: colors.amberBg, borderWidth: 2, borderColor: '#D9BE85', flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12 },
-  gStone: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.gold, borderWidth: 2, borderColor: colors.amberEdge },
+  gRow: { position: 'absolute', left: 34, right: 34, height: 54, borderRadius: 12, backgroundColor: PALETTE.amberBg[0], borderWidth: 2, borderColor: '#D9BE85', flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12 },
+  gStone: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.gold, borderWidth: 2, borderColor: PALETTE.amberEdge[0] },
   gAsk: { marginLeft: 6, backgroundColor: colors.ok, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 6 },
   gHud: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(255,255,255,0.9)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   gHudText: { fontSize: 12, fontWeight: '800', color: '#4A2F12' },
   sugChip: { height: 40, paddingLeft: 10, paddingRight: 14, borderRadius: 20, backgroundColor: colors.card, flexDirection: 'row', alignItems: 'center', gap: 6 },
   rIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
-  newReward: { position: 'absolute', right: 20, bottom: 34, width: 150, height: 56, borderRadius: 28, backgroundColor: colors.navy, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  newReward: { position: 'absolute', right: 20, bottom: 34, width: 150, height: 56, borderRadius: 28, backgroundColor: colors.ink, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
 });

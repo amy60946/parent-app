@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from './lib/supabase';
-import { colors, radius } from './theme';
+import { colors, radius, shadow } from './theme';
 
 // Uzaktan ayar (ortak/sozlesme/admin.md "Uygulamaların okuması"): client_config('parent') açılışta ve öne gelişte okunur.
 // min_version > sürüm → "Güncelleme gerekli", maintenance → bakım ekranı, banner → kapatılabilir duyuru, flags → özellik aç/kapa.
@@ -79,7 +79,7 @@ export function ClientConfigProvider({ children }: { children: React.ReactNode }
 function Blocker({ icon, title, body, action, onAction }: { icon: keyof typeof Ionicons.glyphMap; title: string; body: string; action: string; onAction: () => void }) {
   return (
     <View style={styles.blocker}>
-      <View style={styles.blockIcon}><Ionicons name={icon} size={30} color={colors.navy} /></View>
+      <View style={styles.blockIcon}><Ionicons name={icon} size={30} color={colors.ink} /></View>
       <Text style={styles.title}>{title}</Text>
       <Text style={styles.body}>{body}</Text>
       <Pressable style={styles.cta} onPress={onAction}><Text style={styles.ctaText}>{action}</Text></Pressable>
@@ -92,10 +92,10 @@ function Banner({ text, onClose }: { text: string; onClose: () => void }) {
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.banner, { top: insets.top + 6 }]} accessibilityRole="alert">
-      <Ionicons name="megaphone-outline" size={18} color={colors.navy} />
-      <Text style={{ flex: 1, fontSize: 13, lineHeight: 18, color: colors.navy }}>{text}</Text>
+      <Ionicons name="megaphone-outline" size={18} color={colors.ink} />
+      <Text style={{ flex: 1, fontSize: 13, lineHeight: 18, color: colors.text }}>{text}</Text>
       <Pressable onPress={onClose} hitSlop={10} accessibilityLabel="Duyuruyu kapat">
-        <Ionicons name="close" size={18} color={colors.navy} />
+        <Ionicons name="close" size={18} color={colors.ink} />
       </Pressable>
     </View>
   );
@@ -103,10 +103,10 @@ function Banner({ text, onClose }: { text: string; onClose: () => void }) {
 
 const styles = StyleSheet.create({
   blocker: { flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 14 },
-  blockIcon: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.amberBg, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 22, fontWeight: '800', color: colors.navy, textAlign: 'center' },
+  blockIcon: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
+  title: { fontSize: 22, fontWeight: '800', color: colors.text, textAlign: 'center' },
   body: { fontSize: 15, lineHeight: 22, color: colors.muted, textAlign: 'center', maxWidth: 360 },
-  cta: { marginTop: 8, height: 52, minWidth: 200, paddingHorizontal: 24, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
-  ctaText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
-  banner: { position: 'absolute', left: 12, right: 12, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: radius.md, backgroundColor: colors.amberBg, borderWidth: 1, borderColor: colors.gold, shadowColor: '#0F1B3D', shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
+  cta: { marginTop: 8, height: 52, minWidth: 200, paddingHorizontal: 24, borderRadius: radius.pill, backgroundColor: colors.cta, alignItems: 'center', justifyContent: 'center' },
+  ctaText: { color: colors.onCta, fontSize: 15, fontWeight: '700' },
+  banner: { position: 'absolute', left: 12, right: 12, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: radius.md, backgroundColor: colors.card, ...shadow.float, elevation: 4 },
 });
