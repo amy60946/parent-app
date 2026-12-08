@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # App Store görselleri, "A · Döngü" tasarımı: gerçek ekranlar → panorama → 7 kare (iPhone 6.3" ve iPad 13").
 # Kullanım: bash store/dongu/build.sh   (önce: bash preview/build.sh)
-# Çıktı (depoya girmez): store/out/dongu/iphone/01–07.png (1206x2622), ipad/01–07.png (2064x2752), onizleme/*.jpg
+# Çıktı (depoya girmez): store/out/dongu/iphone/01–07.png (1206x2622), iphone69/01–07.png (1320x2868), ipad/01–07.png (2064x2752), onizleme/*.jpg
 # render.js kart kurallarını denetler (kart metni ekranda var mı, kart hiçbir öğeyi yarım kapatmıyor mu, ekranlar aynı hizada mı); biri bozulursa derleme durur.
 set -euo pipefail
 DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -18,4 +18,4 @@ fc-list : family | grep "Inter" >/dev/null || { echo "Inter yazı tipi kurulu de
 echo "› Gerçek ekranlar (deneme verisi, kurgusal adlar)"; node "$DIR/capture.js"
 echo "› Panorama";                                    node "$DIR/render.js"
 echo "› Kareler";                                     python3 "$DIR/slice.py"
-echo "✓ store/out/dongu/: iphone/01–07.png, ipad/01–07.png, onizleme/"
+echo "✓ store/out/dongu/: iphone/01–07.png (6,3\"), iphone69/01–07.png (6,9\"), ipad/01–07.png, onizleme/"
