@@ -56,8 +56,14 @@ printf '/d/*  /davet/  200\n' > "$OUT/_redirects"
   printf '/ebeveyn/fiyat/  /ebeveyn/  301\n/ebeveyn/fiyat  /ebeveyn/  301\n' >> "$OUT/_redirects"
   # Çerezsiz ziyaret sayımı (11 Aralık 2026; ortak sozlesme/admin.md "Tanıtım siteleri"): site/olcum.js, clinic-app
   # site/assets/olcum.js'in kopyası (eşit tutulur). Davet sayfasına eklenmez (adreste davet anahtarı var).
+  # Çerez bandı (ortak hukuk/47): site/cerez.js = clinic-app site/assets/cerez.js'in kopyası. Google Analytics ve Meta kimlikleri
+  # Cloudflare derleme değişkenlerinden (gizli değil): MOYO_GA_ID (G-…), MOYO_META_PIXEL_ID (rakam). Boşsa bant çıkmaz.
+  GA_ID="${MOYO_GA_ID:-}"; META_ID="${MOYO_META_PIXEL_ID:-}"
+  [[ -z "$GA_ID" || "$GA_ID" =~ ^G-[A-Z0-9]{4,}$ ]] || { echo "MOYO_GA_ID biçimi hatalı (G-XXXXXXX)"; exit 1; }
+  [[ -z "$META_ID" || "$META_ID" =~ ^[0-9]{6,20}$ ]] || { echo "MOYO_META_PIXEL_ID biçimi hatalı (yalnız rakam)"; exit 1; }
   cp "$ROOT/site/olcum.js" "$OUT/olcum.js"
-  find "$OUT" -name '*.html' -not -path "$OUT/davet/*" -print0 | xargs -0 sed -i 's#</body>#<script src="/olcum.js" defer></script></body>#'
+  sed "s/__GA_ID__/$GA_ID/; s/__META_ID__/$META_ID/" "$ROOT/site/cerez.js" > "$OUT/cerez.js"
+  find "$OUT" -name '*.html' -not -path "$OUT/davet/*" -print0 | xargs -0 sed -i 's#</body>#<script src="/olcum.js" defer></script><script src="/cerez.js" defer></script></body>#'
   if grep -q olcum "$OUT/davet/index.html"; then echo "Davet sayfasına sayım eklenmemeli"; exit 1; fi
   if find "$OUT" -name '*.html' -not -path "$OUT/davet/*" -exec grep -L '/olcum.js' {} + | grep .; then echo "Sayım betiği eksik (yukarıda)"; exit 1; fi
   printf '%s\n\n/.well-known/apple-app-site-association\n  Content-Type: application/json\n  Cache-Control: max-age=3600\n' "$SEC" > "$OUT/_headers"
