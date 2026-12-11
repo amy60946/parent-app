@@ -6,7 +6,7 @@ Durum (11 Aralık 2026): başlangıç kodu hazır, ilk derleme yapılmadı, ger�
 ## Yol
 
 Aynı kod; `expo prebuild --platform android` + Gradle, GitHub Actions'ta Linux makinede
-(`.github/workflows/android.yml` → `tools/ci/android-build.sh`). EAS bulutu kullanılmaz (iOS'taki gibi).
+(`.github/workflows/android.yml` → `tools/android/build.sh`). EAS bulutu kullanılmaz (iOS'taki gibi).
 `android/` klasörü depoya yazılmaz; her derlemede `app.json` + `app.config.js`'ten üretilir.
 
 ## Neler hazır
@@ -17,8 +17,8 @@ Aynı kod; `expo prebuild --platform android` + Gradle, GitHub Actions'ta Linux 
 | `app.config.js` | derlemede `versionCode` (iş numarası) ve varsa `google-services.json` |
 | `src/lib/notifications.ts` | Android bildirim kanalı `default` (izin penceresinden önce kurulur; sunucu aynı kanala gönderir) |
 | `src/components/Glass.tsx` | Android'de cam menü bulanıklık yerine yarı saydam düz dolgu |
-| `tools/ci/android-build.sh` | imza secret'ları varsa AAB, yoksa telefona kurulacak deneme APK'sı; JS paketinde sunucu adresi denetimi |
-| `tools/ci/play_upload.py` | AAB'yi Play iç deneme kanalına **taslak** yükler (yayına almaz) |
+| `tools/android/build.sh` | imza secret'ları varsa AAB, yoksa telefona kurulacak deneme APK'sı; JS paketinde sunucu adresi denetimi |
+| `tools/android/play_upload.py` | AAB'yi Play iç deneme kanalına **taslak** yükler (yayına almaz) |
 
 Bilerek dokunulmayanlar: renk teması Android'de açık değerlerle (koyu görünüm kararı bekliyor), ödeme (`purchases.ts`) yalnız iOS (Moyo ücretsiz).
 `expo-system-ui` yok: prebuild "userInterfaceStyle" için onu öneriyor; tarih seçici gibi yerel parçalar telefon koyu temadaysa koyu açılabilir. İlk denemede bakılır, gerekirse `npx expo install expo-system-ui`.
@@ -35,7 +35,15 @@ Bilerek dokunulmayanlar: renk teması Android'de açık değerlerle (koyu görü
 6. **Sonraki yüklemeler otomatik (isteğe bağlı):** Play Console → Kullanıcılar ve izinler → hizmet hesabı ekle (Google Cloud'da oluşturulur, "Sürümler" izni) → JSON'u `PLAY_SERVICE_ACCOUNT_JSON` secret'ı olarak ekle. Run workflow'da "Play iç deneme" kutusunu işaretle.
 7. **Davet bağlantısı:** Play Console → Uygulama bütünlüğü → Uygulama imzalama → SHA-256 parmak izi. `moyoapp.com.tr/.well-known/assetlinks.json` bu parmak iziyle yayınlanır (tanıtım sayfaları Moyo Mercek penceresinde: `site/build-cf.sh`).
 
-## Denenecekler (ilk derlemeden sonra, gerçek telefonda)
+## Telefonsuz deneme (kullanıcının Android telefonu yok, 11 Aralık 2026)
+
+1. **Deneme APK'sı:** her `[android]` derlemesi Actions › çalışma › Artifacts'ta `moyo-android-<no>` zip'i bırakır (imza secret'ları yoksa APK).
+2. **Android Studio emülatörü (Mac'te, ücretsiz):** https://developer.android.com/studio → kur → More Actions › Virtual Device Manager → Create device → "Pixel 8" → sistem görüntüsü "API 35" (Apple işlemcili Mac'te arm64) → Finish → ▶. APK dosyasını çalışan emülatörün penceresine sürükleyip bırak; uygulama kurulur.
+3. **Küçük ekran denemesi:** aynı yoldan "Pixel 4a" ya da "Medium Phone" ekle (eski ve küçük ekran).
+4. **Play ön yayın raporu:** AAB iç deneme kanalına yüklenince Play birkaç gerçek cihazda kendiliğinden açar; Play Console › Test ve yayın › Ön yayın raporu'nda çökme ve ekran görüntüleri.
+5. **Bildirim:** emülatörde "Google Play" yazan sistem görüntüsü seçilirse FCM bildirimleri de gelir.
+
+## Denenecekler (ilk derlemeden sonra, emülatörde ya da gerçek telefonda)
 
 - Giriş, e-posta bağlantısı (`parentapp://` dönüşü), davet bağlantısı, kod girme
 - Geri tuşu: açık pencere (Sheet, Dialog) kapanmalı, ekran geri gitmeli, uygulama kapanmamalı

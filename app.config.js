@@ -1,4 +1,4 @@
-// app.json temeldir; burası yalnız derleme anında değişen Android değerlerini ekler (tools/ci/android-build.sh).
+// app.json temeldir; burası yalnız derleme anında değişen Android değerlerini ekler (tools/android/build.sh).
 // - ANDROID_VERSION_CODE: Play her yüklemede daha büyük bir sayı ister (CI iş numarasını verir).
 // - google-services.json: Firebase bildirim ayarı; dosya yoksa (yerel deneme, secret eklenmemiş) bildirimsiz derlenir.
 const fs = require('fs');
