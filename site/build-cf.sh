@@ -54,6 +54,12 @@ PY
 printf '/d/*  /davet/  200\n' > "$OUT/_redirects"
   # Moyo Ebeveyn fiyat sayfası kalktı (8 Aralık 2026, ürün ücretsiz): eski adres boşa düşmesin, Moyo Ebeveyn sayfasına
   printf '/ebeveyn/fiyat/  /ebeveyn/  301\n/ebeveyn/fiyat  /ebeveyn/  301\n' >> "$OUT/_redirects"
+  # Çerezsiz ziyaret sayımı (11 Aralık 2026; ortak sozlesme/admin.md "Tanıtım siteleri"): site/olcum.js, clinic-app
+  # site/assets/olcum.js'in kopyası (eşit tutulur). Davet sayfasına eklenmez (adreste davet anahtarı var).
+  cp "$ROOT/site/olcum.js" "$OUT/olcum.js"
+  find "$OUT" -name '*.html' -not -path "$OUT/davet/*" -print0 | xargs -0 sed -i 's#</body>#<script src="/olcum.js" defer></script></body>#'
+  if grep -q olcum "$OUT/davet/index.html"; then echo "Davet sayfasına sayım eklenmemeli"; exit 1; fi
+  if find "$OUT" -name '*.html' -not -path "$OUT/davet/*" -exec grep -L '/olcum.js' {} + | grep .; then echo "Sayım betiği eksik (yukarıda)"; exit 1; fi
   printf '%s\n\n/.well-known/apple-app-site-association\n  Content-Type: application/json\n  Cache-Control: max-age=3600\n' "$SEC" > "$OUT/_headers"
   echo "✓ dist-site/ hazır (AASA: $TEAM.$BUNDLE_ID)";;
 ebeveyn)
