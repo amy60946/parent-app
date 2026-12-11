@@ -13,7 +13,7 @@ Aynı kod; `expo prebuild --platform android` + Gradle, GitHub Actions'ta Linux 
 
 | Yer | Ne |
 | --- | --- |
-| `app.json` › `android` | paket `com.moyoapp.ebeveyn` (**karar bekliyor**: Play'de ilk yayından sonra değişmez), bildirim izni, kamera kapalı, davet bağlantısı `https://moyoapp.com.tr/d/…` (`autoVerify`) |
+| `app.json` › `android` | paket `com.parentapp.ebeveyn` (kullanıcı kararı 11 Aralık 2026; Play'de ilk yayından sonra değişmez), bildirim izni, kamera kapalı, davet bağlantısı `https://moyoapp.com.tr/d/…` (`autoVerify`) |
 | `app.config.js` | derlemede `versionCode` (iş numarası) ve varsa `google-services.json` |
 | `src/lib/notifications.ts` | Android bildirim kanalı `default` (izin penceresinden önce kurulur; sunucu aynı kanala gönderir) |
 | `src/components/Glass.tsx` | Android'de cam menü bulanıklık yerine yarı saydam düz dolgu |
@@ -25,7 +25,7 @@ Bilerek dokunulmayanlar: renk teması Android'de açık değerlerle (koyu görü
 
 ## Senin yapacakların (sırayla)
 
-1. **Paket adı kararı.** Önerim `com.moyoapp.ebeveyn`. Başka ad istersen `app.json` ve `android.yml`'de tek satır.
+1. **Paket adı kararı.** Önerim `com.parentapp.ebeveyn`. Başka ad istersen `app.json` ve `android.yml`'de tek satır.
 2. **Google Play geliştirici hesabı:** https://play.google.com/console → hesap aç (bir kerelik 25 dolar). Uygulama oluştur → ad "Moyo", varsayılan dil Türkçe, ücretsiz.
 3. **Firebase (bildirim):** https://console.firebase.google.com → Proje ekle → Android uygulaması ekle → paket adı → `google-services.json` indir. Dosyanın içeriğini GitHub → Settings → Secrets and variables → Actions → New repository secret → ad `ANDROID_GOOGLE_SERVICES_JSON` olarak ekle (sohbete yapıştırma).
 4. **Yükleme anahtarı (bir kez, kendi bilgisayarında):**

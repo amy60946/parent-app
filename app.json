@@ -171,7 +171,7 @@
       ]
     },
     "android": {
-      "package": "com.moyoapp.ebeveyn",
+      "package": "com.parentapp.ebeveyn",
       "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#16113A",

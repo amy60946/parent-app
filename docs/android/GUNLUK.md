@@ -2,7 +2,8 @@
 
 Yalnız Android; iOS kayıtları `docs/DURUM.md`. Ortak Android günlüğü: ortak `android/DURUM.md`. En yeni üstte.
 
+- 2026-12-11 · Paket adları kullanıcı kararıyla: `com.parentapp.ebeveyn` (Moyo), `com.clinicapp.uzman` (Moyo Mercek, iOS ile aynı), `com.gameapp.oyun` (Moyo Oyun; Java paketi de `com.gameapp.pofi`). Play'de ilk yüklemeden sonra değişmez.
 - 2026-12-11 · **İlk Android deneme APK'sı derlendi** (iş 48741226515, artifact `moyo-android-3`, 54 MB; imzasız deneme, Play'e yüklenemez). Emülatörde denenecek.
 - 2026-12-11 · İlk deneme derlemesi (iş 48739293950) Gradle yayın denetiminde bellek yetmediği için düştü (Metaspace); build.sh Gradle belleğini 6 GB / 2 GB yapıyor.
 - 2026-12-11 · Android dosyaları ayrı klasörlerde (`docs/android/`, `tools/android/`); ilk deneme derlemesi `[android]` ile başlatıldı.
-- 2026-12-11 · Başlangıç kodu: paket `com.moyoapp.ebeveyn` (karar bekliyor), bildirim kanalı, cam menü yedeği, Gradle derleme işi.
+- 2026-12-11 · Başlangıç kodu: paket `com.parentapp.ebeveyn`, bildirim kanalı, cam menü yedeği, Gradle derleme işi.
