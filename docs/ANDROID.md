@@ -1,0 +1,50 @@
+# Moyo (ParentApp) — Android
+
+Plan belgesi: "Moyo ekosistemi: Android geçiş planı" (https://claude.ai/artifact/XWnAEzZGqA27AVp35LCQ8y).
+Durum (11 Aralık 2026): başlangıç kodu hazır, ilk derleme yapılmadı, gerçek cihazda denenmedi.
+
+## Yol
+
+Aynı kod; `expo prebuild --platform android` + Gradle, GitHub Actions'ta Linux makinede
+(`.github/workflows/android.yml` → `tools/ci/android-build.sh`). EAS bulutu kullanılmaz (iOS'taki gibi).
+`android/` klasörü depoya yazılmaz; her derlemede `app.json` + `app.config.js`'ten üretilir.
+
+## Neler hazır
+
+| Yer | Ne |
+| --- | --- |
+| `app.json` › `android` | paket `com.moyoapp.ebeveyn` (**karar bekliyor**: Play'de ilk yayından sonra değişmez), bildirim izni, kamera kapalı, davet bağlantısı `https://moyoapp.com.tr/d/…` (`autoVerify`) |
+| `app.config.js` | derlemede `versionCode` (iş numarası) ve varsa `google-services.json` |
+| `src/lib/notifications.ts` | Android bildirim kanalı `default` (izin penceresinden önce kurulur; sunucu aynı kanala gönderir) |
+| `src/components/Glass.tsx` | Android'de cam menü bulanıklık yerine yarı saydam düz dolgu |
+| `tools/ci/android-build.sh` | imza secret'ları varsa AAB, yoksa telefona kurulacak deneme APK'sı; JS paketinde sunucu adresi denetimi |
+| `tools/ci/play_upload.py` | AAB'yi Play iç deneme kanalına **taslak** yükler (yayına almaz) |
+
+Bilerek dokunulmayanlar: renk teması Android'de açık değerlerle (koyu görünüm kararı bekliyor), ödeme (`purchases.ts`) yalnız iOS (Moyo ücretsiz).
+`expo-system-ui` yok: prebuild "userInterfaceStyle" için onu öneriyor; tarih seçici gibi yerel parçalar telefon koyu temadaysa koyu açılabilir. İlk denemede bakılır, gerekirse `npx expo install expo-system-ui`.
+
+## Senin yapacakların (sırayla)
+
+1. **Paket adı kararı.** Önerim `com.moyoapp.ebeveyn`. Başka ad istersen `app.json` ve `android.yml`'de tek satır.
+2. **Google Play geliştirici hesabı:** https://play.google.com/console → hesap aç (bir kerelik 25 dolar). Uygulama oluştur → ad "Moyo", varsayılan dil Türkçe, ücretsiz.
+3. **Firebase (bildirim):** https://console.firebase.google.com → Proje ekle → Android uygulaması ekle → paket adı → `google-services.json` indir. Dosyanın içeriğini GitHub → Settings → Secrets and variables → Actions → New repository secret → ad `ANDROID_GOOGLE_SERVICES_JSON` olarak ekle (sohbete yapıştırma).
+4. **Yükleme anahtarı (bir kez, kendi bilgisayarında):**
+   `keytool -genkeypair -v -keystore moyo-upload.jks -alias moyo -keyalg RSA -keysize 2048 -validity 10000`
+   Sonra `base64 -i moyo-upload.jks | pbcopy` (Mac) ile içeriği kopyala, secret'lar: `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (= moyo), `ANDROID_KEY_PASSWORD`. Dosyayı güvenli bir yerde sakla; kaybolursa Play App Signing ile sıfırlatılır.
+5. **İlk yükleme elle:** Actions → "Android (Play)" → Run workflow → derleme bitince "Artifacts"tan AAB'yi indir → Play Console → Test ve yayın → İç deneme → Yeni sürüm → AAB'yi bırak. (Play, API ile yüklemeye ilk elle yüklemeden sonra izin verir.)
+6. **Sonraki yüklemeler otomatik (isteğe bağlı):** Play Console → Kullanıcılar ve izinler → hizmet hesabı ekle (Google Cloud'da oluşturulur, "Sürümler" izni) → JSON'u `PLAY_SERVICE_ACCOUNT_JSON` secret'ı olarak ekle. Run workflow'da "Play iç deneme" kutusunu işaretle.
+7. **Davet bağlantısı:** Play Console → Uygulama bütünlüğü → Uygulama imzalama → SHA-256 parmak izi. `moyoapp.com.tr/.well-known/assetlinks.json` bu parmak iziyle yayınlanır (tanıtım sayfaları Moyo Mercek penceresinde: `site/build-cf.sh`).
+
+## Denenecekler (ilk derlemeden sonra, gerçek telefonda)
+
+- Giriş, e-posta bağlantısı (`parentapp://` dönüşü), davet bağlantısı, kod girme
+- Geri tuşu: açık pencere (Sheet, Dialog) kapanmalı, ekran geri gitmeli, uygulama kapanmamalı
+- Klavye: `KeyboardAvoidingView` Android'de `undefined` davranışla; formların altı klavyede kalmamalı
+- Bildirim: izin penceresi, bildirime dokununca doğru ekran
+- Ses kaydı ve oynatma, fotoğraf seçme, tarih seçici
+- Cam alt menü, gölgeler, güvenli alan (kenardan kenara ekranda alt gezinme çubuğu)
+
+## Sunucu
+
+Bildirim gönderimi bugün yalnız Apple'a (ortak `supabase/functions/push-apns`). Android için FCM gönderimi ortakta öneri:
+ortak `DURUM.md` 11 Aralık 2026 satırı. Uygulama jetonu zaten `register_push_token(…, p_platform: 'android')` ile kaydeder.

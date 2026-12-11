@@ -171,7 +171,8 @@
       ]
     },
     "android": {
-      "package": "com.parentapp.ios",
+      "package": "com.moyoapp.ebeveyn",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#16113A",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -180,7 +181,29 @@
       },
       "permissions": [
         "android.permission.RECORD_AUDIO",
-        "android.permission.MODIFY_AUDIO_SETTINGS"
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.POST_NOTIFICATIONS"
+      ],
+      "blockedPermissions": [
+        "android.permission.CAMERA",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ],
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "moyoapp.com.tr",
+              "pathPrefix": "/d/"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
       ]
     },
     "web": {

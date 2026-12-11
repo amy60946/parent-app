@@ -28,6 +28,18 @@ if (Platform.OS !== 'web') {
   });
 }
 
+// Android 8+: bildirim bir kanala bağlı olmalı; Android 13+'ta izin penceresi kanal yokken açılmaz. Sunucu (FCM) aynı
+// kanal adını gönderir (ortak push işlevi, `default`). iOS ve web'de bir şey yapmaz.
+export const ANDROID_CHANNEL = 'default';
+async function ensureAndroidChannel() {
+  if (Platform.OS !== 'android') return;
+  await Notifications.setNotificationChannelAsync(ANDROID_CHANNEL, {
+    name: 'Bildirimler',
+    importance: Notifications.AndroidImportance.DEFAULT,
+    lightColor: '#6670EE',
+  });
+}
+
 export async function pushEnabled() {
   return (await AsyncStorage.getItem(OFF_KEY)) !== '1';
 }
@@ -46,6 +58,7 @@ export async function registerForPush(ask = false): Promise<'ok' | 'denied' | 'u
   if (Platform.OS === 'web') return 'unavailable';
   if (!(await pushEnabled())) return 'off';
   try {
+    await ensureAndroidChannel();
     let { status } = await Notifications.getPermissionsAsync();
     if (status !== 'granted' && ask) ({ status } = await Notifications.requestPermissionsAsync());
     if (status !== 'granted') return status === 'undetermined' ? 'undetermined' : 'denied';
