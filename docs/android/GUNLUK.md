@@ -2,6 +2,7 @@
 
 Yalnız Android; iOS kayıtları `docs/DURUM.md`. Ortak Android günlüğü: ortak `android/DURUM.md`. En yeni üstte.
 
+- 2026-12-12 · Kullanıcı: Firebase projesi açıldı, `ANDROID_GOOGLE_SERVICES_JSON` (GitHub) ve `FCM_SERVICE_ACCOUNT` (Supabase) eklendi; Google Analytics kapalı. Bildirimli derleme başlatıldı; imzalı derlemede AAB'nin yanında aynı anahtarla imzalı APK da üretiliyor (emülatör için).
 - 2026-12-12 · **İlk imzalı AAB hazır** (iş 48929854318, artifact `moyo-android-6`, versionCode 6, Firebase'siz). Kullanıcı Play iç test kanalına elle yükleyecek (ilk yükleme API ile yapılamaz).
 - 2026-12-12 · Kullanıcı: Play Console'da Moyo oluşturuldu, yükleme anahtarı secret'ları eklendi, deneme APK'sı emülatörde sorunsuz açıldı. İlk imzalı AAB derlemesi başlatıldı.
 - 2026-12-11 · Paket adları kullanıcı kararıyla: `com.parentapp.ebeveyn` (Moyo), `com.clinicapp.uzman` (Moyo Mercek, iOS ile aynı), `com.gameapp.oyun` (Moyo Oyun; Java paketi de `com.gameapp.pofi`). Play'de ilk yüklemeden sonra değişmez.
