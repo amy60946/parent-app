@@ -112,6 +112,19 @@ export async function setBadge(n: number) {
   try { await Notifications.setBadgeCountAsync(n); } catch { /* izin yoksa önemsiz */ }
 }
 
+// Android (FCM): veri alanları yalnız metin taşır. Sunucu (ortak push-apns, Android bölümü) bütün veriyi ayrıca `body`
+// alanında JSON olarak da gönderir; iç içe değerler JSON metnidir. iOS'taki nesneyle aynı biçime getirilir.
+export function pushData(raw: unknown): Record<string, any> {
+  const d: Record<string, any> = raw && typeof raw === 'object' ? { ...(raw as Record<string, any>) } : {};
+  if (typeof d.body === 'string') {
+    try { const b = JSON.parse(d.body); if (b && typeof b === 'object' && !Array.isArray(b)) Object.assign(d, b); } catch { /* düz metin */ }
+  }
+  for (const [k, v] of Object.entries(d)) {
+    if (typeof v === 'string' && /^[[{]/.test(v)) { try { d[k] = JSON.parse(v); } catch { /* düz metin */ } }
+  }
+  return d;
+}
+
 // Bildirime dokununca: data.kind'a göre hangi ekran açılacak
 // Görülen dokunuşlar uygulama boyunca tutulur: dinleyici yeniden kurulunca son bildirim ikinci kez açılmasın
 const seenTaps = new Set<string>();
@@ -121,7 +134,7 @@ export function onNotificationTap(handler: (data: Record<string, any>) => void) 
   const handle = (r: Notifications.NotificationResponse | null) => {
     if (!r || seen.has(r.notification.request.identifier)) return;
     seen.add(r.notification.request.identifier);
-    handler(r.notification.request.content.data ?? {});
+    handler(pushData(r.notification.request.content.data));
   };
   Notifications.getLastNotificationResponseAsync().then(handle).catch(() => {});
   const sub = Notifications.addNotificationResponseReceivedListener(handle);
