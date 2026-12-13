@@ -15,7 +15,7 @@ Aynı kod; `expo prebuild --platform android` + Gradle, GitHub Actions'ta Linux 
 | --- | --- |
 | `app.json` › `android` | paket `com.parentapp.ebeveyn` (kullanıcı kararı 11 Aralık 2026; Play'de ilk yayından sonra değişmez), bildirim izni, kamera kapalı, davet bağlantısı `https://moyoapp.com.tr/d/…` (`autoVerify`) |
 | `app.config.js` | derlemede `versionCode` (iş numarası) ve varsa `google-services.json` |
-| `src/lib/notifications.ts` | Android bildirim kanalı `default` (izin penceresinden önce kurulur; sunucu aynı kanala gönderir) |
+| `src/lib/notifications.ts` | Android bildirim kanalı `default` (izin penceresinden önce kurulur; sunucu aynı kanala gönderir); `pushData` FCM verisini iOS biçimine getirir |
 | `src/components/Glass.tsx` | Android'de cam menü bulanıklık yerine yarı saydam düz dolgu |
 | `tools/android/build.sh` | imza secret'ları varsa AAB, yoksa telefona kurulacak deneme APK'sı; JS paketinde sunucu adresi denetimi |
 | `tools/android/play_upload.py` | AAB'yi Play iç deneme kanalına **taslak** yükler (yayına almaz) |
