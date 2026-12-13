@@ -19,3 +19,12 @@ dist-site/
 __pycache__/
 brand/out/
 site/yeni/out/
+
+# Android: prebuild çıktısı ve Firebase dosyası (CI secret’tan yazar)
+/android/
+/ios/
+google-services.json
+*.jks
+*.keystore
+
+build-android/

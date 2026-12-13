@@ -12,6 +12,7 @@ import { colors } from '../theme';
  * Gölge yüzeyin kendisinde (içeriği kırpmaz), bulanıklık kendi yuvarlak katmanında kırpılır. */
 
 const WEB = Platform.OS === 'web';
+const ANDROID = Platform.OS === 'android';
 const BLUR = 'blur(22px) saturate(180%)';
 const EDGE = 'rgba(0,0,0,0.05)';
 const SHINE = 'rgba(255,255,255,0.95)';
@@ -31,8 +32,15 @@ export function GlassFill({ radius }: { radius: number }) {
   if (WEB) return null; // web'de bulanıklık ve dolgu yüzeyin kendi stilinde
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius, overflow: 'hidden' }]}>
-      <BlurView tint="systemUltraThinMaterialLight" intensity={80} style={StyleSheet.absoluteFill} />
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(255,255,255,0.38)' }]} />
+      {ANDROID ? (
+        // Android: expo-blur'un bulanıklığı deneysel ve yavaş; aynı açık camı yarı saydam düz dolguyla çizer
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(255,255,255,0.86)' }]} />
+      ) : (
+        <>
+          <BlurView tint="systemUltraThinMaterialLight" intensity={80} style={StyleSheet.absoluteFill} />
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(255,255,255,0.38)' }]} />
+        </>
+      )}
       <View style={[StyleSheet.absoluteFill, { borderRadius: radius, borderTopWidth: 1, borderColor: SHINE }]} />
     </View>
   );
