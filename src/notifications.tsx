@@ -35,7 +35,8 @@ export function NotificationsProvider({ userId, children }: { userId: string; ch
       })
       .subscribe();
     // Ön plana dönünce eşitle (arka plandayken kaçan olaylar)
-    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') reload(); });
+    // Bildirim izni telefon ayarlarından sonradan açılırsa anahtar da kaydolsun (sistem penceresi burada açılmaz).
+    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') { reload(); registerForPush(); } });
     return () => { supabase.removeChannel(channel); sub.remove(); };
   }, [userId, reload]);
 
