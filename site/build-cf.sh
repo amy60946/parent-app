@@ -7,7 +7,7 @@
 # Gerekli değişkenler:
 #   site:    APPLE_TEAM_ID (10 karakter; Apple Developer › Membership details › Team ID; gizli değil, AASA dosyasında herkese açık)
 #   ebeveyn: EXPO_PUBLIC_SUPABASE_URL, EXPO_PUBLIC_SUPABASE_KEY (yalnız publishable anahtar; sb_secret_/service_role reddedilir),
-#            APPLE_TEAM_ID (isteğe bağlı; /auth için AASA, ortak akislar.md 30)
+#            APPLE_TEAM_ID (isteğe bağlı, varsayılan GZQ35LWMF4; /auth için AASA, ortak akislar.md 30)
 # Önizleme ve eski tek parça düzen için site/build.sh duruyor (kök + /app/).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -80,8 +80,9 @@ ebeveyn)
   grep -q "$(echo "$EXPO_PUBLIC_SUPABASE_URL" | sed 's#https://##')" -r "$OUT/_expo" || { echo "Derlemede Supabase adresi yok"; exit 1; }
   printf '%s\n  Permissions-Policy: camera=(self), microphone=(self), geolocation=()\n' "$SEC" > "$OUT/_headers"
   # Universal Links (ortak akislar.md 30): e-postadaki https://ebeveyn.moyoapp.com.tr/auth bağlantısı Moyo yüklü
-  # iPhone / iPad'de uygulamayı açar (app.json associatedDomains). APPLE_TEAM_ID yoksa dosya yazılmaz (bağlantı web'de açılır).
-  TEAM="${APPLE_TEAM_ID:-}"
+  # iPhone / iPad'de uygulamayı açar (app.json associatedDomains). Team ID gizli değil (kök alan adındaki AASA'da herkese açık);
+  # Cloudflare'de değişken verilmezse varsayılan kullanılır (Koordinatör iletisi 14 Aralık 2026).
+  TEAM="${APPLE_TEAM_ID:-GZQ35LWMF4}"
   if [[ "$TEAM" =~ ^[A-Z0-9]{10}$ ]]; then
     mkdir -p "$OUT/.well-known"
     printf '{\n  "applinks": {\n    "details": [\n      { "appIDs": ["%s.%s"], "components": [{ "/": "/auth", "comment": "E-posta bağlantıları (şifre yenileme, e-posta onayı)" }] }\n    ]\n  }\n}\n' "$TEAM" "$BUNDLE_ID" > "$OUT/.well-known/apple-app-site-association"
