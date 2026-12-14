@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, TextInput, Pressable, ScrollView, Alert, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, TextInput, Pressable, ScrollView, Alert, StyleSheet, ActivityIndicator, Linking } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import NotificationBell from '../components/NotificationBell';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -34,9 +34,11 @@ import { afterModal } from '../lib/modal';
 import { useTabBarScroll } from '../lib/tabBarScroll';
 import { errorText } from '../lib/errors';
 import { tick, tap } from '../lib/haptics';
+import { track } from '../lib/track';
 
 type Tab = 'general' | 'mail' | 'account';
-const soon = () => Alert.alert('Yakında', 'Bu özellik sonraki sürümde.');
+// Geri bildirim: destek sayfası (yasal metinlerdeki iletişim yolu; App Store destek adresiyle aynı)
+const SUPPORT_URL = 'https://moyoapp.com.tr/destek';
 
 export default function FamilyScreen({ onLogout }: { onLogout?: () => void }) {
   const { parent, children, messages } = useStore();
@@ -394,10 +396,12 @@ function Mail() {
 
 /* ---------- Hesap ---------- */
 
-type AccountRow = 'manage' | 'password' | 'join' | 'clinic' | 'notifications' | 'notifSettings' | 'guide' | 'legal' | 'other';
+type AccountRow = 'manage' | 'password' | 'join' | 'clinic' | 'notifications' | 'notifSettings' | 'guide' | 'legal' | 'feedback' | 'other';
 
-// Moyo ücretsiz (8 Aralık 2026): Üyelik satırı yok; App Store aboneliği olan aile iOS Ayarlar › Abonelikler'den yönetir
-const accountRows: { icon: keyof typeof Ionicons.glyphMap; label: string; id?: AccountRow }[] = [
+// Moyo ücretsiz (8 Aralık 2026): Üyelik satırı yok; App Store aboneliği olan aile iOS Ayarlar › Abonelikler'den yönetir.
+// "Yakında" satırları (Uygulamayı puanla, Ebeveyn kaynakları, Ebeveyn topluluğu, Yardım merkezi) 1.0.0'da yok: App Review
+// yer tutucu özelliği eksik sayabilir (Guideline 2.1; Koordinatör taraması 14 Aralık 2026). Geri bildirim destek sayfasını açar.
+const accountRows: { icon: keyof typeof Ionicons.glyphMap; label: string; id: AccountRow }[] = [
   { icon: 'person-outline', label: 'Hesabı yönet', id: 'manage' },
   { icon: 'key-outline', label: 'Şifre değiştir', id: 'password' }, // ortak akislar.md 31
   { icon: 'keypad-outline', label: 'Kod gir', id: 'join' },
@@ -406,11 +410,7 @@ const accountRows: { icon: keyof typeof Ionicons.glyphMap; label: string; id?: A
   { icon: 'briefcase-outline', label: 'Uzmanım', id: 'clinic' },
   { icon: 'compass-outline', label: 'Nasıl kullanılır?', id: 'guide' },
   { icon: 'shield-checkmark-outline', label: 'Yasal ve gizlilik', id: 'legal' },
-  { icon: 'create-outline', label: 'Geri bildirim gönder' },
-  { icon: 'star-outline', label: 'Uygulamayı puanla' },
-  { icon: 'book-outline', label: 'Ebeveyn kaynakları' },
-  { icon: 'happy-outline', label: 'Ebeveyn topluluğu' },
-  { icon: 'help-circle-outline', label: 'Yardım merkezi' },
+  { icon: 'create-outline', label: 'Geri bildirim gönder', id: 'feedback' },
 ];
 
 function Account({ onLogout }: { onLogout?: () => void }) {
@@ -421,12 +421,14 @@ function Account({ onLogout }: { onLogout?: () => void }) {
     : id === 'notifSettings' ? navigation.navigate('NotificationSettings')
     : id === 'clinic' ? navigation.navigate('Uzmanım')
     : id === 'legal' ? navigation.navigate('LegalDocs')
-    : id === 'password' ? navigation.navigate('PasswordChange') : setOpen(id));
+    : id === 'password' ? navigation.navigate('PasswordChange')
+    : id === 'feedback' ? (track('settings.feedback'), Linking.openURL(SUPPORT_URL).catch(() => Alert.alert('Açılamadı', SUPPORT_URL)))
+    : setOpen(id));
   return (
     <ScrollView {...bar.scrollProps} contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: bar.contentInsetBottom }}>
       <Card style={{ padding: 0 }}>
         {accountRows.map((r, i) => (
-          <Pressable key={r.label} onPress={r.id ? () => pick(r.id!) : soon} style={styles.accRow}>
+          <Pressable key={r.label} onPress={() => pick(r.id)} style={styles.accRow}>
             {i > 0 && <View style={[styles.rowSep, { left: 50 }]} />}
             <Ionicons name={r.icon} size={20} color={colors.ink} />
             <Text style={{ flex: 1, fontSize: 15, color: colors.text }}>{r.label}</Text>
