@@ -81,7 +81,8 @@ export function NotificationsProvider({ userId, children }: { userId: string; ch
         setItems(prev => prev.some(n => n.id === id) ? prev.filter(n => n.id !== id) : prev);
       })
       .subscribe(status => { if (status === 'SUBSCRIBED') reload(); });
-    const sub = AppState.addEventListener('change', s => { if (s === 'active') reload(); });
+    // Bildirim izni telefon ayarlarından sonradan açılırsa anahtar da kaydolsun (sistem penceresi burada açılmaz).
+    const sub = AppState.addEventListener('change', s => { if (s === 'active') { reload(); registerForPush(); } });
     return () => { waiting.current = []; version.current++; supabase.removeChannel(channel); sub.remove(); };
   }, [userId, reload]);
 
