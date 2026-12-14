@@ -11,6 +11,7 @@ import { Avatar, Segmented, Card } from '../components/ui';
 import DateField from '../components/DateField';
 import Sheet from '../components/Sheet';
 import { CodeBox } from '../components/CodeBox';
+import { GameSetupCard } from '../components/GameSetupCard';
 import Onboarding from '../components/Onboarding';
 import Info, { InfoTitle } from '../components/Info';
 import CodeEntry, { CodeResult } from '../components/CodeEntry';
@@ -289,15 +290,9 @@ function ChildInfo({ id }: { id: string }) {
         <AgeBandPicker value={c.ageBand} birthday={c.birthday} onChange={(b) => setChildAgeBand(c.id, b)} />
       </Card>
       <Card style={{ gap: 12 }}>
-        <InfoTitle title="Giriş kodu" style={styles.h} info={`${c.name}, Moyo Oyun'a bu kodla ya da QR ile giriş yapar. Tabletteki oyunda "QR okut"a dokunması yeterli; bilgisayarda kodu yazar. Kod 15 dakika geçerlidir; yeni kod üretince eskisi geçersiz olur.`} />
-        {code ? (
-          <CodeBox code={code} busy={busy} onRenew={issue} qr={`pofiadasi://baglan?kod=${code.code}`}
-            shareText={`${c.name} için Moyo Oyun giriş kodu: ${code.code} (15 dakika geçerli)`} />
-        ) : (
-          <Pressable style={[styles.cta, busy && { opacity: 0.6 }]} disabled={busy} onPress={() => { tap(); issue(); }}>
-            <Text style={styles.ctaText}>Giriş kodu üret</Text>
-          </Pressable>
-        )}
+        {/* Oyunu indirme kartı (ortak akislar.md 32): indir → kodu yaz → bağlandı */}
+        <InfoTitle title="Moyo Oyun" style={styles.h} info={`${c.name} Moyo Oyun'u kendi tabletinde ya da telefonunda oynar. Oyunu indirip açınca giriş ekranındaki kutuya kodu yazar ya da oyunda "QR okut"a dokunur. Kod 15 dakika geçerlidir; yeni kod üretince eskisi geçersiz olur.`} />
+        <GameSetupCard name={c.name} linked={c.linked} code={code} busy={busy} onIssue={issue} />
         {c.linked && (
           <Pressable onPress={unlink} style={styles.logout} accessibilityLabel="Cihaz bağlantısını kaldır">
             <Text style={{ color: colors.danger, fontWeight: '700' }}>Cihaz bağlantısını kaldır</Text>
@@ -399,11 +394,12 @@ function Mail() {
 
 /* ---------- Hesap ---------- */
 
-type AccountRow = 'manage' | 'join' | 'clinic' | 'notifications' | 'notifSettings' | 'guide' | 'legal' | 'other';
+type AccountRow = 'manage' | 'password' | 'join' | 'clinic' | 'notifications' | 'notifSettings' | 'guide' | 'legal' | 'other';
 
 // Moyo ücretsiz (8 Aralık 2026): Üyelik satırı yok; App Store aboneliği olan aile iOS Ayarlar › Abonelikler'den yönetir
 const accountRows: { icon: keyof typeof Ionicons.glyphMap; label: string; id?: AccountRow }[] = [
   { icon: 'person-outline', label: 'Hesabı yönet', id: 'manage' },
+  { icon: 'key-outline', label: 'Şifre değiştir', id: 'password' }, // ortak akislar.md 31
   { icon: 'keypad-outline', label: 'Kod gir', id: 'join' },
   { icon: 'notifications-outline', label: 'Bildirimler', id: 'notifications' },
   { icon: 'options-outline', label: 'Bildirim ayarları', id: 'notifSettings' },
@@ -424,7 +420,8 @@ function Account({ onLogout }: { onLogout?: () => void }) {
   const pick = (id: AccountRow) => (id === 'notifications' ? navigation.navigate('Notifications')
     : id === 'notifSettings' ? navigation.navigate('NotificationSettings')
     : id === 'clinic' ? navigation.navigate('Uzmanım')
-    : id === 'legal' ? navigation.navigate('LegalDocs') : setOpen(id));
+    : id === 'legal' ? navigation.navigate('LegalDocs')
+    : id === 'password' ? navigation.navigate('PasswordChange') : setOpen(id));
   return (
     <ScrollView {...bar.scrollProps} contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: bar.contentInsetBottom }}>
       <Card style={{ padding: 0 }}>

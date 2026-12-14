@@ -6,7 +6,7 @@ import { colors, radius, shadow } from '../theme';
 import { Avatar, Card, IconButton, Segmented } from '../components/ui';
 import DateField from '../components/DateField';
 import VerifiedBadge from '../components/VerifiedBadge';
-import { CodeBox } from '../components/CodeBox';
+import { GameSetupCard } from '../components/GameSetupCard';
 import Info from '../components/Info';
 import PhoneStep from '../components/PhoneStep';
 import { ClinicianAvatar } from '../components/ClinicianAvatar';
@@ -375,18 +375,8 @@ function Done({ invite, who, done, fromSetup, onClose, createChildCode }: {
         </View>
         {target && !target.linked && (
           <Card style={{ gap: 12 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Text style={styles.h}>{target.name} için tableti bağla</Text>
-              <Info title="Tableti bağla" text={`Çocuğunun tabletinde Moyo Oyun'u aç, "QR okut"a dokun ve kareyi göster. Bilgisayarda kodu yazması yeterli. Kod 15 dakika geçerli ve tek kullanımlık.`} />
-            </View>
-            {code ? (
-              <CodeBox code={code} busy={busy} onRenew={issue} qr={`pofiadasi://baglan?kod=${code.code}`}
-                shareText={`${target.name} için Moyo Oyun giriş kodu: ${code.code} (15 dakika geçerli)`} />
-            ) : (
-              <Pressable style={[styles.cta, busy && { opacity: 0.6 }]} disabled={busy} onPress={() => { tap(); issue(); }}>
-                {busy ? <ActivityIndicator color={colors.onInk} /> : <Text style={styles.ctaText}>Giriş kodu üret</Text>}
-              </Pressable>
-            )}
+            <Text style={styles.h} accessibilityRole="header">{target.name} için Moyo Oyun</Text>
+            <GameSetupCard name={target.name} linked={target.linked} code={code} busy={busy} onIssue={issue} />
           </Card>
         )}
         <Pressable style={fromSetup ? styles.cta : styles.ghost} onPress={onClose} accessibilityRole="button">

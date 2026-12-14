@@ -24,6 +24,8 @@ import { reportable, useBehaviorDays, useTargetBehaviors } from '../lib/incident
 import BehaviorDaysCard from '../components/BehaviorDaysCard';
 import { todayISO } from '../dates';
 import { useTabBarScroll } from '../lib/tabBarScroll';
+import { pendingChildRequests, pendingRewardsKey } from '../lib/rewards';
+import { useNotifications } from '../notifications';
 
 // Ben (ana sayfa; kullanıcı isteği 28 Ekim 2026, Joon "Me" örneğinden): onay bekleyenler (İnceleme), aile davet et kartı (3 Kasım 2026),
 // seni bekleyenler (uzman davetleri, önerileri, uygulamalar, tanışma soruları; boşsa yok), programına devam et (program varsa),
@@ -68,6 +70,13 @@ export default function MeScreen({ navigation }: any) {
   const uid = session?.user.id;
   const intake = useCached(uid ? intakeKey(uid) : null, () => intakeStatus(uid!));
   const intakeMissing = intake.data ? !intake.data.family : false;
+  // Ödül zili (ortak akislar.md 32): çocuğun bekleyen ödül isteği sayısı. Bugün öne gelince ve çocuktan yeni istek
+  // bildirimi gelince yenilenir; Ödüller ekranında karar verilip dönülünce sayı düşer. Sunucu okuyamazsa zil görünmez.
+  const rewardReqs = useCached(familyId ? pendingRewardsKey(familyId) : null, () => pendingChildRequests(familyId!));
+  const lastRewardNote = useNotifications().items.find((n) => n.kind === 'reward_request')?.id;
+  const reloadRewardReqs = rewardReqs.reload;
+  useEffect(() => { if (lastRewardNote) reloadRewardReqs(); }, [lastRewardNote, reloadRewardReqs]);
+  const rewardWaiting = rewardReqs.data ?? 0;
   const hideGuest = () => { setGuestHidden(true); AsyncStorage.setItem(GUEST_HIDDEN, '1').catch(() => {}); };
 
   const pending = Object.values(completions).filter((s) => s === 'pending').length;
@@ -302,9 +311,16 @@ export default function MeScreen({ navigation }: any) {
           {([['add-circle-outline', 'Rutin ekle', () => navigation.navigate('CreateTask', { date: today })],
             ['gift-outline', 'Ödül', () => navigation.navigate('Rewards')],
             ['document-text-outline', 'Davranış kaydı', () => navigation.navigate('Abc', { new: true })]] as const).map(([icon, label, go]) => (
-            <Pressable key={label} onPress={go} style={styles.quick} accessibilityRole="button">
+            <Pressable key={label} onPress={go} style={styles.quick} accessibilityRole="button"
+              accessibilityLabel={label === 'Ödül' && rewardWaiting ? `Ödül, ${rewardWaiting} bekleyen istek` : label}>
               <Ionicons name={icon} size={18} color={colors.ink} />
               <Text style={styles.quickText} numberOfLines={1}>{label}</Text>
+              {label === 'Ödül' && rewardWaiting > 0 && (
+                <View style={styles.bell} importantForAccessibility="no-hide-descendants">
+                  <Ionicons name="notifications" size={11} color={colors.onBadge} />
+                  <Text style={styles.bellText}>{rewardWaiting > 9 ? '9+' : rewardWaiting}</Text>
+                </View>
+              )}
             </Pressable>
           ))}
         </View>
@@ -368,4 +384,7 @@ const styles = StyleSheet.create({
   setUpText: { fontSize: 13, fontWeight: '700', color: colors.text },
   quick: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4, height: 60, borderRadius: radius.md, backgroundColor: colors.card, ...shadow.card },
   quickText: { fontSize: 13, fontWeight: '700', color: colors.text },
+  // Ödül zili: düğmenin sağ üst köşesinde kırmızı hap (okunmamış rozetiyle aynı renk), zil + sayı
+  bell: { position: 'absolute', top: 6, right: 6, flexDirection: 'row', alignItems: 'center', gap: 2, minWidth: 20, height: 18, borderRadius: 9, paddingHorizontal: 5, backgroundColor: colors.badge },
+  bellText: { fontSize: 11, fontWeight: '800', color: colors.onBadge },
 });

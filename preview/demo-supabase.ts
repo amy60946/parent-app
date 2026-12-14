@@ -570,9 +570,13 @@ const auth = {
     save(); emit('SIGNED_IN');
     return { data: { session: sess() }, error: null };
   },
-  async signOut() { sync(); setSess(null); save(); emit('SIGNED_OUT'); return { error: null }; },
-  async updateUser({ password }: { password?: string }) {
+  // scope 'others': öteki cihazlar kapanır, bu oturum sürer (önizlemede tek cihaz var; ortak akislar.md 31)
+  async signOut(opts?: { scope?: string }) { if (opts?.scope === 'others') return { error: null }; sync(); setSess(null); save(); emit('SIGNED_OUT'); return { error: null }; },
+  async updateUser({ password, current_password }: { password?: string; current_password?: string }) {
     const u = db.users.find((x) => x.id === sess()?.user.id);
+    // Supabase "Require current password when updating" açık (ortak akislar.md 31)
+    if (u && password && current_password !== undefined && current_password !== u.password) return fail('Current password is incorrect', 'current_password_mismatch');
+    if (u && password && u.password === password) return fail('New password should be different from the old password.', 'same_password');
     if (u && password) u.password = password;
     save();
     return { data: {}, error: null };
@@ -580,7 +584,8 @@ const auth = {
   async resetPasswordForEmail() { return { data: {}, error: null }; },
   async resend() { return { data: {}, error: null }; },
   async setSession() { return { data: {}, error: null }; },
-  async verifyOtp() { return { data: {}, error: null }; },
+  // E-posta bağlantısı (akislar.md 30): önizlemede her anahtar geçerli; açık oturumun kullanıcısı döner
+  async verifyOtp() { return { data: { user: sess()?.user ?? null, session: sess() }, error: null }; },
   async exchangeCodeForSession() { return { data: {}, error: null }; },
   startAutoRefresh() {},
   stopAutoRefresh() {},

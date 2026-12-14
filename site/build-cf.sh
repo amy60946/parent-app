@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Cloudflare yayını (kullanıcı kararı 6 Kasım 2026; ortak DURUM 6 Kasım, CANLIYA_ALMA 1.2). İki ayrı Worker, yalnız statik dosya:
-#   bash site/build-cf.sh site      → dist-site/     Worker moyo-site     (moyoapp.com.tr kökü: tanıtım, /img/*, /d/*, AASA)
+#   bash site/build-cf.sh site      → dist-site/     Worker moyo-site     (moyoapp.com.tr kökü: tanıtım, /img/*, /d/*, /oyun, AASA)
 #   bash site/build-cf.sh ebeveyn   → dist-ebeveyn/  Worker moyo-ebeveyn  (ebeveyn.moyoapp.com.tr: ParentApp web, taban yol /)
 # Yayın: npx wrangler@4 deploy -c wrangler.site.jsonc  /  -c wrangler.ebeveyn.jsonc (workers_dev ve preview_urls kapalı; route'ları
 # yönetim paneli penceresi bağlar). /destek ve /yasal/* bu sitede değil, aynı alan adında yönetim panelinin Worker'ında.
 # Gerekli değişkenler:
 #   site:    APPLE_TEAM_ID (10 karakter; Apple Developer › Membership details › Team ID; gizli değil, AASA dosyasında herkese açık)
-#   ebeveyn: EXPO_PUBLIC_SUPABASE_URL, EXPO_PUBLIC_SUPABASE_KEY (yalnız publishable anahtar; sb_secret_/service_role reddedilir)
+#   ebeveyn: EXPO_PUBLIC_SUPABASE_URL, EXPO_PUBLIC_SUPABASE_KEY (yalnız publishable anahtar; sb_secret_/service_role reddedilir),
+#            APPLE_TEAM_ID (isteğe bağlı; /auth için AASA, ortak akislar.md 30)
 # Önizleme ve eski tek parça düzen için site/build.sh duruyor (kök + /app/).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -24,6 +25,8 @@ site)
   OUT="$ROOT/dist-site"; rm -rf "$OUT"; mkdir -p "$OUT/davet" "$OUT/.well-known"
   cp -r "$ROOT/site/public/." "$OUT/"
   cp "$ROOT/site/d/index.html" "$OUT/davet/index.html"   # /d/* buraya yeniden yazılır (aşağıda)
+  # Moyo Oyun'u indirme bağlantısı /oyun (ortak akislar.md 32; kaynak ortak web/oyun): telefon doğru mağazaya, bilgisayar QR
+  mkdir -p "$OUT/oyun" && cp "$ROOT/site/oyun/index.html" "$OUT/oyun/index.html"
   # Tanıtım sayfası (iskeletsiz yazılır) → tam belge; giriş/kayıt ebeveyn adresine, destek ve yasal kök yoluna
   python3 - "$ROOT/site/landing.html" "$OUT/index.html" "$EBEVEYN_URL" <<'PY'
 import sys
@@ -76,6 +79,16 @@ ebeveyn)
   sed -i -E 's/<html lang="[^"]*"/<html/; s/<html/<html lang="tr"/' "$OUT/index.html"   # Expo lang="en" yazar
   grep -q "$(echo "$EXPO_PUBLIC_SUPABASE_URL" | sed 's#https://##')" -r "$OUT/_expo" || { echo "Derlemede Supabase adresi yok"; exit 1; }
   printf '%s\n  Permissions-Policy: camera=(self), microphone=(self), geolocation=()\n' "$SEC" > "$OUT/_headers"
+  # Universal Links (ortak akislar.md 30): e-postadaki https://ebeveyn.moyoapp.com.tr/auth bağlantısı Moyo yüklü
+  # iPhone / iPad'de uygulamayı açar (app.json associatedDomains). APPLE_TEAM_ID yoksa dosya yazılmaz (bağlantı web'de açılır).
+  TEAM="${APPLE_TEAM_ID:-}"
+  if [[ "$TEAM" =~ ^[A-Z0-9]{10}$ ]]; then
+    mkdir -p "$OUT/.well-known"
+    printf '{\n  "applinks": {\n    "details": [\n      { "appIDs": ["%s.%s"], "components": [{ "/": "/auth", "comment": "E-posta bağlantıları (şifre yenileme, e-posta onayı)" }] }\n    ]\n  }\n}\n' "$TEAM" "$BUNDLE_ID" > "$OUT/.well-known/apple-app-site-association"
+    printf '\n/.well-known/apple-app-site-association\n  Content-Type: application/json\n  Cache-Control: max-age=3600\n' >> "$OUT/_headers"
+  else
+    echo "Uyarı: APPLE_TEAM_ID yok; ebeveyn.moyoapp.com.tr AASA yazılmadı (e-posta bağlantısı uygulama yerine web'de açılır)"
+  fi
   echo "✓ dist-ebeveyn/ hazır";;
 *) echo "kullanım: bash site/build-cf.sh site|ebeveyn"; exit 2;;
 esac

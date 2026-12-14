@@ -52,7 +52,7 @@ export function CodeBox({ code, shareText, onRenew, busy, qr }: { code: IssuedCo
           {qr && (
             <View style={styles.qrWrap}>
               <QrCode value={qr} size={220} label="Giriş kodunun QR'ı" />
-              <Text style={[styles.cap, { textAlign: 'center' }]}>Tabletteki oyunda "QR okut"a dokun</Text>
+              <Text style={[styles.cap, { textAlign: 'center' }]}>Oyunda "QR okut"a dokun, kamerayı bu kareye tut</Text>
             </View>
           )}
         </>

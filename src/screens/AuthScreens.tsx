@@ -11,7 +11,10 @@ import { colors, radius, shadow, PALETTE } from '../theme';
 import { useFlag } from '../clientConfig';
 import { PARENT_PAYWALL_FLAG } from '../lib/billing';
 import { IconButton } from '../components/ui';
-import { useAuth, authErrorText } from '../lib/auth';
+import * as Linking from 'expo-linking';
+import { useAuth, authErrorText, mobileBrowser, PASSWORD_CHANGED, CURRENT_PASSWORD_WRONG } from '../lib/auth';
+import { APP_AUTH_URL, appLinkFor, linkCopy } from '../lib/authLink';
+import { track } from '../lib/track';
 import { clearPendingClinicInvite, getPendingClinicInvite, isInviteToken, setPendingClinicInvite } from '../lib/clinicInvite';
 import { GUEST_CODE, setPendingGuestCode } from '../lib/guestPass';
 import { InviteInfo, inviteInfo } from '../lib/clinic';
@@ -382,7 +385,7 @@ export function ForgotPasswordScreen({ navigation, route }: any) {
   return (
     <Layout title="Şifremi unuttum" subtitle="E-posta adresine şifre yenileme bağlantısı gönderelim." onBack={() => navigation.goBack()}>
       {sent ? (
-        <Sent icon="mail-open-outline" text={`${email.trim()} adresine bir bağlantı gönderdik. Bu telefondan bağlantıya dokun; uygulama açılınca yeni şifreni belirle.`} />
+        <Sent icon="mail-open-outline" text={`${email.trim()} adresine bir bağlantı gönderdik. E-postadaki bağlantıya dokun ve yeni şifreni belirle. Bağlantı telefonda Moyo'yu, bilgisayarda Moyo'nun web sayfasını açar.`} />
       ) : (
         <>
           <Input value={email} onChangeText={setEmail} placeholder="E-posta" keyboardType="email-address"
@@ -429,6 +432,105 @@ export function NewPasswordScreen() {
   );
 }
 
+/* ---------- E-posta bağlantısı (web; ortak akislar.md 30) ---------- */
+
+// Bağlantı açılınca hemen doğrulanmaz: "Devam et" (e-posta tarayıcıları tek kullanımlık anahtarı önceden tüketmesin).
+// Telefonun / tabletin tarayıcısında bağlantıyı uygulamaya aktarma seçeneği de var (Moyo yüklüyse açılır).
+export function LinkConfirmScreen() {
+  const { pendingLink, confirmLink, dismissLink } = useAuth();
+  const [busy, setBusy] = useState(false);
+  if (!pendingLink) return null;
+  const copy = linkCopy(pendingLink.type);
+  const go = async () => {
+    setBusy(true);
+    try { await confirmLink(); } finally { setBusy(false); }
+  };
+  return (
+    <Layout title={copy.title} subtitle={copy.text}>
+      <Cta label="Devam et" onPress={go} busy={busy} />
+      {mobileBrowser() && (
+        <LinkText onPress={() => { Linking.openURL(appLinkFor(pendingLink)).catch(() => {}); dismissLink(); }}>Moyo yüklüyse uygulamada aç</LinkText>
+      )}
+      <LinkText onPress={dismissLink}>Vazgeç</LinkText>
+    </Layout>
+  );
+}
+
+// Bağlantıyla e-posta onaylandı: hesabın e-postası yazar (başkasının bağlantısıyla girildiyse fark edilsin)
+export function EmailConfirmedScreen() {
+  const { confirmedEmail, clearConfirmed, signOut } = useAuth();
+  const web = Platform.OS === 'web';
+  const phoneWeb = web && mobileBrowser();
+  return (
+    <Layout title="E-postan onaylandı"
+      subtitle={`${confirmedEmail || 'Hesabın'} hesabı hazır.${phoneWeb ? ' Moyo uygulamasında e-posta ve şifrenle giriş yapabilirsin.' : ''}`}>
+      <Cta label={web ? "Web'de devam et" : 'Devam et'} onPress={clearConfirmed} />
+      {phoneWeb && <LinkText onPress={() => { Linking.openURL(APP_AUTH_URL).catch(() => {}); }}>Uygulamada devam et</LinkText>}
+      <LinkText onPress={() => { clearConfirmed(); signOut(); }}>Bu e-posta senin değilse çıkış yap</LinkText>
+    </Layout>
+  );
+}
+
+/* ---------- Şifre değiştir (Aile › Hesap; ortak akislar.md 31) ---------- */
+
+// Mevcut şifre + yeni şifre (iki kez). Yeni şifre kuralı kayıttakiyle aynı (sunucu sızıntı listesini de denetler, akislar 28).
+// Başarıda bu cihazda oturum sürer, öteki cihazlarınki kapanır; "Şifren değişti" e-postasını sunucu gönderir.
+export function PasswordChangeScreen({ navigation }: any) {
+  const { changePassword, sendPasswordReset, session } = useAuth();
+  const email = session?.user.email ?? '';
+  const [current, setCurrent] = useState('');
+  const [password, setPassword] = useState('');
+  const [again, setAgain] = useState('');
+  const [busy, setBusy] = useState(false);
+  // Hata, ilgili alanın altında görünür (mevcut şifre yanlışsa ilk alanın altında)
+  const [error, setErrorState] = useState<{ field: 'current' | 'new' | 'again'; text: string } | null>(null);
+  const setError = (field: 'current' | 'new' | 'again', text: string) => setErrorState({ field, text });
+  const clear = () => setErrorState(null);
+  const errorAt = (field: 'current' | 'new' | 'again') =>
+    error?.field === field ? <Text style={styles.error} accessibilityLiveRegion="polite">{error.text}</Text> : null;
+
+  const submit = async () => {
+    clear();
+    if (!current) return setError('current', 'Mevcut şifreni yaz.');
+    if (password.length < MIN_PASSWORD) return setError('new', `Yeni şifre en az ${MIN_PASSWORD} karakter olmalı.`);
+    if (password !== again) return setError('again', 'Şifreler aynı değil.');
+    setBusy(true);
+    try {
+      await changePassword(current, password);
+      track('settings.password');
+      Alert.alert(PASSWORD_CHANGED, undefined, [{ text: 'Tamam', onPress: () => navigation.goBack() }]);
+    } catch (e) {
+      const text = authErrorText(e);
+      setError(text === CURRENT_PASSWORD_WRONG ? 'current' : 'new', text);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const forgot = () => Alert.alert('Şifreni mi unuttun?', `${email} adresine şifre yenileme bağlantısı gönderelim.`, [
+    { text: 'Vazgeç', style: 'cancel' },
+    { text: 'Gönder', onPress: async () => {
+      try { await sendPasswordReset(email); Alert.alert('Bağlantı gönderildi', 'E-postadaki bağlantıya dokun ve yeni şifreni belirle.'); }
+      catch (e) { Alert.alert('Gönderilemedi', authErrorText(e)); }
+    } },
+  ]);
+
+  return (
+    <Layout title="Şifre değiştir" subtitle={email ? `${email} hesabının şifresi` : undefined} onBack={() => navigation.goBack()}>
+      <Input value={current} onChangeText={(v) => { setCurrent(v); clear(); }} placeholder="Mevcut şifre" secure
+        autoComplete="current-password" textContentType="password" />
+      {errorAt('current')}
+      <Input value={password} onChangeText={(v) => { setPassword(v); clear(); }} placeholder={`Yeni şifre (en az ${MIN_PASSWORD} karakter)`} secure
+        autoComplete="new-password" textContentType="newPassword" />
+      {errorAt('new')}
+      <Input value={again} onChangeText={(v) => { setAgain(v); clear(); }} placeholder="Yeni şifre (tekrar)" secure
+        autoComplete="new-password" textContentType="newPassword" onSubmitEditing={submit} />
+      {errorAt('again')}
+      <Cta label="Şifreyi değiştir" onPress={submit} busy={busy} />
+      <LinkText onPress={forgot}>Şifreni mi unuttun?</LinkText>
+    </Layout>
+  );
+}
+
 const fairy = StyleSheet.create({
   content: { flex: 1, paddingHorizontal: 24, width: '100%', maxWidth: 560, alignSelf: 'center' },
   brand: {
@@ -461,6 +563,7 @@ const fairy = StyleSheet.create({
 const styles = StyleSheet.create({
   inviteBand: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radius.md, padding: 14, ...shadow.card },
   safe: { flex: 1, backgroundColor: colors.bg },
+  error: { fontSize: 13, fontWeight: '600', color: colors.danger },
   scroll: { padding: 24, paddingTop: 8, flexGrow: 1 },
   narrow: { width: '100%', maxWidth: 420, alignSelf: 'center' }, // geniş ekranda form ve düğmeler ortada (24 Kasım 2026)
   brand: { fontSize: 13, fontWeight: '700', color: colors.muted, letterSpacing: 1, marginTop: 28 },
