@@ -10,12 +10,27 @@ import { errorText } from './errors';
 import { clearPendingInvite } from './pendingInvite';
 import { clearPendingClinicInvite } from './clinicInvite';
 import { clearPendingGuestCode } from './guestPass';
+import { AUTH_WEB_URL, LINK_EXPIRED, LINK_INVALID, appLinkFor, isMobileBrowser, parseAuthLink, type OtpLink } from './authLink';
 
-// E-postadaki bağlantılar uygulamayı bu adresle açar:
-// geliştirmede exp://…/--/auth (Expo Go), derlenmiş uygulamada parentapp://auth.
-// Web sürümünde (site /app/, 4 Kasım 2026) aynı sayfaya döner; Supabase Auth › Redirect URLs'e https://<alan adı>/app/** eklenir.
+// E-postadaki bağlantıların dönüş adresi (ortak akislar.md 30, 14 Aralık 2026): platformdan bağımsız sabit https adresi
+// (ebeveyn.moyoapp.com.tr/auth). Bilgisayarda web sayfası açılır, iPhone / iPad'de Moyo yüklüyse Universal Link uygulamayı
+// açar. Web sürümü kendi adresinin /auth yoluna döner (önizleme ve yerel deneme dahil). Supabase Redirect URLs'te
+// https://ebeveyn.moyoapp.com.tr/** ve parentapp://** var. 14 Aralık 2026'ya kadar uygulamada parentapp://auth idi
+// (bağlantı yalnız isteği yapan telefonda açılıyordu; bilgisayarda boş sayfa).
 export const authRedirectUrl = () =>
-  Platform.OS === 'web' && typeof window !== 'undefined' ? `${window.location.origin}${window.location.pathname}` : Linking.createURL('auth');
+  Platform.OS === 'web' && typeof window !== 'undefined' ? `${window.location.origin}/auth` : AUTH_WEB_URL;
+
+// Web: telefon / tablet tarayıcısı mı (bağlantıyı uygulamada açma seçeneği)
+export function mobileBrowser(): boolean {
+  if (Platform.OS !== 'web' || typeof navigator === 'undefined') return false;
+  return isMobileBrowser(navigator.userAgent ?? '', navigator.maxTouchPoints ?? 0);
+}
+
+// Web: bağlantıdaki anahtarlar adres çubuğunda ve geçmişte kalmasın; /auth yolu köke döner
+function clearAuthParams() {
+  if (Platform.OS !== 'web' || typeof window === 'undefined' || !window.history?.replaceState) return;
+  try { window.history.replaceState(null, '', window.location.pathname.replace(/\/auth\/?$/, '/')); } catch { /* dokunma */ }
+}
 
 // Yeni kayıt işareti: ilk oturumda bir kez okunur ve silinir
 const SIGNUP_KEY = 'after-signup';
@@ -34,6 +49,15 @@ type Auth = {
   recovery: boolean; // şifre yenileme bağlantısıyla gelindi: yeni şifre ekranı gösterilir
   passwordChange: boolean; // girişte şifre zayıf çıktı, kişi "Yenile" dedi: yeni şifre ekranı, Geri oturumu kapatmaz
   cancelPasswordChange: () => void;
+  // Web'de e-posta bağlantısı (token_hash) açıldı: "Devam et"e basılınca doğrulanır (akislar.md 30, satır 3)
+  pendingLink: OtpLink | null;
+  confirmLink: () => Promise<void>;
+  dismissLink: () => void;
+  // Bağlantıyla e-posta onaylandı: "E-postan onaylandı" ekranı (hesabın e-postasıyla; başkasının bağlantısı fark edilsin)
+  confirmedEmail: string | null;
+  clearConfirmed: () => void;
+  // Aile › Hesap › Şifre değiştir (akislar.md 31): mevcut şifre sorulur, öteki cihazların oturumu kapanır
+  changePassword: (current: string, password: string) => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string, name: string, clinicInvite?: string) => Promise<{ needsConfirmation: boolean }>;
   resendConfirmation: (email: string) => Promise<void>;
@@ -49,6 +73,9 @@ export type ChildProfile = { child_id: string; family_id: string; name: string; 
 
 const Ctx = createContext<Auth | null>(null);
 
+export const CURRENT_PASSWORD_WRONG = 'Mevcut şifren yanlış.';
+export const PASSWORD_CHANGED = 'Şifren değişti. Öteki cihazlardaki oturumların kapatıldı.';
+
 // Supabase hata kodlarını sade Türkçe mesajlara çevir
 export function authErrorText(e: unknown): string {
   const err = e as { code?: string; message?: string; status?: number };
@@ -63,7 +90,10 @@ export function authErrorText(e: unknown): string {
     case 'weak_password': return ((e as { reasons?: string[] }).reasons ?? []).includes('pwned')
       ? 'Bu şifre başka sitelerdeki sızıntı listelerinde var. Güvenliğin için başka bir şifre seç.'
       : 'Şifre en az 8 karakter olmalı, harf ve rakam içermeli.';
-    case 'same_password': return 'Yeni şifre eskisinden farklı olmalı.';
+    case 'same_password': return 'Yeni şifre eskisiyle aynı olamaz.';
+    // Şifre değiştirmede mevcut şifre (akislar.md 31; Supabase "Require current password when updating")
+    case 'current_password_mismatch':
+    case 'current_password_required': return CURRENT_PASSWORD_WRONG;
     case 'email_address_invalid':
     case 'validation_failed': return 'Geçerli bir e-posta adresi yaz.';
     case 'over_email_send_rate_limit':
@@ -71,9 +101,9 @@ export function authErrorText(e: unknown): string {
     case 'otp_expired':
     case 'flow_state_not_found':
     case 'flow_state_expired':
-    case 'bad_code_verifier': return 'Bağlantının süresi dolmuş ya da daha önce kullanılmış. Uygulamadan yeniden iste.';
-    // PKCE: bağlantı, isteğin başlatıldığı cihazda açılmalı (doğrulayıcı orada saklı)
-    case 'pkce_code_verifier_not_found': return 'Bu bağlantıyı, isteği yaptığın cihazda aç. Başka bir cihazdaysan bağlantıyı buradan yeniden iste.';
+    case 'bad_code_verifier': return LINK_EXPIRED;
+    // Eski biçim (PKCE kodu): bağlantı, isteğin başlatıldığı cihazda açılmalı (doğrulayıcı orada saklı)
+    case 'pkce_code_verifier_not_found': return 'Bu bağlantı isteği yaptığın cihazda açılır. Orada aç ya da yeni bağlantı iste.';
     case 'link_invalid':
     case 'access_denied': return 'Bağlantı açılamadı. Uygulamadan yeniden iste.';
     case 'anonymous_provider_disabled': return 'Çocuk girişi henüz açık değil. Ebeveyninden Supabase ayarlarında "Anonymous Sign-Ins" seçeneğini açmasını iste.';
@@ -85,21 +115,6 @@ export function authErrorText(e: unknown): string {
   if (err?.status === 429) return 'Çok fazla deneme yapıldı. Biraz sonra tekrar dene.';
   if (err?.message?.toLowerCase().includes('network')) return 'İnternet bağlantını kontrol et.';
   return errorText(err); // bilinmeyen hata: ham sunucu metni gösterilmez (güvenlik denetimi 22 Kasım 2026)
-}
-
-// URL'nin hem ?sorgu hem #parça kısmındaki parametreleri oku
-function urlParams(url: string): Record<string, string> {
-  const out: Record<string, string> = {};
-  const [beforeHash, hash = ''] = url.split('#');
-  const query = beforeHash.split('?')[1] ?? '';
-  [query, hash].forEach((part) =>
-    part.split('&').forEach((kv) => {
-      if (!kv) return;
-      const [k, v = ''] = kv.split('=');
-      out[decodeURIComponent(k)] = decodeURIComponent(v.replace(/\+/g, ' '));
-    }),
-  );
-  return out;
 }
 
 const ask = (title: string, message: string) => new Promise<boolean>((resolve) =>
@@ -115,43 +130,78 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [passwordChange, setPasswordChange] = useState(false);
   const [childLinking, setChildLinking] = useState(false);
 
-  // E-posta bağlantısından gelen oturumu kur. Güvenlik (denetim 22 Kasım 2026): yalnız PKCE kodu (?code=) kabul edilir;
-  // kod, isteği bu cihazda başlatırken saklanan doğrulayıcı olmadan oturuma çevrilemez. Başkasının hazırladığı bağlantı
-  // (hazır access_token / refresh_token ya da token_hash) oturum açmaz. Bağlantıdaki hata açıklaması gösterilmez.
-  const handleUrl = useCallback(async (url: string | null) => {
-    if (!url) return;
-    const p = urlParams(url);
-    const isAuthLink = p.access_token || p.refresh_token || p.code || p.token_hash || p.error || p.error_code || p.error_description;
-    if (!isAuthLink) return;
-    // Web: bağlantıdaki anahtarlar adres çubuğunda ve geçmişte kalmasın
-    if (Platform.OS === 'web' && typeof window !== 'undefined') window.history.replaceState(null, '', window.location.pathname);
+  const [pendingLink, setPendingLink] = useState<OtpLink | null>(null);
+  const [confirmedEmail, setConfirmedEmail] = useState<string | null>(null);
 
-    if (p.error || p.error_code || p.error_description) {
-      Alert.alert('Bağlantı açılamadı', authErrorText({ code: p.error_code || 'link_invalid' }));
-      return;
-    }
-    if (!p.code) {
-      Alert.alert('Bağlantı açılamadı', 'Bu bağlantı artık geçerli değil. Uygulamadan yeniden iste.');
-      return;
-    }
-    // Açık bir hesap varken gelen bağlantı oturumu sessizce başka hesaba geçirmesin
+  // Açık bir hesap varken gelen bağlantı oturumu sessizce başka hesaba geçirmesin (çocuk cihazının anonim oturumu sayılmaz)
+  const allowSwitch = async () => {
     const before = (await supabase.auth.getSession()).data.session?.user;
-    if (before && !before.is_anonymous) {
-      const ok = await ask('Hesap değişsin mi?',
-        `Şu an ${before.email} ile girişlisin. Bu bağlantı başka bir hesapla oturum açabilir. Bağlantıyı sen istemediysen Vazgeç'e dokun.`);
-      if (!ok) return;
-    }
-    let redirect: string | null = null;
+    if (!before || before.is_anonymous) return { ok: true, had: false };
+    const ok = await ask('Hesap değişsin mi?',
+      `Şu an ${before.email} hesabıyla giriş yapmışsın. Bu bağlantı başka bir hesapla oturum açabilir. Bağlantıyı sen istemediysen Vazgeç'e dokun.`);
+    return { ok, had: true };
+  };
+
+  // Yeni biçim bağlantı (token_hash; akislar.md 30): isteği yapan cihaz gerekmez. Başarıda yeni şifre ya da "E-postan
+  // onaylandı" ekranı; ikisi de hesabın e-postasını gösterir (başkasının hesabına sokan bağlantı fark edilsin; güvenlik
+  // denetimi 22 Kasım 2026).
+  const verifyLink = useCallback(async (link: OtpLink) => {
+    const { ok, had } = await allowSwitch();
+    if (!ok) return;
     try {
-      const { data, error } = await supabase.auth.exchangeCodeForSession(p.code);
+      const { data, error } = await supabase.auth.verifyOtp({ token_hash: link.tokenHash, type: link.type });
       if (error) throw error;
-      if ((data as { redirectType?: string | null }).redirectType === 'recovery') redirect = 'recovery'; // PKCE akışında tür bağlantıda yazmaz
-      const isRecovery = p.type === 'recovery' || redirect === 'recovery';
+      if (link.type === 'recovery') setRecovery(true);
+      else if (link.type !== 'magiclink') setConfirmedEmail(data.user?.email ?? '');
+      else if (!had && data.user?.email) {
+        Alert.alert('Giriş yapıldı', `${data.user.email} hesabıyla giriş yapıldı.`, [
+          { text: 'Bu ben değilim', style: 'destructive', onPress: () => { supabase.auth.signOut(); } },
+          { text: 'Tamam' },
+        ]);
+      }
+    } catch (e) {
+      const code = (e as { code?: string } | null)?.code;
+      Alert.alert('Bağlantı açılamadı', code === 'otp_expired' ? LINK_EXPIRED : authErrorText(e));
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // E-posta bağlantısından gelen oturumu kur (akislar.md 30). Güvenlik (denetim 22 Kasım 2026): bağlantıdaki hazır
+  // access_token / refresh_token oturum açtırmaz; bağlantıdaki hata açıklaması gösterilmez (sahte uyarı yazdırılamasın).
+  const handleUrl = useCallback(async (url: string | null) => {
+    const link = parseAuthLink(url);
+    if (!link) return;
+    clearAuthParams();
+    if (link.kind === 'error') return Alert.alert('Bağlantı açılamadı', link.expired ? LINK_EXPIRED : LINK_INVALID);
+    if (link.kind === 'invalid') return Alert.alert('Bağlantı açılamadı', LINK_INVALID);
+    if (link.kind === 'otp') {
+      // Web'de hemen doğrulanmaz: Outlook Safe Links gibi e-posta tarayıcıları bağlantıyı önceden açıp tek kullanımlık
+      // anahtarı tüketebilir; kişi "Devam et"e basar. Uygulama açılışı bundan etkilenmez, uygulamada hemen doğrulanır.
+      if (Platform.OS === 'web') return setPendingLink(link);
+      return verifyLink(link);
+    }
+    // Eski biçim (PKCE kodu, geçiş süresince): kod yalnız isteğin yapıldığı tarayıcıda / cihazda çözülür.
+    const { ok, had } = await allowSwitch();
+    if (!ok) return;
+    try {
+      const { data, error } = await supabase.auth.exchangeCodeForSession(link.code);
+      if (error) {
+        // E-postanın doğrulandığını bilemeyiz, öyle denmez. Telefonun tarayıcısında açıldıysa istek uygulamadan yapılmış olabilir.
+        if (mobileBrowser()) {
+          Alert.alert('Bağlantı açılamadı', 'Bu bağlantı isteği yaptığın yerde açılır. İsteği uygulamadan yaptıysan uygulamada aç; olmazsa yeni bağlantı iste.', [
+            { text: 'Tamam', style: 'cancel' },
+            { text: 'Uygulamada aç', onPress: () => { Linking.openURL(appLinkFor(link)).catch(() => {}); } },
+          ]);
+        } else {
+          Alert.alert('Bağlantı açılamadı', authErrorText(error));
+        }
+        return;
+      }
+      // PKCE akışında tür bağlantıda yazmaz
+      const isRecovery = link.type === 'recovery' || (data as { redirectType?: string | null }).redirectType === 'recovery';
       if (isRecovery) setRecovery(true);
       // Önceden oturum yoksa kimin hesabına girildiğini göster; tanımıyorsa hemen çıkabilsin. Şifre yenilemede pencere
-      // çıkmaz (kullanıcı geri bildirimi 10 Kasım 2026: "Yeni şifre belirle" ekranının üstünde anlamsız geliyordu):
-      // kişi bağlantıyı kendisi istedi; hesap adresi yeni şifre ekranında yazar, "Geri" oturumu kapatır.
-      if (!before && !isRecovery) {
+      // çıkmaz (kullanıcı geri bildirimi 10 Kasım 2026): hesap adresi yeni şifre ekranında yazar, "Geri" oturumu kapatır.
+      if (!had && !isRecovery) {
         const email = (await supabase.auth.getSession()).data.session?.user.email;
         if (email) {
           Alert.alert('Giriş yapıldı', `${email} hesabıyla giriş yapıldı.`, [
@@ -163,7 +213,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch (e) {
       Alert.alert('Bağlantı açılamadı', authErrorText(e));
     }
-  }, []);
+  }, [verifyLink]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const confirmLink = useCallback(async () => {
+    const link = pendingLink;
+    if (!link) return;
+    setPendingLink(null);
+    await verifyLink(link);
+  }, [pendingLink, verifyLink]);
+  const dismissLink = useCallback(() => setPendingLink(null), []);
+  const clearConfirmed = useCallback(() => setConfirmedEmail(null), []);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -175,7 +234,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (event === 'PASSWORD_RECOVERY') setRecovery(true);
       // Çıkışta mağaza (RevenueCat) kimliği de bırakılır; girişte BillingProvider logIn yapar
       // Bekleyen davet kodları da silinir: aynı cihazda sonra giren hesap öncekinin kodunu kullanmasın (güvenlik denetimi 22 Kasım 2026)
-      if (event === 'SIGNED_OUT') { setRecovery(false); storeLogOut(); clearPendingInvite().catch(() => {}); clearPendingClinicInvite(); clearPendingGuestCode(); }
+      if (event === 'SIGNED_OUT') { setRecovery(false); setConfirmedEmail(null); storeLogOut(); clearPendingInvite().catch(() => {}); clearPendingClinicInvite(); clearPendingGuestCode(); }
     });
     Linking.getInitialURL().then(handleUrl);
     const sub = Linking.addEventListener('url', ({ url }) => handleUrl(url));
@@ -230,6 +289,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setPasswordChange(false);
   }, []);
 
+  // Şifre değiştir (akislar.md 31): mevcut şifre önce aynı hesaba girişle denetlenir (Supabase'deki "Require current
+  // password" ayarı kapalı kalsa da yanlış şifreyle değişmesin), sonra updateUser({ password, current_password }).
+  // Sunucu öteki oturumları kapatır ve "Şifren değişti" e-postasını gönderir; eski sunucuda da kapansın diye ayrıca.
+  const changePassword = useCallback(async (current: string, password: string) => {
+    const email = (await supabase.auth.getSession()).data.session?.user.email;
+    if (!email) throw new Error('Oturum bulunamadı. Çıkış yapıp yeniden gir.');
+    const check = await supabase.auth.signInWithPassword({ email, password: current });
+    if (check.error) {
+      if (check.error.code === 'invalid_credentials' || /invalid login credentials/i.test(check.error.message ?? '')) {
+        throw Object.assign(new Error(CURRENT_PASSWORD_WRONG), { code: 'current_password_mismatch' });
+      }
+      throw check.error;
+    }
+    const { error } = await supabase.auth.updateUser({ password, current_password: current });
+    if (error) throw error;
+    await supabase.auth.signOut({ scope: 'others' }).catch(() => {});
+  }, []);
+
   const signOut = useCallback(async () => {
     setRecovery(false);
     setPasswordChange(false);
@@ -266,7 +343,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <Ctx.Provider value={{ session, loading, recovery, passwordChange, cancelPasswordChange: () => setPasswordChange(false), signIn, signUp, resendConfirmation, sendPasswordReset, updatePassword, signOut, signOutLocal, childSignIn, childLinking }}>
+    <Ctx.Provider value={{ session, loading, recovery, passwordChange, cancelPasswordChange: () => setPasswordChange(false), signIn, signUp, resendConfirmation, sendPasswordReset, updatePassword, signOut, signOutLocal, childSignIn, childLinking,
+      pendingLink, confirmLink, dismissLink, confirmedEmail, clearConfirmed, changePassword }}>
       {children}
     </Ctx.Provider>
   );

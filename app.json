@@ -167,7 +167,8 @@
         ]
       },
       "associatedDomains": [
-        "applinks:moyoapp.com.tr"
+        "applinks:moyoapp.com.tr",
+        "applinks:ebeveyn.moyoapp.com.tr"
       ]
     },
     "android": {

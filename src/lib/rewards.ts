@@ -75,6 +75,16 @@ export async function requests(familyId: string): Promise<RewardRequest[]> {
   })).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
+// Ödül zili (ortak akislar.md 32): çocuğun oyundan gönderip ebeveynin henüz karar vermediği istek sayısı.
+// Bugün › Ödül düğmesinde zil + sayı; karar verilince, çocuk vazgeçince kalkar. Yalnız sayı okunur (satır gelmez).
+export const pendingRewardsKey = (familyId: string) => `reward-pending:${familyId}`;
+export async function pendingChildRequests(familyId: string): Promise<number> {
+  const { count, error } = await supabase.from('reward_requests').select('id', { count: 'exact', head: true })
+    .eq('family_id', familyId).eq('source', 'child').eq('status', 'pending');
+  fail(error);
+  return count ?? 0;
+}
+
 export async function giveReward(childId: string, rewardId: string, quantity = 1) {
   track('reward.give', { n: quantity });
   const { error } = await supabase.rpc('give_reward', { p_child_id: childId, p_reward_id: rewardId, p_quantity: quantity });

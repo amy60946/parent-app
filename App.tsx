@@ -75,7 +75,7 @@ import { onNotificationTap, shouldAskPush } from './src/lib/notifications';
 import PushAsk from './src/components/PushAsk';
 import { clearPendingInvite } from './src/lib/pendingInvite';
 import {
-  LoginScreen, SignUpScreen, ForgotPasswordScreen, NewPasswordScreen, ChildHomeScreen, WelcomeScreen, ExpertAskScreen, ExpertCodeScreen,
+  LoginScreen, SignUpScreen, ForgotPasswordScreen, NewPasswordScreen, LinkConfirmScreen, EmailConfirmedScreen, PasswordChangeScreen, ChildHomeScreen, WelcomeScreen, ExpertAskScreen, ExpertCodeScreen,
 } from './src/screens/AuthScreens';
 
 const Tab = createBottomTabNavigator();
@@ -309,6 +309,7 @@ function Main() {
       <Stack.Screen name="LegalText" component={LegalTextScreen} options={{ presentation: 'modal' }} />
       <Stack.Screen name="Kvkk" component={KvkkScreen} />
       <Stack.Screen name="DeleteAccount" component={DeleteAccountScreen} />
+      <Stack.Screen name="PasswordChange" component={PasswordChangeScreen} />
       <Stack.Screen name="Chat" component={ChatScreen} />
       <Stack.Screen name="Notifications" component={NotificationsScreen} />
       <Stack.Screen name="NotificationSettings" component={NotificationSettingsScreen} />
@@ -362,11 +363,15 @@ function Tracking({ userId }: { userId: string }) {
 }
 
 function Root() {
-  const { session, loading, recovery, passwordChange, childLinking } = useAuth();
+  const { session, loading, recovery, passwordChange, childLinking, pendingLink, confirmedEmail } = useAuth();
   if (loading) return <Loading />;
+  // E-posta bağlantısı web'de "Devam et"le doğrulanır (ortak akislar.md 30); açık oturum olsa da önce bu ekran
+  if (pendingLink) return <LinkConfirmScreen />;
   // Eski sürümden kalan çocuk (anonim) oturumu ebeveyn paneline giremez; bilgi ekranı + ebeveyn girişine geçiş
   if (session?.user.is_anonymous) return childLinking ? <Loading /> : <ChildHomeScreen />;
   if ((recovery || passwordChange) && session) return <NewPasswordScreen />;
+  // Bağlantıyla e-posta onaylandı: hesabın e-postası görünür (akislar.md 30, satır 3)
+  if (confirmedEmail !== null && session) return <EmailConfirmedScreen />;
   if (!session) return <AuthFlow />;
   return (
     <ClientConfigProvider>
