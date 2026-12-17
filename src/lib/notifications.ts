@@ -140,3 +140,22 @@ export function onNotificationTap(handler: (data: Record<string, any>) => void) 
   const sub = Notifications.addNotificationResponseReceivedListener(handle);
   return () => sub.remove();
 }
+
+// Son 100 satırdan daha eski bir kopya da telefonda durabilir.
+export async function dismissRead(items: AppNotification[], userId: string) {
+  if (Platform.OS !== 'ios') return;
+  try {
+    const shown = await Notifications.getPresentedNotificationsAsync();
+    const copies = shown.map(({ request }) => ({
+      id: Number(pushData(request.content.data).notification_id), key: request.identifier,
+    })).filter(x => Number.isSafeInteger(x.id) && x.id > 0);
+    const known = new Map(items.map(n => [n.id, !!n.readAt]));
+    const older = copies.filter(x => !known.has(x.id)).map(x => x.id);
+    if (older.length) {
+      const { data } = await supabase.from('notifications').select('id,read_at')
+        .eq('user_id', userId).eq('app', 'parent').in('id', older);
+      data?.forEach(n => known.set(n.id, !!n.read_at));
+    }
+    await Promise.all(copies.filter(x => known.get(x.id)).map(x => Notifications.dismissNotificationAsync(x.key)));
+  } catch { /* Sistem kutusuna erişilemezse sonraki eşitlemede yeniden dene. */ }
+}
