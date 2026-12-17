@@ -284,7 +284,10 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
   }, []);
 
   const loadMessages = useCallback(async (f: string) => {
-    const { data, error } = await supabase.from('messages').select('*').eq('family_id', f).order('created_at');
+    // Posta (oyundan çocuğun mesajları dahil) sayfa sayfa: tek istek 1000 satırda kesiliyor, eskiden yeniye sırada en yeni
+    // mesajlar düşüyordu (fetchAll.ts). Sıra eskiden yeniye kalır; kimlik eşit zamanlı satırları ayırır.
+    const { data, error } = await fetchAll<any>((from, to) =>
+      supabase.from('messages').select('*').eq('family_id', f).order('created_at').order('id').range(from, to));
     if (!error && data) {
       const loaded = await withMediaUrls(data.map(toMessage));
       setMessages((prev) => [

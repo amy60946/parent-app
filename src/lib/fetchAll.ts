@@ -7,9 +7,9 @@
 export const PAGE_SIZE = 1000;
 const MAX_PAGES = 50; // güvenlik sınırı: 50.000 satır
 
-type Page<T> = { data: T[] | null; error: unknown };
+type Page<T, E> = { data: T[] | null; error: E | null };
 
-export async function fetchAll<T>(page: (from: number, to: number) => PromiseLike<Page<T>>, size = PAGE_SIZE): Promise<Page<T>> {
+export async function fetchAll<T, E = unknown>(page: (from: number, to: number) => PromiseLike<Page<T, E>>, size = PAGE_SIZE): Promise<Page<T, E>> {
   const rows: T[] = [];
   for (let i = 0; i < MAX_PAGES; i++) {
     const from = i * size;
