@@ -5,6 +5,7 @@ import { Template, Category, templates as baseTemplates, toCategory, categorySki
 import { fromISO, toISO, todayISO } from './dates';
 import { supabase, MAIL_BUCKET } from './lib/supabase';
 import { uuid } from './lib/uuid';
+import { fetchAll } from './lib/fetchAll';
 import { track } from './lib/track';
 import { readFileBytes } from './lib/files';
 import { TaskDayPart } from './data/dayParts';
@@ -271,7 +272,10 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
   }, []);
 
   const loadCompletions = useCallback(async (f: string) => {
-    const { data, error } = await supabase.from('completions').select('task_id, child_id, date, status').eq('family_id', f);
+    // Sayfa sayfa ve en yeni gün önce: tek istekte 1000 satırı aşan ailede yeni "Yaptım"lar listeden düşüyordu
+    const { data, error } = await fetchAll<{ task_id: string; child_id: string; date: string; status: CompletionStatus }>((from, to) =>
+      supabase.from('completions').select('task_id, child_id, date, status').eq('family_id', f)
+        .order('date', { ascending: false }).order('task_id').order('child_id').range(from, to));
     if (!error && data) {
       const c: Completions = {};
       data.forEach((r) => { c[completionKey(r.task_id, r.child_id, r.date)] = r.status; });
