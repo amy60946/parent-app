@@ -12,6 +12,7 @@ import { PARENT_TRAINING_FLAG } from '../lib/trainings';
 import { track } from '../lib/track';
 
 const icon: Record<string, keyof typeof Ionicons.glyphMap> = {
+  routine_complete: 'checkmark-done-outline', // bir rutin bitti (ortak 20261217110000)
   task_done: 'checkmark-circle-outline', task_declined: 'close-circle-outline', retry_done: 'refresh-circle-outline', message: 'mail-outline',
   clinic_suggestion: 'briefcase-outline', clinic_revoked: 'briefcase-outline', device_linked: 'phone-portrait-outline',
   parent_joined: 'person-add-outline', reward_request: 'gift-outline', reward_given: 'gift-outline',
@@ -35,6 +36,8 @@ export function notificationTarget(n: Pick<AppNotification, 'kind' | 'data'>): [
     const d = n.data ?? {};
     return ['Review', d.task_id && d.child_id && d.date ? { open: `${d.task_id}|${d.child_id}|${d.date}`, at: Date.now() } : undefined];
   }
+  // Bir rutinin bugünkü bütün adımları işaretlendi (akislar.md 25 "5a", ortak 20261217110000): günün özeti gibi İnceleme
+  if (n.kind === 'routine_complete') return ['Review'];
   if (n.kind === 'nudge') return nudgeTarget(n.data?.nudge);
   // Uzman hedef davranış ekledi (akislar.md 24 adım 1a; "Moyo Mercek: G1"): olay bildirme ekranı. Tek hedefse o davranış seçili gelir;
   // birkaç hedef tek bildirimde toplandıysa o paylaşımın listesi. Paylaşım kimliği yoksa (beklenmez) ekran kendi seçtirir.
