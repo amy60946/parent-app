@@ -40,7 +40,7 @@ Yayın komutu: `npx wrangler@4 deploy -c wrangler.site.jsonc` / `-c wrangler.ebe
 4. Alt bilgideki `yasal/…` ve `destek` bağlantıları alan adındaki yasal metin ve destek sayfalarına gider (yönetim paneli `/yasal`, `/destek`); şirket unvanı, adres ve iletişim adresleri avukat onayından sonra eklenir.
 5. Yayın zamanı uygulamaların App Store yayınıyla aynı olmalı: web'den açılan hesapta 7 günlük deneme kayıt anında başlar.
 6. Fiyatlar (şimdilik "App Store yayınında yazacak"), App Store bağlantıları ("Yakında App Store'da" yerine), App Store ekran görüntüleri (GameApp penceresi, oyun yatay).
-7. Sayfa çerez ve izleme kullanmaz. Analiz eklenecekse önce çerez bandı ve politika (`hukuk/45` §3, `hukuk/40`).
+7. Davet dışında çerez bandı kimlikler boşken de görünür. Tercih çerezde saklanır. Çerezsiz toplu sayım dışında Google Analytics ve Meta pikseli yalnız kimlik ve ilgili onay varsa çalışır.
 
 ## Benchmark notu (Joon, 4 Kasım 2026; sayfa doğrudan incelendi)
 
