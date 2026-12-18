@@ -20,6 +20,7 @@ import { difficultyMeta } from '../theme';
 import { COLUMN } from '../components/Column';
 import { useTabBarScroll } from '../lib/tabBarScroll';
 import { tick, tap } from '../lib/haptics';
+import { declineReasonText, useDeclineReasons } from '../lib/declineReasons';
 
 const HINT_KEY = 'hint-plus-longpress-v2';
 const NEW_REWARD_KEY = 'hint-reward-new';
@@ -53,6 +54,10 @@ export default function TasksScreen({ navigation, route }: any) {
   React.useEffect(() => (familyId ? onSuggestionsChange(familyId, loadSuggested) : undefined), [familyId, loadSuggested]);
   const suggestedText = suggestionsLabel(suggested);
   const [selected, setSelected] = useState(todayISO());
+  // Oyunda "Yapamam" denen adımın nedeni (yalnız seçili günde "Yapamadı" varken okunur)
+  const hasDeclined = React.useMemo(
+    () => Object.entries(completions).some(([k, v]) => v === 'declined' && k.endsWith(`|${selected}`)), [completions, selected]);
+  const reasons = useDeclineReasons(familyId, selected, hasDeclined, completions);
   const [childFilter, setChildFilter] = useState<string | 'all'>('all');
   // Ben › Bugünün ilerlemesi / Senin görevlerin: kişi ve gün süzgeciyle açılır ('me' = ebeveynin kendisi)
   // reset: yeni adım eklendi (TaskDetails): o gün süzgeçsiz açılır, yeni adım kişi ya da günün bölümü süzgecinde gizli kalmaz
@@ -169,6 +174,7 @@ export default function TasksScreen({ navigation, route }: any) {
         date={selected}
         kids={children}
         completions={completions}
+        reasons={reasons}
         members={pt.members}
         me={pt.me}
         done={pt.done}
@@ -369,9 +375,9 @@ const statusMeta: Record<CompletionStatus, { label: string; bg: string; fg: stri
   retry: { label: 'Tekrar denesin', bg: colors.medium.bg, fg: colors.medium.fg, icon: 'refresh' },
 };
 
-function TaskRow({ item, date, kids, completions, members, me, done, onDone, active, onDrag, onEdit, onDelete }: {
+function TaskRow({ item, date, kids, completions, reasons, members, me, done, onDone, active, onDrag, onEdit, onDelete }: {
   item: DayItem; date: string; kids: ReturnType<typeof useStore>['children'];
-  completions: ReturnType<typeof useStore>['completions']; members: Member[]; me: string | null;
+  completions: ReturnType<typeof useStore>['completions']; reasons: Record<string, string>; members: Member[]; me: string | null;
   done: Record<string, true>; onDone: (on: boolean) => void; active: boolean;
   onDrag: () => void; onEdit: () => void; onDelete: (close: () => void) => void;
 }) {
@@ -393,6 +399,9 @@ function TaskRow({ item, date, kids, completions, members, me, done, onDone, act
       : statuses.length === item.assigns.length && statuses.every((x) => x === 'approved') ? 'approved'
       : statuses.includes('rejected') ? 'rejected'
       : statuses.includes('declined') ? 'declined' : undefined;
+  // "Yapamadı" yanında çocuğun oyunda seçtiği neden ("Yapamadı · zor geldi"); birden çok çocukta ilk nedeni olan
+  const reason = status === 'declined'
+    ? item.assigns.map((a) => declineReasonText(reasons[`${t.id}|${a.childId}`])).find(Boolean) ?? null : null;
 
   return (
     <View style={{ marginBottom: 14 }}>
@@ -440,7 +449,7 @@ function TaskRow({ item, date, kids, completions, members, me, done, onDone, act
               {status && (
                 <View style={[styles.status, { backgroundColor: statusMeta[status].bg }]}>
                   <Ionicons name={statusMeta[status].icon} size={12} color={statusMeta[status].fg} />
-                  <Text style={{ fontSize: 11, fontWeight: '600', color: statusMeta[status].fg }}>{statusMeta[status].label}</Text>
+                  <Text style={{ fontSize: 11, fontWeight: '600', color: statusMeta[status].fg }}>{statusMeta[status].label}{reason ? ` · ${reason}` : ''}</Text>
                 </View>
               )}
             </View>

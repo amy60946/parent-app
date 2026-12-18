@@ -435,6 +435,7 @@ class Query implements PromiseLike<{ data: any; error: Err; count?: number }> {
   private one = false;
   private head = false;
   private conflict?: string[];
+  private rng?: [number, number];
 
   constructor(private table: string) {}
 
@@ -455,6 +456,7 @@ class Query implements PromiseLike<{ data: any; error: Err; count?: number }> {
     return this;
   }
   order() { return this; }
+  range(from: number, to: number) { this.rng = [from, to]; return this; } // sayfa sayfa okuma (lib/fetchAll)
   maybeSingle() { this.one = true; return this; }
   insert(p: any) { this.op = 'insert'; this.payload = p; return this; }
   upsert(p: any, o?: { onConflict?: string }) { this.op = 'upsert'; this.payload = p; this.conflict = o?.onConflict?.split(','); return this; }
@@ -472,7 +474,9 @@ class Query implements PromiseLike<{ data: any; error: Err; count?: number }> {
       }
       out.sort((a, b) => String(a.created_at ?? '').localeCompare(String(b.created_at ?? '')));
       if (this.head) return { data: null, error: null, count: out.length };
-      return { data: this.one ? out[0] ?? null : out, error: null, count: out.length };
+      const count = out.length;
+      if (this.rng) out = out.slice(this.rng[0], this.rng[1] + 1);
+      return { data: this.one ? out[0] ?? null : out, error: null, count };
     }
     if ((this.op === 'insert') && ['tasks', 'children', 'rewards', 'messages', 'abc_events'].includes(this.table)) {
       const blocked = premiumBlock(this.table, Array.isArray(this.payload) ? this.payload.length : 1);

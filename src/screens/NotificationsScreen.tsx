@@ -20,7 +20,7 @@ const icon: Record<string, keyof typeof Ionicons.glyphMap> = {
   session_scheduled: 'calendar-outline', session_changed: 'calendar-outline', session_cancelled: 'calendar-outline', session_offer: 'calendar-outline',
   session_change_kept: 'calendar-outline', session_change_expired: 'calendar-outline', session_note: 'chatbox-ellipses-outline',
   day_complete: 'checkmark-done-outline', nudge: 'bulb-outline', report_shared: 'document-text-outline',
-  target_behavior_added: 'pulse-outline',
+  target_behavior_added: 'pulse-outline', task_undone: 'arrow-undo-outline', reward_canceled: 'gift-outline',
 };
 
 // Bildirime dokununca ilgili ekran. Gösterilecek bir ekran yoksa hiçbir şey olmaz (false döner):
@@ -28,8 +28,8 @@ const icon: Record<string, keyof typeof Ionicons.glyphMap> = {
 export function notificationTarget(n: Pick<AppNotification, 'kind' | 'data'>): [string, object?] | null {
   const childId = n.data?.child_id;
   if (n.kind === 'task_done' || n.kind === 'day_complete') return ['Review']; // day_complete: günün özeti (akislar.md 25 "5a")
-  // Çocuk "Yapamam" dedi: onay beklemez, o günün adımları (satırda "Yapamadı")
-  if (n.kind === 'task_declined') return ['Tabs', { screen: 'Maceralar', params: n.data?.date ? { date: n.data.date } : undefined }];
+  // Çocuk "Yapamam" dedi (ya da oyunda işaretini geri aldı: task_undone, ortak proposed/20261217100000): onay beklemez, o günün adımları
+  if (n.kind === 'task_declined' || n.kind === 'task_undone') return ['Tabs', { screen: 'Maceralar', params: n.data?.date ? { date: n.data.date } : undefined }];
   // "Bir daha denedi" (akislar.md 7.1, Moyo Ebeveyn 3): o adımın inceleme ayrıntısı; adım artık beklemiyorsa liste
   if (n.kind === 'retry_done') {
     const d = n.data ?? {};
@@ -44,7 +44,8 @@ export function notificationTarget(n: Pick<AppNotification, 'kind' | 'data'>): [
     return ['Incident', d.link_id ? { linkId: d.link_id, ...(one ? { behaviorId: d.behavior_id } : {}) } : undefined];
   }
   if (n.kind === 'message' && childId) return ['Chat', { childId }];
-  if (n.kind === 'reward_request') return ['Rewards', { childId }];
+  // Ödül isteği ya da çocuğun isteğini geri çekmesi (reward_canceled): o çocuğun ödülleri
+  if (n.kind === 'reward_request' || n.kind === 'reward_canceled') return ['Rewards', { childId }];
   // Uzmanın tek gönderimi (plan + öneriler) ya da öneri: uzmanın sayfası (akislar.md 12, 12.1; data.link_id ya da davetle ilk paylaşım)
   const linkId = n.data?.link_id ?? (Array.isArray(n.data?.link_ids) ? n.data.link_ids[0] : undefined);
   // Toplu öneri (akislar.md 7.1, Moyo Mercek 4): rutin paketiyse data.routine_group o paketi öne alır ve vurgular
