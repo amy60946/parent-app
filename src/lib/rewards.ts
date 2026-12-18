@@ -1,3 +1,4 @@
+import { notificationResolver } from './notificationResolve';
 import { supabase } from './supabase';
 import { fail } from './errors';
 import { track } from './track';
@@ -98,9 +99,11 @@ export async function deductStones(childId: string, amount: number, note: string
 }
 
 export async function decideRequest(id: string, approve: boolean, note?: string) {
+  const resolve = notificationResolver();
   track('reward.decide', { approve });
   const { error } = await supabase.rpc('decide_reward_request', { p_request_id: id, p_approve: approve, p_note: note?.trim() || null });
   fail(error);
+  if (!error) resolve({ kind: 'reward', requestId: id });
 }
 
 export const moveLabel: Record<StoneMove['reason'], string> = {

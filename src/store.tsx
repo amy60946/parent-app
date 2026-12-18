@@ -1,3 +1,4 @@
+import { notificationResolver } from './lib/notificationResolve';
 import React, { createContext, useContext, useMemo, useState, useCallback, useEffect, useRef } from 'react';
 import { Alert, AppState } from 'react-native';
 import { Difficulty, difficultyMeta } from './theme';
@@ -587,6 +588,7 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
   const review = useCallback(async (key: string, decision: ReviewDecision, extra: ReviewExtra = {}) => {
     track('task.review', { approve: decision === 'approved', decision, ...(extra.motivation ? { motivation: extra.motivation } : {}) });
     const [taskId, childId, date] = key.split('|');
+    const resolve = notificationResolver();
     const prev = completionsRef.current[key];
     setCompletions((p) => ({ ...p, [key]: decision }));
     // Onay da ret de aynı RPC ile (ortak/sozlesme/durumlar.md D2). Ret kaydı silinmez: çocuk oyunda "reddedildi" ve notu görür.
@@ -597,7 +599,12 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
       : base);
     // Sunucu henüz eski (öneri 20261027130000 uygulanmadı): motivasyon/taş olmadan yeniden dene; "Tekrar dene" yok
     if (error && more && decision !== 'retry' && error.code === 'PGRST202') ({ error } = await supabase.rpc('review_completion', base));
-    if (!error) return true;
+    if (!error) {
+      const pending = Object.entries(completionsRef.current).some(([k, status]) =>
+        k !== key && status === 'pending' && k.endsWith(`|${childId}|${date}`));
+      resolve({ kind: 'review', taskId, childId, date, pending });
+      return true;
+    }
     setCompletions((p) => { const n = { ...p }; if (prev) n[key] = prev; else delete n[key]; return n; });
     const old = decision === 'retry' && (error.code === 'PGRST202' || /Geçersiz durum|completions_status_check/.test(error.message));
     Alert.alert(old ? 'Sunucu güncellemesi bekleniyor' : 'Kaydedilemedi',
@@ -661,6 +668,8 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
 
   // Sohbet açılınca çocuğun mesajları okundu (çocuk oyunda "görüldü"yü görebilir)
   const markThreadRead = useCallback((childId: string) => {
+    const resolve = notificationResolver();
+    resolve({ kind: 'thread', childId });
     const unread = messagesRef.current.some((m) => m.childId === childId && m.sender === 'child' && !m.readAt);
     if (!unread) return;
     const at = new Date().toISOString();

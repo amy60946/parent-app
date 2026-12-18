@@ -282,10 +282,11 @@ function seed(): Db {
   const note = (id: number, kind: string, title: string, body: string, min: number, data: Row, read = false) =>
     db.notifications.push({ id, user_id: U, app: 'parent', kind, title, body, data, child_id: data.child_id ?? null, created_at: ago(min), read_at: read ? ago(min - 1) : null });
   note(1, 'clinic_suggestion', 'Uzmanın Nazlı için görev önerdi', '👕 Kıyafetini akşamdan hazırla', 300, { child_id: 'c-nazli' });
-  note(2, 'task_done', 'Nazlı görevi yaptı: 10 dakika kitap oku', 'Onayını bekliyor.', 45, { child_id: 'c-nazli', task_id: 'k-kitap' });
+  note(2, 'task_done', 'Nazlı görevi yaptı: 10 dakika kitap oku', 'Onayını bekliyor.', 45, { child_id: 'c-nazli', task_id: 'k-kitap', date: day(-1) });
   note(3, 'message', 'Nazlı mesaj gönderdi', 'Anne bugün çok eğlendim!', 1500, { child_id: 'c-nazli' }, true);
   note(4, 'reward_request', 'Nazlı bir ödül istiyor', 'Film gecesi · 12 Güneş Taşı', 35, { child_id: 'c-nazli', request_id: 'rq-1' });
   note(5, 'message', 'Nazlı mesaj gönderdi', 'Çıkartma gönderdi', 20, { child_id: 'c-nazli' });
+  note(6, 'task_done', 'Nazlı adımı tamamladı: Yatağını topla', 'Onayını bekliyor.', 10, { child_id: 'c-nazli', task_id: 'k-yatak', date: day(0) });
 
   // İki uygulama aynı anda ilk kez açılabilir: hangisi kurarsa kursun her ikisinin hazır oturumu olsun
   db.sessions = {
@@ -440,6 +441,7 @@ class Query implements PromiseLike<{ data: any; error: Err; count?: number }> {
   select(cols = '*', opts?: { head?: boolean }) { this.cols = cols; if (opts?.head) this.head = true; return this; }
   eq(k: string, v: any) { this.filters.push((r) => r[k] === v); return this; }
   match(m: Row) { Object.entries(m).forEach(([k, v]) => this.eq(k, v)); return this; }
+  lt(k: string, v: any) { this.filters.push((r) => r[k] < v); return this; }
   neq(k: string, v: any) { this.filters.push((r) => r[k] !== v); return this; }
   in(k: string, vals: any[]) { this.filters.push((r) => vals.includes(r[k])); return this; }
   is(k: string, v: any) { this.filters.push((r) => (v === null ? r[k] == null : r[k] === v)); return this; }
@@ -1434,42 +1436,43 @@ const storage = {
 
 /* ---------- Dışa açılan istemci ---------- */
 
-// Önizlemede canlı bildirim ("Moyo Mercek: G1"). Gerçek uygulamada Realtime'ın INSERT olayı gelir; burada öteki pencere (Mercek) ortak depoya
-// yazınca tarayıcının `storage` olayı düşer: depodan tazelenir, yeni bildirim satırları dinleyenlere iletilir. Yalnız yeni satır (gerçek
-// uygulama da yalnız INSERT dinler; üstüne yazılan bildirimin metni ekran yenilenince güncellenir).
-type InsertListener = { filter?: string; cb: (p: { new: Row }) => void };
-const insertListeners = new Set<InsertListener>();
-let seenNotifications: Set<unknown> | null = null;
+// Diğer pencerenin ekleme, güncelleme ve silmelerini Realtime gibi ilet.
+type NotificationListener = { event: string; filter?: string; cb: (p: any) => void };
+const notificationListeners = new Set<NotificationListener>();
+const snapshot = () => new Map<number, Row>((db.notifications ?? []).map((r: Row) => [r.id, { ...r }]));
+let seenNotifications = snapshot();
 const pumpNotifications = () => {
   sync();
-  const rows: Row[] = db.notifications ?? [];
-  if (!seenNotifications) { seenNotifications = new Set(rows.map((r) => r.id)); return; }
-  for (const r of rows) {
-    if (seenNotifications.has(r.id)) continue;
-    seenNotifications.add(r.id);
-    insertListeners.forEach((l) => {
+  const next = snapshot();
+  for (const id of new Set([...seenNotifications.keys(), ...next.keys()])) {
+    const old = seenNotifications.get(id);
+    const row = next.get(id);
+    if (JSON.stringify(old) === JSON.stringify(row)) continue;
+    const event = !row ? 'DELETE' : old ? 'UPDATE' : 'INSERT';
+    notificationListeners.forEach(l => {
       const m = /^(\w+)=eq\.(.+)$/.exec(l.filter ?? '');
-      if (!m || String(r[m[1]]) === m[2]) l.cb({ new: r });
+      if (l.event === event && (!m || String((row ?? old)?.[m[1]]) === m[2])) l.cb({ new: row, old });
     });
   }
+  seenNotifications = next;
 };
 try {
-  (globalThis as any).addEventListener?.('storage', (e: any) => { if (e?.key === KEY && insertListeners.size) pumpNotifications(); });
+  (globalThis as any).addEventListener?.('storage', (e: any) => { if (e?.key === KEY && notificationListeners.size) pumpNotifications(); });
 } catch { /* yok say */ }
 
 const channel = () => {
-  const mine: InsertListener[] = [];
+  const mine: NotificationListener[] = [];
   const c: any = {
     on: (type: string, opt: any, cb: any) => {
-      if (type === 'postgres_changes' && opt?.table === 'notifications' && opt?.event === 'INSERT' && typeof cb === 'function') {
-        if (!seenNotifications) seenNotifications = new Set((db.notifications ?? []).map((r: Row) => r.id));
-        const l = { filter: opt.filter as string | undefined, cb };
-        insertListeners.add(l); mine.push(l);
+      if (type === 'postgres_changes' && opt?.table === 'notifications' && typeof cb === 'function') {
+        if (!notificationListeners.size) seenNotifications = snapshot();
+        const l = { event: opt.event, filter: opt.filter as string | undefined, cb };
+        notificationListeners.add(l); mine.push(l);
       }
       return c;
     },
     subscribe: () => c,
-    off: () => mine.forEach((l) => insertListeners.delete(l)),
+    off: () => mine.forEach((l) => notificationListeners.delete(l)),
   };
   return c;
 };
