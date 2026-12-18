@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Info from '../components/Info';
-import { View, Text, TextInput, Pressable, ScrollView, StyleSheet, Alert } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View, Text, TextInput, Pressable, ScrollView, StyleSheet, Alert, AppState } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { colors, radius, shadow } from '../theme';
@@ -16,6 +16,8 @@ import { shouldAskPush } from '../lib/notifications';
 import { isFirstApproval } from '../lib/firsts';
 import { afterModal } from '../lib/modal';
 import { tapLight, tick, tap } from '../lib/haptics';
+import { track } from '../lib/track';
+import { UNDO_MS, TAP_GUARD_MS, tapAllowed, addHeld, toSend, heldLabel } from '../lib/quickApprove';
 
 type Item = { key: string; task: Task; child: Child; date: string };
 
@@ -37,6 +39,71 @@ export default function ReviewScreen({ navigation, route }: any) {
   const [tip, setTip] = useState(false);
   useEffect(() => { AsyncStorage.getItem(TIP_KEY).then((v) => { if (!v) setTip(true); }).catch(() => {}); }, []);
   const hideTip = () => { setTip(false); AsyncStorage.setItem(TIP_KEY, '1').catch(() => {}); };
+  const insets = useSafeAreaInsets();
+
+  // Hızlı onay (✓): geri alınabilir, zincirlenmez (src/lib/quickApprove.ts). held = süresi dolmamış, geri alınabilir;
+  // sending = gönderiliyor (geri alınamaz, sonuç gelene dek gizli). İkisi de listede görünmez.
+  const [held, setHeld] = useState<Item[]>([]);
+  const [sending, setSending] = useState<string[]>([]);
+  const [locked, setLocked] = useState(false); // satır çıktıktan sonraki kısa kilit (görünüm için; asıl denetim zamanla)
+  const heldRef = useRef<Item[]>([]);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lockTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const removedAt = useRef<number | null>(null);
+  const mounted = useRef(true);
+  const statusRef = useRef(completions);
+  statusRef.current = completions;
+  const putHeld = (h: Item[]) => { heldRef.current = h; if (mounted.current) setHeld(h); };
+
+  // Süre dolunca (ya da ekrandan çıkınca / uygulama arka plana geçince) bekleyenler sırayla sunucuya gider
+  const flush = useCallback(async () => {
+    if (timer.current) { clearTimeout(timer.current); timer.current = null; }
+    const items = toSend(heldRef.current, statusRef.current);
+    const keys = items.map((x) => x.key);
+    if (mounted.current) setSending((p) => [...p, ...keys]);
+    putHeld([]);
+    let first: string | null = null;
+    for (const x of items) {
+      const ok = await review(x.key, 'approved');
+      if (ok && !first && mounted.current && (await isFirstApproval())) first = x.child.name;
+    }
+    if (!mounted.current) return;
+    setSending((p) => p.filter((k) => !keys.includes(k)));
+    if (first) setParty(first);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [review]);
+
+  useEffect(() => {
+    mounted.current = true;
+    const sub = AppState.addEventListener('change', (s) => { if (s === 'background') flush(); });
+    return () => {
+      sub.remove();
+      if (lockTimer.current) clearTimeout(lockTimer.current);
+      mounted.current = false;
+      flush(); // ekrandan çıkınca bekleyen onay kaybolmaz
+    };
+  }, [flush]);
+
+  const guard = () => tapAllowed(Date.now(), removedAt.current);
+
+  const quickApprove = (x: Item) => {
+    if (!guard()) return; // kayan satıra art arda dokunuş
+    tapLight();
+    removedAt.current = Date.now();
+    setLocked(true);
+    if (lockTimer.current) clearTimeout(lockTimer.current);
+    lockTimer.current = setTimeout(() => setLocked(false), TAP_GUARD_MS);
+    putHeld(addHeld(heldRef.current, x));
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(flush, UNDO_MS);
+  };
+
+  const undo = () => {
+    if (timer.current) { clearTimeout(timer.current); timer.current = null; }
+    track('task.review_undo', { count: heldRef.current.length });
+    tick();
+    putHeld([]);
+  };
 
   const pending = Object.entries(completions)
     .filter(([, s]) => s === 'pending')
@@ -44,7 +111,8 @@ export default function ReviewScreen({ navigation, route }: any) {
       const [taskId, childId, date] = key.split('|');
       return { key, task: tasks.find((t) => t.id === taskId), child: children.find((c) => c.id === childId), date };
     })
-    .filter((x): x is Item => !!x.task && !!x.child && (filter === 'all' || x.child.id === filter));
+    .filter((x): x is Item => !!x.task && !!x.child && (filter === 'all' || x.child.id === filter))
+    .filter((x) => !sending.includes(x.key) && !held.some((h) => h.key === x.key));
 
   // Bildirimden (retry_done) gelince o adımın ayrıntısı doğrudan açılır; adım beklemiyorsa yalnız liste
   const openKey: string | undefined = route?.params?.open;
@@ -118,7 +186,7 @@ export default function ReviewScreen({ navigation, route }: any) {
             </View>
           )}
           {pending.map((x) => (
-            <Pressable key={x.key} onPress={() => openDetail(x)} style={styles.row} accessibilityRole="button" accessibilityLabel={`${x.task.title}, ${x.child.name}: incele`}>
+            <Pressable key={x.key} onPress={() => { if (guard()) openDetail(x); }} style={styles.row} accessibilityRole="button" accessibilityLabel={`${x.task.title}, ${x.child.name}: incele`}>
               <Avatar id={x.child.avatar} size={36} />
               <View style={{ flex: 1 }}>
                 <Text numberOfLines={1} style={{ fontSize: 15, fontWeight: '600', color: colors.text }}>
@@ -130,14 +198,26 @@ export default function ReviewScreen({ navigation, route }: any) {
               </View>
               {/* Ok belirgin: ipucu kapandıktan sonra da "dokununca ayrıntı açılır" anlaşılsın */}
               <Ionicons name="chevron-forward" size={18} color={colors.muted} />
-              <Pressable onPress={() => { tapLight(); decide(x, 'approved'); }} style={[styles.btn, { backgroundColor: colors.ink }]} accessibilityLabel="Hızlı onayla" hitSlop={6}>
+              <Pressable onPress={() => quickApprove(x)} style={[styles.btn, { backgroundColor: colors.ink }, locked && { opacity: 0.35 }]} accessibilityRole="button" accessibilityLabel="Hızlı onayla" accessibilityState={{ disabled: locked }} hitSlop={6}>
                 <Ionicons name="checkmark" size={20} color={colors.onInk} />
               </Pressable>
             </Pressable>
           ))}
           </>
         )}
+        {held.length > 0 && <View style={{ height: 72 }} />}
       </ScrollView>
+      {held.length > 0 && (
+        <View style={[styles.undoWrap, { bottom: insets.bottom + 16 }]} pointerEvents="box-none">
+        <View style={styles.undoBar} accessibilityLiveRegion="polite">
+          <Ionicons name="checkmark-circle" size={20} color={colors.onInk} />
+          <Text style={styles.undoText} numberOfLines={1}>{heldLabel(held.length)}</Text>
+          <Pressable onPress={undo} hitSlop={12} accessibilityRole="button" accessibilityLabel="Onayı geri al" style={styles.undoBtn}>
+            <Text style={styles.undoBtnText}>Geri al</Text>
+          </Pressable>
+        </View>
+        </View>
+      )}
       {open && <ReviewSheet item={open} onClose={() => setOpen(null)} onDecide={(d, e) => decide(open, d, e)} />}
       <PushAsk visible={!!ask} childName={ask?.child.name} onDone={() => { const x = ask; setAsk(null); if (x) afterModal(() => setOpen(x)); }} />
       <Dialog
@@ -307,5 +387,10 @@ const styles = StyleSheet.create({
   input: { letterSpacing: 0, backgroundColor: colors.inset, borderRadius: radius.sm, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: colors.text, minHeight: 64, textAlignVertical: 'top' },
   actions: { flexDirection: 'row', gap: 8, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, marginTop: 10 },
   action: { flex: 1, height: 56, borderRadius: radius.pill, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  undoWrap: { position: 'absolute', left: 0, right: 0, paddingHorizontal: 20, alignItems: 'center' },
+  undoBar: { width: '100%', maxWidth: 560, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.ink, borderRadius: radius.pill, paddingLeft: 18, paddingRight: 8, height: 52, ...shadow.card },
+  undoText: { flex: 1, fontSize: 15, fontWeight: '600', color: colors.onInk },
+  undoBtn: { paddingHorizontal: 14, height: 40, justifyContent: 'center' },
+  undoBtnText: { fontSize: 15, fontWeight: '800', color: colors.onInk },
   approve: { flex: 1.6, height: 56, borderRadius: radius.pill, backgroundColor: colors.cta, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
 });
