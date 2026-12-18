@@ -60,7 +60,7 @@ printf '/d/*  /davet/  200\n' > "$OUT/_redirects"
   # Çerezsiz ziyaret sayımı (11 Aralık 2026; ortak sozlesme/admin.md "Tanıtım siteleri"): site/olcum.js, clinic-app
   # site/assets/olcum.js'in kopyası (eşit tutulur). Davet sayfasına eklenmez (adreste davet anahtarı var).
   # Çerez bandı (ortak hukuk/47): site/cerez.js = clinic-app site/assets/cerez.js'in kopyası. Google Analytics ve Meta kimlikleri
-  # Cloudflare derleme değişkenlerinden (gizli değil): MOYO_GA_ID (G-…), MOYO_META_PIXEL_ID (rakam). Boşsa bant çıkmaz.
+  # Cloudflare derleme değişkenlerinden (gizli değil): MOYO_GA_ID (G-…), MOYO_META_PIXEL_ID (rakam). Kimlikler boşken de bant gösterilir.
   GA_ID="${MOYO_GA_ID:-}"; META_ID="${MOYO_META_PIXEL_ID:-}"
   [[ -z "$GA_ID" || "$GA_ID" =~ ^G-[A-Z0-9]{4,}$ ]] || { echo "MOYO_GA_ID biçimi hatalı (G-XXXXXXX)"; exit 1; }
   [[ -z "$META_ID" || "$META_ID" =~ ^[0-9]{6,20}$ ]] || { echo "MOYO_META_PIXEL_ID biçimi hatalı (yalnız rakam)"; exit 1; }
