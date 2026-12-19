@@ -102,7 +102,7 @@ export default function RoutineScreen({ navigation, route }: any) {
 
         <View style={styles.timedRow}>
           <Text style={[styles.h, { flex: 1 }]}>Saatleri ekle</Text>
-          <Info title="Saatler" text="Saat, adımın oyundaki hatırlatma saatidir. O saatten önce 'Yaptım' diyen çocuk küçük bir ek ödül alır. Kapatırsan adımlar gün içinde herhangi bir saatte yapılabilir." />
+          <Info title="Saatler" text="Bu saatte çocuğuna nazik bir hatırlatma gider (Çocuğa bildirim açıksa; adımı daha önce yaptıysa gitmez). Saatten önce yapan çocuk küçük bir ek ödül alır. Kapatırsan adımlar gün içinde herhangi bir saatte yapılabilir ve hatırlatma gitmez." />
           <Toggle value={timed} onChange={setTimed} />
         </View>
 
