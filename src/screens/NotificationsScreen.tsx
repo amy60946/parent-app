@@ -21,6 +21,7 @@ const icon: Record<string, keyof typeof Ionicons.glyphMap> = {
   session_change_kept: 'calendar-outline', session_change_expired: 'calendar-outline', session_note: 'chatbox-ellipses-outline',
   day_complete: 'checkmark-done-outline', nudge: 'bulb-outline', report_shared: 'document-text-outline',
   target_behavior_added: 'pulse-outline', task_undone: 'arrow-undo-outline', reward_canceled: 'gift-outline',
+  child_reminder_quiet: 'alarm-outline',
 };
 
 // Bildirime dokununca ilgili ekran. Gösterilecek bir ekran yoksa hiçbir şey olmaz (false döner):
@@ -43,6 +44,8 @@ export function notificationTarget(n: Pick<AppNotification, 'kind' | 'data'>): [
     const one = !!d.behavior_id && Number(d.count ?? 1) <= 1;
     return ['Incident', d.link_id ? { linkId: d.link_id, ...(one ? { behaviorId: d.behavior_id } : {}) } : undefined];
   }
+  // "Hatırlatma etkisiz görünüyor" (ortak akislar.md "Çocuğa hatırlatma" kural 5): saati değiştirmek için adım düzenleme
+  if (n.kind === 'child_reminder_quiet' && n.data?.task_id) return ['TaskDetails', { taskId: n.data.task_id }];
   if (n.kind === 'message' && childId) return ['Chat', { childId }];
   // Ödül isteği ya da çocuğun isteğini geri çekmesi (reward_canceled): o çocuğun ödülleri
   if (n.kind === 'reward_request' || n.kind === 'reward_canceled') return ['Rewards', { childId }];

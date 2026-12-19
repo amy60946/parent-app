@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fromRow, hhmm, quietProblem, inQuiet, quietSummary, CHILD_PUSH_DEFAULT } from '../src/lib/childPush.ts';
+import { fromRow, hhmm, quietProblem, inQuiet, quietSummary, isPaused, quietConflicts, CHILD_PUSH_DEFAULT } from '../src/lib/childPush.ts';
 
 test('satır yoksa kapalı ve varsayılan saatler', () => {
   assert.deepEqual(fromRow(null), CHILD_PUSH_DEFAULT);
@@ -8,8 +8,12 @@ test('satır yoksa kapalı ve varsayılan saatler', () => {
 });
 
 test('tablo satırı okunur, saniye atılır', () => {
-  assert.deepEqual(fromRow({ enabled: true, quiet_from: '21:00:00', quiet_to: '07:30:00', school_quiet: false }),
-    { enabled: true, quietFrom: '21:00', quietTo: '07:30', schoolQuiet: false });
+  assert.deepEqual(fromRow({ enabled: true, quiet_from: '21:00:00', quiet_to: '07:30:00', school_quiet: false, reminder_cap: 3, reminders_paused_until: '2026-12-31' }),
+    { enabled: true, quietFrom: '21:00', quietTo: '07:30', schoolQuiet: false, reminderCap: 3, pausedUntil: '2026-12-31', remindersReady: true });
+  // sunucuda hatırlatma sütunları yoksa (öneri uygulanmadan) varsayılan sınır, ayar gizli
+  const old = fromRow({ enabled: true, quiet_from: '21:00:00', quiet_to: '07:30:00', school_quiet: true }, false);
+  assert.equal(old.reminderCap, 2); assert.equal(old.pausedUntil, null); assert.equal(old.remindersReady, false);
+  assert.equal(fromRow({ reminder_cap: 9 }).reminderCap, 2);
   assert.equal(hhmm(null), undefined);
 });
 
@@ -36,4 +40,19 @@ test('sessiz saat kuralı sunucudaki child_push_quiet ile aynı', () => {
 test('özet', () => {
   assert.equal(quietSummary(CHILD_PUSH_DEFAULT), '20:30–08:00 · hafta içi 08:00–15:30');
   assert.equal(quietSummary({ ...CHILD_PUSH_DEFAULT, schoolQuiet: false }), '20:30–08:00');
+});
+
+test('duraklatma tarihi dahil', () => {
+  assert.equal(isPaused(null, '2026-12-19'), false);
+  assert.equal(isPaused('2026-12-19', '2026-12-19'), true);
+  assert.equal(isPaused('2026-12-18', '2026-12-19'), false);
+});
+
+test('saat sessiz aralığa düşen çocuklar (yalnız bildirimi açık)', () => {
+  const on = { ...CHILD_PUSH_DEFAULT, enabled: true };
+  const kids = [{ name: 'Nazlı', push: on }, { name: 'Arven', push: { ...on, enabled: false } }, { name: 'Ece' }];
+  assert.deepEqual(quietConflicts('21:00', kids, false), ['Nazlı']);
+  assert.deepEqual(quietConflicts('19:00', kids, true), []);
+  assert.deepEqual(quietConflicts('10:00', kids, true), ['Nazlı']);   // okul saati
+  assert.deepEqual(quietConflicts('10:00', kids, false), []);         // yalnız hafta sonu
 });

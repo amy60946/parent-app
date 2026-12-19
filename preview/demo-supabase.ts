@@ -623,12 +623,29 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
     const from = args.p_quiet_from ?? '20:30', to = args.p_quiet_to ?? '08:00';
     if (from === to) return { data: null, error: { message: 'Sessiz saat aralığı geçersiz' } };
     const rows: Row[] = (db.child_push_settings ??= []);
-    const r = { child_id: args.p_child, family_id: fam, enabled: !!args.p_enabled, quiet_from: `${from}:00`, quiet_to: `${to}:00`,
-      school_quiet: args.p_school_quiet ?? true, updated_by: uid, updated_at: now() };
     const i = rows.findIndex((x) => x.child_id === args.p_child);
+    const r = { reminder_cap: 2, reminders_paused_until: null, ...(rows[i] ?? {}), child_id: args.p_child, family_id: fam, enabled: !!args.p_enabled,
+      quiet_from: `${from}:00`, quiet_to: `${to}:00`, school_quiet: args.p_school_quiet ?? true, updated_by: uid, updated_at: now() };
     if (i >= 0) rows[i] = r; else rows.push(r);
     save();
     return { data: { child_id: r.child_id, enabled: r.enabled, quiet_from: from, quiet_to: to, school_quiet: r.school_quiet }, error: null };
+  }
+  // Çocuğa hatırlatma ayarı (ortak öneri 20261219130000_child_reminders.sql): sınır 1–3, duraklatma bugün … +90 gün
+  if (name === 'parent_set_child_reminders') {
+    const fam = me?.family_id;
+    if (!db.children.some((c: Row) => c.id === args.p_child && c.family_id === fam)) return { data: null, error: { message: 'Çocuk bulunamadı' } };
+    const cap = Number(args.p_cap ?? 2);
+    if (![1, 2, 3].includes(cap)) return { data: null, error: { message: 'Günlük hatırlatma sınırı 1–3 olmalı' } };
+    const until: string | null = args.p_paused_until ?? null;
+    const today = new Date().toISOString().slice(0, 10), max = new Date(Date.now() + 90 * 864e5).toISOString().slice(0, 10);
+    if (until && (until < today || until > max)) return { data: null, error: { message: 'Duraklatma bugünden en çok 90 gün sonrasına kadar olabilir' } };
+    const rows: Row[] = (db.child_push_settings ??= []);
+    const i = rows.findIndex((x) => x.child_id === args.p_child);
+    const r = { enabled: false, quiet_from: '20:30:00', quiet_to: '08:00:00', school_quiet: true, ...(rows[i] ?? {}),
+      child_id: args.p_child, family_id: fam, reminder_cap: cap, reminders_paused_until: until, updated_by: uid, updated_at: now() };
+    if (i >= 0) rows[i] = r; else rows.push(r);
+    save();
+    return { data: { child_id: r.child_id, enabled: r.enabled, reminder_cap: cap, reminders_paused_until: until }, error: null };
   }
   // Bildirim ayarları (ortak akislar.md 25 "5a"): önizlemede bu sekmede localStorage'da
   if (name === 'parent_notification_prefs' || name === 'parent_notification_prefs_set') {

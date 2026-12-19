@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Info from '../components/Info';
 import { View, Text, TextInput, Pressable, ScrollView, Alert, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -13,15 +13,24 @@ import { Category, categories, categorySkill, skillLabels } from '../data/templa
 import { useParentTasks, memberName } from '../parentTasks';
 import { dayToShow, scheduleProblem } from '../lib/taskSchedule';
 import { tick, tap } from '../lib/haptics';
+import { fetchChildPush } from '../lib/childPushData';
+import { quietConflicts } from '../lib/childPush';
 
 type Row = { on: boolean; difficulty: Difficulty; coins: string };
 
 export default function TaskDetailsScreen({ navigation, route }: any) {
   const { taskId, templateIds, custom, date } = route.params ?? {};
-  const { tasks, children, allTemplates, addTasks, updateTask, deleteTask, addCustomTemplate } = useStore();
+  const { tasks, children, allTemplates, addTasks, updateTask, deleteTask, addCustomTemplate, ready } = useStore();
   const pt = useParentTasks();
 
   const editing = taskId ? tasks.find((t) => t.id === taskId) : undefined;
+  // Bildirimden (ör. "Hatırlatma etkisiz görünüyor") silinmiş bir adıma gelinirse boş form açılmasın
+  const missing = !!taskId && ready && !editing;
+  useEffect(() => {
+    if (!missing) return;
+    Alert.alert('Adım bulunamadı', 'Bu adım silinmiş olabilir.');
+    navigation.goBack();
+  }, [missing, navigation]);
   const picked = useMemo(
     () => (templateIds ?? []).map((id: string) => allTemplates.find((t) => t.id === id)!).filter(Boolean),
     [templateIds, allTemplates],
@@ -59,7 +68,23 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
   const [reminder, setReminder] = useState<string | undefined>(editing?.reminder);
   const [dayPart, setDayPart] = useState<TaskDayPart | 'any'>(editing?.dayPart ?? (editing?.reminder ? taskDayPartOf(editing.reminder) : 'any'));
   // Hatırlatma saati seçilince gün bölümü kendiliğinden dolar (sonra değiştirilebilir)
-  const pickReminder = (v?: string) => { setReminder(v); if (v) setDayPart(taskDayPartOf(v)); };
+  const pickReminder = (v?: string) => { setReminder(v); if (v) { setDayPart(taskDayPartOf(v)); warnQuiet(v); } };
+  // Saat, bildirimi açık bir çocuğun sessiz saatlerine denk gelirse o anda uyar (ortak akislar.md "Çocuğa hatırlatma")
+  const warnQuiet = async (time: string) => {
+    const kids = children.filter((c) => rows[c.id]?.on);
+    if (!kids.length) return;
+    const d = fromISO(startDate).getDay(); // 0 Pazar
+    const weekday = !recurring ? d >= 1 && d <= 5
+      : repeatKind === 'weekly' && repeatDays.length ? repeatDays.some((x) => x <= 5) : true;
+    try {
+      const withPush = await Promise.all(kids.map(async (c) => ({ name: c.name, push: await fetchChildPush(c.id) })));
+      const names = quietConflicts(time, withPush, weekday);
+      if (names.length) {
+        Alert.alert('Sessiz saatlere denk geliyor',
+          `Bu saat ${names.join(', ')} için sessiz saatlerin içinde; o saatte hatırlatma gitmez. Başka bir saat seçebilir ya da sessiz saatleri Aile ekranında çocuğun kartından değiştirebilirsin.`);
+      }
+    } catch { /* ayar okunamazsa uyarı yok; kayıt etkilenmez */ }
+  };
   const [requiresReview, setRequiresReview] = useState(editing?.requiresReview ?? true);
   const [saveTemplate, setSaveTemplate] = useState(false);
   const [category, setCategory] = useState<Category>('home'); // yeni özel görevde beceri buradan gelir
