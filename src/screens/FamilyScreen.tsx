@@ -12,6 +12,7 @@ import DateField from '../components/DateField';
 import Sheet from '../components/Sheet';
 import { CodeBox } from '../components/CodeBox';
 import { GameSetupCard } from '../components/GameSetupCard';
+import { ChildPushCard } from '../components/ChildPushCard';
 import Onboarding from '../components/Onboarding';
 import Info, { InfoTitle } from '../components/Info';
 import CodeEntry, { CodeResult } from '../components/CodeEntry';
@@ -301,6 +302,7 @@ function ChildInfo({ id }: { id: string }) {
           </Pressable>
         )}
       </Card>
+      <ChildPushCard childId={c.id} linked={c.linked} />
       {consentUi}
     </ScrollView>
   );

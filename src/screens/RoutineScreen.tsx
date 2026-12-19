@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, TextInput, Pressable, ScrollView, StyleSheet, Platform, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import DateTimePicker from '@react-native-community/datetimepicker';
@@ -13,6 +13,8 @@ import { routineById, routineTasks, WEEKDAYS, WEEKEND } from '../data/routines';
 import { uuid } from '../lib/uuid';
 import { track } from '../lib/track';
 import { tick, tap } from '../lib/haptics';
+import { fetchChildPush } from '../lib/childPushData';
+import { ChildPush, quietConflicts } from '../lib/childPush';
 
 type Row = { on: boolean; title: string; time: string };
 
@@ -26,7 +28,20 @@ export default function RoutineScreen({ navigation, route }: any) {
   // Hızlı atama: üç seçenek; gün gün seçim yok, eklendikten sonra görev düzenlemesinden değişir (kullanıcı kararı 27 Ekim 2026)
   const [when, setWhen] = useState<'weekdays' | 'weekend' | 'daily'>(r?.repeat === 'daily' ? 'daily' : 'weekdays');
   const [timed, setTimed] = useState(true);
+  // Çocuğa bildirim ayarları: saat sessiz saatlere denk gelirse adımın altında uyarı (ortak akislar.md "Çocuğa hatırlatma")
+  const [push, setPush] = useState<Record<string, ChildPush>>({});
+  useEffect(() => {
+    let live = true;
+    Promise.all(children.map(async (c) => [c.id, await fetchChildPush(c.id)] as const))
+      .then((l) => { if (live) setPush(Object.fromEntries(l)); })
+      .catch(() => { /* okunamazsa uyarı yok */ });
+    return () => { live = false; };
+  }, [children]);
   if (!r) return null;
+  const quietFor = (time: string, days?: number[]) => {
+    const weekday = days?.length ? days.some((d) => d <= 5) : when !== 'weekend';
+    return quietConflicts(time, children.filter((c) => kids.includes(c.id)).map((c) => ({ name: c.name, push: push[c.id] })), weekday);
+  };
 
   const set = (i: number, patch: Partial<Row>) => setRows((p) => p.map((x, j) => (j === i ? { ...x, ...patch } : x)));
   const toggleKid = (id: string) => setKids((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
@@ -102,7 +117,7 @@ export default function RoutineScreen({ navigation, route }: any) {
 
         <View style={styles.timedRow}>
           <Text style={[styles.h, { flex: 1 }]}>Saatleri ekle</Text>
-          <Info title="Saatler" text="Saat, adımın oyundaki hatırlatma saatidir. O saatten önce 'Yaptım' diyen çocuk küçük bir ek ödül alır. Kapatırsan adımlar gün içinde herhangi bir saatte yapılabilir." />
+          <Info title="Saatler" text="Bu saatte çocuğuna nazik bir hatırlatma gider (Çocuğa bildirim açıksa; adımı daha önce yaptıysa gitmez). Saatten önce yapan çocuk küçük bir ek ödül alır. Kapatırsan adımlar gün içinde herhangi bir saatte yapılabilir ve hatırlatma gitmez." />
           <Toggle value={timed} onChange={setTimed} />
         </View>
 
@@ -121,6 +136,12 @@ export default function RoutineScreen({ navigation, route }: any) {
                     multiline scrollEnabled={false} submitBehavior="blurAndSubmit" returnKeyType="done"
                     style={styles.itemTitle} accessibilityLabel="Adım adı" />
                   {t.days && <Text style={styles.cap}>{t.days.map((d) => DAY_SHORT[d - 1]).join(', ')}</Text>}
+                  {timed && row.on && (() => {
+                    const names = quietFor(row.time, t.days);
+                    return names.length ? (
+                      <Text style={styles.quiet}>Sessiz saatlere denk geliyor ({names.join(', ')}): hatırlatma gitmez.</Text>
+                    ) : null;
+                  })()}
                 </View>
                 {timed && <TimePill value={row.time} onChange={(v) => set(i, { time: v })} />}
               </View>
@@ -168,6 +189,7 @@ const styles = StyleSheet.create({
   hero: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: radius.lg, padding: 16, ...shadow.card },
   title: { fontSize: 18, fontWeight: '800', color: colors.text },
   cap: { fontSize: 12, color: colors.muted },
+  quiet: { fontSize: 12, color: colors.amber, marginTop: 2 },
   h: { fontSize: 14, fontWeight: '700', color: colors.text },
   kid: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 4, paddingRight: 12, height: 36, borderRadius: radius.pill, backgroundColor: colors.card, borderWidth: 1, borderColor: 'transparent' },
   kidOn: { backgroundColor: colors.sel },
