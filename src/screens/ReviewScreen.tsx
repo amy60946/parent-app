@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Info from '../components/Info';
 import { View, Text, TextInput, Pressable, ScrollView, StyleSheet, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -16,6 +16,7 @@ import { shouldAskPush } from '../lib/notifications';
 import { isFirstApproval } from '../lib/firsts';
 import { afterModal } from '../lib/modal';
 import { tapLight, tick, tap } from '../lib/haptics';
+import { UNDO_LOCK_MS, reviewRows, headerLabel, bulkTitle, undoReady } from '../lib/quickApprove';
 
 type Item = { key: string; task: Task; child: Child; date: string };
 
@@ -38,13 +39,25 @@ export default function ReviewScreen({ navigation, route }: any) {
   useEffect(() => { AsyncStorage.getItem(TIP_KEY).then((v) => { if (!v) setTip(true); }).catch(() => {}); }, []);
   const hideTip = () => { setTip(false); AsyncStorage.setItem(TIP_KEY, '1').catch(() => {}); };
 
-  const pending = Object.entries(completions)
-    .filter(([, s]) => s === 'pending')
-    .map(([key]) => {
+  // Hızlı onay ve "Hepsini onayla" (src/lib/quickApprove.ts): onaylanan satır listeden çıkmaz, yerinde soluk kalır
+  // ve "Geri al" gösterir (sıra kaymaz, parmağın altına başka satır gelmez). Ekrana yeniden girince gider.
+  const [done, setDone] = useState<Record<string, number>>({}); // bu ziyarette onaylanan → onay anı
+  const [busy, setBusy] = useState<Record<string, true>>({}); // istek giden satırlar (düğme kapalı)
+  const [bulk, setBulk] = useState<Item[] | null>(null); // Hepsini onayla penceresi: açıldığı andaki adımlar
+  const [, setNow] = useState(0); // Geri al kilidi bitince yeniden çiz
+  const busyRef = useRef<Record<string, true>>({});
+  const mounted = useRef(true);
+  useEffect(() => () => { mounted.current = false; }, []);
+  const doneKeys = new Set(Object.keys(done));
+
+  const rows = reviewRows(completions, doneKeys)
+    .map((key) => {
       const [taskId, childId, date] = key.split('|');
       return { key, task: tasks.find((t) => t.id === taskId), child: children.find((c) => c.id === childId), date };
     })
     .filter((x): x is Item => !!x.task && !!x.child && (filter === 'all' || x.child.id === filter));
+  const pending = rows.filter((x) => completions[x.key] === 'pending');
+  const header = headerLabel(pending.length, rows.length - pending.length);
 
   // Bildirimden (retry_done) gelince o adımın ayrıntısı doğrudan açılır; adım beklemiyorsa yalnız liste
   const openKey: string | undefined = route?.params?.open;
@@ -61,9 +74,62 @@ export default function ReviewScreen({ navigation, route }: any) {
   }, [openKey, completions, tasks, children]);
 
   const openDetail = async (x: Item) => {
+    if (busyRef.current[x.key] || completions[x.key] !== 'pending') return;
     if (tip) hideTip();
     if (await shouldAskPush()) setAsk(x);
     else setOpen(x);
+  };
+
+  const setRowBusy = (key: string, on: boolean) => {
+    if (on) busyRef.current = { ...busyRef.current, [key]: true };
+    else { const { [key]: _, ...rest } = busyRef.current; busyRef.current = rest; }
+    if (mounted.current) setBusy(busyRef.current);
+  };
+
+  // Hızlı onay / Hepsini onayla: sunucuya hemen gider, satır yerinde "Onaylandı" olur
+  const approveInPlace = async (x: Item) => {
+    if (busyRef.current[x.key]) return false;
+    setRowBusy(x.key, true);
+    // Satır istek giderken de yerinde kalsın (store iyimser olarak 'approved' yazar; done'da yoksa liste kayardı)
+    setDone((d) => ({ ...d, [x.key]: Date.now() }));
+    const ok = await review(x.key, 'approved');
+    setRowBusy(x.key, false);
+    if (!mounted.current) return ok;
+    if (ok) {
+      setDone((d) => ({ ...d, [x.key]: Date.now() })); // Geri al kilidi sunucu yanıtından başlar
+      setTimeout(() => { if (mounted.current) setNow(Date.now()); }, UNDO_LOCK_MS + 20);
+    } else setDone((d) => { const { [x.key]: _, ...rest } = d; return rest; });
+    return ok;
+  };
+
+  const quickApprove = async (x: Item) => {
+    if (busyRef.current[x.key] || completions[x.key] !== 'pending') return;
+    tapLight();
+    const ok = await approveInPlace(x);
+    if (ok && mounted.current && (await isFirstApproval())) setParty(x.child.name);
+  };
+
+  const undo = async (x: Item) => {
+    if (busyRef.current[x.key] || !undoReady(Date.now(), done[x.key])) return; // onaydan sonra kısa süre kapalı
+    tick();
+    setRowBusy(x.key, true);
+    const ok = await review(x.key, 'pending');
+    setRowBusy(x.key, false);
+    if (ok && mounted.current) setDone((d) => { const { [x.key]: _, ...rest } = d; return rest; });
+  };
+
+  const approveAll = async () => {
+    const items = bulk ?? [];
+    setBulk(null);
+    tap();
+    let first: string | null = null; // sonradan gelen adım onaylanmaz: yalnız pencere açıldığı andakiler
+    for (const x of items) {
+      if (completions[x.key] !== 'pending' || busyRef.current[x.key]) continue;
+      const ok = await approveInPlace(x);
+      if (!ok) break; // hata uyarısı store'dan geldi; kalanlar bekler
+      first ??= x.child.name;
+    }
+    if (first && mounted.current && (await isFirstApproval())) { const name = first; afterModal(() => setParty(name)); }
   };
 
   const decide = async (x: Item, decision: ReviewDecision, extra?: ReviewExtra) => {
@@ -80,7 +146,7 @@ export default function ReviewScreen({ navigation, route }: any) {
       <View style={styles.header}>
         <IconButton name="chevron-back" label="Geri" onPress={() => navigation.goBack()} />
         <Text style={styles.title} accessibilityRole="header">İnceleme</Text>
-        <Info title="İnceleme" text="Adıma dokun: motive etmek ne kadar zordu, Güneş Taşı, not; ardından Onayla, Tekrar dene ya da Reddet. Sağdaki ✓ hızlı onaydır (Güneş Taşı zorluğa göre)." />
+        <Info title="İnceleme" text="Adıma dokun: motive etmek ne kadar zordu, Güneş Taşı, not; ardından Onayla, Tekrar dene ya da Reddet. Sağdaki ✓ hızlı onaydır (Güneş Taşı zorluğa göre); onaylanan adım yerinde kalır, Geri al ile geri alınır." />
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 16, gap: 16 }}>
         <Pressable onPress={() => { if (filter !== 'all') tick(); setFilter('all'); }} style={{ alignItems: 'center', gap: 4 }}>
@@ -96,8 +162,19 @@ export default function ReviewScreen({ navigation, route }: any) {
         ))}
       </ScrollView>
 
+      {/* Başlık satırı kaydırınca da görünür (ScrollView dışında); bekleyen yoksa gizli */}
+      {header && (
+        <View style={styles.listHead}>
+          <Text style={styles.listHeadText} numberOfLines={2}>{header}</Text>
+          <Pressable onPress={() => { tick(); setBulk(pending); }} style={styles.allBtn} accessibilityRole="button" accessibilityLabel={`Hepsini onayla, ${pending.length} adım`} hitSlop={6}>
+            <Ionicons name="checkmark-done" size={16} color={colors.onInk} />
+            <Text style={styles.allBtnText}>Hepsini onayla ({pending.length})</Text>
+          </Pressable>
+        </View>
+      )}
+
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40, gap: 14 }}>
-        {pending.length === 0 ? (
+        {rows.length === 0 ? (
           <View style={styles.empty}>
             <Text style={{ color: colors.muted, textAlign: 'center', fontSize: 13 }}>
               Onay bekleyen adım yok.
@@ -117,29 +194,62 @@ export default function ReviewScreen({ navigation, route }: any) {
               </Pressable>
             </View>
           )}
-          {pending.map((x) => (
-            <Pressable key={x.key} onPress={() => openDetail(x)} style={styles.row} accessibilityRole="button" accessibilityLabel={`${x.task.title}, ${x.child.name}: incele`}>
-              <Avatar id={x.child.avatar} size={36} />
-              <View style={{ flex: 1 }}>
-                <Text numberOfLines={1} style={{ fontSize: 15, fontWeight: '600', color: colors.text }}>
-                  {x.task.title}
-                </Text>
-                <Text style={{ fontSize: 12, color: colors.muted, marginTop: 2 }}>
-                  {x.child.name} · {formatTR(x.date)}
-                </Text>
+          {rows.map((x) => {
+            const approved = completions[x.key] === 'approved';
+            const rowBusy = !!busy[x.key];
+            const undoOn = approved && !rowBusy && undoReady(Date.now(), done[x.key]);
+            return (
+              <View key={x.key} style={styles.row}>
+                <Pressable
+                  onPress={() => openDetail(x)}
+                  disabled={approved || rowBusy}
+                  style={[styles.rowMain, approved && { opacity: 0.45 }]}
+                  accessibilityRole="button"
+                  accessibilityLabel={approved ? `${x.task.title}, ${x.child.name}: onaylandı` : `${x.task.title}, ${x.child.name}: incele`}
+                >
+                  <Avatar id={x.child.avatar} size={36} />
+                  <View style={{ flex: 1 }}>
+                    <Text numberOfLines={1} style={{ fontSize: 15, fontWeight: '600', color: colors.text }}>
+                      {x.task.title}
+                    </Text>
+                    {approved ? (
+                      <Text style={{ fontSize: 12, color: colors.ok, fontWeight: '700', marginTop: 2 }}>Onaylandı</Text>
+                    ) : (
+                      <Text style={{ fontSize: 12, color: colors.muted, marginTop: 2 }}>
+                        {x.child.name} · {formatTR(x.date)}
+                      </Text>
+                    )}
+                  </View>
+                  {/* Ok belirgin: ipucu kapandıktan sonra da "dokununca ayrıntı açılır" anlaşılsın */}
+                  {!approved && <Ionicons name="chevron-forward" size={18} color={colors.muted} />}
+                </Pressable>
+                {approved ? (
+                  <Pressable onPress={() => undo(x)} disabled={!undoOn} style={[styles.undoBtn, !undoOn && { opacity: 0.4 }]} accessibilityRole="button" accessibilityLabel={`${x.task.title} onayını geri al`} accessibilityState={{ disabled: !undoOn }} hitSlop={6}>
+                    <Text style={styles.undoText}>Geri al</Text>
+                  </Pressable>
+                ) : (
+                  <Pressable onPress={() => quickApprove(x)} disabled={rowBusy} style={[styles.btn, { backgroundColor: colors.ink }, rowBusy && { opacity: 0.4 }]} accessibilityRole="button" accessibilityLabel="Hızlı onayla" accessibilityState={{ disabled: rowBusy }} hitSlop={6}>
+                    <Ionicons name="checkmark" size={20} color={colors.onInk} />
+                  </Pressable>
+                )}
               </View>
-              {/* Ok belirgin: ipucu kapandıktan sonra da "dokununca ayrıntı açılır" anlaşılsın */}
-              <Ionicons name="chevron-forward" size={18} color={colors.muted} />
-              <Pressable onPress={() => { tapLight(); decide(x, 'approved'); }} style={[styles.btn, { backgroundColor: colors.ink }]} accessibilityLabel="Hızlı onayla" hitSlop={6}>
-                <Ionicons name="checkmark" size={20} color={colors.onInk} />
-              </Pressable>
-            </Pressable>
-          ))}
+            );
+          })}
           </>
         )}
       </ScrollView>
       {open && <ReviewSheet item={open} onClose={() => setOpen(null)} onDecide={(d, e) => decide(open, d, e)} />}
       <PushAsk visible={!!ask} childName={ask?.child.name} onDone={() => { const x = ask; setAsk(null); if (x) afterModal(() => setOpen(x)); }} />
+      <Dialog
+        visible={!!bulk}
+        icon="checkmark-done-outline"
+        title={bulkTitle(bulk?.length ?? 0)}
+        text="Taşlar zorluğa göre verilir. Özel ayar için önce adıma dokun."
+        primary="Hepsini onayla"
+        onPrimary={approveAll}
+        secondary="Vazgeç"
+        onSecondary={() => setBulk(null)}
+      />
       <Dialog
         visible={!!party}
         icon="trophy-outline"
@@ -307,5 +417,12 @@ const styles = StyleSheet.create({
   input: { letterSpacing: 0, backgroundColor: colors.inset, borderRadius: radius.sm, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: colors.text, minHeight: 64, textAlignVertical: 'top' },
   actions: { flexDirection: 'row', gap: 8, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, marginTop: 10 },
   action: { flex: 1, height: 56, borderRadius: radius.pill, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  undoBtn: { minWidth: 38, height: 38, paddingHorizontal: 12, borderRadius: 19, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
+  undoText: { fontSize: 13, fontWeight: '700', color: colors.text },
+  listHead: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 20, paddingRight: 20 + 14, paddingBottom: 12 },
+  listHeadText: { flex: 1, fontSize: 13, fontWeight: '600', color: colors.muted },
+  allBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: colors.ink },
+  allBtnText: { fontSize: 13, fontWeight: '700', color: colors.onInk },
   approve: { flex: 1.6, height: 56, borderRadius: radius.pill, backgroundColor: colors.cta, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
 });

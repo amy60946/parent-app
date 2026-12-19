@@ -61,6 +61,8 @@ export type CustomTemplateInput = { title: string; emoji: string; category: Cate
 // declined: çocuk "yapamam" dedi · rejected: ebeveyn notla reddetti · retry: ebeveyn "tekrar dene" dedi (çocuk yeniden yapar)
 export type CompletionStatus = 'pending' | 'approved' | 'declined' | 'rejected' | 'retry';
 export type ReviewDecision = 'approved' | 'rejected' | 'retry';
+// 'pending' = hızlı onayı geri al (İnceleme; sunucu inci ve Güneş Taşı'nı tetikleyiciyle geri alır)
+export type ReviewStatus = ReviewDecision | 'pending';
 // İnceleme ayrıntısı (ortak/sozlesme/akislar.md 3, 9c): motivasyon 1–5 (uzmana akar), taş 0–6 (boş = zorluğa göre), not oyunda görünür
 export type ReviewExtra = { note?: string; motivation?: number | null; stones?: number | null };
 // anahtar: `${taskId}|${childId}|${date}`
@@ -110,7 +112,7 @@ type Store = {
   updateTask: (id: string, patch: Partial<Task>) => void; // tekrarlayan görevde tek kayıt => tüm günlere yansır
   deleteTask: (id: string) => void;
   toggleCompletion: (task: Task, childId: string, date: string) => void;
-  review: (key: string, decision: ReviewDecision, extra?: ReviewExtra) => Promise<boolean>; // not çocuğa oyunda görünür
+  review: (key: string, decision: ReviewStatus, extra?: ReviewExtra) => Promise<boolean>; // not çocuğa oyunda görünür
   toggleSaved: (templateId: string) => void;
   addCustomTemplate: (t: CustomTemplateInput) => string;
   allTemplates: Template[];
@@ -592,8 +594,9 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
     }
   }, [run]);
 
-  const review = useCallback(async (key: string, decision: ReviewDecision, extra: ReviewExtra = {}) => {
-    track('task.review', { approve: decision === 'approved', decision, ...(extra.motivation ? { motivation: extra.motivation } : {}) });
+  const review = useCallback(async (key: string, decision: ReviewStatus, extra: ReviewExtra = {}) => {
+    if (decision === 'pending') track('task.review_undo');
+    else track('task.review', { approve: decision === 'approved', decision, ...(extra.motivation ? { motivation: extra.motivation } : {}) });
     const [taskId, childId, date] = key.split('|');
     const resolve = notificationResolver();
     const prev = completionsRef.current[key];
@@ -607,6 +610,7 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
     // Sunucu henüz eski (öneri 20261027130000 uygulanmadı): motivasyon/taş olmadan yeniden dene; "Tekrar dene" yok
     if (error && more && decision !== 'retry' && error.code === 'PGRST202') ({ error } = await supabase.rpc('review_completion', base));
     if (!error) {
+      if (decision === 'pending') return true; // geri alma: kapanan bildirim yok
       const pending = Object.entries(completionsRef.current).some(([k, status]) =>
         k !== key && status === 'pending' && k.endsWith(`|${childId}|${date}`));
       resolve({ kind: 'review', taskId, childId, date, pending });
