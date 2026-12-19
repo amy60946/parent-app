@@ -1,28 +1,28 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tapAllowed, addHeld, toSend, heldLabel, TAP_GUARD_MS, UNDO_MS } from '../src/lib/quickApprove.ts';
+import { reviewRows, headerLabel, bulkTitle, undoReady, UNDO_LOCK_MS } from '../src/lib/quickApprove.ts';
 
-test('satır çıktıktan sonra kısa süre dokunuş yok sayılır', () => {
-  assert.equal(tapAllowed(1000, null), true);
-  // 18 Aralık: aralar 0,15–0,5 sn
-  for (const gap of [150, 300, 500]) assert.equal(tapAllowed(1000 + gap, 1000), false);
-  assert.equal(tapAllowed(1000 + TAP_GUARD_MS, 1000), true);
-  assert.ok(TAP_GUARD_MS >= 500 && TAP_GUARD_MS < UNDO_MS);
+test('onaylanan satır yerinde kalır, sıra kaymaz', () => {
+  const status = { a: 'pending', b: 'approved', c: 'pending', d: 'approved', e: 'rejected' };
+  // b bu ziyarette onaylandı (yerinde kalır), d daha önce onaylanmıştı (görünmez)
+  assert.deepEqual(reviewRows(status, new Set(['b'])), ['a', 'b', 'c']);
+  // geri alınınca (pending) normal satır, yine aynı yerde
+  assert.deepEqual(reviewRows({ ...status, b: 'pending' }, new Set()), ['a', 'b', 'c']);
+  // ekrana yeniden giriş: onaylılar gider
+  assert.deepEqual(reviewRows(status, new Set()), ['a', 'c']);
+  // bu ziyarette onaylanıp sonra başka cihazda reddedilen görünmez
+  assert.deepEqual(reviewRows({ ...status, b: 'rejected' }, new Set(['b'])), ['a', 'c']);
 });
 
-test('bekletilen adımlar birikir, aynı adım iki kez girmez', () => {
-  let h = addHeld([], { key: 'a' });
-  h = addHeld(h, { key: 'b' });
-  h = addHeld(h, { key: 'a' });
-  assert.deepEqual(h.map((x) => x.key), ['a', 'b']);
+test('başlık yazısı', () => {
+  assert.equal(headerLabel(6, 0), '6 adım bekliyor');
+  assert.equal(headerLabel(5, 1), '5 bekliyor · 1 onaylandı');
+  assert.equal(headerLabel(0, 3), null);
+  assert.equal(bulkTitle(6), '6 adım onaylansın mı?');
 });
 
-test('yalnız hâlâ bekleyen adım gönderilir', () => {
-  const h = [{ key: 'a' }, { key: 'b' }, { key: 'c' }];
-  assert.deepEqual(toSend(h, { a: 'pending', b: 'rejected' }).map((x) => x.key), ['a']);
-});
-
-test('çubuk yazısı', () => {
-  assert.equal(heldLabel(1), 'Onaylandı');
-  assert.equal(heldLabel(3), '3 adım onaylandı');
+test('geri al onaydan sonra kısa süre kapalı (18 Aralık: dokunuş araları 0,15–0,5 sn)', () => {
+  assert.equal(undoReady(1000, undefined), true);
+  for (const gap of [150, 300, 500, 900]) assert.equal(undoReady(1000 + gap, 1000), false);
+  assert.equal(undoReady(1000 + UNDO_LOCK_MS, 1000), true);
 });
