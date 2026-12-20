@@ -18,6 +18,20 @@ SEC='/*
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY'
 
+# Android App Links (ortak android/README.md): moyoapp.com.tr/d/* ve ebeveyn.moyoapp.com.tr/auth Android'de de Moyo'yu açsın.
+# Parmak izleri gizli değil (dosya herkese açık); virgülle ayrılır: yükleme anahtarı (Android derleme günlüğü "Yükleme anahtarı
+# SHA-256") + Play Console › Uygulama bütünlüğü › Uygulama imzalama anahtarı. Cloudflare değişkeni ANDROID_CERT_SHA256.
+assetlinks() {   # $1 = çıktı klasörü
+  [ -n "${ANDROID_CERT_SHA256:-}" ] || return 0
+  local fps
+  fps=$(printf '%s' "$ANDROID_CERT_SHA256" | tr -d ' ' | tr ',' '\n' | grep -E '^([0-9A-F]{2}:){31}[0-9A-F]{2}$' | sed 's/.*/"&"/' | paste -sd, -)
+  [ -n "$fps" ] || { echo "ANDROID_CERT_SHA256 biçimi hatalı (AA:BB:… 32 bayt, büyük harf)"; exit 1; }
+  mkdir -p "$1/.well-known"
+  printf '[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"com.parentapp.ebeveyn","sha256_cert_fingerprints":[%s]}}]\n' "$fps" > "$1/.well-known/assetlinks.json"
+  printf '\n/.well-known/assetlinks.json\n  Content-Type: application/json\n  Cache-Control: max-age=3600\n' >> "$1/_headers"
+  echo "assetlinks: com.parentapp.ebeveyn"
+}
+
 case "${1:-}" in
 site)
   TEAM="${APPLE_TEAM_ID:-}"
@@ -70,6 +84,7 @@ printf '/d/*  /davet/  200\n' > "$OUT/_redirects"
   if grep -q olcum "$OUT/davet/index.html"; then echo "Davet sayfasına sayım eklenmemeli"; exit 1; fi
   if find "$OUT" -name '*.html' -not -path "$OUT/davet/*" -exec grep -L '/olcum.js' {} + | grep .; then echo "Sayım betiği eksik (yukarıda)"; exit 1; fi
   printf '%s\n\n/.well-known/apple-app-site-association\n  Content-Type: application/json\n  Cache-Control: max-age=3600\n' "$SEC" > "$OUT/_headers"
+  assetlinks "$OUT"
   echo "✓ dist-site/ hazır (AASA: $TEAM.$BUNDLE_ID)";;
 ebeveyn)
   : "${EXPO_PUBLIC_SUPABASE_URL:?EXPO_PUBLIC_SUPABASE_URL gerekli}" "${EXPO_PUBLIC_SUPABASE_KEY:?EXPO_PUBLIC_SUPABASE_KEY gerekli (publishable)}"
@@ -90,6 +105,7 @@ ebeveyn)
   else
     echo "Uyarı: APPLE_TEAM_ID yok; ebeveyn.moyoapp.com.tr AASA yazılmadı (e-posta bağlantısı uygulama yerine web'de açılır)"
   fi
+  assetlinks "$OUT"
   echo "✓ dist-ebeveyn/ hazır";;
 *) echo "kullanım: bash site/build-cf.sh site|ebeveyn"; exit 2;;
 esac
