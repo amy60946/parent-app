@@ -107,8 +107,10 @@ export async function giveReward(childId: string, rewardId: string, quantity = 1
 export const changedTotal = (e: unknown): number | null => {
   const x = e as { hint?: string; details?: string } | null;
   if (x?.hint !== 'price_changed') return null;
-  const n = Number(String(x.details ?? '').trim());
-  return Number.isFinite(n) && n >= 0 ? n : null;
+  const t = String(x.details ?? '').trim();
+  if (!/^\d+$/.test(t)) return null;
+  const n = Number(t);
+  return Number.isSafeInteger(n) ? n : null;
 };
 
 export async function deductStones(childId: string, amount: number, note: string) {

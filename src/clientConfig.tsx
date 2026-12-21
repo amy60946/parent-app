@@ -62,6 +62,15 @@ const Ctx = createContext<Config>(empty);
 export const useFlag = (key: string) => useContext(Ctx).flags[key] === true;
 // Kanca dışında (ör. telefon bildirimine dokununca yönlendirme): son okunan ayar
 let current: Config = empty;
+
+// Geri alınamayan işlemden önce bayrağı sunucudan taze okur; okunamazsa hata fırlatır (bilinmiyor ≠ kapalı).
+// Sunucuda client_config hiç yoksa (PGRST202) bayrak kapalı sayılır.
+export async function flagFresh(key: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc('client_config', { p_app: 'parent' });
+  if (error?.code === 'PGRST202') return false;
+  if (error || !data) throw new Error('config');
+  return (data as any).flags?.[key] === true;
+}
 export const flagOn = (key: string) => current.flags[key] === true;
 // İlk okuma bitti mi (başarılı ya da değil): soğuk açılışta bildirime dokunulunca bayraklar okunmadan yönlendirme yapılmasın
 let markLoaded: () => void = () => {};

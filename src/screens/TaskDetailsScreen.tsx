@@ -154,7 +154,7 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
     if (editing) {
       // Tekrarlayan görevde tek kayıt güncellenir; her güne yansır.
       // Ebeveyn atamaları yüklenmeden kaydedilirse onlara dokunulmaz
-      updateTask(editing.id, { ...common, title: title.trim() }, pt.ready && prowsReady ? { parents: parentList, parentsSaved } : {});
+      updateTask(editing.id, { ...common, title: title.trim() }, pt.ready && prowsReady && prowsTouched ? { parents: parentList, parentsSaved } : {});
     } else if (isCustom) {
       if (saveTemplate) {
         addCustomTemplate({ title: title.trim(), emoji: '⭐', category, difficulty: assignments[0]?.difficulty ?? parentList[0].difficulty });

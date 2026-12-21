@@ -52,13 +52,16 @@ export function ParentTasksProvider({ children }: { children: React.ReactNode })
         .eq('family_id', f).order('created_at', { ascending: false }).limit(500),
       supabase.rpc('parent_stone_balance'),
     ]);
-    // Bakiye bütün defterden sunucuda hesaplanır (liste son 500 hareketle sınırlı); işlev yoksa eskisi gibi listeden
-    setMyBalance(!pb.error && typeof pb.data === 'number' ? pb.data : null);
+    // Bakiye bütün defterden sunucuda hesaplanır (liste son 500 hareketle sınırlı). İşlev yoksa (PGRST202) eskisi gibi
+    // listeden; geçici hatada son doğru değer kalır.
+    if (!pb.error && typeof pb.data === 'number') setMyBalance(pb.data);
+    else if (pb.error?.code === 'PGRST202') setMyBalance(null);
     if (!pr.error && pr.data) {
       const list = (pr.data as any[]).map((r) => ({ id: r.id, nickname: r.nickname ?? '', name: r.name ?? '', avatar: r.avatar ?? '' }));
       setMembers(list.sort((a, b) => (a.id === me ? -1 : b.id === me ? 1 : 0)));
     }
-    if (pa.error) { setReady(false); return; }
+    // Üyeler okunamadıysa ebeveyn atamaları hazır sayılmaz: boş üye listesiyle kayıt, atamaları silmesin
+    if (pa.error || pr.error) { setReady(false); return; }
     const a: Record<string, ParentAssign[]> = {};
     (pa.data as any[]).forEach((r) => { (a[r.task_id] ??= []).push({ userId: r.user_id, difficulty: r.difficulty }); });
     setAssigns(a);

@@ -174,17 +174,22 @@ function reminderText(s: Session, minutes: number) {
 }
 
 // Eski hatırlatmaları silip gelecekteki planlı seanslar için yeniden kurar. Web'de yok.
+// Her çağrı bir nesil; sonra gelen çağrı ya da hesap değişimi öncekini geçersiz kılar (eski hesabın hatırlatması kurulmaz).
+let syncGen = 0;
+export function cancelSessionReminderSync() { syncGen++; }
 export async function syncSessionReminders(list?: Session[] | null) {
   if (Platform.OS === 'web') return;
+  const gen = ++syncGen;
+  const who = currentOwner();
+  const live = () => gen === syncGen && who != null && currentOwner() === who;
   try {
-    const who = currentOwner();
     const sessions = list === undefined ? await familySessions() : list;
-    if (currentOwner() !== who) return;
+    if (!live()) return;
     const all = await Notifications.getAllScheduledNotificationsAsync();
     await Promise.all(all.filter((n) => n.identifier.startsWith(PREFIX)).map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)));
-    if (!sessions || (await AsyncStorage.getItem(OFF_KEY)) === '1') return;
+    if (!sessions || (await AsyncStorage.getItem(OFF_KEY)) === '1' || !live()) return;
     const perm = await Notifications.getPermissionsAsync();
-    if (!perm.granted) return;
+    if (!perm.granted || !live()) return;
     if (Platform.OS === 'android') await ensureAndroidChannel();
     const now = Date.now();
     for (const s of sessions) {
@@ -193,6 +198,7 @@ export async function syncSessionReminders(list?: Session[] | null) {
         const at = new Date(s.startsAt).getTime() - m * 60e3;
         if (at <= now + 60e3) continue;
         const t = reminderText(s, m);
+        if (!live()) return;
         await Notifications.scheduleNotificationAsync({
           identifier: `${PREFIX}${s.id}:${m}`,
           content: { title: t.title, body: t.body, data: { kind: 'session_reminder', session_id: s.id } },

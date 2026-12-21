@@ -220,13 +220,19 @@ function AbcForm({ onDone, defaultChild, links, goals }: { onDone: () => void; d
 
   const toggleChild = (id: string) => setChildIds((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
 
+  const saving = useRef(false); // kayıt durdurulurken ikinci Kaydet yeni kayıt açmasın
   const save = async () => {
-    if (!familyId || !allow('abc')) return;
+    if (saving.current || !familyId || !allow('abc')) return;
     if (!childIds.length) return Alert.alert('Hangi çocuk(lar)la ilgili olduğunu seç');
-    const voice = recording ? (await stopRec()) ?? audio : audio;
-    if (!b.trim() && !voice) return Alert.alert('Ne olduğunu kısaca yaz ya da sesli anlat');
+    saving.current = true;
     setBusy(true);
     try {
+      let voice = audio;
+      if (recording) {
+        try { voice = (await stopRec()) ?? audio; }
+        catch { voice = audio; }
+      }
+      if (!b.trim() && !voice) { Alert.alert('Ne olduğunu kısaca yaz ya da sesli anlat'); return; }
       await addAbc(familyId, session?.user.id, {
         childIds, date, dayPart: part, antecedent: a, behavior: b.trim() || 'Sesli kayıt', consequence: c, intensity,
         audio: voice ?? undefined,
@@ -248,6 +254,7 @@ function AbcForm({ onDone, defaultChild, links, goals }: { onDone: () => void; d
     } catch (e) {
       Alert.alert('Kaydedilemedi', errorText(e));
     } finally {
+      saving.current = false;
       setBusy(false);
     }
   };

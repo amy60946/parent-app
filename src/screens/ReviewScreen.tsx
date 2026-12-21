@@ -92,7 +92,7 @@ export default function ReviewScreen({ navigation, route }: any) {
     setRowBusy(x.key, true);
     // Satır istek giderken de yerinde kalsın (store iyimser olarak 'approved' yazar; done'da yoksa liste kayardı)
     setDone((d) => ({ ...d, [x.key]: Date.now() }));
-    const ok = await review(x.key, 'approved');
+    const ok = await review(x.key, 'approved', { expected: 'pending' });
     setRowBusy(x.key, false);
     if (!mounted.current) return ok;
     if (ok) {
@@ -113,7 +113,7 @@ export default function ReviewScreen({ navigation, route }: any) {
     if (busyRef.current[x.key] || !undoReady(Date.now(), done[x.key])) return; // onaydan sonra kısa süre kapalı
     tick();
     setRowBusy(x.key, true);
-    const ok = await review(x.key, 'pending');
+    const ok = await review(x.key, 'pending', { expected: 'approved' });
     setRowBusy(x.key, false);
     if (ok && mounted.current) setDone((d) => { const { [x.key]: _, ...rest } = d; return rest; });
   };
@@ -133,7 +133,7 @@ export default function ReviewScreen({ navigation, route }: any) {
   };
 
   const decide = async (x: Item, decision: ReviewDecision, extra?: ReviewExtra) => {
-    const ok = await review(x.key, decision, extra);
+    const ok = await review(x.key, decision, { ...extra, expected: completions[x.key] ?? 'none' });
     if (!ok) return false;
     setOpen(null);
     // Sayfa kapanırken ikinci pencere açılamaz (iOS): kapanış bitince kutlama

@@ -101,6 +101,14 @@ export async function addAbc(familyId: string, userId: string | undefined, e: Ab
   if (error && withGoal && (/goal_id/.test(error.message ?? '') || (error as { hint?: string }).hint === 'goal_mismatch')) {
     ({ error } = await supabase.from('abc_events').insert(rows(false)));
   }
+  // Dosya bu arada temizlik kuyruğuna girdiyse (ipucu media_gone) yeni adla bir kez yeniden yüklenir
+  if (error && audioPath && e.audio && (error as { hint?: string }).hint === 'media_gone') {
+    const { body, extension, contentType } = await readRecording(e.audio.uri);
+    audioPath = `${familyId}/${uuid()}.${extension}`;
+    const up = await supabase.storage.from(BUCKET).upload(audioPath, body, { contentType, upsert: false });
+    fail(up.error);
+    ({ error } = await supabase.from('abc_events').insert(rows(withGoal)));
+  }
   if (!error && withGoal) track('observation.goal', { n: Object.values(e.goals!).filter(Boolean).length });
   if (error && audioPath) await supabase.storage.from(BUCKET).remove([audioPath]);
   fail(error);

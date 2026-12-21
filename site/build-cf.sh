@@ -112,7 +112,7 @@ ebeveyn)
   # Web uygulaması (Moyo Mercek'in uzman derlemesiyle aynı politika): betik yalnız kendi paketinden, bağlantı yalnız Supabase'e
   # (REST, Realtime wss, Edge Function, Storage); ses kaydı blob:, görsel / ses Supabase Storage'dan. RN Web stilleri satır içi.
   SB="${EXPO_PUBLIC_SUPABASE_URL%/}"; SBW="wss://${SB#https://}"
-  APP_CSP="  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: $SB; media-src 'self' blob: $SB; font-src 'self' data:; connect-src 'self' $SB $SBW; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+  APP_CSP="  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: $SB; media-src 'self' blob: $SB; font-src 'self' data:; connect-src 'self' blob: $SB $SBW; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
   printf '%s\n%s\n  Permissions-Policy: camera=(self), microphone=(self), geolocation=()\n' "$SEC" "$APP_CSP" > "$OUT/_headers"
   # Universal Links (ortak akislar.md 30): e-postadaki https://ebeveyn.moyoapp.com.tr/auth bağlantısı Moyo yüklü
   # iPhone / iPad'de uygulamayı açar (app.json associatedDomains). Team ID gizli değil (kök alan adındaki AASA'da herkese açık);

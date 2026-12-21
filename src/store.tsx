@@ -2,8 +2,7 @@ import { notificationResolver } from './lib/notificationResolve';
 import React, { createContext, useContext, useMemo, useState, useCallback, useEffect, useRef } from 'react';
 import { Alert, AppState } from 'react-native';
 import { Difficulty, difficultyMeta } from './theme';
-import { isMissingRpc } from './lib/clinic';
-import { flagOn } from './clientConfig';
+import { flagFresh } from './clientConfig';
 import { Template, Category, templates as baseTemplates, toCategory, categorySkill, skillLabels } from './data/templates';
 import { fromISO, toISO, todayISO } from './dates';
 import { supabase, MAIL_BUCKET } from './lib/supabase';
@@ -14,7 +13,7 @@ import { readFileBytes, readRecording } from './lib/files';
 import { TaskDayPart } from './data/dayParts';
 import { AgeBand, toAgeBand } from './data/ageBands';
 import { childAvatarId } from './data/avatars';
-import { toAppError, errorText } from './lib/errors';
+import { toAppError, errorText, AppError } from './lib/errors';
 import { requestPremium } from './lib/billing';
 import { afterModal, SCREEN_MODAL_GAP } from './lib/modal';
 
@@ -66,7 +65,8 @@ export type ReviewDecision = 'approved' | 'rejected' | 'retry';
 // 'pending' = hızlı onayı geri al (İnceleme; sunucu inci ve Güneş Taşı'nı tetikleyiciyle geri alır)
 export type ReviewStatus = ReviewDecision | 'pending';
 // İnceleme ayrıntısı (ortak/sozlesme/akislar.md 3, 9c): motivasyon 1–5 (uzmana akar), taş 0–6 (boş = zorluğa göre), not oyunda görünür
-export type ReviewExtra = { note?: string; motivation?: number | null; stones?: number | null };
+// expected: kullanıcının karar verirken gördüğü durum (yoksa 'none'); sunucu bununla karşılaştırır
+export type ReviewExtra = { note?: string; motivation?: number | null; stones?: number | null; expected?: CompletionStatus | 'none' };
 // anahtar: `${taskId}|${childId}|${date}`
 export type Completions = Record<string, CompletionStatus>;
 
@@ -209,9 +209,17 @@ const withoutRoutine = (r: Row) => { const { routine_id, routine_title, routine_
 // durum güncellenir; `false`: eski sunucu, atamalar ayrıca yazılmalı.
 export type TaskSaveOpt = { parents?: { userId: string; difficulty: Difficulty }[]; parentsSaved?: (ids: string[], server: boolean) => void };
 
-// Görev + çocuk + ebeveyn atamaları tek çağrıda, tek işlemde (family_tasks_save; en çok 50). İşlev yoksa null: eski yol.
+// Görev + çocuk + ebeveyn atamaları tek çağrıda, tek işlemde (family_tasks_save; çağrı başına en çok 50, daha uzun liste
+// 50'lik parçalarla). İşlev sunucuda yoksa (yalnız PGRST202) null: eski yol. Başka hata kullanıcıya gider.
 async function saveTasksAtomic(items: { id: string; task: Row; children?: Assignment[]; parents?: { userId: string; difficulty: Difficulty }[] }[]) {
-  if (items.length > 50) return null;
+  for (let i = 0; i < items.length; i += 50) {
+    const r = await saveTasksChunk(items.slice(i, i + 50));
+    if (r === null) return i === 0 ? null : { error: { message: 'Bazı adımlar kaydedilemedi.' } as { message: string } };
+    if (r.error) return r;
+  }
+  return { error: null };
+}
+async function saveTasksChunk(items: { id: string; task: Row; children?: Assignment[]; parents?: { userId: string; difficulty: Difficulty }[] }[]) {
   const { error } = await supabase.rpc('family_tasks_save', {
     p_items: items.map((x) => ({
       id: x.id, task: x.task,
@@ -219,7 +227,7 @@ async function saveTasksAtomic(items: { id: string; task: Row; children?: Assign
       ...(x.parents ? { parents: x.parents.map((a) => ({ user_id: a.userId, difficulty: a.difficulty })) } : {}),
     })),
   });
-  if (error && isMissingRpc(error)) return null;
+  if (error?.code === 'PGRST202') return null;
   return { error };
 }
 
@@ -569,7 +577,9 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
         if (keep.length) del = del.not('child_id', 'in', `(${keep.join(',')})`);
         const d = await del;
         if (d.error) return d;
-        const u = await supabase.from('task_assignments').upsert(assignmentRows(f, id, patch.assignments));
+        // Yalnız ebeveyne atanan görevde çocuk satırı yok: boş yazma yapılmaz
+        const u = patch.assignments.length
+          ? await supabase.from('task_assignments').upsert(assignmentRows(f, id, patch.assignments)) : { error: null };
         if (!u.error && opt.parents) opt.parentsSaved?.([id], false);
         return u;
       }
@@ -648,13 +658,13 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
     const full = more ? { ...base, p_motivation: extra.motivation ?? null, p_stones: decision === 'approved' ? extra.stones ?? null : null } : base;
     // Ekranın gördüğü durum (yoksa 'none') sunucuya gider: adım bu arada geri çekildiyse ya da öteki ebeveyn karar verdiyse
     // sunucu reddeder (ipucu review_conflict). Sunucu bu alanı henüz bilmiyorsa (PGRST202) eski çağrıya düşülür.
-    let { error } = await supabase.rpc('review_completion', { ...full, p_expected: prev ?? 'none' });
+    let { error } = await supabase.rpc('review_completion', { ...full, p_expected: extra.expected ?? prev ?? 'none' });
     if (error?.code === 'PGRST202') ({ error } = await supabase.rpc('review_completion', full));
     // Sunucu henüz eski (öneri 20261027130000 uygulanmadı): motivasyon/taş olmadan yeniden dene; "Tekrar dene" yok
     if (error && more && decision !== 'retry' && error.code === 'PGRST202') ({ error } = await supabase.rpc('review_completion', base));
     if (error?.hint === 'review_conflict') {
       setCompletions((p) => { const n = { ...p }; if (prev) n[key] = prev; else delete n[key]; return n; });
-      Alert.alert('Bu adım bu arada değişti', 'Liste yenilendi; adımın son durumuna bakıp yeniden karar verebilirsin.');
+      Alert.alert('Adımın durumu değişti', 'Liste yenileniyor. Güncel durumuna bakıp yeniden karar verebilirsin.');
       refreshRef.current?.();
       return false;
     }
@@ -756,14 +766,23 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
       const { body, extension, contentType } = kind === 'audio'
         ? await readRecording(localUri)
         : { body: await readFileBytes(localUri), extension: extFor(imageType ?? ''), contentType: imageType ?? 'image/jpeg' };
-      const path = `${f}/${id}.${extension}`;
+      let path = `${f}/${id}.${extension}`;
       setMessages((p) => p.map((x) => x.id === id ? { ...x, mediaPath: path } : x));
       const up = await supabase.storage.from(MAIL_BUCKET).upload(path, body, { contentType, upsert: false });
       if (up.error) throw up.error;
-      const ins = await supabase.from('messages').insert({
+      const insert = () => supabase.from('messages').insert({
         id, family_id: f, child_id: childId, sender: 'parent', sender_id: userId, kind,
         media_path: path, duration_ms: durationMs ?? null,
       });
+      let ins = await insert();
+      // Dosya bu arada temizlik kuyruğuna girdiyse (ipucu media_gone) yeni adla bir kez yeniden yüklenir
+      if (ins.error && (ins.error as { hint?: string }).hint === 'media_gone') {
+        path = `${f}/${id}-${Date.now()}.${extension}`;
+        const again = await supabase.storage.from(MAIL_BUCKET).upload(path, body, { contentType, upsert: false });
+        if (again.error) throw again.error;
+        setMessages((p) => p.map((x) => x.id === id ? { ...x, mediaPath: path } : x));
+        ins = await insert();
+      }
       if (ins.error) {
         await supabase.storage.from(MAIL_BUCKET).remove([path]);
         throw toAppError(ins.error);
@@ -845,7 +864,10 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
     const f = fid.current;
     // Sunucu medyayı kendisi temizliyorsa (bayrak account_media_purge): önce hesap silinir, uygulama dosya silmez; silme
     // reddedilirse hiçbir dosya gitmez. Bayrak kapalıyken (eski sunucu) dosyalar önce silinir, yoksa temizlenmeden kalırdı.
-    if (flagOn('account_media_purge')) {
+    let purge: boolean;
+    try { purge = await flagFresh('account_media_purge'); }
+    catch { throw new AppError('Bağlantı kurulamadı. Hesabın silinmedi; biraz sonra yeniden dene.'); }
+    if (purge) {
       const { error } = await supabase.rpc('delete_account');
       if (error) throw toAppError(error);
       return;

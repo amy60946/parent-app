@@ -5,6 +5,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Session } from '@supabase/supabase-js';
 import { supabase, isSupabaseConfigured } from './supabase';
 import { unregisterPush } from './notifications';
+import { cacheOwner } from './cacheCore';
+import { cancelSessionReminderSync } from './sessions';
+
+// Çıkışta: bellekteki veri boşalır, yoldaki yanıtlar ve hatırlatma eşitlemesi eski hesaba yazılmaz
+const leaveAccount = () => { cacheOwner(null); cancelSessionReminderSync(); };
 import { storeLogOut } from './purchases';
 import { errorText } from './errors';
 import { clearPendingInvite } from './pendingInvite';
@@ -311,17 +316,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signOut = useCallback(async () => {
     setRecovery(false);
     setPasswordChange(false);
+    leaveAccount();
     // bu telefona artık bu hesabın bildirimi gitmesin; sunucu silemezse sessiz kalınmaz
     const pushLeft = await unregisterPush().then(() => false, () => true);
     const { error } = await supabase.auth.signOut();
     // Ağ yoksa bile yerel oturumu kapat
     if (error) await supabase.auth.signOut({ scope: 'local' });
+    leaveAccount();
     if (pushLeft) Alert.alert('Bildirimler kapatılamadı', 'Bu hesabın bildirimleri bir süre bu telefona gelmeye devam edebilir. Telefonun Ayarlar › Bildirimler › Moyo bölümünden kapatabilirsin.');
   }, []);
 
   const signOutLocal = useCallback(async () => {
     setRecovery(false);
+    leaveAccount();
     await supabase.auth.signOut({ scope: 'local' });
+    leaveAccount();
   }, []);
 
   // Çocuk girişi: anonim oturum aç, sonra kodu bu oturuma bağla. Kod geçersizse
