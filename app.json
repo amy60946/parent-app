@@ -166,6 +166,7 @@
     "android": {
       "package": "com.parentapp.ebeveyn",
       "versionCode": 1,
+      "allowBackup": false,
       "adaptiveIcon": {
         "backgroundColor": "#16113A",
         "foregroundImage": "./assets/android-icon-foreground.png",

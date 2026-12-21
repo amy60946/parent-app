@@ -66,10 +66,16 @@ export async function history(familyId: string): Promise<StoneMove[]> {
 }
 
 export async function requests(familyId: string): Promise<RewardRequest[]> {
-  const { data, error } = await supabase.from('reward_requests').select('*').eq('family_id', familyId)
-    .order('created_at', { ascending: false }).limit(100);
-  fail(error);
-  return (data ?? []).map((r: any) => ({
+  // Son 100 + bekleyenlerin hepsi (eski bekleyen istek listeden düşmesin)
+  const [recent, open] = await Promise.all([
+    supabase.from('reward_requests').select('*').eq('family_id', familyId).order('created_at', { ascending: false }).limit(100),
+    supabase.from('reward_requests').select('*').eq('family_id', familyId).eq('status', 'pending'),
+  ]);
+  fail(recent.error);
+  fail(open.error);
+  const seen = new Set<string>();
+  const data = [...(open.data ?? []), ...(recent.data ?? [])].filter((r: any) => (seen.has(r.id) ? false : (seen.add(r.id), true)));
+  return data.map((r: any) => ({
     id: r.id, childId: r.child_id, rewardId: r.reward_id ?? undefined, title: r.title, cost: r.cost, quantity: r.quantity ?? 1,
     unit: r.unit ?? undefined, amount: r.amount ?? undefined, source: r.source,
     status: r.status, note: r.note ?? undefined, createdAt: r.created_at,
@@ -86,11 +92,24 @@ export async function pendingChildRequests(familyId: string): Promise<number> {
   return count ?? 0;
 }
 
-export async function giveReward(childId: string, rewardId: string, quantity = 1) {
+// expectedTotal: ekranda gösterilen toplam taş (fiyat × adet). Fiyat bu arada değiştiyse sunucu reddeder (ipucu price_changed,
+// details = güncel toplam); eski sunucu alanı tanımıyorsa (PGRST202) alansız yeniden çağrılır.
+export async function giveReward(childId: string, rewardId: string, quantity = 1, expectedTotal?: number) {
   track('reward.give', { n: quantity });
-  const { error } = await supabase.rpc('give_reward', { p_child_id: childId, p_reward_id: rewardId, p_quantity: quantity });
+  const base = { p_child_id: childId, p_reward_id: rewardId, p_quantity: quantity };
+  let { error } = expectedTotal == null ? await supabase.rpc('give_reward', base)
+    : await supabase.rpc('give_reward', { ...base, p_expected_cost: expectedTotal });
+  if (error?.code === 'PGRST202' && expectedTotal != null) ({ error } = await supabase.rpc('give_reward', base));
   fail(error);
 }
+
+// Fiyat değişti hatasından güncel toplam (yoksa null)
+export const changedTotal = (e: unknown): number | null => {
+  const x = e as { hint?: string; details?: string } | null;
+  if (x?.hint !== 'price_changed') return null;
+  const n = Number(String(x.details ?? '').trim());
+  return Number.isFinite(n) && n >= 0 ? n : null;
+};
 
 export async function deductStones(childId: string, amount: number, note: string) {
   track('stones.deduct', { n: amount, reason: !!note.trim() });

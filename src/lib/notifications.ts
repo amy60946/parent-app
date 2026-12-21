@@ -93,7 +93,10 @@ export async function notePushAsked() {
 export async function unregisterPush() {
   const token = await AsyncStorage.getItem(TOKEN_KEY);
   if (!token) return;
-  await supabase.rpc('unregister_push_token', { p_token: token });
+  // Sunucu silmezse anahtar yerelde kalır ve hata yükselir (çağıran kullanıcıya söyler); bir kez yeniden denenir
+  let { error } = await supabase.rpc('unregister_push_token', { p_token: token });
+  if (error) ({ error } = await supabase.rpc('unregister_push_token', { p_token: token }));
+  if (error) throw new Error(error.message);
   await AsyncStorage.removeItem(TOKEN_KEY);
 }
 
@@ -105,7 +108,7 @@ export async function setPushEnabled(on: boolean) {
     return result;
   }
   await AsyncStorage.setItem(OFF_KEY, '1');
-  await unregisterPush();
+  try { await unregisterPush(); } catch (e) { await AsyncStorage.removeItem(OFF_KEY); throw e; }
   return 'off' as const;
 }
 
@@ -145,7 +148,7 @@ export function onNotificationTap(handler: (data: Record<string, any>) => void) 
 
 // Son 100 satırdan daha eski bir kopya da telefonda durabilir.
 export async function dismissRead(items: AppNotification[], userId: string) {
-  if (Platform.OS !== 'ios') return;
+  if (Platform.OS === 'web') return; // iOS ve Android: okunan bildirimin tepsideki kopyası kalkar
   try {
     const shown = await Notifications.getPresentedNotificationsAsync();
     const copies = shown.map(({ request }) => ({

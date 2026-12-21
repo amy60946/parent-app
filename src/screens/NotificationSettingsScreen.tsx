@@ -8,6 +8,7 @@ import { IconButton } from '../components/ui';
 import { pushEnabled, pushPermission, setPushEnabled } from '../lib/notifications';
 import { NotifPrefKey, NotifPrefs, loadNotifPrefs, saveNotifPref } from '../lib/notificationPrefs';
 import { track } from '../lib/track';
+import { errorText } from '../lib/errors';
 import { tick } from '../lib/haptics';
 
 // Bildirim ayarları (kullanıcı kararları 20 Kasım 2026; ortak akislar.md 25 "5a" ve "Sunucu motoru", metin hukuk/50 §14.1).
@@ -45,7 +46,9 @@ export default function NotificationSettingsScreen({ navigation }: any) {
 
   const togglePush = async (on: boolean) => {
     setPush(on);
-    const r = await setPushEnabled(on);
+    let r: Awaited<ReturnType<typeof setPushEnabled>>;
+    try { r = await setPushEnabled(on); }
+    catch (e) { setPush(!on); return Alert.alert('Kaydedilemedi', errorText(e)); }
     if (on && r === 'denied') {
       setPush(false);
       setDenied(true);

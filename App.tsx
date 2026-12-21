@@ -152,7 +152,12 @@ function Main() {
     if (!ready || !session) return;
     // Açılışta store profili zaten okudu: ikinci istek yok ("Moyo Mercek: G2"); okunmadıysa eskisi gibi sor
     if (setupCompleted != null) { setSetup(setupCompleted ? 'done' : 'needed'); return; }
-    setupDone(session.user.id).then((d) => setSetup(d ? 'done' : 'needed')).catch(() => setSetup('done'));
+    // Okunamazsa kurulum bitmiş sayılmaz: birkaç saniyede bir yeniden denenir
+    let live = true;
+    const ask = () => setupDone(session.user.id).then((d) => { if (live) setSetup(d ? 'done' : 'needed'); })
+      .catch(() => { if (live) setTimeout(ask, 4000); });
+    ask();
+    return () => { live = false; };
   }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
   // Yasal metinler (hukuk/50 §1.1, §2; ortak proposed/20261027200000_legal.sql): kayıtta işaretlenen koşullar oturum açılınca
   // yazılır; ilk kurulum bittiyse açılışta ve öne gelişte güncellenen metin varsa yeniden onay ekranı. Pofi Adası metinleri

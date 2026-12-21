@@ -2,6 +2,8 @@ import { notificationResolver } from './lib/notificationResolve';
 import React, { createContext, useContext, useMemo, useState, useCallback, useEffect, useRef } from 'react';
 import { Alert, AppState } from 'react-native';
 import { Difficulty, difficultyMeta } from './theme';
+import { isMissingRpc } from './lib/clinic';
+import { flagOn } from './clientConfig';
 import { Template, Category, templates as baseTemplates, toCategory, categorySkill, skillLabels } from './data/templates';
 import { fromISO, toISO, todayISO } from './dates';
 import { supabase, MAIL_BUCKET } from './lib/supabase';
@@ -107,9 +109,9 @@ type Store = {
   childBalance: (childId: string) => Promise<number>;
   unlinkChildDevice: (childId: string) => Promise<void>;
   updateParent: (p: Partial<Parent>) => void;
-  addTasks: (t: Omit<Task, 'id' | 'sortOrder'>[], onSaved?: (ids: string[]) => void) => void;
+  addTasks: (t: Omit<Task, 'id' | 'sortOrder'>[], onSaved?: (ids: string[]) => void, opt?: TaskSaveOpt) => void;
   reorderTasks: (orderedIds: string[]) => void; // verilen görevleri bu sırayla diz
-  updateTask: (id: string, patch: Partial<Task>) => void; // tekrarlayan görevde tek kayıt => tüm günlere yansır
+  updateTask: (id: string, patch: Partial<Task>, opt?: TaskSaveOpt) => void; // tekrarlayan görevde tek kayıt => tüm günlere yansır
   deleteTask: (id: string) => void;
   toggleCompletion: (task: Task, childId: string, date: string) => void;
   review: (key: string, decision: ReviewStatus, extra?: ReviewExtra) => Promise<boolean>; // not çocuğa oyunda görünür
@@ -203,6 +205,24 @@ const missingRoutineColumn = (e: { code?: string; message?: string } | null) =>
   !!e && (e.code === 'PGRST204' || e.code === '42703') && /routine_/.test(e.message ?? '');
 const withoutRoutine = (r: Row) => { const { routine_id, routine_title, routine_icon, routine_position, ...rest } = r; return rest; };
 
+// Ebeveyn atamaları görevle birlikte (ortak akislar.md 18). `parentsSaved(ids, true)`: sunucu tek işlemde yazdı, yalnız yerel
+// durum güncellenir; `false`: eski sunucu, atamalar ayrıca yazılmalı.
+export type TaskSaveOpt = { parents?: { userId: string; difficulty: Difficulty }[]; parentsSaved?: (ids: string[], server: boolean) => void };
+
+// Görev + çocuk + ebeveyn atamaları tek çağrıda, tek işlemde (family_tasks_save; en çok 50). İşlev yoksa null: eski yol.
+async function saveTasksAtomic(items: { id: string; task: Row; children?: Assignment[]; parents?: { userId: string; difficulty: Difficulty }[] }[]) {
+  if (items.length > 50) return null;
+  const { error } = await supabase.rpc('family_tasks_save', {
+    p_items: items.map((x) => ({
+      id: x.id, task: x.task,
+      ...(x.children ? { children: x.children.map((a) => ({ child_id: a.childId, difficulty: a.difficulty, coins: a.coins })) } : {}),
+      ...(x.parents ? { parents: x.parents.map((a) => ({ user_id: a.userId, difficulty: a.difficulty })) } : {}),
+    })),
+  });
+  if (error && isMissingRpc(error)) return null;
+  return { error };
+}
+
 const assignmentRows = (familyId: string, taskId: string, list: Assignment[]) =>
   list.map((a) => ({ task_id: taskId, child_id: a.childId, family_id: familyId, difficulty: a.difficulty, coins: a.coins }));
 
@@ -274,14 +294,17 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
     if (!error && data) setTasks(data.map(toTask).sort(bySortOrder));
   }, []);
 
+  // Silme olayı süzgeçsiz gelir (yalnız id taşır): yalnız bu ailenin satırıysa liste yeniden okunur
+  const completionIds = useRef<Set<string>>(new Set());
   const loadCompletions = useCallback(async (f: string) => {
     // Sayfa sayfa ve en yeni gün önce: tek istekte 1000 satırı aşan ailede yeni "Yaptım"lar listeden düşüyordu
-    const { data, error } = await fetchAll<{ task_id: string; child_id: string; date: string; status: CompletionStatus }>((from, to) =>
-      supabase.from('completions').select('task_id, child_id, date, status').eq('family_id', f)
+    const { data, error } = await fetchAll<{ id: string; task_id: string; child_id: string; date: string; status: CompletionStatus }>((from, to) =>
+      supabase.from('completions').select('id, task_id, child_id, date, status').eq('family_id', f)
         .order('date', { ascending: false }).order('task_id').order('child_id').range(from, to));
     if (!error && data) {
       const c: Completions = {};
       data.forEach((r) => { c[completionKey(r.task_id, r.child_id, r.date)] = r.status; });
+      completionIds.current = new Set(data.map((r) => r.id).filter(Boolean));
       setCompletions(c);
     }
   }, []);
@@ -313,12 +336,14 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
 
   const refresh = useCallback(async () => {
     if (!userId) return;
-    let { data: profile } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
+    let { data: profile, error: pErr } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
     if (!profile) {
       // Kayıttan hemen sonra profil tetikleyicisi bir an gecikebilir.
       await new Promise((r) => setTimeout(r, 800));
-      ({ data: profile } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle());
+      ({ data: profile, error: pErr } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle());
     }
+    // Okunamadı (ağ / sunucu): kurulum bitmiş sayılmaz; karar App'teki okumaya kalır, birazdan yeniden denenir
+    if (pErr) { setSetupCompleted(null); setReady(true); setTimeout(() => refreshRef.current(), 4000); return; }
     if (!profile) { setSetupCompleted(true); setReady(true); return; }
     // Alan yanıtta yoksa (eski sunucu, önizleme) karar App'teki ayrı okumaya kalır (null)
     setSetupCompleted('setup_completed_at' in profile ? !!(profile as any).setup_completed_at : null);
@@ -381,7 +406,9 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
         setMessages((prev) => prev.filter((x) => x.id !== id));
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'completions', filter }, () => later('c', () => loadCompletions(f)))
-      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'completions' }, () => later('c', () => loadCompletions(f)))
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'completions' }, (p) => {
+        if (completionIds.current.has((p.old as Row)?.id)) later('c', () => loadCompletions(f));
+      })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'tasks', filter }, () => later('t', () => loadTasks(f)))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'task_assignments', filter }, () => later('t', () => loadTasks(f)))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'children', filter }, () => later('k', () => loadChildren(f)))
@@ -495,7 +522,7 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
   }, [userId, run]);
 
   // onSaved: görevler sunucuya yazılınca kimlikleriyle çağrılır (ör. uzman önerisine task_id yazmak için)
-  const addTasks = useCallback((list: Omit<Task, 'id' | 'sortOrder'>[], onSaved?: (ids: string[]) => void) => {
+  const addTasks = useCallback((list: Omit<Task, 'id' | 'sortOrder'>[], onSaved?: (ids: string[]) => void, opt: TaskSaveOpt = {}) => {
     track('task.create', { n: list.length });
     const f = fid.current;
     if (!f) { noFamily(); return; }
@@ -503,6 +530,12 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
     const created: Task[] = list.map((x, i) => ({ ...x, id: uuid(), sortOrder: now + i / 1000 }));
     setTasks((p) => [...p, ...created]);
     run(async () => {
+      const ids = created.map((t) => t.id);
+      const atomic = await saveTasksAtomic(created.map((t) => ({ id: t.id, task: taskRow(t), children: t.assignments, parents: opt.parents })));
+      if (atomic) {
+        if (!atomic.error) { onSaved?.(ids); if (opt.parents) opt.parentsSaved?.(ids, true); }
+        return atomic;
+      }
       const rows0 = created.map((t) => ({ ...taskRow(t), id: t.id, family_id: f, created_by: userId }));
       let ins = await supabase.from('tasks').insert(rows0);
       if (missingRoutineColumn(ins.error)) ins = await supabase.from('tasks').insert(rows0.map(withoutRoutine));
@@ -510,17 +543,22 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
       // Yalnız ebeveyne atanan görevde çocuk ataması yok (ortak akislar.md 18)
       const rows = created.flatMap((t) => assignmentRows(f, t.id, t.assignments));
       const a = rows.length ? await supabase.from('task_assignments').insert(rows) : { error: null };
-      if (!a.error) onSaved?.(created.map((t) => t.id));
+      if (!a.error) { onSaved?.(ids); if (opt.parents) opt.parentsSaved?.(ids, false); }
       return a;
     }, { afterScreen: true });
   }, [run, userId]);
 
-  const updateTask = useCallback((id: string, patch: Partial<Task>) => {
+  const updateTask = useCallback((id: string, patch: Partial<Task>, opt: TaskSaveOpt = {}) => {
     const f = fid.current;
     if (!f) { noFamily(); return; }
     setTasks((p) => p.map((t) => (t.id === id ? { ...t, ...patch } : t)));
     run(async () => {
       const row = taskRow(patch);
+      const atomic = await saveTasksAtomic([{ id, task: row, children: patch.assignments, parents: opt.parents }]);
+      if (atomic) {
+        if (!atomic.error && opt.parents) opt.parentsSaved?.([id], true);
+        return atomic;
+      }
       if (Object.keys(row).length) {
         const up = await supabase.from('tasks').update(row).eq('id', id);
         if (up.error) return up;
@@ -531,8 +569,11 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
         if (keep.length) del = del.not('child_id', 'in', `(${keep.join(',')})`);
         const d = await del;
         if (d.error) return d;
-        return supabase.from('task_assignments').upsert(assignmentRows(f, id, patch.assignments));
+        const u = await supabase.from('task_assignments').upsert(assignmentRows(f, id, patch.assignments));
+        if (!u.error && opt.parents) opt.parentsSaved?.([id], false);
+        return u;
       }
+      if (opt.parents) opt.parentsSaved?.([id], false);
       return { error: null };
     }, { afterScreen: true });
   }, [run]);
@@ -604,11 +645,19 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
     // Onay da ret de aynı RPC ile (ortak/sozlesme/durumlar.md D2). Ret kaydı silinmez: çocuk oyunda "reddedildi" ve notu görür.
     const base = { p_task_id: taskId, p_child_id: childId, p_date: date, p_status: decision, p_note: extra.note?.trim() || null };
     const more = extra.motivation != null || extra.stones != null;
-    let { error } = await supabase.rpc('review_completion', more
-      ? { ...base, p_motivation: extra.motivation ?? null, p_stones: decision === 'approved' ? extra.stones ?? null : null }
-      : base);
+    const full = more ? { ...base, p_motivation: extra.motivation ?? null, p_stones: decision === 'approved' ? extra.stones ?? null : null } : base;
+    // Ekranın gördüğü durum (yoksa 'none') sunucuya gider: adım bu arada geri çekildiyse ya da öteki ebeveyn karar verdiyse
+    // sunucu reddeder (ipucu review_conflict). Sunucu bu alanı henüz bilmiyorsa (PGRST202) eski çağrıya düşülür.
+    let { error } = await supabase.rpc('review_completion', { ...full, p_expected: prev ?? 'none' });
+    if (error?.code === 'PGRST202') ({ error } = await supabase.rpc('review_completion', full));
     // Sunucu henüz eski (öneri 20261027130000 uygulanmadı): motivasyon/taş olmadan yeniden dene; "Tekrar dene" yok
     if (error && more && decision !== 'retry' && error.code === 'PGRST202') ({ error } = await supabase.rpc('review_completion', base));
+    if (error?.hint === 'review_conflict') {
+      setCompletions((p) => { const n = { ...p }; if (prev) n[key] = prev; else delete n[key]; return n; });
+      Alert.alert('Bu adım bu arada değişti', 'Liste yenilendi; adımın son durumuna bakıp yeniden karar verebilirsin.');
+      refreshRef.current?.();
+      return false;
+    }
     if (!error) {
       if (decision === 'pending') return true; // geri alma: kapanan bildirim yok
       const pending = Object.entries(completionsRef.current).some(([k, status]) =>
@@ -794,6 +843,13 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
 
   const deleteAccount = useCallback(async () => {
     const f = fid.current;
+    // Sunucu medyayı kendisi temizliyorsa (bayrak account_media_purge): önce hesap silinir, uygulama dosya silmez; silme
+    // reddedilirse hiçbir dosya gitmez. Bayrak kapalıyken (eski sunucu) dosyalar önce silinir, yoksa temizlenmeden kalırdı.
+    if (flagOn('account_media_purge')) {
+      const { error } = await supabase.rpc('delete_account');
+      if (error) throw toAppError(error);
+      return;
+    }
     if (f && (await isOnlyParent())) {
       // Storage dosyaları veritabanından silinemez; önce Storage API ile silinir:
       // mesaj medyası ve çocuk fotoğrafları ('mail', alt klasör avatars/ dahil), zor an sesleri ('abc')

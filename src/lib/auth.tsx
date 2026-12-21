@@ -285,6 +285,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const updatePassword = useCallback(async (password: string) => {
     const { error } = await supabase.auth.updateUser({ password });
     if (error) throw error;
+    await supabase.auth.signOut({ scope: 'others' }).catch(() => {}); // şifre sıfırlanınca öteki cihazlar kapanır (Mercek ile aynı)
     setRecovery(false);
     setPasswordChange(false);
   }, []);
@@ -310,10 +311,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signOut = useCallback(async () => {
     setRecovery(false);
     setPasswordChange(false);
-    await unregisterPush().catch(() => {}); // bu telefona artık bu hesabın bildirimi gitmesin
+    // bu telefona artık bu hesabın bildirimi gitmesin; sunucu silemezse sessiz kalınmaz
+    const pushLeft = await unregisterPush().then(() => false, () => true);
     const { error } = await supabase.auth.signOut();
     // Ağ yoksa bile yerel oturumu kapat
     if (error) await supabase.auth.signOut({ scope: 'local' });
+    if (pushLeft) Alert.alert('Bildirimler kapatılamadı', 'Bu hesabın bildirimleri bir süre bu telefona gelmeye devam edebilir. Telefonun Ayarlar › Bildirimler › Moyo bölümünden kapatabilirsin.');
   }, []);
 
   const signOutLocal = useCallback(async () => {
