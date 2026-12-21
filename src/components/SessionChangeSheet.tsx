@@ -65,8 +65,12 @@ export default function SessionChangeSheet({ session, onClose, onDone }: {
     if (options.some((o) => o.date < toISO(minDay) || o.date > toISO(maxDay))) {
       return Alert.alert('Bu gün seçilemez', `Bugünden ${DAYS_LIMIT} gün sonrasına kadar bir gün seç.`);
     }
+    if (options.some((o) => o.time && !/:(00|15|30|45)$/.test(o.time))) {
+      return Alert.alert('Saat uygun değil', 'Dakikayı 00, 15, 30 veya 45 olarak seç.');
+    }
     const soon = options.find((o) => o.time && new Date(`${o.date}T${o.time}:00`).getTime() < Date.now() + 3 * HOUR);
     if (soon) return Alert.alert('Bu saat çok yakın', `${shortDate(soon.date)} ${soon.time} için en az 3 saat sonrası seçilmeli.`);
+    tap();
     setBusy(true);
     try {
       await requestSessionChange(session.id, options, note.trim() || undefined);
@@ -99,7 +103,7 @@ export default function SessionChangeSheet({ session, onClose, onDone }: {
   const footer = (
     <View style={{ paddingTop: 12, gap: 8 }}>
       {mode === 'change' ? (
-        <Pressable onPress={() => { tap(); send(); }} disabled={!ready || busy} style={[styles.btn, (!ready || busy) && styles.btnOff]} accessibilityRole="button"
+        <Pressable onPress={send} disabled={!ready || busy} style={[styles.btn, (!ready || busy) && styles.btnOff]} accessibilityRole="button"
           accessibilityState={{ disabled: !ready || busy }}>
           {busy ? <ActivityIndicator color={colors.onCta} /> : <Text style={styles.btnText}>Öneriyi uzmanıma gönder</Text>}
         </Pressable>

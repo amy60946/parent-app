@@ -1,5 +1,6 @@
+import { shareMessage } from '../lib/shareText';
 import React, { useState } from 'react';
-import { View, Text, Pressable, Share, Alert, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, Pressable, Alert, StyleSheet, ActivityIndicator } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { colors, radius } from '../theme';
 import { IconButton } from './ui';
@@ -33,7 +34,7 @@ export function CodeBox({ code, shareText, onRenew, busy, qr }: { code: IssuedCo
             <IconButton name="copy-outline" label="Kopyala" style={{ backgroundColor: colors.card }}
               onPress={async () => { await Clipboard.setStringAsync(code.code); Alert.alert('Kod kopyalandı'); }} />
             <IconButton name="share-outline" label="Paylaş" style={{ backgroundColor: colors.card }}
-              onPress={() => Share.share({ message: shareText })} />
+              onPress={() => shareMessage(shareText)} />
           </>
         )}
       </View>

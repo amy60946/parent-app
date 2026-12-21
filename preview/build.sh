@@ -17,7 +17,7 @@ if [ ! -d "$WORK/node_modules/expo-notifications" ]; then
       "react-native-screens","react-native-safe-area-context","@react-native-community/datetimepicker",
       "expo-clipboard","@expo/vector-icons","@react-native-async-storage/async-storage","react-native-url-polyfill",
       "expo-linking","expo-image-picker","expo-audio","expo-file-system","react-dom","react-native-web","@expo/metro-runtime",
-      "react-native-gesture-handler","react-native-reanimated","react-native-worklets","react-native-svg","expo-notifications","expo-haptics","expo-blur"];
+      "react-native-gesture-handler","react-native-reanimated","react-native-worklets","react-native-svg","expo-notifications","expo-haptics","expo-blur","expo-sharing"];
     console.log(w.map((x) => x + "@" + (b[x] || "latest")).join(" "))')
   (cd "$WORK" && npm install $PKGS @supabase/supabase-js react-native-draggable-flatlist qrcode-generator >/dev/null)
 fi
@@ -26,6 +26,7 @@ fi
 [ -d "$WORK/node_modules/expo-haptics" ] || (cd "$WORK" && npm install "expo-haptics@$(node -e 'console.log(require("expo/bundledNativeModules.json")["expo-haptics"] || "latest")')" >/dev/null)
 # Alt çubuğun cam bulanıklığı (8 Aralık 2026; web'de paketin iOS kodu çalışmaz, yalnız içe aktarım çözülsün diye)
 [ -d "$WORK/node_modules/expo-blur" ] || (cd "$WORK" && npm install "expo-blur@$(node -e 'console.log(require("expo/bundledNativeModules.json")["expo-blur"] || "latest")')" >/dev/null)
+[ -d "$WORK/node_modules/expo-sharing" ] || (cd "$WORK" && npm install "expo-sharing@$(node -e 'console.log(require("expo/bundledNativeModules.json")["expo-sharing"] || "latest")')" >/dev/null)
 # site/build.sh aynı Expo projesini kullanır: yalnız hazırlık
 [ "${PREVIEW_PREPARE_ONLY:-}" = "1" ] && exit 0
 

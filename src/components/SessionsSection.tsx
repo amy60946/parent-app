@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, ActivityIndicator, Alert, TextInput, AppState } from 'react-native';
+import { errorText } from '../lib/errors';
+import { Platform, Share, View, Text, Pressable, StyleSheet, ActivityIndicator, Alert, TextInput, AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNotifications } from '../notifications';
 import { Ionicons } from '@expo/vector-icons';
@@ -23,9 +24,12 @@ import { useAuth } from '../lib/auth';
 // Uzmanım › <uzman> › Randevular (ortak akislar.md 20, ParentApp 1–9). Sunucuda işlev yoksa ya da gösterilecek randevu
 // ve alınabilecek saat yoksa bölüm hiç görünmez. Not, gündem ve paket gelmez (aile görmez).
 const OPEN_KEY = 'sessions-open';
-const INFO = 'Uzmanının planladığı seanslar. "Geleceğiz" ya da "Uygun değil" diyerek uzmanına haber verebilirsin. Seanstan önce telefonuna hatırlatma gelir (bildirimler açıksa).';
+const REMINDER_INFO = Platform.OS === 'web'
+  ? 'Seans hatırlatmaları yalnızca telefon uygulamasında gelir.'
+  : 'Seanstan önce telefonuna hatırlatma gelir (bildirimler açıksa).';
+const INFO = 'Uzmanının planladığı seanslar. "Geleceğiz" ya da "Uygun değil" diyerek uzmanına haber verebilirsin. ' + REMINDER_INFO;
 // Yeni sunucuda (akislar.md 20.1; Moyo Ebeveyn 5.a): "Uygun değil" yerine "İptal / değiştir"
-const INFO_CHANGE = 'Uzmanının planladığı seanslar. "Geleceğiz" diyerek uzmanına haber verebilir, "İptal / değiştir" ile yeni gün ya da saat önerebilir veya randevuyu iptal edebilirsin. Seanstan önce telefonuna hatırlatma gelir (bildirimler açıksa).';
+const INFO_CHANGE = 'Uzmanının planladığı seanslar. "Geleceğiz" diyerek uzmanına haber verebilir, "İptal / değiştir" ile yeni gün ya da saat önerebilir veya randevuyu iptal edebilirsin. ' + REMINDER_INFO;
 
 // Son değişiklik önerisinin sonucu (bekleyen değilse) kartta bir satır; geri alınan ya da uzmanın takvimden değiştirdiği yazılmaz
 const RESULT: Partial<Record<ChangeRequest['status'], string>> = {
@@ -116,7 +120,23 @@ export default function SessionsSection({ links, childName, highlight }: {
   };
   const ics = async (s: Session) => {
     try { await shareCalendarFile('randevu.ics', sessionIcs(s)); track('session.ics'); }
-    catch { Alert.alert('Takvime eklenemedi', 'Bir süre sonra tekrar dene.'); }
+    catch (e) {
+      if (Platform.OS !== 'android') {
+        Alert.alert('Takvime eklenemedi', errorText(e));
+        return;
+      }
+      const message = [
+        s.kindLabel, new Date(s.startsAt).toLocaleString('tr-TR'), `${s.durationMin} dk`,
+        s.clinician, s.clinic, placeLabel(s),
+      ].filter(Boolean).join(' · ');
+      Alert.alert('Takvim dosyası açılamadı', errorText(e, 'Randevu bilgilerini metin olarak paylaşabilirsin.'), [
+        { text: 'Vazgeç', style: 'cancel' },
+        { text: 'Metni paylaş', onPress: async () => {
+          try { await Share.share({ message }); }
+          catch (err) { Alert.alert('Paylaşılamadı', errorText(err)); }
+        } },
+      ]);
+    }
   };
 
   return (

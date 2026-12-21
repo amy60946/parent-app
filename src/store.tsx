@@ -8,7 +8,7 @@ import { supabase, MAIL_BUCKET } from './lib/supabase';
 import { uuid } from './lib/uuid';
 import { fetchAll } from './lib/fetchAll';
 import { track } from './lib/track';
-import { readFileBytes } from './lib/files';
+import { readFileBytes, readRecording } from './lib/files';
 import { TaskDayPart } from './data/dayParts';
 import { AgeBand, toAgeBand } from './data/ageBands';
 import { childAvatarId } from './data/avatars';
@@ -231,7 +231,7 @@ async function withMediaUrls(list: Message[]): Promise<Message[]> {
 }
 
 const extFor = (mime: string) =>
-  ({ 'image/png': 'png', 'image/heic': 'heic', 'image/webp': 'webp', 'audio/mp4': 'm4a' } as Record<string, string>)[mime] ?? 'jpg';
+  ({ 'image/png': 'png', 'image/heic': 'heic', 'image/webp': 'webp' } as Record<string, string>)[mime] ?? 'jpg';
 
 const emptyParent: Parent = { id: '', nickname: 'Ben', name: '', avatar: 'erkek' };
 
@@ -691,21 +691,24 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
   // Fotoğraf / ses: önce Storage'a yükle, sonra mesaj kaydını ekle.
   // Ekranda yerel dosya hemen görünür; hata olursa mesaj geri alınır.
   const sendMedia = useCallback(async (
-    childId: string, localUri: string, kind: 'image' | 'audio', contentType: string, durationMs?: number,
+    childId: string, localUri: string, kind: 'image' | 'audio', imageType: string | undefined, durationMs?: number,
   ) => {
     track('message.send', { kind });
     const f = fid.current;
     if (!f || !userId) { noFamily(); return; }
     const id = uuid();
-    const path = `${f}/${id}.${extFor(contentType)}`;
     const m: Message = {
       id, childId, text: '', at: new Date().toISOString(), sender: 'parent', kind,
-      mediaPath: path, mediaUrl: localUri, durationMs,
+      mediaUrl: localUri, durationMs,
     };
     setMessages((p) => [...p, m]);
     sendingIds.current.add(id);
     try {
-      const body = await readFileBytes(localUri);
+      const { body, extension, contentType } = kind === 'audio'
+        ? await readRecording(localUri)
+        : { body: await readFileBytes(localUri), extension: extFor(imageType ?? ''), contentType: imageType ?? 'image/jpeg' };
+      const path = `${f}/${id}.${extension}`;
+      setMessages((p) => p.map((x) => x.id === id ? { ...x, mediaPath: path } : x));
       const up = await supabase.storage.from(MAIL_BUCKET).upload(path, body, { contentType, upsert: false });
       if (up.error) throw up.error;
       const ins = await supabase.from('messages').insert({
@@ -733,7 +736,7 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
 
   const sendVoice = useCallback(
     (childId: string, localUri: string, durationMs: number) =>
-      sendMedia(childId, localUri, 'audio', 'audio/mp4', Math.round(durationMs)),
+      sendMedia(childId, localUri, 'audio', undefined, Math.round(durationMs)),
     [sendMedia],
   );
 

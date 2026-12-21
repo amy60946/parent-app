@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, TextInput, Pressable, ScrollView, StyleSheet, Platform, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import DateField from '../components/DateField';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, shadow } from '../theme';
@@ -164,6 +165,9 @@ const fmt = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.ge
 // Satır içi saat: iOS'ta küçük yerel seçici, Android'de sistem penceresi; web önizlemede yalnız gösterilir
 function TimePill({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const [open, setOpen] = useState(false);
+  if (Platform.OS === 'web') {
+    return <DateField mode="time" compact placeholder="Saat" value={value} onChange={(v) => v && onChange(v)} />;
+  }
   if (Platform.OS === 'ios') {
     return <DateTimePicker value={toDate(value)} mode="time" display="compact" locale="tr-TR" themeVariant="light"
       onChange={(_, d) => d && onChange(fmt(d))} />;

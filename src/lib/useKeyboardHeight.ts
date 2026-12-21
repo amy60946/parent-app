@@ -1,16 +1,22 @@
 import { useEffect, useState } from 'react';
-import { Keyboard, Platform } from 'react-native';
+import { Keyboard, KeyboardEvent, Platform, useWindowDimensions } from 'react-native';
 
 // iOS'ta açık klavyenin yüksekliği (kapalıyken 0). Android pencereyi zaten
 // klavyeye göre küçülttüğü için orada her zaman 0 döner.
 export function useKeyboardHeight() {
-  const [height, setHeight] = useState(0);
+  const { height: windowHeight } = useWindowDimensions();
+  const [frame, setFrame] = useState<KeyboardEvent['endCoordinates'] | null>(null);
   useEffect(() => {
     if (Platform.OS !== 'ios') return;
-    const show = Keyboard.addListener('keyboardWillShow', (e) => setHeight(e.endCoordinates.height));
-    const change = Keyboard.addListener('keyboardWillChangeFrame', (e) => setHeight(e.endCoordinates.height));
-    const hide = Keyboard.addListener('keyboardWillHide', () => setHeight(0));
+    const update = (e: KeyboardEvent) => setFrame(e.endCoordinates);
+    const show = Keyboard.addListener('keyboardWillShow', update);
+    const change = Keyboard.addListener('keyboardWillChangeFrame', update);
+    const hide = Keyboard.addListener('keyboardWillHide', () => setFrame(null));
     return () => { show.remove(); change.remove(); hide.remove(); };
   }, []);
-  return height;
+  if (!frame) return 0;
+  if (Platform.OS !== 'ios' || !Platform.isPad) return frame.height;
+  // Alt kenara ulaşmayan yüzen klavye için boşluk bırakma.
+  if (frame.screenY + frame.height < windowHeight) return 0;
+  return Math.max(0, windowHeight - frame.screenY);
 }

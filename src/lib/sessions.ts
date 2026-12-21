@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { ANDROID_CHANNEL, ensureAndroidChannel } from './notifications';
 import { supabase } from './supabase';
 import { isMissingRpc } from './clinic';
 import { genitive } from './tr';
@@ -178,6 +179,7 @@ export async function syncSessionReminders(list?: Session[] | null) {
     if (!sessions || (await AsyncStorage.getItem(OFF_KEY)) === '1') return;
     const perm = await Notifications.getPermissionsAsync();
     if (!perm.granted) return;
+    if (Platform.OS === 'android') await ensureAndroidChannel();
     const now = Date.now();
     for (const s of sessions) {
       if (s.status !== 'planned' || s.familyResponse === 'unavailable') continue;
@@ -188,7 +190,10 @@ export async function syncSessionReminders(list?: Session[] | null) {
         await Notifications.scheduleNotificationAsync({
           identifier: `${PREFIX}${s.id}:${m}`,
           content: { title: t.title, body: t.body, data: { kind: 'session_reminder', session_id: s.id } },
-          trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(at) },
+          trigger: {
+            type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(at),
+            ...(Platform.OS === 'android' ? { channelId: ANDROID_CHANNEL } : {}),
+          },
         });
       }
     }

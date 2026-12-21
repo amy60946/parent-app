@@ -14,6 +14,7 @@ import { tick } from '../lib/haptics';
 // Giriş iki yerden: Bildirimler listesinin sağ üstündeki dişli ve Aile › Hesap › Bildirim ayarları.
 // Telefonun bildirim izni kapalıysa üstte bant + "Ayarları aç" (anahtarlar yine kaydedilir).
 // "Kampanya ve yenilikler" anahtarı (hukuk/50 §14.1) sunucuda izin kaydı ve İYS bildirimi olmadan eklenmez.
+const ANDROID_SETTINGS = 'Ayarlar › Uygulamalar › Moyo › Bildirimler';
 const ROWS: { key: NotifPrefKey; title: string; text: string }[] = [
   { key: 'step_done', title: 'Adım bildirimleri', text: 'Çocuğun oyunda bir adımı işaretleyince haber ver.' },
   // Moyo Ebeveyn 3 (kullanıcı kararı 30 Kasım 2026; ortak akislar.md 7.1): yalnız sunucu bu anahtarı döndürürse görünür
@@ -48,7 +49,12 @@ export default function NotificationSettingsScreen({ navigation }: any) {
     if (on && r === 'denied') {
       setPush(false);
       setDenied(true);
-      Alert.alert('İzin gerekli', 'Telefonun Ayarlar › Moyo › Bildirimler bölümünden izin ver, sonra tekrar aç.');
+      Alert.alert('İzin gerekli', Platform.OS === 'android'
+        ? `${ANDROID_SETTINGS} bölümünden izin ver, sonra tekrar aç.`
+        : 'Telefonun Ayarlar › Moyo › Bildirimler bölümünden izin ver, sonra tekrar aç.');
+    } else if (Platform.OS === 'android' && on && r !== 'ok') {
+      setPush(false);
+      Alert.alert('Bildirimler bu cihazda açılamadı', 'Biraz sonra tekrar dene.');
     }
   };
 
@@ -77,7 +83,7 @@ export default function NotificationSettingsScreen({ navigation }: any) {
             <Ionicons name="notifications-off-outline" size={20} color={colors.ink} />
             <View style={{ flex: 1, gap: 8 }}>
               <Text style={styles.h}>Telefon bildirimleri kapalı</Text>
-              <Text style={styles.cap}>Açmak için iPhone Ayarları › Moyo › Bildirimler.</Text>
+              <Text style={styles.cap}>Açmak için {Platform.OS === 'android' ? ANDROID_SETTINGS : 'iPhone Ayarları › Moyo › Bildirimler'}.</Text>
               <Pressable onPress={() => Linking.openSettings()} style={styles.bannerBtn} accessibilityRole="button">
                 <Text style={styles.bannerBtnText}>Ayarları aç</Text>
               </Pressable>

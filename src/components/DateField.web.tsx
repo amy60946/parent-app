@@ -1,4 +1,5 @@
 // Web önizlemesi için tarih/saat alanı (telefonda DateField.tsx kullanılır)
+import { toISO } from '../dates';
 import React from 'react';
 import { View, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -17,9 +18,9 @@ type Props = {
   bg?: string; // telefondaki DateField ile aynı: kartın içinde colors.inset
 };
 
-export default function DateField({ mode, value, onChange, clearable, maximumDate, minimumDate, minuteInterval, compact, bg = colors.card }: Props) {
-  const max = maximumDate ? maximumDate.toISOString().slice(0, 10) : undefined;
-  const min = minimumDate ? minimumDate.toISOString().slice(0, 10) : undefined;
+export default function DateField({ mode, value, onChange, placeholder, clearable, maximumDate, minimumDate, minuteInterval, compact, bg = colors.card }: Props) {
+  const max = maximumDate ? toISO(maximumDate) : undefined;
+  const min = minimumDate ? toISO(minimumDate) : undefined;
   return (
     <View style={{
       backgroundColor: bg, borderRadius: radius.md, paddingHorizontal: compact ? 12 : 14, minHeight: compact ? 40 : 48,
@@ -29,6 +30,7 @@ export default function DateField({ mode, value, onChange, clearable, maximumDat
       {React.createElement('input', {
         type: mode,
         lang: 'tr',
+        'aria-label': placeholder,
         max: mode === 'date' ? max : undefined,
         min: mode === 'date' ? min : undefined,
         step: mode === 'time' && minuteInterval ? minuteInterval * 60 : undefined,

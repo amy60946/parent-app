@@ -1,5 +1,6 @@
+import { shareMessage } from '../lib/shareText';
 import React, { useEffect, useState } from 'react';
-import { View, Text, Pressable, ScrollView, StyleSheet, Share, ActivityIndicator } from 'react-native';
+import { View, Text, Pressable, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import Info from '../components/Info';
@@ -21,7 +22,7 @@ export default function CareScreen({ navigation, route }: any) {
   const state = useCare(familyId);
   const { care } = state;
   const clinicians = groupClinicians(care?.links ?? []);
-  const tell = () => Share.share({ message: TELL_CLINICIAN }).catch(() => {});
+  const tell = () => shareMessage(TELL_CLINICIAN);
   const [sel, setSel] = useState<string | undefined>();
   const asked: string | undefined = route?.params?.clinicId;
   const bar = useTabBarScroll(); // uzman yokken bu sayfa; uzman varsa ClinicianView kendisi bağlar
