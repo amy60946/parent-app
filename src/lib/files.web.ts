@@ -1,3 +1,4 @@
+import { audioFormat } from './audioFormat';
 // Web: görsel seçici dosyayı data: adresi olarak verir
 export async function readFileBytes(uri: string): Promise<ArrayBuffer> {
   if (uri.startsWith('data:')) {
@@ -7,4 +8,11 @@ export async function readFileBytes(uri: string): Promise<ArrayBuffer> {
     return bytes.buffer;
   }
   return (await fetch(uri)).arrayBuffer();
+}
+
+export async function readRecording(uri: string) {
+  const response = await fetch(uri);
+  if (!response.ok) throw new Error('Ses kaydı okunamadı.');
+  const blob = await response.blob();
+  return { body: await blob.arrayBuffer(), ...audioFormat(uri, blob.type) };
 }

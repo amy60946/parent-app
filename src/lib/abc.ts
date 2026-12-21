@@ -1,12 +1,12 @@
 import { supabase } from './supabase';
-import { readFileBytes } from './files';
+import { readRecording } from './files';
 import { uuid } from './uuid';
 import { DayPart, dayPartHour } from '../data/dayParts';
 import { fail } from './errors';
 import { track } from './track';
 
 // Zor an kayıtları (abc_events): aynı olay birden çok çocuğu ilgilendiriyorsa her çocuğa bir satır, ortak group_id.
-// Ses: Storage 'abc' kovası, <family_id>/<dosya>.m4a — uzman yalnız rızalı çocuğun kaydına bağlı sesi dinler.
+// Ses: Storage 'abc' kovası, <family_id>/<dosya>.<uzantı> — uzman yalnız rızalı çocuğun kaydına bağlı sesi dinler.
 // Kurallar: ortak/supabase/proposed/20261019140000_parent_features.sql
 const BUCKET = 'abc';
 
@@ -70,9 +70,9 @@ export async function addAbc(familyId: string, userId: string | undefined, e: Ab
   track('observation.create');
   let audioPath: string | null = null;
   if (e.audio) {
-    audioPath = `${familyId}/${uuid()}.m4a`;
-    const body = await readFileBytes(e.audio.uri);
-    const up = await supabase.storage.from(BUCKET).upload(audioPath, body, { contentType: 'audio/mp4', upsert: false });
+    const { body, extension, contentType } = await readRecording(e.audio.uri);
+    audioPath = `${familyId}/${uuid()}.${extension}`;
+    const up = await supabase.storage.from(BUCKET).upload(audioPath, body, { contentType, upsert: false });
     fail(up.error);
   }
   const group = e.childIds.length > 1 ? uuid() : null;

@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, TextInput, Pressable, ScrollView, Alert, StyleSheet, ActivityIndicator } from 'react-native';
+import { VOICE_PRESET, webVoiceProblem } from '../lib/voicePreset';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import Info from '../components/Info';
 import {
-  useAudioRecorder, useAudioRecorderState, RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync,
+  useAudioRecorder, useAudioRecorderState, requestRecordingPermissionsAsync, setAudioModeAsync,
 } from 'expo-audio';
 import { colors, radius } from '../theme';
 import { Avatar, Card, IconButton } from '../components/ui';
@@ -188,12 +189,14 @@ function AbcForm({ onDone, defaultChild, links, goals }: { onDone: () => void; d
   const goalKids = childIds.filter((id) => goals[id]?.length);
 
   // Sesli kayıt
-  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  const recorder = useAudioRecorder(VOICE_PRESET);
   const rec = useAudioRecorderState(recorder, 250);
   const [recording, setRecording] = useState(false);
   const [audio, setAudio] = useState<{ uri: string; durationMs: number } | null>(null);
 
   const startRec = async () => {
+    const webProblem = webVoiceProblem();
+    if (webProblem) return Alert.alert('Ses kaydedilemiyor', webProblem);
     const perm = await requestRecordingPermissionsAsync();
     if (!perm.granted) return Alert.alert('Mikrofon izni gerekli', 'Ayarlar > Moyo > Mikrofon');
     try {

@@ -2,9 +2,10 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, TextInput, Pressable, FlatList, Modal, Image, Alert, StyleSheet } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import {
-  useAudioRecorder, useAudioRecorderState, useAudioPlayer, useAudioPlayerStatus, RecordingPresets,
+  useAudioRecorder, useAudioRecorderState, useAudioPlayer, useAudioPlayerStatus,
   requestRecordingPermissionsAsync, setAudioModeAsync,
 } from 'expo-audio';
+import { VOICE_PRESET, webVoiceProblem } from '../lib/voicePreset';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme';
@@ -52,7 +53,7 @@ export default function ChatScreen({ navigation, route }: any) {
   const [text, setText] = useState('');
   const [viewer, setViewer] = useState<string | null>(null);
   const [recording, setRecording] = useState(false);
-  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  const recorder = useAudioRecorder(VOICE_PRESET);
   const recState = useAudioRecorderState(recorder, 250);
 
   // Ters çevrilmiş liste: en yeni mesaj en altta, klavye açılınca da görünür kalır
@@ -97,6 +98,8 @@ export default function ChatScreen({ navigation, route }: any) {
   };
 
   const startRecording = async () => {
+    const webProblem = webVoiceProblem();
+    if (webProblem) return Alert.alert('Ses kaydedilemiyor', webProblem);
     if (!allow('message')) return;
     const perm = await requestRecordingPermissionsAsync();
     if (!perm.granted) return Alert.alert('Mikrofon izni gerekli', 'Sesli mesaj için Ayarlar\'dan uygulamaya mikrofon izni ver.');
