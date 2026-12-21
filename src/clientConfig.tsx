@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { AppState, Linking, Platform, Pressable, Text, View, StyleSheet } from 'react-native';
+import { errorText } from './lib/errors';
+import { Alert, AppState, Linking, Platform, Pressable, Text, View, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
@@ -15,7 +16,23 @@ const empty: Config = { maintenance: false, flags: {} };
 const version = Constants.expoConfig?.version ?? '0.0.0';
 const DISMISS_KEY = 'banner-dismissed';
 // Uygulama mağazaya çıkınca App Store adresi buraya; o zamana kadar TestFlight açılır
-const STORE_URL = Platform.OS === 'ios' ? 'itms-beta://' : 'https://play.google.com/store';
+async function updateApp() {
+  try {
+    if (Platform.OS === 'web') return window.location.reload();
+    if (Platform.OS === 'ios') {
+      await Linking.openURL('itms-beta://');
+      return;
+    }
+    const id = 'com.parentapp.ebeveyn';
+    try {
+      await Linking.openURL(`market://details?id=${id}`);
+    } catch {
+      await Linking.openURL(`https://play.google.com/store/apps/details?id=${id}`);
+    }
+  } catch (e) {
+    Alert.alert('Güncelleme açılamadı', errorText(e));
+  }
+}
 
 // "1.2.3" karşılaştırma: a < b ise negatif
 export function compareVersions(a: string, b: string) {
@@ -65,7 +82,10 @@ export function ClientConfigProvider({ children }: { children: React.ReactNode }
     return <Blocker icon="construct-outline" title="Kısa bir bakım yapıyoruz" body="Moyo birazdan yeniden açılacak. Verilerin güvende; lütfen biraz sonra tekrar dene." action="Tekrar dene" onAction={load} />;
   }
   if (cfg.minVersion && compareVersions(version, cfg.minVersion) < 0) {
-    return <Blocker icon="cloud-download-outline" title="Güncelleme gerekli" body={`Devam etmek için Moyo'nun yeni sürümünü yükle (en az ${cfg.minVersion}; sende ${version}).`} action="Güncelle" onAction={() => Linking.openURL(STORE_URL).catch(() => {})} />;
+    if (Platform.OS === 'web') {
+      return <Blocker icon="refresh-outline" title="Güncelleme gerekli" body="Moyo’nun yeni sürümüne geçmek için sayfayı yenile." action="Sayfayı yenile" onAction={updateApp} />;
+    }
+    return <Blocker icon="cloud-download-outline" title="Güncelleme gerekli" body={`Devam etmek için Moyo'nun yeni sürümünü yükle (en az ${cfg.minVersion}; sende ${version}).`} action="Güncelle" onAction={updateApp} />;
   }
   const showBanner = !!cfg.banner && cfg.banner !== dismissed;
   return (
