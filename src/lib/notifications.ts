@@ -46,9 +46,9 @@ export async function pushEnabled() {
 
 export type PushPermission = 'granted' | 'denied' | 'undetermined' | 'unavailable';
 
-// Telefonun bildirim izni. Web'de (yalnız önizleme) sistem izni yok: ön soru görünsün diye 'undetermined' sayılır.
+// Telefonun bildirim izni. Web push henüz desteklenmiyor.
 export async function pushPermission(): Promise<PushPermission> {
-  if (Platform.OS === 'web') return 'undetermined';
+  if (Platform.OS === 'web') return 'unavailable';
   try { return (await Notifications.getPermissionsAsync()).status as PushPermission; } catch { return 'unavailable'; }
 }
 
@@ -77,7 +77,7 @@ export async function registerForPush(ask = false): Promise<'ok' | 'denied' | 'u
 // Ön soru ("Bir dahaki sefere haber verelim mi?"): izin hiç sorulmadıysa; "Şimdi değil" denince 3 gün sonra bir kez daha.
 const ASK_KEY = 'push-ask';
 export async function shouldAskPush(): Promise<boolean> {
-  if (!(await pushEnabled()) || (await pushPermission()) !== 'undetermined') return false;
+  if (Platform.OS === 'web' || !(await pushEnabled()) || (await pushPermission()) !== 'undetermined') return false;
   const v = await AsyncStorage.getItem(ASK_KEY);
   if (!v) return true;
   const [n, at] = v.split(':').map(Number);
