@@ -16,16 +16,19 @@ export async function loadOrgMine(): Promise<OrgMine | null | 'missing'> {
   return toMine(data);
 }
 
-// Hata gövdesi PostgREST'ten { error, message } olarak gelir; supabase-js `message`'ı taşır
-function codeError(error: { message?: string; hint?: string | null; details?: string | null } | null, data?: any): AppError {
-  const reason = String(data?.error ?? '');
+// Kod hatası gövdesi { error: 'invalid_code' | 'too_many_attempts', message } (HTTP 400 / 429); supabase-js gövdeyi hata nesnesine taşır.
+// Sunucunun Türkçe iletisi önce; yoksa nedene göre metin. İşlev sunucuda yoksa (öneri uygulanmadı) teknik metin yerine kısa not.
+type RpcErr = { message?: string; hint?: string | null; code?: string; error?: string; status?: number } | null;
+function codeError(error: RpcErr, data?: any, status?: number): AppError {
+  if (error && isMissingRpc(error)) return new AppError('Kurum programı şu an açık değil.', 'missing');
+  const reason = String(data?.error ?? error?.error ?? ((status ?? error?.status) === 429 ? 'too_many_attempts' : ''));
   const msg = (data?.message as string | undefined) || error?.message || ORG_ERRORS[reason] || ORG_ERRORS.invalid_code;
   return new AppError(msg, reason || error?.hint || 'invalid_code');
 }
 
 export async function previewOrg(code: string): Promise<OrgPreview> {
-  const { data, error } = await supabase.rpc('org_preview', { p_code: cleanOrgCode(code) });
-  if (error) throw codeError(error);
+  const { data, error, status } = await supabase.rpc('org_preview', { p_code: cleanOrgCode(code) });
+  if (error) throw codeError(error, undefined, status);
   if (data?.error) throw codeError(null, data);
   const p = toPreview(data);
   if (!p) throw codeError(null, { error: 'invalid_code' });
@@ -33,8 +36,8 @@ export async function previewOrg(code: string): Promise<OrgPreview> {
 }
 
 export async function joinOrg(code: string): Promise<OrgMine> {
-  const { data, error } = await supabase.rpc('org_join', { p_code: cleanOrgCode(code), p_notice_version: ORG_NOTICE_VERSION });
-  if (error) throw codeError(error);
+  const { data, error, status } = await supabase.rpc('org_join', { p_code: cleanOrgCode(code), p_notice_version: ORG_NOTICE_VERSION });
+  if (error) throw codeError(error, undefined, status);
   if (data?.error) throw codeError(null, data);
   const m = toMine(data);
   if (!m) throw new AppError('Katılım şu an tamamlanamadı. Biraz sonra tekrar dene.');
@@ -43,5 +46,5 @@ export async function joinOrg(code: string): Promise<OrgMine> {
 
 export async function leaveOrg(): Promise<void> {
   const { error } = await supabase.rpc('org_leave');
-  if (error) throw new AppError(error.message, error.hint);
+  if (error) throw isMissingRpc(error) ? codeError(error) : new AppError(error.message, error.hint);
 }

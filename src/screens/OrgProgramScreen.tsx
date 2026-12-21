@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { View, Text, TextInput, Pressable, ScrollView, StyleSheet, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, Text, TextInput, Pressable, ScrollView, StyleSheet, ActivityIndicator, KeyboardAvoidingView, Platform, AccessibilityInfo } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { IconButton } from '../components/ui';
@@ -21,31 +21,37 @@ export default function OrgProgramScreen({ navigation }: any) {
   const on = useFlag('kurumsal');
   const { data: mine, set } = useCached(on ? ORG_KEY : null, loadOrgMine);
   const [code, setCode] = useState('');
-  const [preview, setPreview] = useState<OrgPreview | null>(null);
+  // Önizlenen kod kurum bilgisiyle birlikte tutulur: katılım her zaman bilgilendirmesi gösterilen koda gider (Codex incelemesi)
+  const [preview, setPreview] = useState<(OrgPreview & { code: string }) | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmLeave, setConfirmLeave] = useState(false);
 
+  // Bayrak kapalıysa ya da sunucu hazır değilse ekran açık kalmaz (Hesap satırı zaten gizli)
+  useEffect(() => { if (!on || mine === 'missing') navigation.goBack(); }, [on, mine, navigation]);
+  const fail = (e: unknown) => { const t = errorText(e); setError(t); AccessibilityInfo.announceForAccessibility(t); };
+
   const check = async () => {
     if (!canPreview(code) || busy) return;
     tap();
+    const asked = code;
     setBusy(true); setError(null);
     try {
-      setPreview(await previewOrg(code));
+      setPreview({ ...(await previewOrg(asked)), code: asked });
       track('org.preview');
-    } catch (e) { setError(errorText(e)); }
+    } catch (e) { fail(e); }
     finally { setBusy(false); }
   };
   const join = async () => {
-    if (busy) return;
+    if (busy || !preview) return;
     tap();
     setBusy(true); setError(null);
     try {
-      const m = await joinOrg(code);
+      const m = await joinOrg(preview.code);
       set(m);
       setPreview(null); setCode('');
       track('org.join', { kind: m.kind });
-    } catch (e) { setError(errorText(e)); }
+    } catch (e) { fail(e); }
     finally { setBusy(false); }
   };
   const leave = async () => {
@@ -55,7 +61,7 @@ export default function OrgProgramScreen({ navigation }: any) {
       await leaveOrg();
       set(null);
       track('org.leave');
-    } catch (e) { setError(errorText(e)); }
+    } catch (e) { fail(e); }
     finally { setBusy(false); }
   };
 
@@ -70,9 +76,7 @@ export default function OrgProgramScreen({ navigation }: any) {
       </View>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-          {!on || mine === 'missing' ? (
-            <Text style={styles.cap}>Kurum programı şu an açık değil.</Text>
-          ) : mine === undefined ? (
+          {!on || mine === 'missing' ? null : mine === undefined ? (
             <ActivityIndicator color={colors.ink} style={{ marginTop: 24 }} />
           ) : joined ? (
             <>
@@ -98,7 +102,7 @@ export default function OrgProgramScreen({ navigation }: any) {
                   <Text style={styles.pointText}>{p}</Text>
                 </View>
               ))}
-              <Pressable onPress={() => navigation.navigate('LegalDocs')} hitSlop={8} accessibilityRole="link" style={{ alignSelf: 'flex-start' }}>
+              <Pressable onPress={() => navigation.navigate('LegalText', { key: 'aydinlatma-ebeveyn' })} hitSlop={8} accessibilityRole="link" style={{ alignSelf: 'flex-start' }}>
                 <Text style={styles.link}>{T.noticeLink}</Text>
               </Pressable>
             </View>
@@ -108,6 +112,7 @@ export default function OrgProgramScreen({ navigation }: any) {
               <TextInput
                 value={code}
                 onChangeText={(t) => { setCode(cleanOrgCode(t)); setError(null); }}
+                editable={!busy}
                 placeholder={T.field}
                 placeholderTextColor={colors.faint}
                 autoCapitalize="characters"
@@ -127,15 +132,15 @@ export default function OrgProgramScreen({ navigation }: any) {
           <View style={styles.footer}>
             {preview ? (
               <>
-                <Pressable onPress={join} disabled={busy} style={[styles.cta, busy && { opacity: 0.45 }]} accessibilityRole="button">
+                <Pressable onPress={join} disabled={busy} style={[styles.cta, busy && { opacity: 0.45 }]} accessibilityRole="button" accessibilityLabel={T.join} accessibilityState={{ disabled: busy, busy }}>
                   {busy ? <ActivityIndicator color={colors.onCta} /> : <Text style={styles.ctaText}>{T.join}</Text>}
                 </Pressable>
-                <Pressable onPress={() => { setPreview(null); setError(null); }} hitSlop={8} style={{ alignSelf: 'center', paddingVertical: 6 }} accessibilityRole="button">
+                <Pressable onPress={() => { setPreview(null); setError(null); }} disabled={busy} hitSlop={8} style={[{ alignSelf: 'center', paddingVertical: 6 }, busy && { opacity: 0.45 }]} accessibilityRole="button" accessibilityState={{ disabled: busy }}>
                   <Text style={styles.link}>{T.cancel}</Text>
                 </Pressable>
               </>
             ) : (
-              <Pressable onPress={check} disabled={!canPreview(code) || busy} style={[styles.cta, (!canPreview(code) || busy) && { opacity: 0.45 }]} accessibilityRole="button">
+              <Pressable onPress={check} disabled={!canPreview(code) || busy} style={[styles.cta, (!canPreview(code) || busy) && { opacity: 0.45 }]} accessibilityRole="button" accessibilityLabel={T.next} accessibilityState={{ disabled: !canPreview(code) || busy, busy }}>
                 {busy ? <ActivityIndicator color={colors.onCta} /> : <Text style={styles.ctaText}>{T.next}</Text>}
               </Pressable>
             )}
@@ -169,7 +174,6 @@ const styles = StyleSheet.create({
   orgName: { fontSize: 17, fontWeight: '700', color: colors.text },
   point: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
   pointText: { flex: 1, fontSize: 14, lineHeight: 20, color: colors.text },
-  cap: { fontSize: 12, lineHeight: 17, color: colors.muted },
   error: { fontSize: 13, lineHeight: 18, color: colors.danger },
   footer: { paddingHorizontal: 20, paddingBottom: 8, gap: 10 },
   cta: { height: 52, borderRadius: radius.pill, backgroundColor: colors.cta, alignItems: 'center', justifyContent: 'center' },
