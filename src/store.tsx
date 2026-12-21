@@ -745,7 +745,8 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
     // Yalnız ekranda gösterilen en yeni iletiye kadar (sunucudan gelen created_at metni): çağrı sürerken gelen ileti
     // görülmeden okundu sayılmaz. Sunucu p_until'i bilmiyorsa (PGRST202) eskisi gibi.
     // Biçimler (REST / Realtime) farklı olabilir: zamanla karşılaştır, sunucunun metnini aynen gönder
-    const until = unread.reduce((x, m) => (Date.parse(m.at) > Date.parse(x) || (Date.parse(m.at) === Date.parse(x) && m.at > x) ? m.at : x), unread[0].at);
+    const t = (v: string) => Date.parse(v.replace(' ', 'T').replace(/([+-]\d\d)$/, '$1:00')) || 0;
+    const until = unread.reduce((x, m) => (t(m.at) > t(x) || (t(m.at) === t(x) && m.at > x) ? m.at : x), unread[0].at);
     const shown = new Set(unread.map((m) => m.id));
     const at = new Date().toISOString();
     setMessages((p) => p.map((m) => (shown.has(m.id) ? { ...m, readAt: at } : m)));
