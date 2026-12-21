@@ -740,11 +740,19 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
   const markThreadRead = useCallback((childId: string) => {
     const resolve = notificationResolver();
     resolve({ kind: 'thread', childId });
-    const unread = messagesRef.current.some((m) => m.childId === childId && m.sender === 'child' && !m.readAt);
-    if (!unread) return;
+    const unread = messagesRef.current.filter((m) => m.childId === childId && m.sender === 'child' && !m.readAt);
+    if (!unread.length) return;
+    // Yalnız ekranda gösterilen en yeni iletiye kadar (sunucudan gelen created_at metni): çağrı sürerken gelen ileti
+    // görülmeden okundu sayılmaz. Sunucu p_until'i bilmiyorsa (PGRST202) eskisi gibi.
+    // Biçimler (REST / Realtime) farklı olabilir: zamanla karşılaştır, sunucunun metnini aynen gönder
+    const until = unread.reduce((x, m) => (Date.parse(m.at) > Date.parse(x) || (Date.parse(m.at) === Date.parse(x) && m.at > x) ? m.at : x), unread[0].at);
+    const shown = new Set(unread.map((m) => m.id));
     const at = new Date().toISOString();
-    setMessages((p) => p.map((m) => (m.childId === childId && m.sender === 'child' && !m.readAt ? { ...m, readAt: at } : m)));
-    supabase.rpc('mark_messages_read', { p_child_id: childId }).then(() => {}, () => {});
+    setMessages((p) => p.map((m) => (shown.has(m.id) ? { ...m, readAt: at } : m)));
+    (async () => {
+      const { error } = await supabase.rpc('mark_messages_read', { p_child_id: childId, p_until: until });
+      if (error?.code === 'PGRST202') await supabase.rpc('mark_messages_read', { p_child_id: childId });
+    })().catch(() => {});
   }, []);
 
   // Fotoğraf / ses: önce Storage'a yükle, sonra mesaj kaydını ekle.
