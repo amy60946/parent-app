@@ -24,9 +24,20 @@ SEC='/*
 # Varsayılan: Moyo'nun yükleme anahtarı (Android derlemesi 52, 20 Aralık 2026). ANDROID_CERT_SHA256 verilirse ona eklenir (Play imza anahtarı).
 ANDROID_UPLOAD_SHA256="D6:EE:2A:2A:05:C2:A3:FB:1F:10:14:B0:CE:B6:12:D0:50:2B:B8:C6:AE:91:84:FD:BC:14:34:2F:99:98:A8:89"
 assetlinks() {   # $1 = çıktı klasörü
-  local fps all="${ANDROID_CERT_SHA256:+$ANDROID_CERT_SHA256,}$ANDROID_UPLOAD_SHA256"
-  fps=$(printf '%s' "$all" | tr -d ' ' | tr ',' '\n' | grep -E '^([0-9A-F]{2}:){31}[0-9A-F]{2}$' | sed 's/.*/"&"/' | paste -sd, -)
-  [ -n "$fps" ] || { echo "ANDROID_CERT_SHA256 biçimi hatalı (AA:BB:… 32 bayt, büyük harf)"; exit 1; }
+  local fps="" fp all="${ANDROID_CERT_SHA256:+$ANDROID_CERT_SHA256,}$ANDROID_UPLOAD_SHA256"
+  if [ -z "${ANDROID_CERT_SHA256:-}" ]; then
+    echo "UYARI: ANDROID_CERT_SHA256 eksik. Yalnız yükleme anahtarı eklendi, Play üzerinden kurulan uygulamada bağlantılar doğrulanamayabilir." >&2
+  fi
+  while [ -n "$all" ]; do
+    fp=${all%%,*}
+    if [[ ! $fp =~ ^[[:blank:]]*(([[:xdigit:]]{2}:){31}[[:xdigit:]]{2})[[:blank:]]*$ ]]; then
+      echo "ANDROID_CERT_SHA256 biçimi hatalı. Her parmak izi AA:BB:… biçiminde 32 bayt olmalı." >&2
+      exit 1
+    fi
+    fps="${fps:+$fps,}\"${BASH_REMATCH[1]}\""
+    [[ $all == *,* ]] || break
+    all=${all#*,}
+  done
   mkdir -p "$1/.well-known"
   printf '[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"com.parentapp.ebeveyn","sha256_cert_fingerprints":[%s]}}]\n' "$fps" > "$1/.well-known/assetlinks.json"
   printf '\n/.well-known/assetlinks.json\n  Content-Type: application/json\n  Cache-Control: max-age=3600\n' >> "$1/_headers"

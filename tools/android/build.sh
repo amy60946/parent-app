@@ -5,7 +5,7 @@
 #     imzalı, emülatöre kurulacak APK
 #   - yoksa: telefona kurulup denenecek APK (assembleRelease, Expo şablonunun deneme anahtarıyla imzalı; Play kabul etmez)
 # Ortam: EXPO_PUBLIC_SUPABASE_URL, EXPO_PUBLIC_SUPABASE_KEY (publishable), BUILD_NUMBER,
-#        isteğe bağlı GOOGLE_SERVICES_JSON (Firebase, bildirim), ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASSWORD,
+#        GOOGLE_SERVICES_JSON (Firebase, bildirim) veya google-services.json, isteğe bağlı ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASSWORD,
 #        ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD. Gizli değerler komut satırına yazılmaz (ps'te görünmesin).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -19,12 +19,16 @@ export ANDROID_VERSION_CODE="${BUILD_NUMBER:-1}"   # app.config.js okur
 
 if [ -n "${GOOGLE_SERVICES_JSON:-}" ]; then
   printf '%s' "$GOOGLE_SERVICES_JSON" > google-services.json
-  node -e "const j=require('./google-services.json'); if(!j.project_info||!j.client) throw new Error('google-services.json biçimi beklenmedik')"
-  echo "Firebase ayarı var: bildirimler açık."
-else
-  rm -f google-services.json
-  echo "::notice::GOOGLE_SERVICES_JSON yok: bu derlemede bildirim jetonu alınamaz (uygulama çalışır)."
 fi
+if [ ! -s google-services.json ]; then
+  echo "::error::Android release için GOOGLE_SERVICES_JSON veya google-services.json gerekli. Firebase olmadan bildirimler çalışmaz." >&2
+  exit 1
+fi
+node -e "try { const j=JSON.parse(require('fs').readFileSync('google-services.json', 'utf8')); if (!j.project_info || !j.client?.length) process.exit(1) } catch { process.exit(1) }" || {
+  echo "::error::google-services.json biçimi hatalı." >&2
+  exit 1
+}
+echo "Firebase ayarı var: bildirimler açık."
 
 CI=1 npx expo prebuild --platform android --clean --no-install
 cd android
