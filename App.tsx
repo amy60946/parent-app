@@ -23,6 +23,7 @@ import MeScreen from './src/screens/MeScreen';
 import CareScreen from './src/screens/CareScreen';
 import ClinicianScreen from './src/screens/ClinicianScreen';
 import GuestPassScreen from './src/screens/GuestPassScreen';
+import OrgProgramScreen from './src/screens/OrgProgramScreen'; // kurum programı, bayrak `kurumsal`
 import IntakeScreen from './src/screens/IntakeScreen';
 import Splash from './src/components/Splash';
 import { guestRedeemedText } from './src/lib/guestPass';
@@ -310,6 +311,7 @@ function Main() {
       <Stack.Screen name="Kvkk" component={KvkkScreen} />
       <Stack.Screen name="DeleteAccount" component={DeleteAccountScreen} />
       <Stack.Screen name="PasswordChange" component={PasswordChangeScreen} />
+      <Stack.Screen name="OrgProgram" component={OrgProgramScreen} />
       <Stack.Screen name="Chat" component={ChatScreen} />
       <Stack.Screen name="Notifications" component={NotificationsScreen} />
       <Stack.Screen name="NotificationSettings" component={NotificationSettingsScreen} />
