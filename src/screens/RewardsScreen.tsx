@@ -897,7 +897,7 @@ function HistorySheet({ visible, moves: all, nameOf, onClose, childId, balance, 
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
+  safe: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 6 },
   title: { flex: 1, fontSize: 20, fontWeight: '700', color: colors.text, marginLeft: 4 },
   empty: { color: colors.muted, textAlign: 'center', marginTop: 48, paddingHorizontal: 32 },

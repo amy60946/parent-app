@@ -108,7 +108,7 @@ export default function LessonScreen({ navigation, route }: any) {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
+  safe: { flex: 1 },
   header: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 12, paddingTop: 4 },
   title: { fontSize: 22, fontWeight: '700', color: colors.text },
   sub: { fontSize: 14, lineHeight: 20, color: colors.muted },

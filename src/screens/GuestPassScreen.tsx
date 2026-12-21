@@ -157,7 +157,7 @@ const styles = StyleSheet.create({
   stats: { flexDirection: 'row', backgroundColor: colors.card, borderRadius: radius.md, paddingVertical: 14, ...glass.card },
   offer: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.amberBg, borderRadius: radius.md, padding: 14 },
   offerBtn: { height: 38, paddingHorizontal: 14, borderRadius: 19, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
-  safe: { flex: 1, backgroundColor: colors.bg },
+  safe: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 8 },
   title: { fontSize: 24, fontWeight: '800', color: colors.text, textAlign: 'center' },
   card: { height: 210, borderRadius: 22, backgroundColor: colors.card, padding: 20, overflow: 'hidden', ...glass.card },

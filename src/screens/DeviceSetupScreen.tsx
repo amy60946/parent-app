@@ -114,7 +114,7 @@ function DeviceSheet({ child, onClose }: { child: Child; onClose: () => void }) 
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
+  safe: { flex: 1 },
   icon: { width: 84, height: 84, borderRadius: 42, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 22, fontWeight: '800', color: colors.text, textAlign: 'center' },
   text: { fontSize: 14, color: colors.muted },

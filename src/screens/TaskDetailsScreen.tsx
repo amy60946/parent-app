@@ -438,7 +438,7 @@ const styles = StyleSheet.create({
   repeatBox: { backgroundColor: colors.card, borderRadius: radius.md, padding: 14, marginTop: 10, gap: 10, ...glass.card },
   repeatHint: { fontSize: 12, color: colors.muted },
   summary: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.inset, borderRadius: radius.sm, padding: 10 },
-  safe: { flex: 1, backgroundColor: colors.bg },
+  safe: { flex: 1 },
   // Alttan açılan pencerede (modal) üst güvenli alan yok: başlık kenara yapışmasın
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 18, paddingBottom: 6 },
   topTitle: { fontSize: 16, fontWeight: '700', color: colors.text },

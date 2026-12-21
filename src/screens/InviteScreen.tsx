@@ -400,7 +400,7 @@ function Check({ on }: { on: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
+  safe: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 10 },
   headerTitle: { fontSize: 20, fontWeight: '800', color: colors.text },
   lead: { fontSize: 18, fontWeight: '700', color: colors.text, lineHeight: 25 },

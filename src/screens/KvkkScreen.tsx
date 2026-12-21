@@ -135,7 +135,7 @@ function Chip({ label, on, onPress, avatar }: { label: string; on: boolean; onPr
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
+  safe: { flex: 1 },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6 },
   topTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
   text: { fontSize: 14, lineHeight: 20, color: colors.muted },

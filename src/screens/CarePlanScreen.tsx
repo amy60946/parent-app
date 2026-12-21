@@ -35,7 +35,7 @@ export default function CarePlanScreen(props: any) {
   const planOn = useFlag(CARE_PLAN_FLAG);
   if (!planOn) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
+      <SafeAreaView style={styles.safe} edges={['top']}>
         <View style={{ padding: 12 }}><IconButton name="chevron-back" label="Geri" onPress={() => props.navigation.goBack()} /></View>
         <Text style={{ padding: 24, textAlign: 'center', fontSize: 15, lineHeight: 22, color: colors.text }}>Takip planı şu an kapalı. Uzmanının önerileri ve randevuların Uzmanım sayfasında.</Text>
       </SafeAreaView>
@@ -277,7 +277,7 @@ function Module({ m, log, onSave, flat }: { m: CareModule; log?: CareLog; onSave
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
+  safe: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 8 },
   title: { fontSize: 20, fontWeight: '800', color: colors.text },
   h: { fontSize: 15, fontWeight: '600', color: colors.text },

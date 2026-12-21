@@ -379,7 +379,7 @@ function Field({ label, value, onChange, placeholder }: { label: string; value: 
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
+  safe: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 8 },
   title: { flex: 1, fontSize: 17, fontWeight: '700', color: colors.text, textAlign: 'center' },
   h: { fontSize: 14, fontWeight: '700', color: colors.text },

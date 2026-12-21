@@ -659,7 +659,7 @@ function AgeBandPicker({ value, birthday, onChange }: { value?: AgeBand; birthda
 }
 
 const styles = StyleSheet.create({
-  pencil: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center', ...glass.control },
+  pencil: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
   editBtn: { flex: 1, height: 46, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   link: { fontSize: 13, fontWeight: '700', color: colors.link },
   stoneDot: { width: 16, height: 16, borderRadius: 8, backgroundColor: colors.gold, borderWidth: 3, borderColor: colors.amberEdge },
@@ -668,7 +668,7 @@ const styles = StyleSheet.create({
   statsSep: { width: StyleSheet.hairlineWidth, backgroundColor: colors.line },
   mini: { fontSize: 17, fontWeight: '800' },
   abcRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: radius.md, backgroundColor: colors.card, ...glass.card },
-  safe: { flex: 1, backgroundColor: colors.bg },
+  safe: { flex: 1 },
   dot: { position: 'absolute', right: 1, top: 0, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.gold },
   plus: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   tabs: { flexDirection: 'row', justifyContent: 'center', gap: 36, paddingVertical: 4, flexShrink: 0 },

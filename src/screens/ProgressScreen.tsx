@@ -269,7 +269,7 @@ export default function ProgressScreen({ navigation, route }: any) {
 const styles = StyleSheet.create({
   abcMain: { flex: 1, flexDirection: 'row', gap: 8, height: 50, borderRadius: radius.pill, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   abcList: { flexDirection: 'row', gap: 10, height: 48, paddingHorizontal: 16, borderRadius: radius.md, backgroundColor: colors.card, alignItems: 'center', ...glass.card },
-  safe: { flex: 1, backgroundColor: colors.bg },
+  safe: { flex: 1 },
   title: { fontSize: 17, fontWeight: '700', color: colors.text },
   headline: { fontSize: 17, lineHeight: 24, fontWeight: '700', color: colors.text },
   pill: { alignSelf: 'flex-start', borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: colors.inset },

@@ -47,7 +47,7 @@ export function IconButton({
       onPress={onPress}
       accessibilityLabel={label}
       hitSlop={8}
-      style={[{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', ...glass.card }, style]}
+      style={[{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' }, style]}
     >
       <Ionicons name={name} size={size} color={color} />
     </Pressable>
@@ -118,7 +118,7 @@ export const Label = ({ children }: { children: string }) => (
 const styles = StyleSheet.create({
   badge: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill },
   card: { backgroundColor: colors.card, borderRadius: radius.md, padding: 16, ...glass.card },
-  seg: { flexDirection: 'row', backgroundColor: colors.inset, borderRadius: radius.sm, padding: 3, ...glass.control },
+  seg: { flexDirection: 'row', backgroundColor: colors.inset, borderRadius: radius.sm, padding: 3 },
   segItem: { flex: 1, alignItems: 'center', paddingVertical: 11, borderRadius: 8 },
-  segActive: { backgroundColor: colors.raised, ...glass.card },
+  segActive: { backgroundColor: colors.raised },
 });

@@ -145,7 +145,7 @@ function TaskRows({ t, navigation, sections, hideDone }: { t: Training; navigati
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
+  safe: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingTop: 6, paddingBottom: 2 },
   pad: { padding: 20, paddingTop: 8, gap: 16 },
   big: { fontSize: 22, fontWeight: '800', color: colors.text, flexShrink: 1 },

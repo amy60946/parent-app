@@ -261,7 +261,7 @@ function Chip({ label, active, onPress, icon, iconColor }: {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
+  safe: { flex: 1 },
   // Alttan açılan pencerede (modal) üst güvenli alan yok: başlık kenara yapışmasın
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 18, paddingBottom: 6 },
   topTitle: { fontSize: 16, fontWeight: '700', color: colors.text },

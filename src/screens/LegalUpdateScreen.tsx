@@ -101,7 +101,7 @@ export default function LegalUpdateScreen({ navigation, route }: any) {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
+  safe: { flex: 1 },
   card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: 18, gap: 12, ...glass.card },
   title: { fontSize: 18, fontWeight: '800', color: colors.text, flex: 1 },
   small: { fontSize: 13, fontWeight: '600', color: colors.link },

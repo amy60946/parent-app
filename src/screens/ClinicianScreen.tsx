@@ -391,7 +391,7 @@ function Section({ title, info, children }: { title: string; info?: string; chil
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
+  safe: { flex: 1 },
   hero: { backgroundColor: colors.card, borderBottomLeftRadius: 24, borderBottomRightRadius: 24, ...glass.card },
   heroBtn: { backgroundColor: colors.inset },
   heroWide: { marginHorizontal: 20, marginTop: 12, borderRadius: 24 },
