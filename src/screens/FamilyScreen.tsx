@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { uploadChildPhoto } from '../lib/avatarPhoto';
 import ChildAvatarPicker, { LocalPhoto } from '../components/ChildAvatarPicker';
-import { colors, radius, shadow } from '../theme';
+import { colors, radius, glass } from '../theme';
 import { Avatar, Segmented, Card } from '../components/ui';
 import DateField from '../components/DateField';
 import Sheet from '../components/Sheet';
@@ -659,7 +659,7 @@ function AgeBandPicker({ value, birthday, onChange }: { value?: AgeBand; birthda
 }
 
 const styles = StyleSheet.create({
-  pencil: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
+  pencil: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center', ...glass.control },
   editBtn: { flex: 1, height: 46, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   link: { fontSize: 13, fontWeight: '700', color: colors.link },
   stoneDot: { width: 16, height: 16, borderRadius: 8, backgroundColor: colors.gold, borderWidth: 3, borderColor: colors.amberEdge },
@@ -667,7 +667,7 @@ const styles = StyleSheet.create({
   stats: { flexDirection: 'row', alignItems: 'stretch', paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   statsSep: { width: StyleSheet.hairlineWidth, backgroundColor: colors.line },
   mini: { fontSize: 17, fontWeight: '800' },
-  abcRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: radius.md, backgroundColor: colors.card, ...shadow.card },
+  abcRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: radius.md, backgroundColor: colors.card, ...glass.card },
   safe: { flex: 1, backgroundColor: colors.bg },
   dot: { position: 'absolute', right: 1, top: 0, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.gold },
   plus: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },

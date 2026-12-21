@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, TextInput, Pressable, FlatList, StyleSheet, Alert, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius, shadow } from '../theme';
+import { colors, radius, glass } from '../theme';
 import { Avatar, IconButton, Segmented } from '../components/ui';
 import Info from '../components/Info';
 import Dialog from '../components/Dialog';
@@ -139,14 +139,14 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6 },
   topTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
   cap: { fontSize: 12, color: colors.muted },
-  bal: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.card, borderRadius: radius.pill, paddingHorizontal: 12, height: 36, ...shadow.card },
+  bal: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.card, borderRadius: radius.pill, paddingHorizontal: 12, height: 36, ...glass.card },
   stone: { width: 14, height: 14, borderRadius: 7, backgroundColor: colors.gold, borderWidth: 2, borderColor: colors.amberEdge },
   stoneSm: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.gold, borderWidth: 2, borderColor: colors.amberEdge },
   kids: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, paddingTop: 6, paddingBottom: 4 },
   kidsLabel: { fontSize: 13, fontWeight: '700', color: colors.muted },
   kid: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 4, paddingRight: 12, height: 38, borderRadius: radius.pill, backgroundColor: colors.card, borderWidth: 1.5, borderColor: 'transparent' },
   kidOn: { backgroundColor: colors.sel },
-  item: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radius.md, padding: 12, borderWidth: 1.5, borderColor: 'transparent', ...shadow.card },
+  item: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radius.md, padding: 12, borderWidth: 1.5, borderColor: 'transparent', ...glass.card },
   icon: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
   price: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: colors.amberBg, borderRadius: radius.pill, paddingHorizontal: 10, height: 28 },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.card, paddingHorizontal: 20, paddingTop: 14, paddingBottom: 28, gap: 10 },

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, TextInput, Pressable, ScrollView, StyleSheet, ActivityIndicator, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius, shadow } from '../theme';
+import { colors, radius, glass } from '../theme';
 import { IconButton } from '../components/ui';
 import { useStore } from '../store';
 import { useAuth } from '../lib/auth';
@@ -134,7 +134,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6 },
   topTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
-  card: { backgroundColor: colors.card, borderRadius: radius.md, padding: 16, gap: 8, ...shadow.card },
+  card: { backgroundColor: colors.card, borderRadius: radius.md, padding: 16, gap: 8, ...glass.card },
   red: { backgroundColor: colors.dangerBg, borderRadius: radius.md, padding: 16, gap: 8 },
   redBtn: { alignSelf: 'flex-start', backgroundColor: colors.card, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 8 },
   h: { fontSize: 15, fontWeight: '700', color: colors.text },

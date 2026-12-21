@@ -3,7 +3,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { View, Text, TextInput, Pressable, ScrollView, Alert, StyleSheet, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius, shadow } from '../theme';
+import { colors, radius, glass } from '../theme';
 import { Avatar, Card, IconButton, Segmented } from '../components/ui';
 import DateField from '../components/DateField';
 import VerifiedBadge from '../components/VerifiedBadge';
@@ -425,6 +425,6 @@ const styles = StyleSheet.create({
   cta: { height: 52, borderRadius: radius.pill, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   ctaText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
   ghost: { height: 48, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.inset },
-  doneCard: { alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: radius.lg, padding: 24, ...shadow.card },
+  doneCard: { alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: radius.lg, padding: 24, ...glass.card },
   doneIcon: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.easy.fg, alignItems: 'center', justifyContent: 'center' },
 });

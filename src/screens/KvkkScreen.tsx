@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, TextInput, Pressable, ScrollView, StyleSheet, ActivityIndicator, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius, shadow } from '../theme';
+import { colors, radius, glass } from '../theme';
 import { Avatar, IconButton, Segmented } from '../components/ui';
 import { useStore } from '../store';
 import { useAuth } from '../lib/auth';
@@ -142,14 +142,14 @@ const styles = StyleSheet.create({
   link: { color: colors.link, fontWeight: '700', textDecorationLine: 'underline' },
   h: { fontSize: 14, fontWeight: '700', color: colors.text },
   cap: { fontSize: 12, lineHeight: 17, color: colors.muted },
-  list: { backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 12, ...shadow.card },
+  list: { backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 12, ...glass.card },
   opt: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   optText: { fontSize: 14, color: colors.text },
   input: { letterSpacing: 0, backgroundColor: colors.card, borderRadius: radius.sm, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: colors.text, minHeight: 100, textAlignVertical: 'top' },
   cta: { height: 52, borderRadius: radius.pill, backgroundColor: colors.cta, alignItems: 'center', justifyContent: 'center' },
   ctaText: { color: colors.onCta, fontSize: 15, fontWeight: '700' },
-  card: { backgroundColor: colors.card, borderRadius: radius.md, padding: 16, gap: 8, ...shadow.card },
+  card: { backgroundColor: colors.card, borderRadius: radius.md, padding: 16, gap: 8, ...glass.card },
   badge: { backgroundColor: colors.medium.bg, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
   badgeText: { fontSize: 12, fontWeight: '700', color: colors.text },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 36, borderRadius: radius.pill, backgroundColor: colors.card, borderWidth: 1, borderColor: 'transparent' },

@@ -10,7 +10,7 @@ import ChangeSuggestionCard from '../components/ChangeSuggestionCard';
 import VerifiedBadge from '../components/VerifiedBadge';
 import { Avatar, IconButton, Toggle } from '../components/ui';
 import { ClinicianAvatar } from '../components/ClinicianAvatar';
-import { colors, radius, shadow } from '../theme';
+import { colors, radius, glass } from '../theme';
 import { COLUMN } from '../components/Column';
 import { useStore } from '../store';
 import { useAuth } from '../lib/auth';
@@ -392,7 +392,7 @@ function Section({ title, info, children }: { title: string; info?: string; chil
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
-  hero: { backgroundColor: colors.card, borderBottomLeftRadius: 24, borderBottomRightRadius: 24, ...shadow.card },
+  hero: { backgroundColor: colors.card, borderBottomLeftRadius: 24, borderBottomRightRadius: 24, ...glass.card },
   heroBtn: { backgroundColor: colors.inset },
   heroWide: { marginHorizontal: 20, marginTop: 12, borderRadius: 24 },
   heroName: { fontSize: 20, fontWeight: '800', color: colors.text },
@@ -402,7 +402,7 @@ const styles = StyleSheet.create({
   text: { fontSize: 14, lineHeight: 20, color: colors.muted },
   cap: { fontSize: 12, lineHeight: 16, color: colors.muted },
   kicker: { fontSize: 11, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.3 },
-  card: { backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 16, ...shadow.card },
+  card: { backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 16, ...glass.card },
   manageCard: { backgroundColor: colors.inset, borderRadius: radius.md, paddingHorizontal: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13 },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },

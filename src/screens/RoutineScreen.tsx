@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import DateField from '../components/DateField';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius, shadow } from '../theme';
+import { colors, radius, glass } from '../theme';
 import { Avatar, IconButton, Segmented, Toggle } from '../components/ui';
 import Info from '../components/Info';
 import { useStore, RepeatKind } from '../store';
@@ -190,15 +190,15 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 18, paddingBottom: 6 },
   topTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
-  hero: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: radius.lg, padding: 16, ...shadow.card },
+  hero: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: radius.lg, padding: 16, ...glass.cardEdge },
   title: { fontSize: 18, fontWeight: '800', color: colors.text },
   cap: { fontSize: 12, color: colors.muted },
   quiet: { fontSize: 12, color: colors.amber, marginTop: 2 },
   h: { fontSize: 14, fontWeight: '700', color: colors.text },
   kid: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 4, paddingRight: 12, height: 36, borderRadius: radius.pill, backgroundColor: colors.card, borderWidth: 1, borderColor: 'transparent' },
   kidOn: { backgroundColor: colors.sel },
-  timedRow: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 10, ...shadow.card },
-  item: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 10, ...shadow.card },
+  timedRow: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 10, ...glass.card },
+  item: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 10, ...glass.card },
   check: { width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: colors.faint, alignItems: 'center', justifyContent: 'center' },
   checkOn: { backgroundColor: colors.sel, borderColor: colors.sel },
   itemTitle: { fontSize: 15, lineHeight: 20, fontWeight: '600', color: colors.text, padding: 0, paddingTop: 0, letterSpacing: 0, textAlignVertical: 'top' },

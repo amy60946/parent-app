@@ -4,7 +4,7 @@ import { View, Text, TextInput, Pressable, ScrollView, StyleSheet, Alert } from 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { colors, radius, shadow } from '../theme';
+import { colors, radius, glass } from '../theme';
 import { Avatar, IconButton } from '../components/ui';
 import Sheet from '../components/Sheet';
 import Dialog from '../components/Dialog';
@@ -396,8 +396,8 @@ const styles = StyleSheet.create({
   all: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8 },
   title: { fontSize: 20, fontWeight: '800', color: colors.text },
-  empty: { backgroundColor: colors.card, borderRadius: radius.lg, padding: 24, ...shadow.card },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radius.md, padding: 14, ...shadow.card },
+  empty: { backgroundColor: colors.card, borderRadius: radius.lg, padding: 24, ...glass.card },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radius.md, padding: 14, ...glass.card },
   btn: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
   tip: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, backgroundColor: colors.inset, borderRadius: radius.md, paddingVertical: 12, paddingHorizontal: 14 },
   tipText: { flex: 1, fontSize: 13, lineHeight: 19, color: colors.text },

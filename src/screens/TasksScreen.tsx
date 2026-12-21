@@ -5,7 +5,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import DraggableFlatList, { ScaleDecorator, RenderItemParams } from 'react-native-draggable-flatlist';
 import ReanimatedSwipeable, { SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
-import { colors, radius, shadow } from '../theme';
+import { colors, radius, glass, shadow } from '../theme';
 import { Avatar, DifficultyBadge } from '../components/ui';
 import { declinedCount } from '../lib/declined';
 import { useStore, taskOccursOn, completionKey, Task, CompletionStatus } from '../store';
@@ -421,6 +421,7 @@ function TaskRow({ item, date, kids, completions, reasons, members, me, done, on
     <View style={{ marginBottom: 14 }}>
       <ReanimatedSwipeable
         ref={swipe}
+        containerStyle={{ borderRadius: styles.row.borderRadius }}
         friction={1.5}
         rightThreshold={40}
         overshootRight={false}
@@ -514,7 +515,7 @@ const addDaysISO = (iso: string, n: number) => toISO(addDays(fromISO(iso), n));
 
 function Chip({ label, active, onPress, avatar }: { label: string; active: boolean; onPress: () => void; avatar?: string }) {
   return (
-    <Pressable onPress={() => { if (!active) tick(); onPress(); }} style={[styles.chip, active && { backgroundColor: colors.sel }]}>
+    <Pressable onPress={() => { if (!active) tick(); onPress(); }} style={[styles.chip, active && { backgroundColor: colors.sel, ...glass.ink }]}>
       {avatar && <Avatar id={avatar} size={20} />}
       <Text style={{ fontSize: 13, fontWeight: '600', color: active ? colors.onSel : colors.text }}>{label}</Text>
     </Pressable>
@@ -522,10 +523,10 @@ function Chip({ label, active, onPress, avatar }: { label: string; active: boole
 }
 
 const styles = StyleSheet.create({
-  starter: { backgroundColor: colors.card, borderRadius: radius.lg, padding: 16, gap: 10, marginTop: 12, ...shadow.card },
+  starter: { backgroundColor: colors.card, borderRadius: radius.lg, padding: 16, gap: 10, marginTop: 12, ...glass.card },
 forYou: { fontSize: 11, fontWeight: '700', color: colors.text, backgroundColor: colors.card, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
     starterRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: radius.md, paddingHorizontal: 14, height: 48 },
-  suggest: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 20, marginBottom: 12, paddingHorizontal: 16, paddingVertical: 12, borderRadius: radius.md, backgroundColor: colors.card, ...shadow.card },
+  suggest: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 20, marginBottom: 12, paddingHorizontal: 16, paddingVertical: 12, borderRadius: radius.md, backgroundColor: colors.card, ...glass.card },
   safe: { flex: 1, backgroundColor: colors.bg },
   header: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 10 },
   filters: { position: 'absolute', left: 0, right: 0, top: 0, zIndex: 2, backgroundColor: colors.bg, paddingBottom: 4 },
@@ -539,14 +540,14 @@ forYou: { fontSize: 11, fontWeight: '700', color: colors.text, backgroundColor: 
   dayCell: { flex: 1, alignItems: 'center', gap: 6 },
   dayName: { fontSize: 11, color: colors.muted, fontWeight: '500' },
   dayNum: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 10, borderRadius: radius.pill, backgroundColor: colors.card },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: radius.md, paddingVertical: 16, paddingLeft: 8, paddingRight: 12, ...shadow.card },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 10, borderRadius: radius.pill, backgroundColor: colors.card, ...glass.card },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: radius.md, paddingVertical: 16, paddingLeft: 8, paddingRight: 12, ...glass.card },
   rowActive: { ...shadow.float, elevation: 8 },
   handle: { width: 28, alignItems: 'center', justifyContent: 'center', alignSelf: 'stretch' },
   doneDot: { position: 'absolute', right: -2, bottom: -2, width: 14, height: 14, borderRadius: 7, backgroundColor: colors.easy.fg, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: colors.card },
   myDone: { width: 36, height: 36, borderRadius: 18, borderWidth: 1.5, borderColor: colors.faint, alignItems: 'center', justifyContent: 'center' },
   myDoneOn: { backgroundColor: colors.easy.fg, borderColor: colors.easy.fg },
-  editBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
+  editBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center', ...glass.control },
   // Kartla aynı sınırda durunca kapalı kartın kenarından kırmızı sızıyordu; 2 pt içeride başlar
   deleteAction: { width: 84, marginLeft: 10, marginVertical: 2, marginRight: 2, borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center' },
   status: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill },
@@ -567,6 +568,6 @@ forYou: { fontSize: 11, fontWeight: '700', color: colors.text, backgroundColor: 
   fab: {
     position: 'absolute', right: 20, bottom: 24, width: 60, height: 60, borderRadius: 30,
     backgroundColor: colors.cta, alignItems: 'center', justifyContent: 'center',
-    ...shadow.float, elevation: 6,
+    ...glass.ink, boxShadow: `${glass.ink.boxShadow}, ${shadow.float.boxShadow}`, elevation: 6,
   },
 });

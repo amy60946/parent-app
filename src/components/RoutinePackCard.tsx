@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, Pressable, Alert, StyleSheet, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius, shadow } from '../theme';
+import { colors, radius, glass } from '../theme';
 import { useStore } from '../store';
 import { Suggestion, decideSuggestion, linkSuggestionTask, suggestionsDecided } from '../lib/clinic';
 import { suggestionTask } from './SuggestionCard';
@@ -141,7 +141,7 @@ export default function RoutinePackCard({ items, childName, goal, onDecided, hig
 }
 
 const styles = StyleSheet.create({
-  card: { gap: 14, backgroundColor: colors.card, borderRadius: radius.md, padding: 16, ...shadow.card },
+  card: { gap: 14, backgroundColor: colors.card, borderRadius: radius.md, padding: 16, ...glass.card },
   hl: { borderWidth: 2, borderColor: colors.gold },
   icon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
   h: { fontSize: 16, fontWeight: '700', color: colors.text },

@@ -3,7 +3,7 @@ import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { colors, radius, shadow } from '../theme';
+import { colors, radius, glass } from '../theme';
 import { useStore } from '../store';
 import { useAuth } from '../lib/auth';
 import { hasRewards } from '../lib/rewards';
@@ -110,7 +110,7 @@ export default function FirstSteps({ navigation, hasClinician }: { navigation: a
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: 16, gap: 8, ...shadow.card },
+  card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: 16, gap: 8, ...glass.card },
   h: { fontSize: 17, fontWeight: '800', color: colors.text },
   toggle: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
   count: { fontSize: 12, fontWeight: '700', color: colors.text, backgroundColor: colors.inset, borderRadius: 10, paddingVertical: 3, paddingHorizontal: 9, overflow: 'hidden' },

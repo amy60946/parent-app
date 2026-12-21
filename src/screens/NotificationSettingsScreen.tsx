@@ -3,7 +3,7 @@ import { View, Text, Pressable, ScrollView, StyleSheet, Switch, Alert, Platform,
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius, shadow } from '../theme';
+import { colors, radius, glass } from '../theme';
 import { IconButton } from '../components/ui';
 import { pushEnabled, pushPermission, setPushEnabled } from '../lib/notifications';
 import { NotifPrefKey, NotifPrefs, loadNotifPrefs, saveNotifPref } from '../lib/notificationPrefs';
@@ -134,7 +134,7 @@ const styles = StyleSheet.create({
   banner: { flexDirection: 'row', gap: 12, padding: 14, borderRadius: radius.md, backgroundColor: colors.amberBg },
   bannerBtn: { alignSelf: 'flex-start', backgroundColor: colors.ink, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 8 },
   bannerBtnText: { color: colors.onInk, fontSize: 13, fontWeight: '700' },
-  card: { backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 16, ...shadow.card },
+  card: { backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 16, ...glass.card },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   lead: { fontSize: 13, color: colors.muted, paddingHorizontal: 2 },

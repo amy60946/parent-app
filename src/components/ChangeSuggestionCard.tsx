@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, Pressable, Alert, StyleSheet, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius, shadow } from '../theme';
+import { colors, radius, glass } from '../theme';
 import { useStore, Task } from '../store';
 import { Suggestion, decideSuggestion, suggestionsDecided } from '../lib/clinic';
 import { taskDayPartOf } from '../data/dayParts';
@@ -120,7 +120,7 @@ export default function ChangeSuggestionCard({ items, childName, onDecided }: { 
 }
 
 const styles = StyleSheet.create({
-  card: { gap: 12, backgroundColor: colors.card, borderRadius: radius.md, padding: 16, ...shadow.card },
+  card: { gap: 12, backgroundColor: colors.card, borderRadius: radius.md, padding: 16, ...glass.card },
   h: { fontSize: 15, fontWeight: '700', color: colors.text },
   pill: { fontSize: 11, fontWeight: '700', color: colors.text, backgroundColor: colors.inset, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
   cap: { fontSize: 12, lineHeight: 17, color: colors.muted },

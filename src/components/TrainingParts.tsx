@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, Pressable, TextInput, StyleSheet, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius, shadow } from '../theme';
+import { colors, radius, glass } from '../theme';
 import { tap, tick } from '../lib/haptics';
 
 // Ebeveyn eğitimi ve davranış olayı ekranlarının ortak parçaları (rakibin aile uygulamasındaki düzen; ClinicApp
@@ -105,6 +105,6 @@ export const s = StyleSheet.create({
   sec: { fontSize: 13, fontWeight: '700', color: colors.muted },
   yellow: { backgroundColor: colors.amberBg, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, gap: 4 },
   yellowTitle: { fontSize: 16, fontWeight: '800', color: colors.amber, textTransform: 'uppercase', letterSpacing: 0.3 },
-  intro: { alignItems: 'center', justifyContent: 'center', gap: 10, borderWidth: 1, borderColor: 'transparent', borderRadius: 18, padding: 26, backgroundColor: colors.card, ...shadow.card },
+  intro: { alignItems: 'center', justifyContent: 'center', gap: 10, borderWidth: 1, borderColor: 'transparent', borderRadius: 18, padding: 26, backgroundColor: colors.card, ...glass.card },
   note: { fontSize: 11, lineHeight: 16, color: colors.muted, textAlign: 'center' },
 });

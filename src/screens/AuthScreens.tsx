@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import FairyScene from '../components/FairyScene';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius, shadow, PALETTE } from '../theme';
+import { colors, radius, glass, PALETTE } from '../theme';
 import { useFlag } from '../clientConfig';
 import { PARENT_PAYWALL_FLAG } from '../lib/billing';
 import { IconButton } from '../components/ui';
@@ -34,7 +34,7 @@ const MOYO_DEFINITION = 'Çocuğunun günlük rutinini planla, zorlandığı anl
 function AppIcon({ size = 76 }: { size?: number }) {
   const r = Math.round((size * 17) / 76);
   return (
-    <View style={{ width: size, height: size, borderRadius: r, ...shadow.card }} accessible={false}
+    <View style={{ width: size, height: size, borderRadius: r, ...glass.cardEdge }} accessible={false}
       accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Image source={require('../../assets/icon.png')} style={{ width: size, height: size, borderRadius: r }} accessible={false}
         accessibilityIgnoresInvertColors />
@@ -561,7 +561,7 @@ const fairy = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
-  inviteBand: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radius.md, padding: 14, ...shadow.card },
+  inviteBand: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radius.md, padding: 14, ...glass.card },
   safe: { flex: 1, backgroundColor: colors.bg },
   error: { fontSize: 13, fontWeight: '600', color: colors.danger },
   scroll: { padding: 24, paddingTop: 8, flexGrow: 1 },
@@ -585,5 +585,5 @@ const styles = StyleSheet.create({
   legalRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   legalText: { flex: 1, fontSize: 12, lineHeight: 17, color: colors.muted },
   legalLink: { color: colors.link, fontWeight: '600', textDecorationLine: 'underline' },
-  sent: { flexDirection: 'row', gap: 12, backgroundColor: colors.card, borderRadius: radius.md, padding: 16, alignItems: 'center', ...shadow.card },
+  sent: { flexDirection: 'row', gap: 12, backgroundColor: colors.card, borderRadius: radius.md, padding: 16, alignItems: 'center', ...glass.card },
 });

@@ -3,7 +3,7 @@ import Info from '../components/Info';
 import { View, Text, TextInput, Pressable, ScrollView, Alert, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius, shadow, Difficulty, difficultyMeta, MAX_TASK_COINS } from '../theme';
+import { colors, radius, glass, Difficulty, difficultyMeta, MAX_TASK_COINS } from '../theme';
 import { Avatar, IconButton, Segmented, Toggle, Label, Pearl } from '../components/ui';
 import DateField from '../components/DateField';
 import { useStore, Assignment, RepeatKind } from '../store';
@@ -230,7 +230,7 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
         />
 
         <Label>Atanan çocuklar ve ödül</Label>
-        <View style={{ backgroundColor: colors.card, borderRadius: radius.md, ...shadow.card }}>
+        <View style={{ backgroundColor: colors.card, borderRadius: radius.md, ...glass.card }}>
           {children.map((c, i) => {
             const r = rows[c.id];
             return (
@@ -273,7 +273,7 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
               <View style={{ flex: 1 }}><Label>Ebeveynler (isteğe bağlı)</Label></View>
               <Info title="Ebeveynler" text="Ailece ya da senin yapacağın adımlarda kendini ya da eşini de seç. Ebeveyn 'Yaptım' deyince zorluğa göre Güneş Taşı kazanır (Kolay 1, Orta 2, Zor 3). Güneş Taşlarınla Aile › Ben › Hediye dükkânından çocuğuna oyunda hediye gönderirsin." />
             </View>
-            <View style={{ backgroundColor: colors.card, borderRadius: radius.md, ...shadow.card }}>
+            <View style={{ backgroundColor: colors.card, borderRadius: radius.md, ...glass.card }}>
               {pt.members.map((m, i) => {
                 const r = prows[m.id] ?? { on: false, difficulty: initialDifficulty };
                 return (
@@ -435,7 +435,7 @@ function repeatSummary(kind: RepeatKind, days: number[]) {
 }
 
 const styles = StyleSheet.create({
-  repeatBox: { backgroundColor: colors.card, borderRadius: radius.md, padding: 14, marginTop: 10, gap: 10, ...shadow.card },
+  repeatBox: { backgroundColor: colors.card, borderRadius: radius.md, padding: 14, marginTop: 10, gap: 10, ...glass.card },
   repeatHint: { fontSize: 12, color: colors.muted },
   summary: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.inset, borderRadius: radius.sm, padding: 10 },
   safe: { flex: 1, backgroundColor: colors.bg },
@@ -446,7 +446,7 @@ const styles = StyleSheet.create({
   input: { letterSpacing: 0, backgroundColor: colors.card, borderRadius: radius.md, padding: 14, fontSize: 15, color: colors.text },
   coinBox: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.inset, borderRadius: radius.sm, paddingHorizontal: 12, height: 40 },
   sub: { fontSize: 12, color: colors.muted, marginTop: 6, marginBottom: 6 },
-  switchRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: radius.md, padding: 14, ...shadow.card },
+  switchRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: radius.md, padding: 14, ...glass.card },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.bg, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 28 },
   cta: { height: 52, borderRadius: radius.pill, backgroundColor: colors.cta, alignItems: 'center', justifyContent: 'center' },
   ctaText: { color: colors.onCta, fontSize: 15, fontWeight: '700' },

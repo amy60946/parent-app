@@ -4,7 +4,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius, shadow, PALETTE } from '../theme';
+import { colors, radius, glass, PALETTE } from '../theme';
 import { useFlag } from '../clientConfig';
 import { PARENT_PAYWALL_FLAG } from '../lib/billing';
 import { Avatar } from '../components/ui';
@@ -593,7 +593,7 @@ const styles = StyleSheet.create({
   fill: { height: 8, borderRadius: 4, backgroundColor: colors.progress },
   icon: { width: 84, height: 84, borderRadius: 42, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 22, fontWeight: '800', color: colors.text, lineHeight: 29 },
-  points: { alignSelf: 'stretch', gap: 14, backgroundColor: colors.card, borderRadius: radius.md, padding: 16, marginTop: 8, ...shadow.card },
+  points: { alignSelf: 'stretch', gap: 14, backgroundColor: colors.card, borderRadius: radius.md, padding: 16, marginTop: 8, ...glass.card },
   pointIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
   text: { fontSize: 15, color: colors.muted, lineHeight: 21 },
   cap: { fontSize: 12, color: colors.muted },

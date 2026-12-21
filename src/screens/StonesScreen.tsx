@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius, shadow } from '../theme';
+import { colors, radius, glass } from '../theme';
 import { IconButton, Segmented, Avatar } from '../components/ui';
 import Info from '../components/Info';
 import { useStore } from '../store';
@@ -135,12 +135,12 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6 },
   topTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
   cap: { fontSize: 12, color: colors.muted },
-  balance: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: radius.md, padding: 16, ...shadow.card },
+  balance: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: radius.md, padding: 16, ...glass.card },
   stone: { width: 18, height: 18, borderRadius: 9, backgroundColor: colors.gold, borderWidth: 3, borderColor: colors.amberEdge },
   box: { flex: 1, borderRadius: radius.md, padding: 14, gap: 2 },
   big: { fontSize: 20, fontWeight: '800' },
   shop: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.ink, borderRadius: radius.pill, paddingHorizontal: 16, height: 52 },
-  list: { backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 12, ...shadow.card },
+  list: { backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 12, ...glass.card },
   line: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   th: { fontSize: 11, fontWeight: '700', color: colors.muted },
   td: { fontSize: 13, color: colors.text },
