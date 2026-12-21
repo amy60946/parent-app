@@ -143,6 +143,7 @@ function seed(): Db {
     });
   done('k-dis', 'c-nazli', 0, 'approved', '21:00', -10);
   done('k-yatak', 'c-nazli', 0, 'pending', '08:00', 15);
+  done('k-kitap', 'c-nazli', 0, 'declined', '19:00', 0, 'hard'); // Bugün › Yapılamayan satırı önizlemede görünsün
   done('k-kitap', 'c-nazli', -1, 'pending', '19:00', 0);
   // Ebeveyn görevleri ve hediye dükkânı (ortak 20261027140000): ailece görev + yalnız Anne'nin görevi, birkaç taş
   task('k-yuruyus', 'Ailece akşam yürüyüşü', '🚶', 'kindness', -3, true, '19:30', true, [['c-nazli', 'medium', 10]]);

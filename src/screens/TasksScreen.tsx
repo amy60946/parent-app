@@ -7,6 +7,7 @@ import DraggableFlatList, { ScaleDecorator, RenderItemParams } from 'react-nativ
 import ReanimatedSwipeable, { SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { colors, radius, shadow } from '../theme';
 import { Avatar, DifficultyBadge } from '../components/ui';
+import { declinedCount } from '../lib/declined';
 import { useStore, taskOccursOn, completionKey, Task, CompletionStatus } from '../store';
 import { DAY_SHORT, addDays, formatTR, fromISO, monthYear, startOfWeek, toISO, todayISO } from '../dates';
 import { SuggestionCounts, countSuggestions, onSuggestionsChange, pendingSuggestions, suggestionsLabel } from '../lib/clinic';
@@ -55,9 +56,10 @@ export default function TasksScreen({ navigation, route }: any) {
   const suggestedText = suggestionsLabel(suggested);
   const [selected, setSelected] = useState(todayISO());
   // Oyunda "Yapamam" denen adımın nedeni (yalnız seçili günde "Yapamadı" varken okunur)
-  const hasDeclined = React.useMemo(
-    () => Object.entries(completions).some(([k, v]) => v === 'declined' && k.endsWith(`|${selected}`)), [completions, selected]);
-  const reasons = useDeclineReasons(familyId, selected, hasDeclined, completions);
+  const declined = useMemo(() => declinedCount(completions, selected), [completions, selected]);
+  const reasons = useDeclineReasons(familyId, selected, declined > 0, completions);
+  const [declinedOnly, setDeclinedOnly] = useState(false);
+  const showDeclined = declinedOnly && declined > 0;
   const [childFilter, setChildFilter] = useState<string | 'all'>('all');
   // Ben › Bugünün ilerlemesi / Senin görevlerin: kişi ve gün süzgeciyle açılır ('me' = ebeveynin kendisi)
   // reset: yeni adım eklendi (TaskDetails): o gün süzgeçsiz açılır, yeni adım kişi ya da günün bölümü süzgecinde gizli kalmaz
@@ -65,8 +67,10 @@ export default function TasksScreen({ navigation, route }: any) {
   React.useEffect(() => {
     const p = route?.params as { filter?: string; date?: string; reset?: boolean } | undefined;
     if (!p?.filter && !p?.date) return;
-    if (p.reset) { setChildFilter('all'); setPart('all'); }
-    if (p.filter) setChildFilter(p.filter);
+    const openDeclined = p.filter === 'declined';
+    setDeclinedOnly(openDeclined);
+    if (p.reset || openDeclined) { setChildFilter('all'); setPart('all'); }
+    if (p.filter && !openDeclined) setChildFilter(p.filter);
     if (p.date) setSelected(p.date);
     navigation.setParams({ filter: undefined, date: undefined, reset: undefined });
   }, [route?.params?.filter, route?.params?.date]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -123,10 +127,14 @@ export default function TasksScreen({ navigation, route }: any) {
   // Günün bölümü olmayan adım yoksa o süzgeç görünmez (kullanıcı kararı 7 Aralık 2026); böyle bir adım eklenince kendiliğinden gelir
   const hasAnyPart = useMemo(() => dayAll.some((x) => !partOf(x.task)), [dayAll]);
   React.useEffect(() => { if (part === 'any' && !hasAnyPart) setPart('all'); }, [part, hasAnyPart]);
-  const dayTasks = useMemo<DayItem[]>(
-    () => dayAll.filter((x) => part === 'all' || (part === 'any' ? !partOf(x.task) : partOf(x.task) === part)),
-    [dayAll, part],
-  );
+  const dayTasks = useMemo<DayItem[]>(() => {
+    const items = dayAll.filter((x) => part === 'all' || (part === 'any' ? !partOf(x.task) : partOf(x.task) === part));
+    if (!showDeclined) return items;
+    return items.map(({ task, assigns }) => ({
+      task, parents: [],
+      assigns: assigns.filter((a) => completions[completionKey(task.id, a.childId, selected)] === 'declined'),
+    })).filter((x) => x.assigns.length > 0);
+  }, [dayAll, part, showDeclined, completions, selected]);
 
   // Üst süzgeçler (hafta şeridi, günün bölümü, kişi) kaydırınca gizlenir, yukarı kaydırınca geri gelir (kullanıcı isteği 3 Kasım 2026;
   // "quick return" deseni). Süzgeçler listenin üstünde ayrı katmanda durur, liste aynı yükseklikte boşlukla başlar: gizlenip
@@ -151,7 +159,7 @@ export default function TasksScreen({ navigation, route }: any) {
   }, [filtersH, setFilters]);
   const onListScroll = React.useCallback((y: number) => { onScrollY(y); bar.onOffset(y); }, [onScrollY, bar.onOffset]);
   // Gün ya da süzgeç değişince süzgeçler görünür
-  React.useEffect(() => { setFilters(false); }, [selected, childFilter, part, setFilters]);
+  React.useEffect(() => { setFilters(false); }, [selected, childFilter, part, showDeclined, setFilters]);
 
   const edit = (t: Task) => navigation.navigate('TaskDetails', { taskId: t.id });
 
@@ -229,7 +237,7 @@ export default function TasksScreen({ navigation, route }: any) {
               const isSel = iso === selected;
               const isToday = iso === today;
               return (
-                <Pressable key={iso} style={styles.dayCell} onPress={() => { if (selected !== iso) tick(); setSelected(iso); }}>
+                <Pressable key={iso} style={styles.dayCell} onPress={() => { if (selected !== iso) { tick(); setDeclinedOnly(false); setSelected(iso); } }}>
                   <Text style={styles.dayName}>{DAY_SHORT[i]}</Text>
                   <View
                     style={[
@@ -273,6 +281,12 @@ export default function TasksScreen({ navigation, route }: any) {
           ))}
         </ScrollView>
       </View>
+      {declined > 0 && (
+        <View style={{ flexDirection: 'row', paddingHorizontal: 20, gap: 8, paddingVertical: 4 }}>
+          <Chip label="Tümü" active={!showDeclined} onPress={() => setDeclinedOnly(false)} />
+          <Chip label={`Yapılamayan (${declined})`} active={showDeclined} onPress={() => setDeclinedOnly(true)} />
+        </View>
+      )}
       </Animated.View>
 
       <DraggableFlatList
@@ -370,7 +384,7 @@ export default function TasksScreen({ navigation, route }: any) {
 const statusMeta: Record<CompletionStatus, { label: string; bg: string; fg: string; icon: keyof typeof Ionicons.glyphMap }> = {
   pending: { label: 'Onay bekliyor', bg: colors.medium.bg, fg: colors.medium.fg, icon: 'time-outline' },
   approved: { label: 'Tamamlandı', bg: colors.easy.bg, fg: colors.easy.fg, icon: 'checkmark-circle' },
-  declined: { label: 'Yapamadı', bg: colors.inset, fg: colors.muted, icon: 'remove-circle-outline' },
+  declined: { label: 'Yapamadı', bg: colors.dangerBg, fg: colors.danger, icon: 'remove-circle-outline' },
   rejected: { label: 'Reddedildi', bg: colors.hard.bg, fg: colors.hard.fg, icon: 'close-circle-outline' },
   retry: { label: 'Tekrar denesin', bg: colors.medium.bg, fg: colors.medium.fg, icon: 'refresh' },
 };
