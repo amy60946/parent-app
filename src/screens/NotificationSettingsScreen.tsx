@@ -18,7 +18,7 @@ const ROWS: { key: NotifPrefKey; title: string; text: string }[] = [
   { key: 'step_done', title: 'Adım bildirimleri', text: 'Çocuğun oyunda bir adımı işaretleyince haber ver.' },
   // Moyo Ebeveyn 3 (kullanıcı kararı 30 Kasım 2026; ortak akislar.md 7.1): yalnız sunucu bu anahtarı döndürürse görünür
   { key: 'retry_done', title: 'Tekrar denenen adım yapılınca', text: '"Tekrar dene" dediğin adımı çocuğun yeniden yapınca haber ver.' },
-  { key: 'day_complete', title: 'Günün özeti', text: 'Bugünün bütün adımları tamamlanınca tek bildirim: "Bugünün adımları tamamlandı."' },
+  { key: 'day_complete', title: 'Günün özeti', text: 'Çocuk bugünün bütün adımlarına yanıt verince (Yaptım ya da Yapamam) tek bildirim.' },
   { key: 'tips', title: 'Hatırlatmalar ve ipuçları', text: 'Moyo\'yu kurarken ve kullanırken kısa hatırlatmalar.' },
 ];
 

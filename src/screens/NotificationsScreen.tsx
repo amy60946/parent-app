@@ -9,6 +9,8 @@ import { AppNotification } from '../lib/notifications';
 import { flagOn } from '../clientConfig';
 import { PARENT_PAYWALL_FLAG } from '../lib/billing';
 import { PARENT_TRAINING_FLAG } from '../lib/trainings';
+import { todayISO } from '../dates';
+import { declinedTarget } from '../lib/declined';
 import { track } from '../lib/track';
 
 const icon: Record<string, keyof typeof Ionicons.glyphMap> = {
@@ -25,12 +27,14 @@ const icon: Record<string, keyof typeof Ionicons.glyphMap> = {
 };
 
 // Bildirime dokununca ilgili ekran. Gösterilecek bir ekran yoksa hiçbir şey olmaz (false döner):
-// yalnız bilgi veren bildirimler (eşin katılması, cihaz bağlanması, paylaşımın kapanması, görevin yapılamaması) ekran değiştirmez.
+// yalnız bilgi veren bildirimler (eşin katılması, cihaz bağlanması, paylaşımın kapanması) ekran değiştirmez.
 export function notificationTarget(n: Pick<AppNotification, 'kind' | 'data'>): [string, object?] | null {
+  const declined = declinedTarget(n.kind, n.data ?? {}, todayISO());
+  if (declined) return declined;
   const childId = n.data?.child_id;
   if (n.kind === 'task_done' || n.kind === 'day_complete') return ['Review']; // day_complete: günün özeti (akislar.md 25 "5a")
-  // Çocuk "Yapamam" dedi (ya da oyunda işaretini geri aldı: task_undone, ortak proposed/20261217100000): onay beklemez, o günün adımları
-  if (n.kind === 'task_declined' || n.kind === 'task_undone') return ['Tabs', { screen: 'Maceralar', params: n.data?.date ? { date: n.data.date } : undefined }];
+  // Çocuk oyunda işaretini geri aldı (task_undone, ortak proposed/20261217100000): onay beklemez, o günün adımları
+  if (n.kind === 'task_undone') return ['Tabs', { screen: 'Maceralar', params: n.data?.date ? { date: n.data.date } : undefined }];
   // "Bir daha denedi" (akislar.md 7.1, Moyo Ebeveyn 3): o adımın inceleme ayrıntısı; adım artık beklemiyorsa liste
   if (n.kind === 'retry_done') {
     const d = n.data ?? {};

@@ -22,6 +22,7 @@ import { countSuggestions } from '../lib/clinic';
 import { KEPT_NOTE, openTaskCount, trainingPct, useTrainings } from '../lib/trainings';
 import { reportable, useBehaviorDays, useTargetBehaviors } from '../lib/incidents';
 import BehaviorDaysCard from '../components/BehaviorDaysCard';
+import { declinedCount, declinedParams } from '../lib/declined';
 import { todayISO } from '../dates';
 import { useTabBarScroll } from '../lib/tabBarScroll';
 import { pendingChildRequests, pendingRewardsKey } from '../lib/rewards';
@@ -79,6 +80,7 @@ export default function MeScreen({ navigation }: any) {
   const rewardWaiting = rewardReqs.data ?? 0;
   const hideGuest = () => { setGuestHidden(true); AsyncStorage.setItem(GUEST_HIDDEN, '1').catch(() => {}); };
 
+  const declined = declinedCount(completions, today);
   const pending = Object.values(completions).filter((s) => s === 'pending').length;
   const childName = (id: string) => children.find((c) => c.id === id)?.name ?? '';
 
@@ -165,8 +167,16 @@ export default function MeScreen({ navigation }: any) {
             <Text style={[styles.catchLabel, !pending && { color: colors.muted }]}>Onay bekleyen</Text>
             <Text style={[styles.catchTitle, !pending && styles.catchTitleIdle]}>{pending ? `${pending} adım onayını bekliyor` : 'Onay bekleyen adım yok'}</Text>
           </View>
-          <View style={[styles.catchGo, !pending && { backgroundColor: colors.inset }]}><Ionicons name="chevron-forward" size={20} color={pending ? colors.ink : colors.muted} /></View>
+          <View style={[styles.catchGo, !pending && { backgroundColor: colors.inset }]}><Ionicons name="chevron-forward" size={20} color={pending ? colors.ok : colors.muted} /></View>
         </Pressable>
+
+        {declined > 0 && (
+          <Pressable style={styles.declined} accessibilityRole="button" onPress={() => navigation.navigate('Maceralar', declinedParams(today))}>
+            <Ionicons name="close-circle-outline" size={20} color={colors.danger} />
+            <Text style={{ flex: 1, fontWeight: '600', color: colors.danger }}>Yapılamayan · {declined} adım</Text>
+            <Ionicons name="chevron-forward" size={18} color={colors.danger} />
+          </Pressable>
+        )}
 
         {referral && guestHidden === false && (
           <View style={styles.guest}>
@@ -363,8 +373,9 @@ const styles = StyleSheet.create({
   h: { fontSize: 16, fontWeight: '800', color: colors.text },
   section: { fontSize: 16, fontWeight: '800', color: colors.text },
   gift: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
-  catch: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radius.lg, padding: 18, ...shadow.card },
-  catchLabel: { fontSize: 12, fontWeight: '700', color: colors.teal },
+  declined: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.dangerBg, borderRadius: radius.lg, paddingHorizontal: 18, paddingVertical: 12 },
+  catch: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.okBg, borderRadius: radius.lg, padding: 18, ...shadow.card },
+  catchLabel: { fontSize: 12, fontWeight: '700', color: colors.ok },
   catchTitle: { fontSize: 18, fontWeight: '800', color: colors.text },
   catchIdle: { backgroundColor: colors.card, ...shadow.card },
   catchTitleIdle: { fontSize: 17, fontWeight: '700', color: colors.text },
