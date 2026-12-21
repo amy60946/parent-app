@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Modal, View, Text, Pressable, StyleSheet, useWindowDimensions, ViewStyle, StyleProp } from 'react-native';
+import { Modal, Platform, ScrollView, View, Text, Pressable, StyleSheet, useWindowDimensions, ViewStyle, StyleProp } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -20,6 +20,12 @@ import { dative } from '../lib/tr';
 // (+ ödüller, mesajlar, gelişim, sen de katıl, uzmanım). Çocuk ekleme ve oyuna bağlama Ben'deki "İlk adımlar" kartında.
 
 const KEY = 'onboarding-v1';
+function useGuideSize() {
+  const { width, height } = useWindowDimensions();
+  const keepSize = (Platform.OS === 'ios' && Platform.isPad) || width > height || width >= 600;
+  return { width, height, keepSize };
+}
+
 const W = 390;
 const H = 844;
 const GOLD = colors.gold;
@@ -54,8 +60,8 @@ export default function Onboarding({ visible, onClose, mode = 'full', ask = fals
   const steps = STEPS[mode].filter((n) => n !== 'parent' || pt.ready);
   const [step, setStep] = useState(0);
   const [asking, setAsking] = useState(ask);
-  const { width, height } = useWindowDimensions();
-  const s = Math.min(width / W, height / H);
+  const { width, height, keepSize } = useGuideSize();
+  const s = keepSize ? 1 : Math.min(width / W, height / H);
   React.useEffect(() => {
     if (!visible) return;
     setStep(0);
@@ -75,17 +81,25 @@ export default function Onboarding({ visible, onClose, mode = 'full', ask = fals
   const next = () => (step < total - 1 ? setStep(step + 1) : finish(true));
   const Step = SCENES[steps[step] ?? 'task'];
 
+  const board = (
+    <View style={{ width: W * s, height: H * s }}>
+      <View style={{ position: 'absolute', left: (W * s - W) / 2, top: (H * s - H) / 2, width: W, height: H, transform: [{ scale: s }], overflow: 'hidden', backgroundColor: colors.bg }}>
+        {asking ? <Ask total={total} onShow={show} onLater={later} />
+          : <Step step={step} total={total} onNext={next} onBack={step > 0 ? () => setStep(step - 1) : undefined} onSkip={() => finish(false)} />}
+      </View>
+    </View>
+  );
+
   useModalOpen(visible); // açıkken modal ekran açılamaz (lib/modal whenNoModal)
   return (
     <Modal visible={visible} animationType="fade" presentationStyle="overFullScreen" transparent onRequestClose={() => (asking ? later() : finish(false))}>
       <View style={{ flex: 1, backgroundColor: colors.bg, justifyContent: 'flex-end', alignItems: 'center' }}>
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: DIM }]} />
-        <View style={{ width: W * s, height: H * s }}>
-          <View style={{ position: 'absolute', left: (W * s - W) / 2, top: (H * s - H) / 2, width: W, height: H, transform: [{ scale: s }], overflow: 'hidden', backgroundColor: colors.bg }}>
-            {asking ? <Ask total={total} onShow={show} onLater={later} />
-              : <Step step={step} total={total} onNext={next} onBack={step > 0 ? () => setStep(step - 1) : undefined} onSkip={() => finish(false)} />}
-          </View>
-        </View>
+        {keepSize && (height < H || width < W) ? (
+          <ScrollView style={{ width: '100%' }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end', alignItems: 'center' }}>
+            {width < W ? <ScrollView horizontal style={{ width }}>{board}</ScrollView> : board}
+          </ScrollView>
+        ) : board}
       </View>
     </Modal>
   );
@@ -192,11 +206,12 @@ function Block({ top, height, left = 20, right = 20, children, style }: { top: n
 
 // Açıklama kartı: "n / 5", Atla, başlık, tek satır, noktalar + ileri.
 function Coach({ step, total, title, text, note, onNext, onBack, onSkip, style }: StepProps & { title: string; text: string; note?: string; style: ViewStyle }) {
+  const { keepSize } = useGuideSize();
   return (
     <View style={[st.card, style]}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <Text style={st.counter}>{step + 1} / {total}</Text>
-        <Pressable onPress={onSkip} hitSlop={10} accessibilityRole="button" style={{ height: 32, justifyContent: 'center', paddingHorizontal: 4 }}>
+        <Pressable onPress={onSkip} hitSlop={10} accessibilityRole="button" style={{ height: keepSize ? 44 : 32, minWidth: keepSize ? 44 : undefined, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
           <Text style={{ fontSize: 14, fontWeight: '600', color: colors.muted }}>Atla</Text>
         </Pressable>
       </View>
@@ -739,6 +754,7 @@ function StepClaim(p: StepProps) {
 /* ---------- Önce sor: "Göster / Şimdi değil" (kendiliğinden açılınca) ---------- */
 
 function Ask({ total, onShow, onLater }: { total: number; onShow: () => void; onLater: () => void }) {
+  const { keepSize } = useGuideSize();
   return (
     <>
       <View style={{ position: 'absolute', left: 20, top: 54 }}>
@@ -755,7 +771,7 @@ function Ask({ total, onShow, onLater }: { total: number; onShow: () => void; on
         <Pressable onPress={onShow} accessibilityRole="button" style={st.start}>
           <Text style={{ fontSize: 15, fontWeight: '700', color: colors.onCta }}>Göster</Text>
         </Pressable>
-        <Pressable onPress={onLater} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'center', paddingVertical: 4 }}>
+        <Pressable onPress={onLater} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'center', minHeight: keepSize ? 44 : undefined, paddingVertical: 4, justifyContent: 'center' }}>
           <Text style={{ fontSize: 14, fontWeight: '600', color: colors.muted }}>Şimdi değil</Text>
         </Pressable>
         <Text style={{ fontSize: 12, color: colors.muted, textAlign: 'center' }}>İstediğin zaman: Aile › Hesap › Nasıl kullanılır?</Text>
