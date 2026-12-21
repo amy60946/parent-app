@@ -24,9 +24,12 @@ import { useAuth } from '../lib/auth';
 // Uzmanım › <uzman> › Randevular (ortak akislar.md 20, ParentApp 1–9). Sunucuda işlev yoksa ya da gösterilecek randevu
 // ve alınabilecek saat yoksa bölüm hiç görünmez. Not, gündem ve paket gelmez (aile görmez).
 const OPEN_KEY = 'sessions-open';
-const INFO = 'Uzmanının planladığı seanslar. "Geleceğiz" ya da "Uygun değil" diyerek uzmanına haber verebilirsin. Seanstan önce telefonuna hatırlatma gelir (bildirimler açıksa).';
+const REMINDER_INFO = Platform.OS === 'web'
+  ? 'Seans hatırlatmaları yalnızca telefon uygulamasında gelir.'
+  : 'Seanstan önce telefonuna hatırlatma gelir (bildirimler açıksa).';
+const INFO = 'Uzmanının planladığı seanslar. "Geleceğiz" ya da "Uygun değil" diyerek uzmanına haber verebilirsin. ' + REMINDER_INFO;
 // Yeni sunucuda (akislar.md 20.1; Moyo Ebeveyn 5.a): "Uygun değil" yerine "İptal / değiştir"
-const INFO_CHANGE = 'Uzmanının planladığı seanslar. "Geleceğiz" diyerek uzmanına haber verebilir, "İptal / değiştir" ile yeni gün ya da saat önerebilir veya randevuyu iptal edebilirsin. Seanstan önce telefonuna hatırlatma gelir (bildirimler açıksa).';
+const INFO_CHANGE = 'Uzmanının planladığı seanslar. "Geleceğiz" diyerek uzmanına haber verebilir, "İptal / değiştir" ile yeni gün ya da saat önerebilir veya randevuyu iptal edebilirsin. ' + REMINDER_INFO;
 
 // Son değişiklik önerisinin sonucu (bekleyen değilse) kartta bir satır; geri alınan ya da uzmanın takvimden değiştirdiği yazılmaz
 const RESULT: Partial<Record<ChangeRequest['status'], string>> = {

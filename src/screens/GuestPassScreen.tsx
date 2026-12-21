@@ -1,5 +1,6 @@
+import { shareMessage } from '../lib/shareText';
 import React, { useEffect, useState } from 'react';
-import { View, Text, Pressable, ScrollView, StyleSheet, Share, ActivityIndicator, Image, Alert } from 'react-native';
+import { View, Text, Pressable, ScrollView, StyleSheet, ActivityIndicator, Image, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
 import { Ionicons } from '@expo/vector-icons';
@@ -34,7 +35,7 @@ export default function GuestPassScreen({ navigation }: any) {
   const share = async () => {
     if (!pass) return;
     track('guest_pass.share');
-    await Share.share({ message }).catch(() => {});
+    await shareMessage(message);
   };
   const copy = async (code: string) => {
     await Clipboard.setStringAsync(code).catch(() => {});

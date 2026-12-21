@@ -1,5 +1,6 @@
+import { shareMessage } from '../lib/shareText';
 import React, { useState } from 'react';
-import { View, Text, Pressable, Share, Linking, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, Pressable, Linking, StyleSheet, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius } from '../theme';
 import { QrCode } from './QrCode';
@@ -27,7 +28,7 @@ export function GameSetupCard({ name, linked, code, busy, onIssue }: {
   const send = () => {
     tap();
     track('device.link_share');
-    Share.share({ message: GAME_SHARE_TEXT }).catch(() => {});
+    shareMessage(GAME_SHARE_TEXT);
   };
   const here = () => {
     track('device.download_here');
