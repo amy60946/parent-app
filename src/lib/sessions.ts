@@ -176,7 +176,14 @@ function reminderText(s: Session, minutes: number) {
 // Eski hatırlatmaları silip gelecekteki planlı seanslar için yeniden kurar. Web'de yok.
 // Her çağrı bir nesil; sonra gelen çağrı ya da hesap değişimi öncekini geçersiz kılar (eski hesabın hatırlatması kurulmaz).
 let syncGen = 0;
-export function cancelSessionReminderSync() { syncGen++; }
+// Çıkışta: süren eşitleme durur ve kurulu seans hatırlatmaları silinir
+export function cancelSessionReminderSync() {
+  syncGen++;
+  if (Platform.OS === 'web') return;
+  Notifications.getAllScheduledNotificationsAsync()
+    .then((all) => Promise.all(all.filter((n) => n.identifier.startsWith(PREFIX)).map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier))))
+    .catch(() => {});
+}
 export async function syncSessionReminders(list?: Session[] | null) {
   if (Platform.OS === 'web') return;
   const gen = ++syncGen;
@@ -184,10 +191,11 @@ export async function syncSessionReminders(list?: Session[] | null) {
   const live = () => gen === syncGen && who != null && currentOwner() === who;
   try {
     const sessions = list === undefined ? await familySessions() : list;
-    if (!live()) return;
+    if (gen !== syncGen) return;
     const all = await Notifications.getAllScheduledNotificationsAsync();
     await Promise.all(all.filter((n) => n.identifier.startsWith(PREFIX)).map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)));
-    if (!sessions || (await AsyncStorage.getItem(OFF_KEY)) === '1' || !live()) return;
+    // Silme her zaman yapılır; yeniden kurma yalnız aynı hesap için
+    if (!sessions || !live() || (await AsyncStorage.getItem(OFF_KEY)) === '1') return;
     const perm = await Notifications.getPermissionsAsync();
     if (!perm.granted || !live()) return;
     if (Platform.OS === 'android') await ensureAndroidChannel();

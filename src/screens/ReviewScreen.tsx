@@ -9,7 +9,7 @@ import { Avatar, IconButton } from '../components/ui';
 import Sheet from '../components/Sheet';
 import Dialog from '../components/Dialog';
 import PushAsk from '../components/PushAsk';
-import { useStore, Task, Child, ReviewDecision, ReviewExtra } from '../store';
+import { useStore, Task, Child, ReviewDecision, ReviewExtra, CompletionStatus } from '../store';
 import { formatTR, todayISO } from '../dates';
 import { supabase } from '../lib/supabase';
 import { shouldAskPush } from '../lib/notifications';
@@ -33,6 +33,9 @@ export default function ReviewScreen({ navigation, route }: any) {
   const { tasks, children, completions, review } = useStore();
   const [filter, setFilter] = useState<string | 'all'>(route?.params?.childId ?? 'all');
   const [open, setOpen] = useState<Item | null>(null); // ayrıntısı açık tamamlama
+  // Ayrıntı açıldığı andaki durum: karar bununla gider (açıkken öteki ebeveynin kararı gelirse sunucu reddeder)
+  const seenAtOpen = useRef<{ key: string; status: string } | null>(null);
+  useEffect(() => { seenAtOpen.current = open ? { key: open.key, status: completions[open.key] ?? 'none' } : null; }, [open?.key]); // eslint-disable-line react-hooks/exhaustive-deps
   const [ask, setAsk] = useState<Item | null>(null); // bildirim ön sorusu, ardından ayrıntı açılır
   const [party, setParty] = useState<string | null>(null); // ilk onay kutlaması (çocuğun adı)
   const [tip, setTip] = useState(false);
@@ -133,7 +136,8 @@ export default function ReviewScreen({ navigation, route }: any) {
   };
 
   const decide = async (x: Item, decision: ReviewDecision, extra?: ReviewExtra) => {
-    const ok = await review(x.key, decision, { ...extra, expected: completions[x.key] ?? 'none' });
+    const seen = seenAtOpen.current?.key === x.key ? seenAtOpen.current.status : completions[x.key] ?? 'none';
+    const ok = await review(x.key, decision, { ...extra, expected: seen as CompletionStatus | 'none' });
     if (!ok) return false;
     setOpen(null);
     // Sayfa kapanırken ikinci pencere açılamaz (iOS): kapanış bitince kutlama

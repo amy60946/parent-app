@@ -96,9 +96,11 @@ export async function addAbc(familyId: string, userId: string | undefined, e: Ab
     ...(withGoal && e.goals?.[childId] ? { goal_id: e.goals[childId] } : {}),
   }));
   const withGoal = !!e.goals && Object.values(e.goals).some(Boolean);
+  let goalUsed = withGoal;
   let { error } = await supabase.from('abc_events').insert(rows(withGoal));
   // Hedef sütunu yoksa ya da hedef bu arada paylaşımdan çıktıysa (goal_mismatch) kayıt kaybolmasın: hedefsiz kaydet
   if (error && withGoal && (/goal_id/.test(error.message ?? '') || (error as { hint?: string }).hint === 'goal_mismatch')) {
+    goalUsed = false;
     ({ error } = await supabase.from('abc_events').insert(rows(false)));
   }
   // Dosya bu arada temizlik kuyruğuna girdiyse (ipucu media_gone) yeni adla bir kez yeniden yüklenir
@@ -107,9 +109,9 @@ export async function addAbc(familyId: string, userId: string | undefined, e: Ab
     audioPath = `${familyId}/${uuid()}.${extension}`;
     const up = await supabase.storage.from(BUCKET).upload(audioPath, body, { contentType, upsert: false });
     fail(up.error);
-    ({ error } = await supabase.from('abc_events').insert(rows(withGoal)));
+    ({ error } = await supabase.from('abc_events').insert(rows(goalUsed)));
   }
-  if (!error && withGoal) track('observation.goal', { n: Object.values(e.goals!).filter(Boolean).length });
+  if (!error && goalUsed) track('observation.goal', { n: Object.values(e.goals!).filter(Boolean).length });
   if (error && audioPath) await supabase.storage.from(BUCKET).remove([audioPath]);
   fail(error);
 }
