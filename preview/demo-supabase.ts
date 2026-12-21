@@ -615,6 +615,40 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
     try { cfg = JSON.parse(localStorage.getItem('demo-client-config') || 'null') ?? cfg; } catch {}
     return { data: cfg, error: null };
   }
+  // Kurum programı (ortak öneri 20261222100000_kurumsal.sql, kurumsal.md §3): önizleme kodları DENIZ12345 (okul), ACME123456 (işveren);
+  // kapalı kurum KAPALI1234. Yanlış kod HTTP 400 gövdesiyle aynı Türkçe ileti; 10 hatada 429.
+  if (name.startsWith('org_')) {
+    const fam = me?.family_id;
+    if (!fam) return { data: null, error: { message: 'Yetkisiz', code: '42501' } };
+    const orgs: Record<string, Row> = {
+      DENIZ12345: { name: 'Deniz Koleji', kind: 'okul', ends_on: '2027-06-30', open: true },
+      ACME123456: { name: 'Acme Lojistik', kind: 'isveren', ends_on: '2027-12-31', open: true },
+      KAPALI1234: { name: 'Eski Kurum', kind: 'merkez', ends_on: '2026-01-31', open: false },
+    };
+    const clean = (c: unknown) => String(c ?? '').replace(/[ıi]/g, 'I').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16);
+    const joins: Row[] = (db.org_families ??= []);
+    const mine = () => { const j = joins.find((x) => x.family_id === fam); const o = j && orgs[j.code];
+      return o ? { name: o.name, kind: o.kind, joined_at: j.joined_at, ends_on: o.ends_on, open: o.open } : null; };
+    const tries: number[] = ((db as any).org_tries ??= []);
+    const bad = () => { tries.push(Date.now()); save();
+      return { data: null, error: { message: 'Bu kurum kodu geçerli değil. Kodu kurumundan yeniden iste.' } }; };
+    const throttled = () => tries.filter((t) => t > Date.now() - 15 * 60e3).length >= 10
+      ? { data: null, error: { message: 'Çok fazla hatalı deneme. 15 dakika sonra tekrar dene.' } } : null;
+    if (name === 'org_mine') return { data: mine(), error: null };
+    if (name === 'org_leave') { (db as any).org_families = joins.filter((x) => x.family_id !== fam); save(); return { data: null, error: null }; }
+    if (name === 'org_preview' || name === 'org_join') {
+      const t = throttled(); if (t) return t;
+      const code = clean(args.p_code); const o = orgs[code];
+      if (!o || !o.open) return bad();
+      if (name === 'org_preview') return { data: { name: o.name, kind: o.kind, ends_on: o.ends_on }, error: null };
+      if (!String(args.p_notice_version ?? '').trim()) return { data: null, error: { message: 'Bilgilendirme metni onayı eksik' } };
+      const cur = joins.find((x) => x.family_id === fam);
+      if (cur && cur.code !== code) return { data: null, error: { message: 'Ailen başka bir kurumun programında. Önce o programdan ayrıl.' } };
+      if (!cur) joins.push({ family_id: fam, code, joined_at: now(), notice_version: args.p_notice_version });
+      save();
+      return { data: mine(), error: null };
+    }
+  }
   // Ebeveyn kararlarının uzmana toplu bildirimi (ortak öneri 20261201110000): önizlemede bildirim yok
   if (name === 'family_suggestions_decided') return { data: 0, error: null };
   // Çocuğa bildirim (ortak migrations/20261102200000_child_push.sql): ayar tabloya yazılır, gönderim yok

@@ -36,6 +36,9 @@ import { useTabBarScroll } from '../lib/tabBarScroll';
 import { errorText } from '../lib/errors';
 import { tick, tap } from '../lib/haptics';
 import { track } from '../lib/track';
+import { useFlag } from '../clientConfig';
+import { useCached } from '../lib/cached';
+import { ORG_KEY, loadOrgMine } from '../lib/org';
 
 type Tab = 'general' | 'mail' | 'account';
 // Geri bildirim: destek sayfası (yasal metinlerdeki iletişim yolu; App Store destek adresiyle aynı)
@@ -398,7 +401,7 @@ function Mail() {
 
 /* ---------- Hesap ---------- */
 
-type AccountRow = 'manage' | 'password' | 'join' | 'clinic' | 'notifications' | 'notifSettings' | 'guide' | 'legal' | 'feedback' | 'other';
+type AccountRow = 'manage' | 'password' | 'join' | 'org' | 'clinic' | 'notifications' | 'notifSettings' | 'guide' | 'legal' | 'feedback' | 'other';
 
 // Moyo ücretsiz (8 Aralık 2026): Üyelik satırı yok; App Store aboneliği olan aile iOS Ayarlar › Abonelikler'den yönetir.
 // "Yakında" satırları (Uygulamayı puanla, Ebeveyn kaynakları, Ebeveyn topluluğu, Yardım merkezi) 1.0.0'da yok: App Review
@@ -407,6 +410,7 @@ const accountRows: { icon: keyof typeof Ionicons.glyphMap; label: string; id: Ac
   { icon: 'person-outline', label: 'Hesabı yönet', id: 'manage' },
   { icon: 'key-outline', label: 'Şifre değiştir', id: 'password' }, // ortak akislar.md 31
   { icon: 'keypad-outline', label: 'Kod gir', id: 'join' },
+  { icon: 'business-outline', label: 'Kurum programı', id: 'org' }, // yalnız `kurumsal` açık ve sunucu hazırken (kurumsal.md §3)
   { icon: 'notifications-outline', label: 'Bildirimler', id: 'notifications' },
   { icon: 'options-outline', label: 'Bildirim ayarları', id: 'notifSettings' },
   { icon: 'briefcase-outline', label: 'Uzmanım', id: 'clinic' },
@@ -419,17 +423,22 @@ function Account({ onLogout }: { onLogout?: () => void }) {
   const [open, setOpen] = useState<AccountRow | null>(null);
   const navigation = useNavigation<any>();
   const bar = useTabBarScroll();
+  // Kurum programı satırı: bayrak açık ve sunucu işlevi var (yüklenmeden ya da öneri uygulanmadan görünmez)
+  const orgOn = useFlag('kurumsal');
+  const { data: org } = useCached(orgOn ? ORG_KEY : null, loadOrgMine);
+  const orgReady = orgOn && org !== undefined && org !== 'missing';
   const pick = (id: AccountRow) => (id === 'notifications' ? navigation.navigate('Notifications')
     : id === 'notifSettings' ? navigation.navigate('NotificationSettings')
     : id === 'clinic' ? navigation.navigate('Uzmanım')
     : id === 'legal' ? navigation.navigate('LegalDocs')
     : id === 'password' ? navigation.navigate('PasswordChange')
+    : id === 'org' ? navigation.navigate('OrgProgram')
     : id === 'feedback' ? (track('settings.feedback'), Linking.openURL(SUPPORT_URL).catch(() => Alert.alert('Açılamadı', SUPPORT_URL)))
     : setOpen(id));
   return (
     <ScrollView {...bar.scrollProps} contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: bar.contentInsetBottom }}>
       <Card style={{ padding: 0 }}>
-        {accountRows.map((r, i) => (
+        {accountRows.filter((r) => r.id !== 'org' || orgReady).map((r, i) => (
           <Pressable key={r.label} onPress={() => pick(r.id)} style={styles.accRow}>
             {i > 0 && <View style={[styles.rowSep, { left: 50 }]} />}
             <Ionicons name={r.icon} size={20} color={colors.ink} />
