@@ -135,7 +135,7 @@ export default function GiftShopScreen({ navigation }: any) {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
+  safe: { flex: 1 },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6 },
   topTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
   cap: { fontSize: 12, color: colors.muted },

@@ -195,7 +195,7 @@ function Intro({ title, line }: { title: string; line: string }) {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
+  safe: { flex: 1 },
   top: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6 },
   pct: { fontSize: 14, fontWeight: '800', color: colors.text, minWidth: 40 },
   checkRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14, paddingVertical: 6 },

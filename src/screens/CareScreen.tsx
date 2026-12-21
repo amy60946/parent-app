@@ -134,7 +134,7 @@ export default function CareScreen({ navigation, route }: any) {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
+  safe: { flex: 1 },
   title: { fontSize: 26, fontWeight: '800', color: colors.text },
   h: { fontSize: 15, fontWeight: '700', color: colors.text },
   cap: { fontSize: 12, lineHeight: 16, color: colors.muted },

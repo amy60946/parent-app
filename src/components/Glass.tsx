@@ -1,7 +1,7 @@
 import React from 'react';
 import { Platform, StyleSheet, View, type ViewStyle } from 'react-native';
 import { BlurView } from 'expo-blur';
-import { colors, glass } from '../theme';
+import { colors, glass, PAGE_BOTTOM } from '../theme';
 
 /* Cam malzeme (kullanıcı kararı 8 Aralık 2026, Moyo Mercek penceresinde: G6 A "açık cam, simge + ad" ve G6.b "iPhone'da
  * gerçek cam bulanıklığı"). İki uygulamada aynı malzeme (Moyo Mercek: clinic-app/src/components/Glass.tsx; değerler eşit tutulur).
@@ -52,7 +52,7 @@ const STRIPS = 28;
 const FULL_AT = 0.78; // yüksekliğin bu oranında zemin rengine ulaşır
 const MAX = 0.9;
 
-export function BottomFade({ height, color = colors.bg }: { height: number; color?: string }) {
+export function BottomFade({ height, color = PAGE_BOTTOM }: { height: number; color?: string }) {
   if (WEB) {
     return (
       <View pointerEvents="none" style={[styles.fade, { height, opacity: MAX },

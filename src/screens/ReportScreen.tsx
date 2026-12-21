@@ -122,7 +122,7 @@ function Table({ s }: { s: Extract<ReportSection, { type: 'table' }> }) {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
+  safe: { flex: 1 },
   header: { paddingHorizontal: 12, paddingVertical: 8 },
   pad: { padding: 20, paddingTop: 4, gap: 16, paddingBottom: 48 },
   title: { fontSize: 24, lineHeight: 30, fontWeight: '800', color: colors.text },

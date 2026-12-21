@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import FairyScene from '../components/FairyScene';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius, glass, PALETTE } from '../theme';
+import { colors, radius, glass, PALETTE, pageBg } from '../theme';
 import { useFlag } from '../clientConfig';
 import { PARENT_PAYWALL_FLAG } from '../lib/billing';
 import { IconButton } from '../components/ui';
@@ -200,7 +200,7 @@ export function WelcomeScreen({ navigation }: any) {
     if (giris) navigation.navigate('Login'); else start();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={[styles.safe, pageBg]}>
       <StatusBar style="dark" />
       {/* Kullanıcı isteği 24 Kasım 2026: marka yazısı + Moyo'nun tanımı (tanıtım sitesindeki tanım, uygulamanın "sen" diliyle);
           eski slogan kalktı. Geniş ekranda (web, iPad) içerik ve düğmeler ortada, en çok 420 nokta. */}
@@ -562,7 +562,7 @@ const fairy = StyleSheet.create({
 
 const styles = StyleSheet.create({
   inviteBand: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radius.md, padding: 14, ...glass.card },
-  safe: { flex: 1, backgroundColor: colors.bg },
+  safe: { flex: 1 },
   error: { fontSize: 13, fontWeight: '600', color: colors.danger },
   scroll: { padding: 24, paddingTop: 8, flexGrow: 1 },
   narrow: { width: '100%', maxWidth: 420, alignSelf: 'center' }, // geniş ekranda form ve düğmeler ortada (24 Kasım 2026)

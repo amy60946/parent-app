@@ -10,7 +10,7 @@ import { Platform, DynamicColorIOS } from 'react-native';
 
 export const PALETTE = {
   // yüzeyler
-  bg: ['#F4F4F5', '#0E0E10'],          // sayfa zemini
+  bg: ['#EFEFF2', '#0E0E10'],          // sayfa zemini
   card: ['#FFFFFF', '#1B1B1E'],        // kart, pencere, alan
   inset: ['#EFEFF0', '#27272B'],       // kartın içindeki gri dolgu, seçili satır, iz
   raised: ['#FFFFFF', '#3F3F45'],      // gri izin üstünde kabaran hap (üst seçicinin seçili parçası); koyuda izden AÇIK
@@ -135,7 +135,20 @@ export const shadow = {
   sheet: { boxShadow: '0 18px 48px rgba(0,0,0,0.16)' },
 } as const;
 
-// 21 Aralık 2026, Oguz onayı: iOS 26 buzlu cam (C); kartlar opak, cam kontrollerde. Koyu görünüm gelince koyu değerleri eklenecek (şimdilik görünüm hep Açık).
+// 21 Aralık 2026, Oguz onayı: zemin N3 (nötr dikey geçiş, marka rengi yok). Koyu görünüm gelince koyu değeri eklenecek.
+export const PAGE_TOP = '#F8F8F9'; // üstteki sabit başlık şeritleri (ör. Rutinler süzgeçleri) bu düz renkte: geçiş üst %35'te başlamaz, dikiş olmaz
+export const PAGE_BOTTOM = '#EAEAEE';
+const pageGradient = `linear-gradient(180deg, ${PAGE_TOP} 0%, ${PAGE_TOP} 35%, #EFEFF2 65%, ${PAGE_BOTTOM} 100%)`;
+export const pageBg = {
+  backgroundColor: colors.bg,
+  ...Platform.select<{ backgroundImage?: string; experimental_backgroundImage?: string }>({
+    web: { backgroundImage: pageGradient },
+    default: { experimental_backgroundImage: pageGradient },
+  }),
+};
+
+// Düğmeler düz renk kalır (Oguz, 21 Aralık 2026): cam yalnız kartlarda ve alt çubukta.
+// Koyu görünüm gelince koyu değerleri eklenecek (şimdilik görünüm hep Açık).
 const diag = (a: number, b: number) =>
   `inset 1.5px 1.5px 0 rgba(255,255,255,${a}), inset -1px -1px 0 rgba(255,255,255,${b})`;
 
@@ -155,14 +168,6 @@ export const glass = {
   // Saydam degrade: beyaz kartta #fff → #eef0f3 gibi görünür, seçili (renkli) arka planı örtmez.
   card: { ...cardEdge, ...radial('rgba(30,40,70,0) 0%, rgba(30,40,70,0.025) 55%, rgba(30,40,70,0.065) 100%') },
   cardEdge,
-  control: {
-    boxShadow: `${diag(1, 0.6)}, inset 0 0 8px rgba(255,255,255,0.5), 0 0 0 1px rgba(0,0,0,0.05), 0 1px 3px rgba(0,0,0,0.08)`,
-    ...radial('rgba(255,255,255,0.75) 0%, rgba(255,255,255,0.35) 55%, rgba(30,40,70,0.03) 100%'), // saydam: altındaki colors.inset ya da seçili renk görünür
-  },
-  ink: {
-    boxShadow: `${diag(0.4, 0.18)}, inset 0 0 10px rgba(255,255,255,0.12)`,
-    ...radial('#46464c 0%, #141416 100%'),
-  },
   tab: {
     boxShadow: `${diag(0.95, 0.5)}, inset 0 0 12px rgba(255,255,255,0.4)`,
     ...radial('rgba(255,255,255,0.92) 0%, rgba(246,247,250,0.80) 55%, rgba(230,232,237,0.74) 100%'),
