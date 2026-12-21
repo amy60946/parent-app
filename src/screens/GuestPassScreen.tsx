@@ -6,7 +6,7 @@ import * as Clipboard from 'expo-clipboard';
 import { Ionicons } from '@expo/vector-icons';
 import { IconButton } from '../components/ui';
 import Info from '../components/Info';
-import { colors, radius, shadow } from '../theme';
+import { colors, radius, glass } from '../theme';
 import { createGuestPass, GuestPass, myReferrals, Referrals } from '../lib/guestPass';
 import { storeRedeemCode } from '../lib/purchases';
 import { formatTR } from '../dates';
@@ -151,16 +151,16 @@ function Stat({ n, label }: { n: number; label: string }) {
 }
 
 const styles = StyleSheet.create({
-  perks: { backgroundColor: colors.card, borderRadius: radius.md, padding: 14, gap: 12, ...shadow.card },
+  perks: { backgroundColor: colors.card, borderRadius: radius.md, padding: 14, gap: 12, ...glass.card },
   perkSep: { height: StyleSheet.hairlineWidth, backgroundColor: colors.line },
   perkIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
-  stats: { flexDirection: 'row', backgroundColor: colors.card, borderRadius: radius.md, paddingVertical: 14, ...shadow.card },
+  stats: { flexDirection: 'row', backgroundColor: colors.card, borderRadius: radius.md, paddingVertical: 14, ...glass.card },
   offer: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.amberBg, borderRadius: radius.md, padding: 14 },
   offerBtn: { height: 38, paddingHorizontal: 14, borderRadius: 19, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   safe: { flex: 1, backgroundColor: colors.bg },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 8 },
   title: { fontSize: 24, fontWeight: '800', color: colors.text, textAlign: 'center' },
-  card: { height: 210, borderRadius: 22, backgroundColor: colors.card, padding: 20, overflow: 'hidden', ...shadow.card },
+  card: { height: 210, borderRadius: 22, backgroundColor: colors.card, padding: 20, overflow: 'hidden', ...glass.card },
   glow: { position: 'absolute', right: -70, top: -70, width: 220, height: 220, borderRadius: 110, borderWidth: 26, borderColor: colors.inset },
   big: { fontSize: 38, fontWeight: '800', color: colors.text },
   cardSub: { fontSize: 13, color: colors.muted },

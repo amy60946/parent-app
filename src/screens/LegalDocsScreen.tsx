@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius, shadow } from '../theme';
+import { colors, radius, glass } from '../theme';
 import { IconButton } from '../components/ui';
 import { LegalDoc, legalDocs } from '../lib/legal';
 import { formatTR, toISO } from '../dates';
@@ -76,10 +76,10 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6 },
   topTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
-  list: { backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 14, ...shadow.card },
+  list: { backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 14, ...glass.card },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 14 },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   h: { fontSize: 15, fontWeight: '600', color: colors.text },
   cap: { fontSize: 12, lineHeight: 17, color: colors.muted },
-  kvkk: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: radius.md, padding: 14, ...shadow.card },
+  kvkk: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: radius.md, padding: 14, ...glass.card },
 });

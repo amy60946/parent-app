@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, Image, Pressable, StyleSheet, ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius, Difficulty, difficultyMeta, shadow } from '../theme';
+import { colors, radius, Difficulty, difficultyMeta, glass } from '../theme';
 import { findAvatar } from '../data/avatars';
 import { isPhoto, usePhotoUrl } from '../lib/avatarPhoto';
 import { tick } from '../lib/haptics';
@@ -47,7 +47,7 @@ export function IconButton({
       onPress={onPress}
       accessibilityLabel={label}
       hitSlop={8}
-      style={[{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' }, style]}
+      style={[{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', ...glass.card }, style]}
     >
       <Ionicons name={name} size={size} color={color} />
     </Pressable>
@@ -117,8 +117,8 @@ export const Label = ({ children }: { children: string }) => (
 
 const styles = StyleSheet.create({
   badge: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill },
-  card: { backgroundColor: colors.card, borderRadius: radius.md, padding: 16, ...shadow.card },
-  seg: { flexDirection: 'row', backgroundColor: colors.inset, borderRadius: radius.sm, padding: 3 },
+  card: { backgroundColor: colors.card, borderRadius: radius.md, padding: 16, ...glass.card },
+  seg: { flexDirection: 'row', backgroundColor: colors.inset, borderRadius: radius.sm, padding: 3, ...glass.control },
   segItem: { flex: 1, alignItems: 'center', paddingVertical: 11, borderRadius: 8 },
-  segActive: { backgroundColor: colors.raised },
+  segActive: { backgroundColor: colors.raised, ...glass.card },
 });

@@ -9,7 +9,7 @@ import Onboarding from '../components/Onboarding';
 import Info from '../components/Info';
 import { COLUMN, WIDE_COLUMN } from '../components/Column';
 import { Avatar } from '../components/ui';
-import { colors, radius, shadow } from '../theme';
+import { colors, radius, glass } from '../theme';
 import { useFlag } from '../clientConfig';
 import { PARENT_PAYWALL_FLAG } from '../lib/billing';
 import { useStore, taskOccursOn } from '../store';
@@ -372,18 +372,18 @@ const styles = StyleSheet.create({
   text: { fontSize: 14, lineHeight: 20, color: colors.muted },
   h: { fontSize: 16, fontWeight: '800', color: colors.text },
   section: { fontSize: 16, fontWeight: '800', color: colors.text },
-  gift: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
+  gift: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center', ...glass.control },
   declined: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.dangerBg, borderRadius: radius.lg, paddingHorizontal: 18, paddingVertical: 12 },
-  catch: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.okBg, borderRadius: radius.lg, padding: 18, ...shadow.card },
+  catch: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.okBg, borderRadius: radius.lg, padding: 18, ...glass.cardEdge },
   catchLabel: { fontSize: 12, fontWeight: '700', color: colors.ok },
   catchTitle: { fontSize: 18, fontWeight: '800', color: colors.text },
-  catchIdle: { backgroundColor: colors.card, ...shadow.card },
+  catchIdle: { backgroundColor: colors.card, ...glass.card },
   catchTitleIdle: { fontSize: 17, fontWeight: '700', color: colors.text },
   catchGo: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
-  guest: { backgroundColor: colors.card, borderRadius: radius.lg, padding: 16, gap: 10, ...shadow.card },
+  guest: { backgroundColor: colors.card, borderRadius: radius.lg, padding: 16, gap: 10, ...glass.card },
   guestBtn: { height: 46, borderRadius: radius.pill, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   guestBtnText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
-  card: { backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 16, ...shadow.card },
+  card: { backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 16, ...glass.card },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13 },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   rowIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
@@ -393,7 +393,7 @@ const styles = StyleSheet.create({
   pct: { fontSize: 15, fontWeight: '800', color: colors.text, minWidth: 44, textAlign: 'right' },
   setUp: { borderWidth: 1, borderColor: 'transparent', backgroundColor: colors.inset, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 5 },
   setUpText: { fontSize: 13, fontWeight: '700', color: colors.text },
-  quick: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4, height: 60, borderRadius: radius.md, backgroundColor: colors.card, ...shadow.card },
+  quick: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4, height: 60, borderRadius: radius.md, backgroundColor: colors.card, ...glass.card },
   quickText: { fontSize: 13, fontWeight: '700', color: colors.text },
   // Ödül zili: düğmenin sağ üst köşesinde kırmızı hap (okunmamış rozetiyle aynı renk), zil + sayı
   bell: { position: 'absolute', top: 6, right: 6, flexDirection: 'row', alignItems: 'center', gap: 2, minWidth: 20, height: 18, borderRadius: 9, paddingHorizontal: 5, backgroundColor: colors.badge },

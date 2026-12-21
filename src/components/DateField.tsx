@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, Pressable, Platform } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius, shadow, PALETTE } from '../theme';
+import { colors, radius, glass, PALETTE } from '../theme';
 import { formatTR, fromISO, toISO } from '../dates';
 
 type Props = {
@@ -87,7 +87,7 @@ export default function DateField({ mode, value, onChange, placeholder, clearabl
       )}
 
       {open && Platform.OS !== 'android' && (
-        <View style={{ backgroundColor: colors.white, borderRadius: radius.md, ...shadow.card, marginTop: 8, paddingTop: 4, overflow: 'hidden' }}>
+        <View style={{ backgroundColor: colors.white, borderRadius: radius.md, ...glass.cardEdge, marginTop: 8, paddingTop: 4, overflow: 'hidden' }}>
           <DateTimePicker
             value={draft}
             mode={mode}

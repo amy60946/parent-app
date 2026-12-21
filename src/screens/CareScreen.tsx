@@ -4,7 +4,7 @@ import { View, Text, Pressable, ScrollView, StyleSheet, ActivityIndicator } from
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import Info from '../components/Info';
-import { colors, radius, shadow } from '../theme';
+import { colors, radius, glass } from '../theme';
 import { useStore } from '../store';
 import { useCare, groupClinicians } from '../lib/care';
 import { TELL_CLINICIAN } from '../data/clinicTexts';
@@ -139,7 +139,7 @@ const styles = StyleSheet.create({
   h: { fontSize: 15, fontWeight: '700', color: colors.text },
   cap: { fontSize: 12, lineHeight: 16, color: colors.muted },
   text: { fontSize: 14, lineHeight: 20, color: colors.muted },
-  card: { backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 16, ...shadow.card },
+  card: { backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 16, ...glass.card },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   rowTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
@@ -149,8 +149,8 @@ const styles = StyleSheet.create({
   pick: { flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: 240, height: 40, paddingLeft: 7, paddingRight: 12, borderRadius: radius.pill, backgroundColor: colors.card },
   pickOn: { backgroundColor: colors.sel },
   pickText: { flexShrink: 1, fontSize: 14, fontWeight: '700', color: colors.text },
-  invite: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radius.md, padding: 14, ...shadow.card },
-  tip: { backgroundColor: colors.card, borderRadius: radius.lg, padding: 16, gap: 8, ...shadow.card },
+  invite: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radius.md, padding: 14, ...glass.card },
+  tip: { backgroundColor: colors.card, borderRadius: radius.lg, padding: 16, gap: 8, ...glass.card },
   tipBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 4, paddingHorizontal: 14, height: 40, borderRadius: radius.pill, backgroundColor: colors.inset },
   tipBtnText: { fontSize: 14, fontWeight: '700', color: colors.text },
 });

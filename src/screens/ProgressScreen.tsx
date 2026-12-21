@@ -3,7 +3,7 @@ import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
 import NotificationBell from '../components/NotificationBell';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius, shadow } from '../theme';
+import { colors, radius, glass } from '../theme';
 import Svg, { Circle } from 'react-native-svg';
 import { Avatar, Card } from '../components/ui';
 import { useStore, taskOccursOn, completionKey } from '../store';
@@ -268,7 +268,7 @@ export default function ProgressScreen({ navigation, route }: any) {
 
 const styles = StyleSheet.create({
   abcMain: { flex: 1, flexDirection: 'row', gap: 8, height: 50, borderRadius: radius.pill, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
-  abcList: { flexDirection: 'row', gap: 10, height: 48, paddingHorizontal: 16, borderRadius: radius.md, backgroundColor: colors.card, alignItems: 'center', ...shadow.card },
+  abcList: { flexDirection: 'row', gap: 10, height: 48, paddingHorizontal: 16, borderRadius: radius.md, backgroundColor: colors.card, alignItems: 'center', ...glass.card },
   safe: { flex: 1, backgroundColor: colors.bg },
   title: { fontSize: 17, fontWeight: '700', color: colors.text },
   headline: { fontSize: 17, lineHeight: 24, fontWeight: '700', color: colors.text },
@@ -284,7 +284,7 @@ const styles = StyleSheet.create({
   emoji: { fontSize: 22, width: 30, textAlign: 'center' },
   stepTitle: { flex: 1, fontSize: 15, fontWeight: '600', color: colors.text },
   stepNum: { fontSize: 14, fontWeight: '700', color: colors.text },
-  next: { gap: 10, backgroundColor: colors.card, borderRadius: radius.md, padding: 16, ...shadow.card },
+  next: { gap: 10, backgroundColor: colors.card, borderRadius: radius.md, padding: 16, ...glass.card },
   nextText: { fontSize: 15, lineHeight: 21, color: colors.text },
   nextBtn: { alignSelf: 'flex-start', height: 44, paddingHorizontal: 18, borderRadius: radius.pill, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   nextBtnText: { fontSize: 15, fontWeight: '700', color: colors.onInk },

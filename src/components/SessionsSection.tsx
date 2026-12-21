@@ -4,7 +4,7 @@ import { Platform, Share, View, Text, Pressable, StyleSheet, ActivityIndicator, 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNotifications } from '../notifications';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius, shadow } from '../theme';
+import { colors, radius, glass } from '../theme';
 import Info from './Info';
 import Sheet from './Sheet';
 import SessionChangeSheet from './SessionChangeSheet';
@@ -402,7 +402,7 @@ function BookingSheet({ linkId, slots, onClose, onBooked }: { linkId: string | n
 
 const styles = StyleSheet.create({
   section: { fontSize: 16, fontWeight: '800', color: colors.text },
-  card: { backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 16, borderWidth: 1.5, borderColor: 'transparent', ...shadow.card },
+  card: { backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 16, borderWidth: 1.5, borderColor: 'transparent', ...glass.card },
   offer: { paddingVertical: 14, gap: 4 },
   offerTag: { alignSelf: 'flex-start', color: colors.amber, backgroundColor: colors.amberBg, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
   hl: { backgroundColor: colors.selSoft },

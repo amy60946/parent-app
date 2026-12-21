@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, FlatList, Pressable, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius, shadow } from '../theme';
+import { colors, radius, glass } from '../theme';
 import { IconButton } from '../components/ui';
 import { useNotifications } from '../notifications';
 import { AppNotification } from '../lib/notifications';
@@ -162,7 +162,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 8 },
   title: { flex: 1, fontSize: 17, fontWeight: '700', color: colors.text },
   link: { fontSize: 13, fontWeight: '600', color: colors.link },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.md, backgroundColor: colors.card, ...shadow.card },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.md, backgroundColor: colors.card, ...glass.card },
   unread: { backgroundColor: colors.inset },
   h: { fontSize: 14, fontWeight: '600', color: colors.text },
   cap: { fontSize: 12, color: colors.muted, marginTop: 2 },

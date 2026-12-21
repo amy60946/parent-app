@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius, shadow } from '../theme';
+import { colors, radius, glass } from '../theme';
 import { IconButton } from '../components/ui';
 import { Bar, Check, TRAINING_NOTE } from '../components/TrainingParts';
 import { KEPT_NOTE, Training, TYPE_WORD, moduleItems, trainingPct, useTrainings } from '../lib/trainings';
@@ -150,13 +150,13 @@ const styles = StyleSheet.create({
   pad: { padding: 20, paddingTop: 8, gap: 16 },
   big: { fontSize: 22, fontWeight: '800', color: colors.text, flexShrink: 1 },
   cap: { fontSize: 13, lineHeight: 18, color: colors.muted },
-  titleCard: { backgroundColor: colors.card, borderRadius: radius.md, padding: 16, gap: 6, ...shadow.card },
+  titleCard: { backgroundColor: colors.card, borderRadius: radius.md, padding: 16, gap: 6, ...glass.card },
   chip: { alignSelf: 'flex-start', backgroundColor: colors.okBg, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
   chipText: { fontSize: 12, fontWeight: '700', color: colors.ok },
   sec: { fontSize: 14, fontWeight: '800', color: colors.text },
   secRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   pct: { fontSize: 14, fontWeight: '800', color: colors.text, flexShrink: 0, minWidth: 44, textAlign: 'right' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 13, ...shadow.card },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 13, ...glass.card },
   rowText: { fontSize: 15, color: colors.text, flexShrink: 1 },
   upper: { textTransform: 'uppercase', fontWeight: '700', letterSpacing: 0.3, fontSize: 14 },
   tiny: { fontSize: 12, color: colors.muted, fontWeight: '600' },

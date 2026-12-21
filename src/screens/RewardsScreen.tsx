@@ -4,7 +4,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons';
 import ReanimatedSwipeable, { SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { colors, radius, shadow } from '../theme';
+import { colors, radius, glass, shadow } from '../theme';
 import { Avatar, IconButton, Card } from '../components/ui';
 import Sheet from '../components/Sheet';
 import Info, { InfoTitle } from '../components/Info';
@@ -913,10 +913,10 @@ const styles = StyleSheet.create({
   cost: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.amberBg, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 3 },
   give: { minWidth: 64, height: 34, borderRadius: 17, paddingHorizontal: 12, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   smallBtn: { flex: 1, height: 40, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
-  example: { width: 140, height: 130, borderRadius: radius.md, backgroundColor: colors.card, ...shadow.card, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 10 },
+  example: { width: 140, height: 130, borderRadius: radius.md, backgroundColor: colors.card, ...glass.card, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 10 },
   modalHead: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8 },
   modalTitle: { flex: 1, textAlign: 'center', fontSize: 18, fontWeight: '700', color: colors.text },
-  tpl: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.md, backgroundColor: colors.card, ...shadow.card },
+  tpl: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.md, backgroundColor: colors.card, ...glass.card },
   use: { paddingHorizontal: 16, height: 34, borderRadius: 17, backgroundColor: colors.amberBg, alignItems: 'center', justifyContent: 'center' },
   typeCard: { flex: 1, alignItems: 'center', padding: 14, borderRadius: radius.md, backgroundColor: colors.card, borderWidth: 1.5, borderColor: 'transparent', gap: 2 },
   typeOn: { backgroundColor: colors.selSoft },
@@ -928,13 +928,13 @@ const styles = StyleSheet.create({
   iconPick: { width: 64, height: 64, borderRadius: 32, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.faint, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
   iconCell: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.inset, borderWidth: 1.5, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
   warn: { flexDirection: 'row', gap: 8, padding: 12, borderRadius: radius.sm, backgroundColor: colors.amberBg },
-  balance: { minWidth: 150, height: 52, borderRadius: radius.md, backgroundColor: colors.card, flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 10, paddingRight: 8, ...shadow.card },
+  balance: { minWidth: 150, height: 52, borderRadius: radius.md, backgroundColor: colors.card, flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 10, paddingRight: 8, ...glass.card },
   letter: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   letterShort: { backgroundColor: colors.inset },
   letterOn: { borderWidth: 3, borderColor: colors.sel },
   request: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.amberBg, borderRadius: radius.md, paddingVertical: 8, paddingLeft: 12, paddingRight: 8 },
   round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  suggest: { height: 40, paddingLeft: 10, paddingRight: 14, borderRadius: 20, backgroundColor: colors.card, flexDirection: 'row', alignItems: 'center', gap: 6, ...shadow.card },
+  suggest: { height: 40, paddingLeft: 10, paddingRight: 14, borderRadius: 20, backgroundColor: colors.card, flexDirection: 'row', alignItems: 'center', gap: 6, ...glass.card },
   toastWarn: { backgroundColor: colors.amberBg, borderWidth: 1.5, borderColor: colors.gold, paddingLeft: 12, gap: 10 },
   deleteAction: { width: 84, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center' },
   allBtn: { minHeight: 44, paddingHorizontal: 10, justifyContent: 'center', marginRight: -10 },

@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, ScrollView, StyleSheet, ActivityIndicator, Pressable, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useCached } from '../lib/cached';
-import { colors, radius, shadow } from '../theme';
+import { colors, radius, glass } from '../theme';
 import { IconButton } from '../components/ui';
 import { COLUMN } from '../components/Column';
 import { Report, ReportSection, familyReport } from '../lib/reports';
@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
   pad: { padding: 20, paddingTop: 4, gap: 16, paddingBottom: 48 },
   title: { fontSize: 24, lineHeight: 30, fontWeight: '800', color: colors.text },
   meta: { fontSize: 14, color: colors.muted },
-  card: { backgroundColor: colors.card, borderRadius: radius.md, padding: 16, gap: 10, ...shadow.card },
+  card: { backgroundColor: colors.card, borderRadius: radius.md, padding: 16, gap: 10, ...glass.card },
   h: { fontSize: 18, fontWeight: '700', color: colors.text },
   body: { fontSize: 17, lineHeight: 25, color: colors.text },
   bodySmall: { fontSize: 16, lineHeight: 22, color: colors.text },

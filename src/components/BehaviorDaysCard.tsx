@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, Alert, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius, shadow } from '../theme';
+import { colors, radius, glass } from '../theme';
 import { BehaviorDays, BehaviorLink, DayMark, noneError, stripDays } from '../lib/incidents';
 import { DAY_SHORT, formatTR, fromISO } from '../dates';
 import { track } from '../lib/track';
@@ -216,7 +216,7 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   section: { fontSize: 16, fontWeight: '800', color: colors.text },
   cap: { fontSize: 12, lineHeight: 16, color: colors.muted },
-  card: { backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 16, ...shadow.card },
+  card: { backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 16, ...glass.card },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   titleBox: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, gap: 1 }, // yalnız satırın içinde
   title: { fontSize: 15, fontWeight: '700', color: colors.text },

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, Pressable, Alert, StyleSheet } from 'react-native';
-import { colors, radius, difficultyMeta, shadow } from '../theme';
+import { colors, radius, difficultyMeta, glass } from '../theme';
 import { useStore, Task } from '../store';
 import { formatTR, todayISO } from '../dates';
 import { Suggestion, decideSuggestion, linkSuggestionTask, suggestionsDecided } from '../lib/clinic';
@@ -89,7 +89,7 @@ export function scheduleText(s: Suggestion) {
 }
 
 const styles = StyleSheet.create({
-  card: { gap: 12, backgroundColor: colors.card, borderRadius: radius.md, padding: 16, ...shadow.card },
+  card: { gap: 12, backgroundColor: colors.card, borderRadius: radius.md, padding: 16, ...glass.card },
   h: { fontSize: 15, fontWeight: '600', color: colors.text },
   cap: { fontSize: 12, color: colors.muted },
   body: { fontSize: 13, color: colors.text, lineHeight: 19 },

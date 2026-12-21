@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet, ActivityIndicator, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius, shadow } from '../theme';
+import { colors, radius, glass } from '../theme';
 import { LegalDoc, isNotice, legalAccept } from '../lib/legal';
 import { track } from '../lib/track';
 import { errorText } from '../lib/errors';
@@ -102,7 +102,7 @@ export default function LegalUpdateScreen({ navigation, route }: any) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
-  card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: 18, gap: 12, ...shadow.card },
+  card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: 18, gap: 12, ...glass.card },
   title: { fontSize: 18, fontWeight: '800', color: colors.text, flex: 1 },
   small: { fontSize: 13, fontWeight: '600', color: colors.link },
   line: { flex: 1, fontSize: 13, lineHeight: 19, color: colors.muted },

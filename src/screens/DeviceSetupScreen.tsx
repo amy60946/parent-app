@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, Pressable, ScrollView, Modal, Alert, StyleSheet, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius, shadow } from '../theme';
+import { colors, radius, glass, shadow } from '../theme';
 import { Avatar } from '../components/ui';
 import Info from '../components/Info';
 import { GameSetupCard } from '../components/GameSetupCard';
@@ -122,7 +122,7 @@ const styles = StyleSheet.create({
   h: { fontSize: 15, fontWeight: '700', color: colors.text },
   section: { fontSize: 13, fontWeight: '600', color: colors.muted, marginTop: 12 },
   link: { fontSize: 14, fontWeight: '600', color: colors.link },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radius.md, padding: 14, ...shadow.card },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radius.md, padding: 14, ...glass.card },
   start: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.ink, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 8 },
   done: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.easy.bg, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6 },
   doneText: { color: colors.easy.fg, fontWeight: '700', fontSize: 13 },
