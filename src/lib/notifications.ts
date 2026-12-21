@@ -31,7 +31,7 @@ if (Platform.OS !== 'web') {
 // Android 8+: bildirim bir kanala bağlı olmalı; Android 13+'ta izin penceresi kanal yokken açılmaz. Sunucu (FCM) aynı
 // kanal adını gönderir (ortak push işlevi, `default`). iOS ve web'de bir şey yapmaz.
 export const ANDROID_CHANNEL = 'default';
-async function ensureAndroidChannel() {
+export async function ensureAndroidChannel() {
   if (Platform.OS !== 'android') return;
   await Notifications.setNotificationChannelAsync(ANDROID_CHANNEL, {
     name: 'Bildirimler',
@@ -100,7 +100,9 @@ export async function unregisterPush() {
 export async function setPushEnabled(on: boolean) {
   if (on) {
     await AsyncStorage.removeItem(OFF_KEY);
-    return registerForPush(true);
+    const result = await registerForPush(true);
+    if (Platform.OS === 'android' && result !== 'ok') await AsyncStorage.setItem(OFF_KEY, '1');
+    return result;
   }
   await AsyncStorage.setItem(OFF_KEY, '1');
   await unregisterPush();
