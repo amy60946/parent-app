@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cleanOrgCode, canPreview, prettyOrgCode, orgKindLabel, toPreview, toMine, ORG_NOTICE_VERSION, ORG_ERRORS } from '../src/lib/orgCore.ts';
-import { ORG_NOTICE_POINTS } from '../src/data/orgNotice.ts';
+import { ORG_TEXT } from '../src/data/orgNotice.ts';
 
 test('kod sunucudaki org_code_clean gibi temizlenir', () => {
   assert.equal(cleanOrgCode('ab-cd 12ıi'), 'ABCD12II');
@@ -46,6 +46,14 @@ test('metin sürümü ve hata iletileri', () => {
 
 // Apple 3.1.1 ve kurumsal.md §3: ekranda "hediye", "premium", "özellik aç" denmez
 test('bilgilendirme metninde yasak sözcük yok', () => {
-  const all = ORG_NOTICE_POINTS.join(' ').toLocaleLowerCase('tr');
+  const all = [ORG_TEXT.intro, ORG_TEXT.before('X'), ...ORG_TEXT.points, ORG_TEXT.after('X'), ORG_TEXT.leaveText].join(' ').toLocaleLowerCase('tr');
   for (const w of ['hediye', 'premium', 'özellik aç', 'ücretsiz', 'satın al']) assert.ok(!all.includes(w), w);
+});
+
+// ortak hukuk/26 §1 ile aynı (sürüm kurum-v1)
+test('ekran metinleri hukuk/26 §1 ile aynı', () => {
+  assert.equal(ORG_TEXT.points.length, 4);
+  assert.equal(ORG_TEXT.before('Deniz Koleji'), 'Deniz Koleji programına katılıyorsun.');
+  assert.equal(ORG_TEXT.after('Deniz Koleji'), 'Deniz Koleji programındasın.');
+  assert.equal(ORG_TEXT.leaveText, 'Moyo hesabın ve kayıtların aynen kalır.');
 });

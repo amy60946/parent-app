@@ -6,11 +6,10 @@ import { IconButton } from '../components/ui';
 import Dialog from '../components/Dialog';
 import { colors, radius, glass } from '../theme';
 import { useCached } from '../lib/cached';
-import { ORG_KEY, loadOrgMine, previewOrg, joinOrg, leaveOrg, canPreview, cleanOrgCode, prettyOrgCode, orgKindLabel, type OrgPreview } from '../lib/org';
-import { ORG_NOTICE_TITLE, ORG_NOTICE_POINTS, ORG_NOTICE_FOOT } from '../data/orgNotice';
+import { ORG_KEY, loadOrgMine, previewOrg, joinOrg, leaveOrg, canPreview, cleanOrgCode, type OrgPreview } from '../lib/org';
+import { ORG_TEXT as T } from '../data/orgNotice';
 import { useFlag } from '../clientConfig';
 import { errorText } from '../lib/errors';
-import { formatTR } from '../dates';
 import { track } from '../lib/track';
 import { tap } from '../lib/haptics';
 
@@ -66,7 +65,7 @@ export default function OrgProgramScreen({ navigation }: any) {
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <View style={styles.header}>
         <IconButton name="chevron-back" label="Geri" onPress={() => navigation.goBack()} />
-        <Text style={styles.headerTitle} accessibilityRole="header">Kurum programı</Text>
+        <Text style={styles.headerTitle} accessibilityRole="header">{T.title}</Text>
         <View style={{ width: 40 }} />
       </View>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -80,52 +79,36 @@ export default function OrgProgramScreen({ navigation }: any) {
               <View style={styles.card}>
                 <View style={styles.orgRow}>
                   <View style={styles.orgIcon}><Ionicons name="business-outline" size={22} color={colors.ink} /></View>
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Text style={styles.orgName}>{joined.name}</Text>
-                    <Text style={styles.cap}>{orgKindLabel(joined.kind)}{joined.joinedAt ? ` · ${formatTR(joined.joinedAt.slice(0, 10))} tarihinde katıldın` : ''}</Text>
-                  </View>
+                  <Text style={[styles.orgName, { flex: 1 }]}>{T.after(joined.name)}</Text>
                 </View>
-                {!joined.open && (
-                  <Text style={styles.note}>Program sona erdi. Moyo hesabın ve verilerin değişmedi.</Text>
-                )}
-                {joined.open && !!joined.endsOn && (
-                  <Text style={styles.cap}>Program {formatTR(joined.endsOn)} tarihine kadar sürüyor.</Text>
-                )}
               </View>
-              <Text style={styles.cap}>Kurumun, programa kimlerin katıldığını öğrenmez ve çocuğunun verilerini görmez.</Text>
               <Pressable onPress={() => setConfirmLeave(true)} disabled={busy} style={[styles.secondary, busy && { opacity: 0.45 }]} accessibilityRole="button">
-                <Text style={[styles.secondaryText, { color: colors.danger }]}>Programdan ayrıl</Text>
+                <Text style={[styles.secondaryText, { color: colors.danger }]}>{T.leave}</Text>
               </Pressable>
             </>
           ) : preview ? (
-            <>
-              <View style={styles.card}>
-                <View style={styles.orgRow}>
-                  <View style={styles.orgIcon}><Ionicons name="business-outline" size={22} color={colors.ink} /></View>
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Text style={styles.orgName}>{preview.name}</Text>
-                    <Text style={styles.cap}>{orgKindLabel(preview.kind)} · kod {prettyOrgCode(code)}</Text>
-                  </View>
+            <View style={styles.card}>
+              <View style={styles.orgRow}>
+                <View style={styles.orgIcon}><Ionicons name="business-outline" size={22} color={colors.ink} /></View>
+                <Text style={[styles.orgName, { flex: 1 }]}>{T.before(preview.name)}</Text>
+              </View>
+              {T.points.map((p) => (
+                <View key={p} style={styles.point}>
+                  <Ionicons name="checkmark-circle-outline" size={18} color={colors.muted} style={{ marginTop: 1 }} />
+                  <Text style={styles.pointText}>{p}</Text>
                 </View>
-              </View>
-              <View style={styles.card}>
-                <Text style={styles.noticeTitle}>{ORG_NOTICE_TITLE}</Text>
-                {ORG_NOTICE_POINTS.map((p) => (
-                  <View key={p} style={styles.point}>
-                    <Ionicons name="checkmark-circle-outline" size={18} color={colors.muted} style={{ marginTop: 1 }} />
-                    <Text style={styles.pointText}>{p}</Text>
-                  </View>
-                ))}
-                <Text style={styles.cap}>{ORG_NOTICE_FOOT}</Text>
-              </View>
-            </>
+              ))}
+              <Pressable onPress={() => navigation.navigate('LegalDocs')} hitSlop={8} accessibilityRole="link" style={{ alignSelf: 'flex-start' }}>
+                <Text style={styles.link}>{T.noticeLink}</Text>
+              </Pressable>
+            </View>
           ) : (
             <>
-              <Text style={styles.lead}>Okulun, işverenin ya da çalıştığın merkez sana bir kurum kodu verdiyse buraya yaz.</Text>
+              <Text style={styles.lead}>{T.intro}</Text>
               <TextInput
                 value={code}
                 onChangeText={(t) => { setCode(cleanOrgCode(t)); setError(null); }}
-                placeholder="Kurum kodu"
+                placeholder={T.field}
                 placeholderTextColor={colors.faint}
                 autoCapitalize="characters"
                 autoCorrect={false}
@@ -134,9 +117,8 @@ export default function OrgProgramScreen({ navigation }: any) {
                 onSubmitEditing={check}
                 maxLength={16}
                 style={styles.input}
-                accessibilityLabel="Kurum kodu"
+                accessibilityLabel={T.field}
               />
-              <Text style={styles.cap}>Kod hiçbir özelliği açmaz; Moyo herkes için aynıdır. Kurumun, kimlerin katıldığını öğrenmez.</Text>
             </>
           )}
           {!!error && <Text style={styles.error} accessibilityLiveRegion="polite">{error}</Text>}
@@ -146,15 +128,15 @@ export default function OrgProgramScreen({ navigation }: any) {
             {preview ? (
               <>
                 <Pressable onPress={join} disabled={busy} style={[styles.cta, busy && { opacity: 0.45 }]} accessibilityRole="button">
-                  {busy ? <ActivityIndicator color={colors.onCta} /> : <Text style={styles.ctaText}>Okudum, katıl</Text>}
+                  {busy ? <ActivityIndicator color={colors.onCta} /> : <Text style={styles.ctaText}>{T.join}</Text>}
                 </Pressable>
                 <Pressable onPress={() => { setPreview(null); setError(null); }} hitSlop={8} style={{ alignSelf: 'center', paddingVertical: 6 }} accessibilityRole="button">
-                  <Text style={styles.link}>Vazgeç</Text>
+                  <Text style={styles.link}>{T.cancel}</Text>
                 </Pressable>
               </>
             ) : (
               <Pressable onPress={check} disabled={!canPreview(code) || busy} style={[styles.cta, (!canPreview(code) || busy) && { opacity: 0.45 }]} accessibilityRole="button">
-                {busy ? <ActivityIndicator color={colors.onCta} /> : <Text style={styles.ctaText}>Devam et</Text>}
+                {busy ? <ActivityIndicator color={colors.onCta} /> : <Text style={styles.ctaText}>{T.next}</Text>}
               </Pressable>
             )}
           </View>
@@ -163,11 +145,11 @@ export default function OrgProgramScreen({ navigation }: any) {
       <Dialog
         visible={confirmLeave}
         icon="business-outline"
-        title="Programdan ayrılmak istiyor musun?"
-        text="Katılım kaydın silinir. Moyo hesabın ve verilerin değişmez; istersen kodla yeniden katılabilirsin."
-        primary="Ayrıl"
+        title={T.leaveTitle}
+        text={T.leaveText}
+        primary={T.leaveYes}
         onPrimary={leave}
-        secondary="Vazgeç"
+        secondary={T.cancel}
         onSecondary={() => setConfirmLeave(false)}
       />
     </SafeAreaView>
@@ -185,10 +167,8 @@ const styles = StyleSheet.create({
   orgRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   orgIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
   orgName: { fontSize: 17, fontWeight: '700', color: colors.text },
-  noticeTitle: { fontSize: 15, fontWeight: '700', color: colors.text },
   point: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
   pointText: { flex: 1, fontSize: 14, lineHeight: 20, color: colors.text },
-  note: { fontSize: 14, lineHeight: 20, color: colors.text },
   cap: { fontSize: 12, lineHeight: 17, color: colors.muted },
   error: { fontSize: 13, lineHeight: 18, color: colors.danger },
   footer: { paddingHorizontal: 20, paddingBottom: 8, gap: 10 },
