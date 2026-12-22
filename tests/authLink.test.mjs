@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  parseAuthLink, isMobileBrowser, appLinkFor, linkCopy, AUTH_WEB_URL, APP_AUTH_URL,
+  createRepeatGuard, parseAuthLink, isMobileBrowser, appLinkFor, linkCopy, AUTH_WEB_URL, APP_AUTH_URL,
 } from '../src/lib/authLink.ts';
 
 const H = 'pkce_0123456789abcdef0123456789abcdef0123456789abcdef01234567';
@@ -53,4 +53,28 @@ test('bağlantıyı uygulamaya aktarma ve ekran metni', () => {
   assert.equal(linkCopy('recovery').title, 'Şifreni yenile');
   assert.equal(linkCopy('signup').title, 'E-postanı onayla');
   assert.equal(linkCopy('email').title, 'E-postanı onayla');
+});
+
+test('ilk adres ile olaydan gelen aynı bağlantı bir kez işlenir', () => {
+  let t = 0;
+  for (const [a, b] of [['initial', 'event'], ['event', 'initial']]) {
+    const repeated = createRepeatGuard(3_000, () => t);
+    assert.equal(repeated('parentapp://auth?a', a), false);
+    t += 300; assert.equal(repeated('parentapp://auth?a', b), true);
+  }
+});
+
+test('kullanıcının yeniden açtığı bağlantı yutulmaz', () => {
+  let t = 0;
+  const repeated = createRepeatGuard(3_000, () => t);
+  assert.equal(repeated('parentapp://auth?a', 'event'), false);
+  t = 500; assert.equal(repeated('parentapp://auth?a', 'event'), false);
+  const cold = createRepeatGuard(3_000, () => t);
+  assert.equal(cold('parentapp://auth?a', 'initial'), false);
+  t = 700; assert.equal(cold('parentapp://auth?a', 'event'), true);
+  t = 900; assert.equal(cold('parentapp://auth?a', 'event'), false);
+  t = 0; const late = createRepeatGuard(3_000, () => t);
+  late('parentapp://auth?a', 'initial');
+  t = 4_000; assert.equal(late('parentapp://auth?a', 'event'), false);
+  assert.equal(late('parentapp://auth?b', 'initial'), false);
 });
