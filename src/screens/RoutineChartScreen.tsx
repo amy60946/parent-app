@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef } from 'react';
-import { Alert, Platform } from 'react-native';
+import { ActivityIndicator, Alert, Platform, StyleSheet } from 'react-native';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
@@ -7,6 +7,7 @@ import { Directory, File, Paths } from 'expo-file-system';
 import ChartFrame, { ChartData, READY } from '../components/ChartFrame';
 import { PAGE } from '../chart/page';
 import { STYLE } from '../chart/style';
+import { colors } from '../theme';
 
 // Telefon ve tablet: düzenleyici uygulama içi sayfada çalışır. Sayfa ağa çıkmaz (CSP), başka adrese gitmez;
 // yalnız hazır PDF'i verir. PDF önbellekte kendi klasöründedir. iOS'ta iş bitince silinir; Android yazdırma / paylaşma
@@ -57,6 +58,8 @@ function Editor({ data }: { data: ChartData }) {
       onShouldStartLoadWithRequest={(r) => r.url.startsWith('about:')}
       onMessage={onMessage}
       style={{ flex: 1, backgroundColor: 'transparent' }}
+      startInLoadingState
+      renderLoading={() => <ActivityIndicator style={StyleSheet.absoluteFill} color={colors.muted} accessibilityLabel="Çizelge hazırlanıyor" />}
       setSupportMultipleWindows={false}
       allowsLinkPreview={false}
       dataDetectorTypes="none"
