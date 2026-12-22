@@ -167,7 +167,7 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
     // Yeni adım: Rutinler, adımın düştüğü ilk günde ve süzgeçsiz açılır. Önceden seçili gün (çoğu zaman bugün) kalıyordu;
     // "her Cumartesi" gibi bugüne düşmeyen adım görünmüyor, "eklenmedi" sanılıyordu (geri bildirim 7 Aralık 2026).
     if (!editing) {
-      navigation.navigate('Tabs', { screen: 'Maceralar', params: { date: dayToShow(common, todayISO()), reset: true } });
+      navigation.popTo('Tabs', { screen: 'Maceralar', params: { date: dayToShow(common, todayISO()), reset: true } });
     }
   };
 

@@ -60,7 +60,7 @@ export default function IncidentScreen({ navigation, route }: any) {
       close();
     } catch (e) { Alert.alert('Kaydedilemedi', noneError(e)); } finally { setNoneBusy(false); }
   };
-  const home = () => navigation.navigate('Tabs', { screen: 'Ben' });
+  const home = () => navigation.popTo('Tabs', { screen: 'Ben' });
 
   const b = link?.behaviors.find((x) => x.id === pick);
   const other = pick === NONE;

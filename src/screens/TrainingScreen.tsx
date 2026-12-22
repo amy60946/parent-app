@@ -16,7 +16,7 @@ export default function TrainingScreen({ navigation, route }: any) {
   const insets = useSafeAreaInsets();
   const trainingId: string | undefined = route.params?.trainingId;
   const t = list?.find((x) => x.id === trainingId);
-  const back = () => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Tabs', { screen: 'Ben' }));
+  const back = () => (navigation.canGoBack() ? navigation.goBack() : navigation.popTo('Tabs', { screen: 'Ben' }));
 
   const header = (
     <View style={styles.header}>
