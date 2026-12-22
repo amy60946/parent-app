@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { View, Text, FlatList, Pressable, StyleSheet, useWindowDimensions, ScrollView, Alert, Animated, Easing } from 'react-native';
+import { Platform, View, Text, FlatList, Pressable, StyleSheet, useWindowDimensions, ScrollView, Alert, Animated, Easing } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
@@ -205,6 +205,13 @@ export default function TasksScreen({ navigation, route }: any) {
           <Text style={styles.title}>Rutinler</Text>
           <Text style={styles.month}>{collapsed ? formatTR(selected) : monthYear(fromISO(selected))}</Text>
         </View>
+        {Platform.OS === 'web' && children.length > 0 && (
+          <Pressable onPress={() => navigation.navigate('RoutineChart', { childId: childFilter === 'all' || childFilter === 'me' ? undefined : childFilter })}
+            style={styles.print} accessibilityRole="button" accessibilityLabel="Çizelgeyi yazdır">
+            <Ionicons name="print-outline" size={18} color={colors.ink} />
+            <Text style={{ fontSize: 14, fontWeight: '700', color: colors.ink }}>Yazdır</Text>
+          </Pressable>
+        )}
         <NotificationBell />
       </View>
       {!!suggestedText && (
@@ -526,6 +533,7 @@ function Chip({ label, active, onPress, avatar }: { label: string; active: boole
 }
 
 const styles = StyleSheet.create({
+  print: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: colors.card, marginRight: 10 },
   starter: { backgroundColor: colors.card, borderRadius: radius.lg, padding: 16, gap: 10, marginTop: 12, ...glass.card },
 forYou: { fontSize: 11, fontWeight: '700', color: colors.text, backgroundColor: colors.card, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
     starterRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: radius.md, paddingHorizontal: 14, height: 48 },

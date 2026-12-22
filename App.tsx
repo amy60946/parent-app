@@ -1,6 +1,6 @@
 import 'react-native-gesture-handler';
 import React from 'react';
-import { Alert, AppState } from 'react-native';
+import { Platform, Alert, AppState } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import './src/lib/webAlert';
 import { NavigationContainer, DefaultTheme, createNavigationContainerRef } from '@react-navigation/native';
@@ -31,6 +31,7 @@ import FamilyScreen from './src/screens/FamilyScreen';
 import CreateTaskScreen from './src/screens/CreateTaskScreen';
 import TaskDetailsScreen from './src/screens/TaskDetailsScreen';
 import RoutineScreen from './src/screens/RoutineScreen';
+import RoutineChartScreen from './src/screens/RoutineChartScreen';
 import StonesScreen from './src/screens/StonesScreen';
 import GiftShopScreen from './src/screens/GiftShopScreen';
 import LegalUpdateScreen from './src/screens/LegalUpdateScreen';
@@ -307,6 +308,7 @@ function Main() {
       <Stack.Screen name="CreateTask" component={CreateTaskScreen} options={{ presentation: 'modal' }} />
       <Stack.Screen name="TaskDetails" component={TaskDetailsScreen} options={{ presentation: 'modal' }} />
       <Stack.Screen name="Routine" component={RoutineScreen} options={{ presentation: 'modal' }} />
+      {Platform.OS === 'web' && <Stack.Screen name="RoutineChart" component={RoutineChartScreen} />}
       <Stack.Screen name="Stones" component={StonesScreen} />
       <Stack.Screen name="GiftShop" component={GiftShopScreen} />
       <Stack.Screen name="LegalUpdate" component={LegalUpdateScreen} options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
