@@ -9,7 +9,7 @@
   var R = {
     gunes: ['Güneş', [Y, c(32, 32, 12)], ['', 'M32 6v6M32 52v6M6 32h6M52 32h6M13.6 13.6l4.3 4.3M46.1 46.1l4.3 4.3M13.6 50.4l4.3-4.3M46.1 17.9l4.3-4.3']],
     saat: ['Çalar saat', ['', 'M19 50l-4 6M45 50l4 6M10 21a9 9 0 0 1 11-10M54 21a9 9 0 0 0-11-10'], [B, c(32, 35, 19)], ['', 'M32 24v11l7 5']],
-    yuz: ['Yüz yıkama', [T, c(32, 29, 19)], ['', 'M22 27c2-3 5-3 7 0M35 27c2-3 5-3 7 0M27 35c3 3 7 3 10 0'], [W, c(15, 38, 6) + c(49, 38, 6)], [W, c(24, 46, 7) + c(40, 46, 7)], [W, c(32, 50, 6.5)], [B, c(54, 13, 4) + c(9, 16, 3.5) + c(56, 26, 2.5)]],
+    yuz: ['Yüz yıkama', [T, c(32, 29, 19)], ['', 'M22 27c2-3 5-3 7 0M35 27c2-3 5-3 7 0M27 35c3 3 7 3 10 0'], [W, c(14, 36, 6.5) + c(50, 36, 6.5)], [W, c(20, 44, 4.5) + c(44, 44, 4.5)], [B, c(54, 13, 4) + c(9, 16, 3.5) + c(56, 26, 2.5)]],
     el: ['Musluk', ['', 'M24 18v-8M16 10h16'], [L, 'M8 18h28a12 12 0 0 1 12 12v4H38v-3a3 3 0 0 0-3-3H8z'], [B, 'M43 41c4 5 5 7 5 9a5 5 0 0 1-10 0c0-2 1-4 5-9z']],
     dis: ['Diş fırçası', [W, 'M36 9c4-4 7-1 10-1s6-3 10 1c4 4 2 10 0 14c-1 4-1 9-4 9s-3-9-6-9s-3 9-6 9s-3-5-4-9c-2-4-4-10 0-14z'], [K, 'M8 30c-2-5 2-8 5-6c1-5 8-5 9 0c4-1 6 2 4 6z'], [W, 'M7 30h20v11H7z'], ['', 'M12 30v11M17 30v11M22 30v11'], [B, 'M7 41h22l6 3h20a4 4 0 0 1 0 8H33l-6-2H7a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2z']],
     tarak: ['Tarak', ['', 'M11 30v16M18 30v16M25 30v16M32 30v16M39 30v16M46 30v16M53 30v16'], [K, 'M10 18h44a3 3 0 0 1 3 3v10H7V21a3 3 0 0 1 3-3z']],
@@ -99,7 +99,7 @@
         var is = document.createElement('div'); is.className = 'r-islem';
         var y = dugme('r-dugme r-yukari', 'Yukarı taşı', function () { tasi(i, -1); }); y.disabled = i === 0;
         var as = dugme('r-dugme r-asagi', 'Aşağı taşı', function () { tasi(i, 1); }); as.disabled = i === a.length - 1;
-        var sil = dugme('r-dugme r-sil', 'Adımı sil', function () { var o = kopya(i); a.splice(i, 1); acik = -1; bildir('Adım silindi.', o); ciz(); $('r-ekle').focus(); }); sil.disabled = a.length === 1;
+        var sil = dugme('r-dugme r-sil', 'Sil', function () { var o = kopya(i); a.splice(i, 1); acik = -1; bildir('Adım silindi.', o); ciz(); $('r-ekle').focus(); }); sil.disabled = a.length === 1;
         is.append(y, as, sil); p.append(is, rb, iz); li.append(p);
       }
       liste.append(li);
@@ -181,7 +181,7 @@
     });
   }
   function hafta(a) {
-    var x = yeniKagit(1, 1), kutuB = 66, gunX = EN - KENAR - 7 * kutuB, bas = UST + 44, h = Math.min((ALT - bas) / a.length, 190);
+    var x = yeniKagit(1, 1), kutuB = 66, gunX = EN - KENAR - 7 * kutuB, bas = UST + 44, h = Math.min((ALT - bas) / a.length, 214);
     x.fillStyle = INK; x.font = '800 22px ' + FONT; x.textAlign = 'center'; x.textBaseline = 'middle';
     GUN.forEach(function (g, i) { x.fillText(g, gunX + (i + .5) * kutuB, UST + 14); });
     a.forEach(function (d, i) {
