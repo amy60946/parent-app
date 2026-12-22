@@ -11,6 +11,7 @@ import { track } from './track';
 const BUCKET = 'abc';
 
 export type AbcEvent = {
+  groupId?: string; // ortak kaydın grubu (birden çok çocuk)
   key: string; // group_id ya da tek satırın id'si
   ids: string[];
   childIds: string[];
@@ -45,13 +46,24 @@ export async function listAbc(familyId: string): Promise<AbcEvent[]> {
   const { data, error } = await supabase.from('abc_events').select('*')
     .eq('family_id', familyId).order('occurred_at', { ascending: false }).limit(300);
   fail(error);
+  let rows: any[] = data ?? [];
+  // Sınıra denk gelen ortak kayıt (birden çok çocuk, aynı group_id) bölünmesin: grubun kalan satırları da okunur
+  if (rows.length === 300) {
+    const gids = [...new Set(rows.map((r) => r.group_id).filter(Boolean))] as string[];
+    if (gids.length) {
+      const have = new Set(rows.map((r) => r.id));
+      const { data: more, error: e2 } = await supabase.from('abc_events').select('*').eq('family_id', familyId).in('group_id', gids);
+      fail(e2);
+      rows = rows.concat((more ?? []).filter((r: any) => !have.has(r.id)));
+    }
+  }
   const groups = new Map<string, AbcEvent>();
-  (data ?? []).forEach((r: any) => {
+  rows.forEach((r: any) => {
     const key = r.group_id ?? r.id;
     const g = groups.get(key);
     if (g) { g.ids.push(r.id); g.childIds.push(r.child_id); if (r.goal_id) g.goals[r.child_id] = r.goal_id; return; }
     groups.set(key, {
-      key, ids: [r.id], childIds: [r.child_id], occurredAt: r.occurred_at, dayPart: r.day_part ?? 'evening',
+      key, groupId: r.group_id ?? undefined, ids: [r.id], childIds: [r.child_id], occurredAt: r.occurred_at, dayPart: r.day_part ?? 'evening',
       antecedent: r.antecedent ?? '', behavior: r.behavior, consequence: r.consequence ?? '', intensity: r.intensity,
       audioPath: r.audio_path ?? undefined, durationMs: r.duration_ms ?? undefined, goals: r.goal_id ? { [r.child_id]: r.goal_id } : {},
     });
@@ -84,18 +96,33 @@ export async function addAbc(familyId: string, userId: string | undefined, e: Ab
     ...(withGoal && e.goals?.[childId] ? { goal_id: e.goals[childId] } : {}),
   }));
   const withGoal = !!e.goals && Object.values(e.goals).some(Boolean);
+  let goalUsed = withGoal;
   let { error } = await supabase.from('abc_events').insert(rows(withGoal));
   // Hedef sütunu yoksa ya da hedef bu arada paylaşımdan çıktıysa (goal_mismatch) kayıt kaybolmasın: hedefsiz kaydet
   if (error && withGoal && (/goal_id/.test(error.message ?? '') || (error as { hint?: string }).hint === 'goal_mismatch')) {
+    goalUsed = false;
     ({ error } = await supabase.from('abc_events').insert(rows(false)));
   }
-  if (!error && withGoal) track('observation.goal', { n: Object.values(e.goals!).filter(Boolean).length });
+  // Dosya bu arada temizlik kuyruğuna girdiyse (ipucu media_gone) yeni adla bir kez yeniden yüklenir
+  if (error && audioPath && e.audio && (error as { hint?: string }).hint === 'media_gone') {
+    const { body, extension, contentType } = await readRecording(e.audio.uri);
+    audioPath = `${familyId}/${uuid()}.${extension}`;
+    const up = await supabase.storage.from(BUCKET).upload(audioPath, body, { contentType, upsert: false });
+    fail(up.error);
+    ({ error } = await supabase.from('abc_events').insert(rows(goalUsed)));
+  }
+  if (!error && goalUsed) track('observation.goal', { n: Object.values(e.goals!).filter(Boolean).length });
   if (error && audioPath) await supabase.storage.from(BUCKET).remove([audioPath]);
   fail(error);
 }
 
 export async function deleteAbc(e: AbcEvent) {
-  const { error } = await supabase.from('abc_events').delete().in('id', e.ids);
+  // Ortak kayıt bütün grubuyla silinir (listede görünmeyen satırı dahil); ses yalnız grubun hiçbir satırı kalmadıysa silinir
+  const q = supabase.from('abc_events').delete();
+  const { error } = await (e.groupId ? q.eq('group_id', e.groupId) : q.in('id', e.ids));
   fail(error);
-  if (e.audioPath) await supabase.storage.from(BUCKET).remove([e.audioPath]);
+  if (e.audioPath) {
+    const { count } = await supabase.from('abc_events').select('id', { count: 'exact', head: true }).eq('audio_path', e.audioPath);
+    if (count === 0) await supabase.storage.from(BUCKET).remove([e.audioPath]);
+  }
 }

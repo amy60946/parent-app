@@ -39,27 +39,40 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
   const initialDifficulty: Difficulty = picked[0]?.difficulty ?? 'easy';
   const [title, setTitle] = useState(editing?.title ?? '');
   const [description, setDescription] = useState(editing?.description ?? '');
-  const [rows, setRows] = useState<Record<string, Row>>(() => {
-    const r: Record<string, Row> = {};
-    children.forEach((c) => {
-      const a = editing?.assignments.find((x) => x.childId === c.id);
-      r[c.id] = a
-        ? { on: true, difficulty: a.difficulty, coins: String(a.coins) }
-        : { on: !editing, difficulty: initialDifficulty, coins: String(difficultyMeta[initialDifficulty].coins) };
-    });
-    return r;
-  });
+  // Bir çocuğun satırı: form açıkken aileye eklenen çocuğun satırı yoktur, başlangıç değeri buradan gelir (çökmesin)
+  const rowInit = (id: string): Row => {
+    const a = editing?.assignments.find((x) => x.childId === id);
+    return a
+      ? { on: true, difficulty: a.difficulty, coins: String(a.coins) }
+      : { on: !editing, difficulty: initialDifficulty, coins: String(difficultyMeta[initialDifficulty].coins) };
+  };
+  const [rows, setRows] = useState<Record<string, Row>>(() => Object.fromEntries(children.map((c) => [c.id, rowInit(c.id)])));
+  // Sonradan eklenen çocuk kendiliğinden atanmaz: satırı kapalı başlar
+  const rowOf = (id: string) => rows[id] ?? { ...rowInit(id), on: false };
   // Ebeveyn atamaları (akislar.md 18): kendine ya da eşine; ödül zorluğa göre Güneş Taşı
-  const [prows, setProws] = useState<Record<string, { on: boolean; difficulty: Difficulty }>>(() => {
+  const prowsInit = () => {
     const r: Record<string, { on: boolean; difficulty: Difficulty }> = {};
     pt.members.forEach((m) => {
       const a = editing ? pt.assigns[editing.id]?.find((x) => x.userId === m.id) : undefined;
       r[m.id] = { on: !!a, difficulty: a?.difficulty ?? initialDifficulty };
     });
     return r;
-  });
-  const setProw = (id: string, patch: Partial<{ on: boolean; difficulty: Difficulty }>) =>
+  };
+  const [prows, setProws] = useState<Record<string, { on: boolean; difficulty: Difficulty }>>(prowsInit);
+  // Ebeveyn atamaları form açıldıktan sonra yüklenirse: dokunulmadıysa yeniden doldurulur. Yüklenmeden kaydedilirse
+  // ebeveyn atamalarına dokunulmaz (boş liste var olanları silerdi).
+  const [prowsReady, setProwsReady] = useState(pt.ready);
+  const [prowsTouched, setProwsTouched] = useState(false);
+  useEffect(() => {
+    if (!pt.ready || prowsReady) return;
+    if (!prowsTouched) setProws(prowsInit());
+    setProwsReady(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pt.ready]);
+  const setProw = (id: string, patch: Partial<{ on: boolean; difficulty: Difficulty }>) => {
+    setProwsTouched(true);
     setProws((p) => ({ ...p, [id]: { ...(p[id] ?? { on: false, difficulty: initialDifficulty }), ...patch } }));
+  };
   const [startDate, setStartDate] = useState<string>(editing?.startDate ?? date ?? todayISO());
   const [recurring, setRecurring] = useState(editing?.recurring ?? false);
   const [repeatKind, setRepeatKind] = useState<RepeatKind>(editing?.repeatKind ?? 'daily');
@@ -71,7 +84,7 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
   const pickReminder = (v?: string) => { setReminder(v); if (v) { setDayPart(taskDayPartOf(v)); warnQuiet(v); } };
   // Saat, bildirimi açık bir çocuğun sessiz saatlerine denk gelirse o anda uyar (ortak akislar.md "Çocuğa hatırlatma")
   const warnQuiet = async (time: string) => {
-    const kids = children.filter((c) => rows[c.id]?.on);
+    const kids = children.filter((c) => rowOf(c.id).on);
     if (!kids.length) return;
     const d = fromISO(startDate).getDay(); // 0 Pazar
     const weekday = !recurring ? d >= 1 && d <= 5
@@ -104,15 +117,15 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
   const toggleDay = (n: number) =>
     setRepeatDays((p) => (p.includes(n) ? p.filter((x) => x !== n) : [...p, n].sort((a, b) => a - b)));
 
-  const setRow = (id: string, patch: Partial<Row>) => setRows((p) => ({ ...p, [id]: { ...p[id], ...patch } }));
+  const setRow = (id: string, patch: Partial<Row>) => setRows((p) => ({ ...p, [id]: { ...(p[id] ?? { ...rowInit(id), on: false }), ...patch } }));
 
   const submit = () => {
     const assignments: Assignment[] = children
-      .filter((c) => rows[c.id].on)
+      .filter((c) => rowOf(c.id).on)
       .map((c) => ({
         childId: c.id,
-        difficulty: rows[c.id].difficulty,
-        coins: Math.min(MAX_TASK_COINS, Math.max(0, parseInt(rows[c.id].coins || '0', 10) || 0)),
+        difficulty: rowOf(c.id).difficulty,
+        coins: Math.min(MAX_TASK_COINS, Math.max(0, parseInt(rowOf(c.id).coins || '0', 10) || 0)),
       }));
     const parentList = pt.members.filter((m) => prows[m.id]?.on).map((m) => ({ userId: m.id, difficulty: prows[m.id].difficulty }));
     if (assignments.length === 0 && parentList.length === 0) return Alert.alert('En az bir kişi seçin');
@@ -122,7 +135,9 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
     const problem = scheduleProblem({ startDate, recurring, repeatKind, repeatDays, endDate: recurring ? endDate : undefined });
     if (problem) return Alert.alert(problem.title, problem.message);
 
-    const saveParents = parentList.length ? (ids: string[]) => ids.forEach((id) => pt.saveAssigns(id, parentList)) : undefined;
+    // Ebeveyn atamaları görevle tek işlemde (sunucu destekliyorsa); eski sunucuda ayrıca yazılır
+    const parentsSaved = (ids: string[], server: boolean) =>
+      ids.forEach((id) => (server ? pt.applyAssigns(id, parentList) : pt.saveAssigns(id, parentList)));
     const common = {
       description: description.trim(),
       assignments,
@@ -138,15 +153,15 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
 
     if (editing) {
       // Tekrarlayan görevde tek kayıt güncellenir; her güne yansır.
-      updateTask(editing.id, { ...common, title: title.trim() });
-      if (pt.ready) pt.saveAssigns(editing.id, parentList);
+      // Ebeveyn atamaları yüklenmeden kaydedilirse onlara dokunulmaz
+      updateTask(editing.id, { ...common, title: title.trim() }, pt.ready && prowsReady && prowsTouched ? { parents: parentList, parentsSaved } : {});
     } else if (isCustom) {
       if (saveTemplate) {
-        addCustomTemplate({ title: title.trim(), emoji: '⭐', category, difficulty: assignments[0].difficulty });
+        addCustomTemplate({ title: title.trim(), emoji: '⭐', category, difficulty: assignments[0]?.difficulty ?? parentList[0].difficulty });
       }
-      addTasks([{ ...common, title: title.trim(), emoji: '⭐', skill: categorySkill[category] }], saveParents);
+      addTasks([{ ...common, title: title.trim(), emoji: '⭐', skill: categorySkill[category] }], undefined, parentList.length ? { parents: parentList, parentsSaved } : {});
     } else {
-      addTasks(picked.map((t: any) => ({ ...common, title: t.title, emoji: t.emoji, skill: t.skill })), saveParents);
+      addTasks(picked.map((t: any) => ({ ...common, title: t.title, emoji: t.emoji, skill: t.skill })), undefined, parentList.length ? { parents: parentList, parentsSaved } : {});
     }
     navigation.popToTop();
     // Yeni adım: Rutinler, adımın düştüğü ilk günde ve süzgeçsiz açılır. Önceden seçili gün (çoğu zaman bugün) kalıyordu;
@@ -232,7 +247,7 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
         <Label>Atanan çocuklar ve ödül</Label>
         <View style={{ backgroundColor: colors.card, borderRadius: radius.md, ...glass.card }}>
           {children.map((c, i) => {
-            const r = rows[c.id];
+            const r = rowOf(c.id);
             return (
               <View key={c.id} style={[{ padding: 16, gap: 12 }, i > 0 && { borderTopWidth: 1, borderTopColor: colors.line }]}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>

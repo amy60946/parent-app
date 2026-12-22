@@ -5,7 +5,7 @@ import { ANDROID_CHANNEL, ensureAndroidChannel } from './notifications';
 import { supabase } from './supabase';
 import { isMissingRpc } from './clinic';
 import { genitive } from './tr';
-import { refreshCached } from './cacheCore';
+import { refreshCached, currentOwner } from './cacheCore';
 
 // Seans planlama, ebeveyn tarafı (ortak/sozlesme/akislar.md 20 ParentApp 1–9; öneri 20261105100000_sessions.sql, durumlar.md P18).
 // Uzmanım › <uzman> › Randevular. Sunucuda işlev yoksa (öneri uygulanmadı) null: bölüm görünmez.
@@ -62,7 +62,11 @@ export async function familySessions(): Promise<Session[] | null> {
 // Randevular tek önbellekte ("Moyo Mercek: G2"): Uzmanım › Randevular, bildirimden açılan uzman sayfası ve cihazdaki hatırlatmalar
 // aynı yanıtı kullanır, aynı anda tek istek gider. Her okumadan sonra cihazdaki hatırlatmalar yeniden kurulur.
 export const SESSIONS_KEY = 'family-sessions';
-export const readSessions = () => familySessions().then((l) => { syncSessionReminders(l); return l; });
+// Hesap değişirse (çıkış / başka hesap) geç dönen yanıtla eski hesabın hatırlatması kurulmaz
+export const readSessions = () => {
+  const who = currentOwner();
+  return familySessions().then((l) => { if (currentOwner() === who) syncSessionReminders(l); return l; });
+};
 export const refreshSessions = () => refreshCached(SESSIONS_KEY, readSessions);
 
 export async function respondSession(id: string, response: 'ok' | 'unavailable', note?: string) {
@@ -170,15 +174,30 @@ function reminderText(s: Session, minutes: number) {
 }
 
 // Eski hatırlatmaları silip gelecekteki planlı seanslar için yeniden kurar. Web'de yok.
+// Her çağrı bir nesil; sonra gelen çağrı ya da hesap değişimi öncekini geçersiz kılar (eski hesabın hatırlatması kurulmaz).
+let syncGen = 0;
+// Çıkışta: süren eşitleme durur ve kurulu seans hatırlatmaları silinir
+export function cancelSessionReminderSync() {
+  syncGen++;
+  if (Platform.OS === 'web') return;
+  Notifications.getAllScheduledNotificationsAsync()
+    .then((all) => Promise.all(all.filter((n) => n.identifier.startsWith(PREFIX)).map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier))))
+    .catch(() => {});
+}
 export async function syncSessionReminders(list?: Session[] | null) {
   if (Platform.OS === 'web') return;
+  const gen = ++syncGen;
+  const who = currentOwner();
+  const live = () => gen === syncGen && who != null && currentOwner() === who;
   try {
     const sessions = list === undefined ? await familySessions() : list;
+    if (gen !== syncGen) return;
     const all = await Notifications.getAllScheduledNotificationsAsync();
     await Promise.all(all.filter((n) => n.identifier.startsWith(PREFIX)).map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)));
-    if (!sessions || (await AsyncStorage.getItem(OFF_KEY)) === '1') return;
+    // Silme her zaman yapılır; yeniden kurma yalnız aynı hesap için
+    if (!sessions || !live() || (await AsyncStorage.getItem(OFF_KEY)) === '1') return;
     const perm = await Notifications.getPermissionsAsync();
-    if (!perm.granted) return;
+    if (!perm.granted || !live()) return;
     if (Platform.OS === 'android') await ensureAndroidChannel();
     const now = Date.now();
     for (const s of sessions) {
@@ -187,6 +206,7 @@ export async function syncSessionReminders(list?: Session[] | null) {
         const at = new Date(s.startsAt).getTime() - m * 60e3;
         if (at <= now + 60e3) continue;
         const t = reminderText(s, m);
+        if (!live()) return;
         await Notifications.scheduleNotificationAsync({
           identifier: `${PREFIX}${s.id}:${m}`,
           content: { title: t.title, body: t.body, data: { kind: 'session_reminder', session_id: s.id } },

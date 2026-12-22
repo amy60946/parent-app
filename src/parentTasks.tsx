@@ -24,6 +24,7 @@ type Ctx = {
   ledger: StoneRow[]; // ailedeki ebeveynlerin taş hareketleri (yeni önce)
   balance: (userId: string) => number;
   saveAssigns: (taskId: string, list: ParentAssign[]) => Promise<boolean>;
+  applyAssigns: (taskId: string, list: ParentAssign[]) => void; // sunucu görevle birlikte yazdı: yalnız yerel durum
   markDone: (taskId: string, date: string, done: boolean) => Promise<void>;
   reload: () => void;
 };
@@ -40,20 +41,27 @@ export function ParentTasksProvider({ children }: { children: React.ReactNode })
   const [assigns, setAssigns] = useState<Record<string, ParentAssign[]>>({});
   const [done, setDone] = useState<Record<string, true>>({});
   const [ledger, setLedger] = useState<StoneRow[]>([]);
+  const [myBalance, setMyBalance] = useState<number | null>(null); // sunucudan (parent_stone_balance); yoksa defterden
 
   const load = useCallback(async (f: string) => {
-    const [pr, pa, pc, pl] = await Promise.all([
+    const [pr, pa, pc, pl, pb] = await Promise.all([
       supabase.from('profiles').select('id, nickname, name, avatar').eq('family_id', f),
       supabase.from('parent_assignments').select('task_id, user_id, difficulty').eq('family_id', f),
       supabase.from('parent_completions').select('task_id, user_id, date').eq('family_id', f),
       supabase.from('parent_stone_ledger').select('id, user_id, amount, reason, ref, item_id, child_id, created_at')
         .eq('family_id', f).order('created_at', { ascending: false }).limit(500),
+      supabase.rpc('parent_stone_balance'),
     ]);
+    // Bakiye bütün defterden sunucuda hesaplanır (liste son 500 hareketle sınırlı). İşlev yoksa (PGRST202) eskisi gibi
+    // listeden; geçici hatada son doğru değer kalır.
+    if (!pb.error && typeof pb.data === 'number') setMyBalance(pb.data);
+    else if (pb.error?.code === 'PGRST202') setMyBalance(null);
     if (!pr.error && pr.data) {
       const list = (pr.data as any[]).map((r) => ({ id: r.id, nickname: r.nickname ?? '', name: r.name ?? '', avatar: r.avatar ?? '' }));
       setMembers(list.sort((a, b) => (a.id === me ? -1 : b.id === me ? 1 : 0)));
     }
-    if (pa.error) { setReady(false); return; }
+    // Üyeler okunamadıysa ebeveyn atamaları hazır sayılmaz: boş üye listesiyle kayıt, atamaları silmesin
+    if (pa.error || pr.error) { setReady(false); return; }
     const a: Record<string, ParentAssign[]> = {};
     (pa.data as any[]).forEach((r) => { (a[r.task_id] ??= []).push({ userId: r.user_id, difficulty: r.difficulty }); });
     setAssigns(a);
@@ -67,7 +75,7 @@ export function ParentTasksProvider({ children }: { children: React.ReactNode })
   }, [me]);
 
   useEffect(() => {
-    setReady(null); setMembers([]); setAssigns({}); setDone({}); setLedger([]);
+    setReady(null); setMembers([]); setAssigns({}); setDone({}); setLedger([]); setMyBalance(null);
     if (!familyId) return;
     const f = familyId;
     load(f);
@@ -85,7 +93,8 @@ export function ParentTasksProvider({ children }: { children: React.ReactNode })
   }, [familyId, load]);
 
   const balance = useCallback((userId: string) =>
-    Math.max(0, ledger.filter((r) => r.userId === userId).reduce((s, r) => s + r.amount, 0)), [ledger]);
+    (userId === me && myBalance != null ? Math.max(0, myBalance)
+      : Math.max(0, ledger.filter((r) => r.userId === userId).reduce((s, r) => s + r.amount, 0))), [ledger, me, myBalance]);
 
   // Görevin ebeveyn atamalarını verilen listeye eşitle (yeni görevde de, düzenlemede de)
   const saveAssigns = useCallback(async (taskId: string, list: ParentAssign[]) => {
@@ -107,6 +116,8 @@ export function ParentTasksProvider({ children }: { children: React.ReactNode })
     return true;
   }, [familyId, ready, assigns]);
 
+  const applyAssigns = useCallback((taskId: string, list: ParentAssign[]) => setAssigns((p) => ({ ...p, [taskId]: list })), []);
+
   const markDone = useCallback(async (taskId: string, date: string, on: boolean) => {
     if (!me) return;
     track('task.parent_done', { on });
@@ -121,8 +132,8 @@ export function ParentTasksProvider({ children }: { children: React.ReactNode })
   }, [me, familyId, load]);
 
   const reload = useCallback(() => { if (familyId) load(familyId); }, [familyId, load]);
-  const value = useMemo(() => ({ ready, me, members, assigns, done, ledger, balance, saveAssigns, markDone, reload }),
-    [ready, me, members, assigns, done, ledger, balance, saveAssigns, markDone, reload]);
+  const value = useMemo(() => ({ ready, me, members, assigns, done, ledger, balance, saveAssigns, applyAssigns, markDone, reload }),
+    [ready, me, members, assigns, done, ledger, balance, saveAssigns, applyAssigns, markDone, reload]);
   return <C.Provider value={value}>{children}</C.Provider>;
 }
 

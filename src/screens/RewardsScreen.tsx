@@ -14,11 +14,11 @@ import { rewardTips } from '../data/rewardTips';
 import { useStore, Child } from '../store';
 import { useBilling } from '../billing';
 import { supabase } from '../lib/supabase';
-import { hintOf, errorText } from '../lib/errors';
+import { hintOf, errorText, isServerMissing } from '../lib/errors';
 import { requestPremium } from '../lib/billing';
 import {
   Reward, RewardInput, RewardRequest, StoneMove, listRewards, saveReward, deleteReward, balances, history, requests,
-  giveReward, deductStones, decideRequest, moveLabel, weeklyEarned, rewardAvailableFor,
+  giveReward, changedTotal, deductStones, decideRequest, moveLabel, weeklyEarned, rewardAvailableFor,
 } from '../lib/rewards';
 import {
   RewardTemplate, RewardKind, RewardUnit, RewardGroup, rewardTemplates, rewardIcons, iconKey, iconOf, unitLabel, unitShort, groupLabel,
@@ -68,6 +68,7 @@ export default function RewardsScreen({ navigation }: any) {
   const [reqs, setReqs] = useState<RewardRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [missing, setMissing] = useState(false); // sunucu güncellemesi henüz uygulanmadı
+  const [loadFailed, setLoadFailed] = useState(false); // ağ / geçici hata: işlemler açık, uyarı görünür
   const [editor, setEditor] = useState<{ reward?: Reward; template?: RewardTemplate } | null>(null);
   const [suggest, setSuggest] = useState(false);
   const [past, setPast] = useState(false);
@@ -95,7 +96,10 @@ export default function RewardsScreen({ navigation }: any) {
     if (b.status === 'fulfilled') setBal(b.value);
     if (h.status === 'fulfilled') setMoves(h.value);
     if (q.status === 'fulfilled') setReqs(q.value);
-    setMissing([r, b, h, q].some((x) => x.status === 'rejected'));
+    // Yalnız sunucuda işlev / tablo yoksa "güncelleme bekleniyor"; ağ hatasında işlemler kapanmaz, kısa uyarı görünür
+    const errs = [r, b, h, q].filter((x): x is PromiseRejectedResult => x.status === 'rejected').map((x) => x.reason);
+    setMissing(errs.some(isServerMissing));
+    setLoadFailed(errs.length > 0 && !errs.some(isServerMissing));
     setLoading(false);
   }, [familyId, children]);
 
@@ -181,9 +185,25 @@ export default function RewardsScreen({ navigation }: any) {
     if (!c) return;
     setConfirm(null); setPick(null);
     if (c.type === 'give') {
-      const total = c.reward.cost * c.quantity;
-      const ok = await act(() => giveReward(c.childId, c.reward.id, c.quantity), 'Ödül verilemedi');
-      if (ok) setToast({ text: `${nameOf(c.childId)}: ${giveTitle(c.reward, c.quantity)} · −${total} Güneş Taşı` });
+      const give = async (total: number) => {
+        try {
+          await giveReward(c.childId, c.reward.id, c.quantity, total);
+          await load();
+          setToast({ text: `${nameOf(c.childId)}: ${giveTitle(c.reward, c.quantity)} · −${total} Güneş Taşı` });
+        } catch (e) {
+          const now = changedTotal(e);
+          await load();
+          // Fiyat bu arada değişti: yeni toplamı göster, yeniden sor (eski fiyatla taş düşmez)
+          if (now != null) {
+            Alert.alert('Fiyat değişti', `${giveTitle(c.reward, c.quantity)} artık ${now} Güneş Taşı. Bu fiyatla verilsin mi?`, [
+              { text: 'Vazgeç', style: 'cancel' },
+              { text: 'Ver', onPress: () => { give(now); } },
+            ]);
+          } else if (hintOf(e) === 'premium_required' && requestPremium((e as Error).message)) { /* üyelik ekranı açıldı */ }
+          else Alert.alert('Ödül verilemedi', errorText(e));
+        }
+      };
+      await give(c.reward.cost * c.quantity);
     } else {
       const ok = await act(() => decideRequest(c.req.id, c.approve), c.approve ? 'Onaylanamadı' : 'Kaydedilemedi');
       if (ok) setToast({ text: c.approve ? `Onaylandı: ${c.req.title}` : `${nameOf(c.req.childId)}: şimdi olmaz dendi` });
@@ -209,6 +229,12 @@ export default function RewardsScreen({ navigation }: any) {
               <Text style={{ flex: 1, fontSize: 13, lineHeight: 18, color: colors.amber }}>Sunucu güncellemesi bekleniyor.</Text>
               <Info title="Sunucu güncellemesi" color={colors.amber} text="Ekranı görebilirsin; ödül verme, ekleme ve Güneş Taşı düşürme sunucu güncellendikten sonra çalışır." />
             </View>
+          )}
+          {loadFailed && !missing && !loading && (
+            <Pressable onPress={load} style={styles.warn} accessibilityRole="button">
+              <Ionicons name="cloud-offline-outline" size={18} color={colors.amber} />
+              <Text style={{ flex: 1, fontSize: 13, lineHeight: 18, color: colors.amber }}>Bilgiler tam yüklenemedi. Yenilemek için dokun.</Text>
+            </Pressable>
           )}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, flexGrow: 1 }}>
             {children.map((c) => {

@@ -604,6 +604,8 @@ const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const makeCode = () => Array.from({ length: 6 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
 
 async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Err }> {
+  // Önizleme eski sunucu gibi davranır: bu işlevler yok, uygulama eski yola düşer
+  if (name === 'family_tasks_save' || name === 'parent_stone_balance') return { data: null, error: { message: `Could not find the function public.${name}`, code: 'PGRST202' } as Err };
   await new Promise((r) => setTimeout(r, 120));
   sync();
   const me = myProfile();

@@ -1,13 +1,23 @@
 // Sunucu hatası + nedeni (hint). Kod ve abonelik hataları: ortak/sozlesme/durumlar.md 11–12.
 export class AppError extends Error {
   hint?: string;
+  code?: string; // sunucu hata kodu (ör. PGRST202, 42P01): "sunucu güncellemesi eksik" ile ağ hatasını ayırmak için
+  details?: string;
   constructor(message: string, hint?: string | null) {
     super(message);
     this.hint = hint ?? undefined;
   }
 }
 
-export const toAppError = (e: { message: string; hint?: string | null }) => new AppError(e.message, e.hint);
+export const toAppError = (e: { message: string; hint?: string | null; code?: string | null; details?: string | null }) =>
+  Object.assign(new AppError(e.message, e.hint), { code: e.code ?? undefined, details: e.details ?? undefined });
+
+// Sunucuda işlev / tablo / sütun henüz yok (öneri uygulanmadı). Ağ ya da yetki hatası bu değildir.
+export const isServerMissing = (e: unknown) => {
+  const x = e as { code?: string; message?: string } | null;
+  return !!x && (['PGRST202', 'PGRST205', 'PGRST204', '42883', '42P01', '42703'].includes(x.code ?? '')
+    || /could not find the (function|table)/i.test(x.message ?? ''));
+};
 
 export const fail = (e: { message: string; hint?: string | null } | null) => {
   if (e) throw toAppError(e);

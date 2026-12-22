@@ -34,7 +34,9 @@ export async function intakeStatus(userId: string): Promise<{ family: boolean; c
 // İlk kurulum bitti mi? Sunucuda alan yoksa (öneri uygulanmadı) bitmiş sayılır: bugünkü akış sürer.
 export async function setupDone(userId: string): Promise<boolean> {
   const { data, error } = await supabase.from('profiles').select('setup_completed_at').eq('id', userId).maybeSingle();
-  if (error || !data) return true;
+  // Alan yok (eski sunucu) ya da profil yok: bitmiş sayılır. Başka hata (ağ): çağıran yeniden dener, bitmiş sayılmaz.
+  if (error?.code === '42703' || (!error && !data)) return true;
+  if (error) throw new Error(error.message);
   return !!(data as any).setup_completed_at;
 }
 

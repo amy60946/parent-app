@@ -9,7 +9,7 @@ import { Avatar, IconButton } from '../components/ui';
 import Sheet from '../components/Sheet';
 import Dialog from '../components/Dialog';
 import PushAsk from '../components/PushAsk';
-import { useStore, Task, Child, ReviewDecision, ReviewExtra } from '../store';
+import { useStore, Task, Child, ReviewDecision, ReviewExtra, CompletionStatus } from '../store';
 import { formatTR, todayISO } from '../dates';
 import { supabase } from '../lib/supabase';
 import { shouldAskPush } from '../lib/notifications';
@@ -33,6 +33,9 @@ export default function ReviewScreen({ navigation, route }: any) {
   const { tasks, children, completions, review } = useStore();
   const [filter, setFilter] = useState<string | 'all'>(route?.params?.childId ?? 'all');
   const [open, setOpen] = useState<Item | null>(null); // ayrıntısı açık tamamlama
+  // Ayrıntı açıldığı andaki durum: karar bununla gider (açıkken öteki ebeveynin kararı gelirse sunucu reddeder)
+  const seenAtOpen = useRef<{ key: string; status: string } | null>(null);
+  useEffect(() => { seenAtOpen.current = open ? { key: open.key, status: completions[open.key] ?? 'none' } : null; }, [open?.key]); // eslint-disable-line react-hooks/exhaustive-deps
   const [ask, setAsk] = useState<Item | null>(null); // bildirim ön sorusu, ardından ayrıntı açılır
   const [party, setParty] = useState<string | null>(null); // ilk onay kutlaması (çocuğun adı)
   const [tip, setTip] = useState(false);
@@ -92,7 +95,7 @@ export default function ReviewScreen({ navigation, route }: any) {
     setRowBusy(x.key, true);
     // Satır istek giderken de yerinde kalsın (store iyimser olarak 'approved' yazar; done'da yoksa liste kayardı)
     setDone((d) => ({ ...d, [x.key]: Date.now() }));
-    const ok = await review(x.key, 'approved');
+    const ok = await review(x.key, 'approved', { expected: 'pending' });
     setRowBusy(x.key, false);
     if (!mounted.current) return ok;
     if (ok) {
@@ -113,7 +116,7 @@ export default function ReviewScreen({ navigation, route }: any) {
     if (busyRef.current[x.key] || !undoReady(Date.now(), done[x.key])) return; // onaydan sonra kısa süre kapalı
     tick();
     setRowBusy(x.key, true);
-    const ok = await review(x.key, 'pending');
+    const ok = await review(x.key, 'pending', { expected: 'approved' });
     setRowBusy(x.key, false);
     if (ok && mounted.current) setDone((d) => { const { [x.key]: _, ...rest } = d; return rest; });
   };
@@ -133,7 +136,8 @@ export default function ReviewScreen({ navigation, route }: any) {
   };
 
   const decide = async (x: Item, decision: ReviewDecision, extra?: ReviewExtra) => {
-    const ok = await review(x.key, decision, extra);
+    const seen = seenAtOpen.current?.key === x.key ? seenAtOpen.current.status : completions[x.key] ?? 'none';
+    const ok = await review(x.key, decision, { ...extra, expected: seen as CompletionStatus | 'none' });
     if (!ok) return false;
     setOpen(null);
     // Sayfa kapanırken ikinci pencere açılamaz (iOS): kapanış bitince kutlama

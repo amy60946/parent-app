@@ -11,16 +11,16 @@ import { colors, radius, shadow } from './theme';
 // Uzaktan ayar (ortak/sozlesme/admin.md "Uygulamaların okuması"): client_config('parent') açılışta ve öne gelişte okunur.
 // min_version > sürüm → "Güncelleme gerekli", maintenance → bakım ekranı, banner → kapatılabilir duyuru, flags → özellik aç/kapa.
 // Okunamazsa (ağ yok, sunucu eski) uygulama normal açılır; hiçbir şey engellenmez.
-type Config = { minVersion?: string; maintenance: boolean; banner?: string; flags: Record<string, boolean> };
+type Config = { minVersion?: string; maintenance: boolean; banner?: string; iosStoreUrl?: string; flags: Record<string, boolean> };
 const empty: Config = { maintenance: false, flags: {} };
 const version = Constants.expoConfig?.version ?? '0.0.0';
 const DISMISS_KEY = 'banner-dismissed';
-// Uygulama mağazaya çıkınca App Store adresi buraya; o zamana kadar TestFlight açılır
+// iOS: App Store adresi uzaktan ayardan (app.ios_store_url, yalnız https://apps.apple.com/…); yayından önce yoksa TestFlight
 async function updateApp() {
   try {
     if (Platform.OS === 'web') return window.location.reload();
     if (Platform.OS === 'ios') {
-      await Linking.openURL('itms-beta://');
+      await Linking.openURL(current.iosStoreUrl ?? 'itms-beta://');
       return;
     }
     const id = 'com.parentapp.ebeveyn';
@@ -52,6 +52,7 @@ async function fetchConfig(): Promise<Config> {
     minVersion: typeof app.min_version === 'string' ? app.min_version : undefined,
     maintenance: app.maintenance === true,
     banner: typeof app.banner === 'string' && app.banner.trim() ? app.banner.trim() : undefined,
+    iosStoreUrl: typeof app.ios_store_url === 'string' && /^https:\/\/apps\.apple\.com\/[\w/.-]+$/.test(app.ios_store_url) ? app.ios_store_url : undefined,
     flags,
   };
 }
@@ -61,6 +62,15 @@ const Ctx = createContext<Config>(empty);
 export const useFlag = (key: string) => useContext(Ctx).flags[key] === true;
 // Kanca dışında (ör. telefon bildirimine dokununca yönlendirme): son okunan ayar
 let current: Config = empty;
+
+// Geri alınamayan işlemden önce bayrağı sunucudan taze okur; okunamazsa hata fırlatır (bilinmiyor ≠ kapalı).
+// Sunucuda client_config hiç yoksa (PGRST202) bayrak kapalı sayılır.
+export async function flagFresh(key: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc('client_config', { p_app: 'parent' });
+  if (error?.code === 'PGRST202') return false;
+  if (error || !data) throw new Error('config');
+  return (data as any).flags?.[key] === true;
+}
 export const flagOn = (key: string) => current.flags[key] === true;
 // İlk okuma bitti mi (başarılı ya da değil): soğuk açılışta bildirime dokunulunca bayraklar okunmadan yönlendirme yapılmasın
 let markLoaded: () => void = () => {};

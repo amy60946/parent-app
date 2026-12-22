@@ -208,25 +208,34 @@ function AbcForm({ onDone, defaultChild, links, goals }: { onDone: () => void; d
       Alert.alert('Kayıt başlatılamadı', errorText(e));
     }
   };
-  const stopRec = async () => {
+  // Kaydı bitirir ve kaydı döndürür: Kaydet, kayıt sürerken basılınca durumu beklemeden bu değeri kullanır
+  const stopRec = async (): Promise<{ uri: string; durationMs: number } | null> => {
     const durationMs = recorder.getStatus().durationMillis;
     setRecording(false);
     try { await recorder.stop(); } finally { await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }); }
-    if (recorder.uri && durationMs > 500) setAudio({ uri: recorder.uri, durationMs });
+    const got = recorder.uri && durationMs > 500 ? { uri: recorder.uri, durationMs } : null;
+    if (got) setAudio(got);
+    return got;
   };
 
   const toggleChild = (id: string) => setChildIds((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
 
+  const saving = useRef(false); // kayıt durdurulurken ikinci Kaydet yeni kayıt açmasın
   const save = async () => {
-    if (!familyId || !allow('abc')) return;
+    if (saving.current || !familyId || !allow('abc')) return;
     if (!childIds.length) return Alert.alert('Hangi çocuk(lar)la ilgili olduğunu seç');
-    if (!b.trim() && !audio) return Alert.alert('Ne olduğunu kısaca yaz ya da sesli anlat');
-    if (recording) await stopRec();
+    saving.current = true;
     setBusy(true);
     try {
+      let voice = audio;
+      if (recording) {
+        try { voice = (await stopRec()) ?? audio; }
+        catch { voice = audio; }
+      }
+      if (!b.trim() && !voice) { Alert.alert('Ne olduğunu kısaca yaz ya da sesli anlat'); return; }
       await addAbc(familyId, session?.user.id, {
         childIds, date, dayPart: part, antecedent: a, behavior: b.trim() || 'Sesli kayıt', consequence: c, intensity,
-        audio: audio ?? undefined,
+        audio: voice ?? undefined,
         goals: Object.fromEntries(Object.entries(goalOf).filter(([id]) => childIds.includes(id))),
       });
       if (goalKids.length && !goalKids.some((id) => goalOf[id])) track('observation.goal_skip');
@@ -245,6 +254,7 @@ function AbcForm({ onDone, defaultChild, links, goals }: { onDone: () => void; d
     } catch (e) {
       Alert.alert('Kaydedilemedi', errorText(e));
     } finally {
+      saving.current = false;
       setBusy(false);
     }
   };
@@ -327,7 +337,7 @@ function AbcForm({ onDone, defaultChild, links, goals }: { onDone: () => void; d
             <>
               <View style={styles.recDot} />
               <Text style={{ flex: 1, color: colors.text, fontVariant: ['tabular-nums'] }}>Kaydediliyor · {mmss(recMs)}</Text>
-              <Pressable onPress={stopRec} style={styles.recBtn} accessibilityLabel="Kaydı bitir">
+              <Pressable onPress={() => { stopRec(); }} style={styles.recBtn} accessibilityLabel="Kaydı bitir">
                 <Ionicons name="stop" size={18} color={colors.onInk} />
               </Pressable>
             </>
