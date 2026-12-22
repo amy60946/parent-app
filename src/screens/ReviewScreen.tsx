@@ -15,7 +15,8 @@ import { supabase } from '../lib/supabase';
 import { shouldAskPush } from '../lib/notifications';
 import { isFirstApproval } from '../lib/firsts';
 import { afterModal } from '../lib/modal';
-import { tapLight, tick, tap } from '../lib/haptics';
+import { tapLight, tick, tap, success } from '../lib/haptics';
+import { EnterRow, FadeTo, PopIn } from '../components/Motion';
 import { UNDO_LOCK_MS, reviewRows, headerLabel, bulkTitle, undoReady } from '../lib/quickApprove';
 
 type Item = { key: string; task: Task; child: Child; date: string };
@@ -109,6 +110,7 @@ export default function ReviewScreen({ navigation, route }: any) {
     if (busyRef.current[x.key] || completions[x.key] !== 'pending') return;
     tapLight();
     const ok = await approveInPlace(x);
+    if (ok) success();
     if (ok && mounted.current && (await isFirstApproval())) setParty(x.child.name);
   };
 
@@ -166,14 +168,16 @@ export default function ReviewScreen({ navigation, route }: any) {
         ))}
       </ScrollView>
 
-      {/* Başlık satırı kaydırınca da görünür (ScrollView dışında); bekleyen yoksa gizli */}
+      {/* Başlık satırı kaydırınca da görünür (ScrollView dışında); bekleyen ve onaylanan yoksa gizli, bekleyen yoksa düğme gizli */}
       {header && (
         <View style={styles.listHead}>
           <Text style={styles.listHeadText} numberOfLines={2}>{header}</Text>
+          {pending.length > 0 && (
           <Pressable onPress={() => { tick(); setBulk(pending); }} style={styles.allBtn} accessibilityRole="button" accessibilityLabel={`Hepsini onayla, ${pending.length} adım`} hitSlop={6}>
             <Ionicons name="checkmark-done" size={16} color={colors.onInk} />
             <Text style={styles.allBtnText}>Hepsini onayla ({pending.length})</Text>
           </Pressable>
+          )}
         </View>
       )}
 
@@ -198,16 +202,17 @@ export default function ReviewScreen({ navigation, route }: any) {
               </Pressable>
             </View>
           )}
-          {rows.map((x) => {
+          {rows.map((x, i) => {
             const approved = completions[x.key] === 'approved';
             const rowBusy = !!busy[x.key];
             const undoOn = approved && !rowBusy && undoReady(Date.now(), done[x.key]);
             return (
-              <View key={x.key} style={styles.row}>
+              <EnterRow key={x.key} index={i} style={styles.row}>
+                <FadeTo value={approved ? 0.45 : 1} style={{ flex: 1 }}>
                 <Pressable
                   onPress={() => openDetail(x)}
                   disabled={approved || rowBusy}
-                  style={[styles.rowMain, approved && { opacity: 0.45 }]}
+                  style={styles.rowMainIn}
                   accessibilityRole="button"
                   accessibilityLabel={approved ? `${x.task.title}, ${x.child.name}: onaylandı` : `${x.task.title}, ${x.child.name}: incele`}
                 >
@@ -217,7 +222,10 @@ export default function ReviewScreen({ navigation, route }: any) {
                       {x.task.title}
                     </Text>
                     {approved ? (
-                      <Text style={{ fontSize: 12, color: colors.ok, fontWeight: '700', marginTop: 2 }}>Onaylandı</Text>
+                      <PopIn style={{ flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 2, alignSelf: 'flex-start' }}>
+                        <Ionicons name="checkmark-circle" size={13} color={colors.ok} />
+                        <Text style={{ fontSize: 12, color: colors.ok, fontWeight: '700' }}>Onaylandı</Text>
+                      </PopIn>
                     ) : (
                       <Text style={{ fontSize: 12, color: colors.muted, marginTop: 2 }}>
                         {x.child.name} · {formatTR(x.date)}
@@ -227,6 +235,7 @@ export default function ReviewScreen({ navigation, route }: any) {
                   {/* Ok belirgin: ipucu kapandıktan sonra da "dokununca ayrıntı açılır" anlaşılsın */}
                   {!approved && <Ionicons name="chevron-forward" size={18} color={colors.muted} />}
                 </Pressable>
+                </FadeTo>
                 {approved ? (
                   <Pressable onPress={() => undo(x)} disabled={!undoOn} style={[styles.undoBtn, !undoOn && { opacity: 0.4 }]} accessibilityRole="button" accessibilityLabel={`${x.task.title} onayını geri al`} accessibilityState={{ disabled: !undoOn }} hitSlop={6}>
                     <Text style={styles.undoText}>Geri al</Text>
@@ -236,7 +245,7 @@ export default function ReviewScreen({ navigation, route }: any) {
                     <Ionicons name="checkmark" size={20} color={colors.onInk} />
                   </Pressable>
                 )}
-              </View>
+              </EnterRow>
             );
           })}
           </>
@@ -422,6 +431,7 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', gap: 8, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, marginTop: 10 },
   action: { flex: 1, height: 56, borderRadius: radius.pill, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center', gap: 2 },
   rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  rowMainIn: { flexDirection: 'row', alignItems: 'center', gap: 12 }, // FadeTo (flex: 1) içinde
   undoBtn: { minWidth: 38, height: 38, paddingHorizontal: 12, borderRadius: 19, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
   undoText: { fontSize: 13, fontWeight: '700', color: colors.text },
   listHead: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 20, paddingRight: 20 + 14, paddingBottom: 12 },

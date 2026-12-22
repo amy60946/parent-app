@@ -22,6 +22,7 @@ import { COLUMN } from '../components/Column';
 import { useTabBarScroll } from '../lib/tabBarScroll';
 import { tick, tap } from '../lib/haptics';
 import { declineReasonText, useDeclineReasons } from '../lib/declineReasons';
+import { useReduceMotion } from '../lib/motion';
 
 const HINT_KEY = 'hint-plus-longpress-v2';
 const NEW_REWARD_KEY = 'hint-reward-new';
@@ -144,11 +145,13 @@ export default function TasksScreen({ navigation, route }: any) {
   const shift = useRef(new Animated.Value(0)).current; // 0 açık, 1 gizli
   const lastY = useRef(0);
   const collapsedRef = useRef(false);
+  const reduce = useReduceMotion(); // "Hareketi azalt": süzgeç şeridi kaymadan yer değiştirir
+  const reduceRef = useRef(reduce); reduceRef.current = reduce;
   const setFilters = React.useCallback((hide: boolean) => {
     if (collapsedRef.current === hide) return;
     collapsedRef.current = hide;
     setCollapsed(hide);
-    Animated.timing(shift, { toValue: hide ? 1 : 0, duration: 220, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    Animated.timing(shift, { toValue: hide ? 1 : 0, duration: reduceRef.current ? 0 : 220, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   }, [shift]);
   const onScrollY = React.useCallback((y: number) => {
     const dy = y - lastY.current;

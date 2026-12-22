@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Svg, { Defs, LinearGradient, RadialGradient, Stop, Rect, Circle, Path, G, Ellipse } from 'react-native-svg';
+import { useReduceMotion } from '../lib/motion';
 
 // Masal dünyası arka planı: alacakaranlık gökyüzü, ay, yıldızlar, uzak şato,
 // katmanlı tepeler ve tepede parlayan küçük bir filiz. Tamamen vektör; her ekran
@@ -27,8 +28,10 @@ export default function FairyScene() {
   const { width, height } = useWindowDimensions();
   const twinkle = useRef(new Animated.Value(0)).current;
   const float = useRef(new Animated.Value(0)).current;
+  const reduce = useReduceMotion(); // "Hareketi azalt" açıksa sahne durur
 
   useEffect(() => {
+    if (reduce) { twinkle.setValue(0.5); float.setValue(0.5); return; }
     const loop = (v: Animated.Value, ms: number) =>
       Animated.loop(Animated.sequence([
         Animated.timing(v, { toValue: 1, duration: ms, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
@@ -38,7 +41,7 @@ export default function FairyScene() {
     const b = loop(float, 3400);
     a.start(); b.start();
     return () => { a.stop(); b.stop(); };
-  }, [twinkle, float]);
+  }, [twinkle, float, reduce]);
 
   // Ekranı tamamen kapla (kenarlardan taşan kısım kırpılır)
   const scale = Math.max(width / W, height / H);

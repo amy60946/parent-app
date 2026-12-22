@@ -17,7 +17,8 @@ test('onaylanan satır yerinde kalır, sıra kaymaz', () => {
 test('başlık yazısı', () => {
   assert.equal(headerLabel(6, 0), '6 adım bekliyor');
   assert.equal(headerLabel(5, 1), '5 bekliyor · 1 onaylandı');
-  assert.equal(headerLabel(0, 3), null);
+  assert.equal(headerLabel(0, 3), '3 onaylandı');
+  assert.equal(headerLabel(0, 0), null);
   assert.equal(bulkTitle(6), '6 adım onaylansın mı?');
 });
 

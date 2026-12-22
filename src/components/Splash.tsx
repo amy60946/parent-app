@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { View, Text, Image, Animated, Easing, StyleSheet } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { colors } from '../theme';
+import { useReduceMotion } from '../lib/motion';
 
 // Açılış ekranı (kullanıcı isteği 28 Ekim 2026: "bizim görsellerimizle, ParentApp olduğu için çocukça olmasın"; görünen ad 9 Kasım 2026'dan beri Moyo):
 // yerel açılış görseliyle birebir aynı yerleşim (marka laciverti #16113A zemin, "moyo" sözcük logosu; assets/splash-icon.png,
@@ -12,10 +13,14 @@ const BRAND_BG = '#16113A'; // app.json splash backgroundColor ile aynı (brand/
 export default function Splash() {
   const fade = useRef(new Animated.Value(0)).current;
   const line = useRef(new Animated.Value(0)).current;
+  const reduce = useReduceMotion(); // "Hareketi azalt" açıksa yazı hemen görünür, çizgi akmaz
   useEffect(() => {
-    Animated.timing(fade, { toValue: 1, duration: 500, delay: 350, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-    Animated.loop(Animated.timing(line, { toValue: 1, duration: 1400, easing: Easing.inOut(Easing.cubic), useNativeDriver: true })).start();
-  }, [fade, line]);
+    if (reduce) { fade.setValue(1); return; }
+    const f = Animated.timing(fade, { toValue: 1, duration: 500, delay: 350, easing: Easing.out(Easing.cubic), useNativeDriver: true });
+    const l = Animated.loop(Animated.timing(line, { toValue: 1, duration: 1400, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }));
+    f.start(); l.start();
+    return () => { f.stop(); l.stop(); };
+  }, [fade, line, reduce]);
   return (
     <View style={styles.root} accessibilityLabel="Moyo açılıyor">
       <StatusBar style="light" />
