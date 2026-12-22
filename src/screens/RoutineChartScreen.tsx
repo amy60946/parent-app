@@ -10,13 +10,13 @@ import { STYLE } from '../chart/style';
 
 // Telefon ve tablet: düzenleyici uygulama içi sayfada çalışır. Sayfa ağa çıkmaz (CSP), başka adrese gitmez;
 // yalnız hazır PDF'i verir. PDF önbellekte kendi klasöründedir. iOS'ta iş bitince silinir; Android yazdırma / paylaşma
-// penceresi dosyayı sonradan okur, bu yüzden orada her PDF ayrı dosyadır ve bir saatten eskiler sonraki açılışta silinir.
+// penceresi dosyayı sonradan okur, bu yüzden orada her PDF ayrı klasördedir (adı oluşturulma anı) ve bir saatten eskiler sonraki açılışta silinir.
 const HOUR = 3600000;
 const folder = () => new Directory(Paths.cache, 'rutin-cizelgesi');
 function clean() {
   try {
     const d = folder();
-    if (d.exists) d.list().forEach((f) => { if (Platform.OS === 'ios' || Date.now() - Number(/-(\d+)\.pdf$/.exec(f.uri)?.[1] ?? 0) > HOUR) f.delete(); });
+    if (d.exists) d.list().forEach((f) => { if (Platform.OS === 'ios' || Date.now() - (Number(f.name) || 0) > HOUR) f.delete(); });
   } catch { /* önbelleği sistem de boşaltır */ }
 }
 
@@ -33,8 +33,9 @@ function Editor({ data }: { data: ChartData }) {
     try {
       const m = JSON.parse(e.nativeEvent.data) as { is: 'yazdir' | 'paylas'; pdf: string };
       clean();
-      folder().create({ intermediates: true, idempotent: true });
-      const f = new File(folder(), `moyo-rutin-cizelgesi-${Date.now()}.pdf`); // dosya adında çocuğun adı yok
+      const d = new Directory(folder(), String(Date.now()));
+      d.create({ intermediates: true, idempotent: true });
+      const f = new File(d, 'moyo-rutin-cizelgesi.pdf'); // dosya adında çocuğun adı yok
       f.create(); f.write(m.pdf, { encoding: 'base64' });
       if (m.is === 'yazdir') {
         // iOS'ta yazıcı penceresini kapatmak da hata döndürür; vazgeçmek uyarı göstermez
