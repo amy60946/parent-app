@@ -279,7 +279,7 @@
   function kagitCiz() { if (!bekleyen) bekleyen = requestAnimationFrame(function () { bekleyen = 0; kagitHemen(); }); }
 
   /* ---------- yazdır ve PDF ---------- */
-  $('r-yazdir').addEventListener('click', function () { try { if (bekleyen) kagitHemen(); } catch (e) { $('r-cikis-durum').textContent = 'Çizelge hazırlanamadı. Sayfayı yenileyip yeniden deneyin.'; return; } window.print(); });
+  $('r-yazdir').addEventListener('click', function () { if (AYAR.cikar) { cikar('yazdir'); return; } try { if (bekleyen) kagitHemen(); } catch (e) { $('r-cikis-durum').textContent = 'Çizelge hazırlanamadı. Sayfayı yenileyip yeniden deneyin.'; return; } window.print(); });
   function pdf() {
     var parca = [], yer = 0, adres = [], n = kagitlar.children.length;
     function ekle(p) { if (typeof p === 'string') { var u = new Uint8Array(p.length); for (var i = 0; i < p.length; i++) u[i] = p.charCodeAt(i) & 255; p = u; } parca.push(p); yer += p.length; }
@@ -300,7 +300,10 @@
     ekle('trailer\n<< /Size ' + adres.length + ' /Root 1 0 R >>\nstartxref\n' + x + '\n%%EOF');
     return new Blob(parca, { type: 'application/pdf' });
   }
+  /* telefon uygulaması: PDF'i uygulama yazdırır ya da paylaşır */
+  function cikar(is) { try { if (bekleyen) kagitHemen(); AYAR.cikar(is, pdf()); } catch (e) { $('r-cikis-durum').textContent = 'Çizelge hazırlanamadı. Ekranı kapatıp yeniden deneyin.'; } }
   $('r-indir').addEventListener('click', function () {
+    if (AYAR.cikar) { cikar('paylas'); return; }
     try {
       if (bekleyen) kagitHemen();
       var u = URL.createObjectURL(pdf()), a = document.createElement('a');

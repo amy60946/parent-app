@@ -1,6 +1,6 @@
 import 'react-native-gesture-handler';
 import React from 'react';
-import { Platform, Alert, AppState } from 'react-native';
+import { Alert, AppState } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import './src/lib/webAlert';
 import { NavigationContainer, DefaultTheme, createNavigationContainerRef } from '@react-navigation/native';
@@ -309,7 +309,7 @@ function Main() {
       <Stack.Screen name="CreateTask" component={CreateTaskScreen} options={{ presentation: 'modal' }} />
       <Stack.Screen name="TaskDetails" component={TaskDetailsScreen} options={{ presentation: 'modal' }} />
       <Stack.Screen name="Routine" component={RoutineScreen} options={{ presentation: 'modal' }} />
-      {Platform.OS === 'web' && <Stack.Screen name="RoutineChart" component={RoutineChartScreen} />}
+      <Stack.Screen name="RoutineChart" component={RoutineChartScreen} options={{ gestureEnabled: false }} />
       <Stack.Screen name="Stones" component={StonesScreen} />
       <Stack.Screen name="GiftShop" component={GiftShopScreen} />
       <Stack.Screen name="LegalUpdate" component={LegalUpdateScreen} options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />

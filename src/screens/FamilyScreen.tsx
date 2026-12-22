@@ -280,6 +280,12 @@ function ChildInfo({ id }: { id: string }) {
         <Text style={{ flex: 1, fontSize: 15, fontWeight: '600', color: colors.text }}>Güneş Taşı · {stones ?? '–'}</Text>
         <Text style={{ fontSize: 13, color: colors.muted }}>Hesap ›</Text>
       </Pressable>
+      <Pressable onPress={() => navigation.navigate('RoutineChart', { childId: c.id })} style={styles.abcRow} accessibilityRole="button"
+        accessibilityLabel={`${c.name} için rutin çizelgesi yazdır`}>
+        <Ionicons name="print-outline" size={20} color={colors.ink} />
+        <Text style={{ flex: 1, fontSize: 15, fontWeight: '600', color: colors.text }}>Rutin çizelgesi yazdır</Text>
+        <Text style={{ fontSize: 13, color: colors.muted }}>Aç ›</Text>
+      </Pressable>
       <Pressable onPress={() => navigation.navigate('Abc', { new: true, childId: c.id })} style={styles.abcRow}
         accessibilityLabel={`${c.name} için davranış kaydı ekle`}>
         <Ionicons name="document-text-outline" size={20} color={colors.ink} />
