@@ -20,9 +20,21 @@
   function $(id) { return document.getElementById(id); }
   var tahta = $('r-tahta'), hazir = $('r-hazir'), kagitlar = $('r-kagitlar'), durum = $('r-durum'), pencere = $('r-pencere');
 
+  /* parça = [dolgu, yol, çizgi kalınlığı, döndürme]; dolgu renk ya da geçiş (resimler.js) */
+  var gecisNo = 0;
   function svg(k) {
-    return '<svg viewBox="0 0 100 100" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round" style="background:' + R[k].zemin + '">' +
-      R[k].parca.map(function (p) { return p[2] ? '<path fill="none" stroke="' + p[0] + '" stroke-width="' + p[2] + '" d="' + p[1] + '"/>' : '<path fill="' + p[0] + '" d="' + p[1] + '"/>'; }).join('') + (R[k].simge ? '<text x="50" y="54" font-size="56" text-anchor="middle" dominant-baseline="central">' + R[k].simge + '</text>' : '') + '</svg>';
+    var tanim = '', ic = R[k].parca.map(function (p) {
+      var r = p[0];
+      if (r.g) {
+        var n = 'rg' + (++gecisNo), g = r.g, ad = g.length === 3 ? 'radial' : 'linear';
+        tanim += '<' + ad + 'Gradient id="' + n + '" gradientUnits="userSpaceOnUse" ' + (g.length === 3 ? 'cx="' + g[0] + '" cy="' + g[1] + '" r="' + g[2] + '"' : 'x1="' + g[0] + '" y1="' + g[1] + '" x2="' + g[2] + '" y2="' + g[3] + '"') + '>' +
+          r.c.map(function (c, i) { return '<stop offset="' + i / (r.c.length - 1) + '" stop-color="' + c + '"/>'; }).join('') + '</' + ad + 'Gradient>';
+        r = 'url(#' + n + ')';
+      }
+      return '<path ' + (p[3] ? 'transform="rotate(' + p[3].join(' ') + ')" ' : '') + (p[2] ? 'fill="none" stroke="' + r + '" stroke-width="' + p[2] + '"' : 'fill="' + r + '"') + ' d="' + p[1] + '"/>';
+    }).join('');
+    return '<svg viewBox="0 0 100 100" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round" style="background:' + R[k].zemin + '">' + (tanim && '<defs>' + tanim + '</defs>') + ic +
+      (R[k].simge ? '<text x="50" y="54" font-size="56" text-anchor="middle" dominant-baseline="central">' + R[k].simge + '</text>' : '') + '</svg>';
   }
   function dugme(sinif, metin, ne) { var b = document.createElement('button'); b.type = 'button'; b.className = sinif; b.textContent = metin; if (ne) b.addEventListener('click', ne); return b; }
   function bildir(metin, onceki) {
@@ -176,7 +188,12 @@
   }
   function resim(x, k, sol, ust, boy) {
     x.save(); kutu(x, sol, ust, boy, boy, boy * .2, R[k].zemin); x.clip(); x.translate(sol, ust); x.scale(boy / 100, boy / 100); x.lineCap = x.lineJoin = 'round';
-    R[k].parca.forEach(function (p) { var y = new Path2D(p[1]); if (p[2]) { x.strokeStyle = p[0]; x.lineWidth = p[2]; x.stroke(y); } else { x.fillStyle = p[0]; x.fill(y); } });
+    R[k].parca.forEach(function (p) {
+      var y = new Path2D(p[1]), r = p[0], g = r.g, d = p[3];
+      if (g) { var t = g.length === 3 ? x.createRadialGradient(g[0], g[1], 0, g[0], g[1], g[2]) : x.createLinearGradient(g[0], g[1], g[2], g[3]); r.c.forEach(function (c, i) { t.addColorStop(i / (r.c.length - 1), c); }); r = t; }
+      x.save(); if (d) { x.translate(d[1], d[2]); x.rotate(d[0] * Math.PI / 180); x.translate(-d[1], -d[2]); }
+      if (p[2]) { x.strokeStyle = r; x.lineWidth = p[2]; x.stroke(y); } else { x.fillStyle = r; x.fill(y); } x.restore();
+    });
     if (R[k].simge) { x.fillStyle = INK; x.font = '56px ' + FONT; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(R[k].simge, 50, 54); } x.restore();
   }
   /* Yazıyı alana sığdırır: önce satıra böler, sığmazsa küçültür; tek uzun sözcük harften bölünür. */
