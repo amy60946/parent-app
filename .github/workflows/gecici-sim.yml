@@ -7,11 +7,8 @@ permissions:
   contents: read
 jobs:
   derle:
-    strategy:
-      fail-fast: false
-      matrix: { ayar: [var, yok] }
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,26 +20,30 @@ jobs:
           EXPO_PUBLIC_SUPABASE_KEY: sb_publishable_ornek
         run: |
           printf 'EXPO_PUBLIC_SUPABASE_URL=http://localhost:9999\nEXPO_PUBLIC_SUPABASE_KEY=sb_publishable_ornek\n' > .env
-          [ "${{ matrix.ayar }}" = var ] || sed -i '' 's/"enableSceneSupport": true/"enableSceneSupport": false/' app.json
           xc=$(ls -d /Applications/Xcode_27*.app | grep -vi beta | sort -V | tail -1); sudo xcode-select -s "$xc/Contents/Developer"; xcodebuild -version
-          CI=1 npx expo prebuild --platform ios --clean
-          w=$(ls -d ios/*.xcworkspace); n=$(basename "$w" .xcworkspace)
-          xcodebuild -workspace "$w" -scheme "$n" -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            ARCHS=arm64 ONLY_ACTIVE_ARCH=YES -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet build
-          cd build/Build/Products/Release-iphonesimulator && zip -qry "$RUNNER_TEMP/app.zip" *.app
+          for a in var yok; do
+            [ $a = var ] || sed -i '' 's/"enableSceneSupport": true/"enableSceneSupport": false/' app.json
+            CI=1 npx expo prebuild --platform ios --clean
+            w=$(ls -d ios/*.xcworkspace); n=$(basename "$w" .xcworkspace)
+            xcodebuild -workspace "$w" -scheme "$n" -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+              ARCHS=arm64 ONLY_ACTIVE_ARCH=YES -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet build
+            app=$(ls -d build/Build/Products/Release-iphonesimulator/*.app)
+            echo "SONUC $a scene: $(/usr/libexec/PlistBuddy -c 'Print :UIApplicationSceneManifest' "$app/Info.plist" 2>/dev/null | grep -c EXExpoAppSceneDelegate || true)"
+            mkdir -p "$RUNNER_TEMP/c/$a"; cp -R "$app" "$RUNNER_TEMP/c/$a/"
+          done
+          cd "$RUNNER_TEMP/c" && zip -qry ../app.zip var yok
       - uses: actions/upload-artifact@v4
-        with: { name: "app-${{ matrix.ayar }}", path: "${{ runner.temp }}/app.zip" }
+        with: { name: app, path: "${{ runner.temp }}/app.zip" }
   dene:
     needs: derle
-    if: always()
     strategy:
       fail-fast: false
-      matrix: { makine: [macos-26, xcode-27], ayar: [var, yok] }
+      matrix: { makine: [macos-26, xcode-27] }
     runs-on: ${{ matrix.makine }}
     timeout-minutes: 30
     steps:
       - uses: actions/download-artifact@v4
-        with: { name: "app-${{ matrix.ayar }}" }
+        with: { name: app }
       - name: Aç
         run: |
           mkdir -p o; unzip -qo app.zip; id=com.parentapp.ios
@@ -65,22 +66,25 @@ jobs:
             dev=$(xcrun simctl list devices available -j | python3 -c 'import json,sys;d=json.load(sys.stdin)["devices"];r=[x["udid"] for k,l in sorted(d.items()) if "iOS-'$v'-" in k for x in l if x["name"].startswith("iPhone")];print(r[-1] if r else "")')
             [ -n "$dev" ] || { echo "SONUC iOS $v: simulator yok"; continue; }
             xcrun simctl boot "$dev"; xcrun simctl bootstatus "$dev" -b >/dev/null; xcrun simctl list devices booted | grep -B1 Booted || true
-            xcrun simctl install "$dev" *.app
+            xcrun simctl install "$dev" var/*.app
             xcrun simctl spawn "$dev" defaults write com.apple.launchservices.schemeapproval "com.apple.CoreSimulator.CoreSimulatorBridge-->parentapp" -string $id
             xcrun simctl shutdown "$dev"; xcrun simctl boot "$dev"; xcrun simctl bootstatus "$dev" -b >/dev/null
             calis() { xcrun simctl spawn "$dev" launchctl list | grep -c "$id" || true; }
+            for a in var yok; do
+            xcrun simctl uninstall "$dev" $id || true; xcrun simctl install "$dev" $a/*.app
             xcrun simctl launch "$dev" $id || true; sleep 25
-            echo "SONUC iOS $v ayar=${{ matrix.ayar }} normal acilis calisiyor=$(calis)"
-            xcrun simctl io "$dev" screenshot o/$v-acilis.png || true
+            echo "SONUC iOS $v ayar=$a normal acilis calisiyor=$(calis)"
+            xcrun simctl io "$dev" screenshot o/$v-$a-acilis.png || true
             xcrun simctl terminate "$dev" $id || true; sleep 2
             once=$(grep -c "/auth/v1/verify" o/sunucu.txt || true)
             xcrun simctl openurl "$dev" "parentapp://auth?token_hash=pkce_0123456789abcdef0123456789abcdef0123456789abcdef01234567&type=signup" || true; sleep 25
-            echo "SONUC iOS $v ayar=${{ matrix.ayar }} baglantiyla acilis calisiyor=$(calis) dogrulama istegi=$(( $(grep -c "/auth/v1/verify" o/sunucu.txt || true) - once ))"
-            xcrun simctl io "$dev" screenshot o/$v-baglanti.png || true
+            echo "SONUC iOS $v ayar=$a baglantiyla acilis calisiyor=$(calis) dogrulama istegi=$(( $(grep -c "/auth/v1/verify" o/sunucu.txt || true) - once ))"
+            xcrun simctl io "$dev" screenshot o/$v-$a-baglanti.png || true
+            done
             xcrun simctl shutdown "$dev" || true
           done
           cp ~/Library/Logs/DiagnosticReports/Moyo* o/ 2>/dev/null || true
           for f in o/Moyo*.ips; do [ -f "$f" ] && { echo "COKUS $f"; grep -aoE '"(asi|termination)"[^}]*}' "$f" | cut -c1-500; }; done; true
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "ekran-${{ matrix.makine }}-${{ matrix.ayar }}", path: o }
+        with: { name: "ekran-${{ matrix.makine }}", path: o }
