@@ -5,45 +5,17 @@ on:
     branches: [claude/gecici-ios27]
 permissions:
   contents: read
+  actions: read
 jobs:
-  derle:
-    runs-on: xcode-27
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
-      - run: npm ci
-      - name: Derle
-        env:
-          EXPO_PUBLIC_SUPABASE_URL: http://localhost:9999
-          EXPO_PUBLIC_SUPABASE_KEY: sb_publishable_ornek
-        run: |
-          printf 'EXPO_PUBLIC_SUPABASE_URL=http://localhost:9999\nEXPO_PUBLIC_SUPABASE_KEY=sb_publishable_ornek\n' > .env
-          xc=$(ls -d /Applications/Xcode_27*.app | grep -vi beta | sort -V | tail -1); sudo xcode-select -s "$xc/Contents/Developer"; xcodebuild -version
-          for a in var yok; do
-            [ $a = var ] || sed -i '' 's/"enableSceneSupport": true/"enableSceneSupport": false/' app.json
-            CI=1 npx expo prebuild --platform ios --clean
-            w=$(ls -d ios/*.xcworkspace); n=$(basename "$w" .xcworkspace)
-            xcodebuild -workspace "$w" -scheme "$n" -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-              ARCHS=arm64 ONLY_ACTIVE_ARCH=YES -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet build
-            app=$(ls -d build/Build/Products/Release-iphonesimulator/*.app)
-            echo "SONUC $a scene: $(/usr/libexec/PlistBuddy -c 'Print :UIApplicationSceneManifest' "$app/Info.plist" 2>/dev/null | grep -c EXExpoAppSceneDelegate || true)"
-            mkdir -p "$RUNNER_TEMP/c/$a"; cp -R "$app" "$RUNNER_TEMP/c/$a/"
-          done
-          cd "$RUNNER_TEMP/c" && zip -qry ../app.zip var yok
-      - uses: actions/upload-artifact@v4
-        with: { name: app, path: "${{ runner.temp }}/app.zip" }
   dene:
-    needs: derle
     strategy:
       fail-fast: false
-      matrix: { makine: [macos-26, xcode-27] }
+      matrix: { makine: [macos-15, macos-26, xcode-27] }
     runs-on: ${{ matrix.makine }}
     timeout-minutes: 30
     steps:
       - uses: actions/download-artifact@v4
-        with: { name: app }
+        with: { name: app, run-id: 51057718102, github-token: "${{ github.token }}" }
       - name: Aç
         run: |
           mkdir -p o; unzip -qo app.zip; id=com.parentapp.ios
@@ -63,7 +35,7 @@ jobs:
           ls -d /Applications/Xcode_2*.app; xcrun simctl list runtimes | grep iOS || true
           for v in 26 27; do
             for xc in $(ls -d /Applications/Xcode_$v*.app 2>/dev/null | grep -vi beta | sort -V | tail -1); do sudo xcode-select -s "$xc/Contents/Developer"; done
-            dev=$(xcrun simctl list devices available -j | python3 -c 'import json,sys;d=json.load(sys.stdin)["devices"];r=[x["udid"] for k,l in sorted(d.items()) if "iOS-'$v'-" in k for x in l if x["name"].startswith("iPhone")];print(r[-1] if r else "")')
+            dev=$(xcrun simctl list devices available -j | python3 -c 'import json,sys;d=json.load(sys.stdin)["devices"];r=[x["udid"] for k,l in sorted(d.items()) if "iOS-'$v'-" in k for x in l if x["name"].startswith("iPhone") and "Duo" not in x["name"]];print(r[-1] if r else "")')
             [ -n "$dev" ] || { echo "SONUC iOS $v: simulator yok"; continue; }
             xcrun simctl boot "$dev"; xcrun simctl bootstatus "$dev" -b >/dev/null; xcrun simctl list devices booted | grep -B1 Booted || true
             xcrun simctl install "$dev" var/*.app
