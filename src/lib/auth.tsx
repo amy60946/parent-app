@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Alert, Platform } from 'react-native';
 import * as Linking from 'expo-linking';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -15,7 +15,7 @@ import { errorText } from './errors';
 import { clearPendingInvite } from './pendingInvite';
 import { clearPendingClinicInvite } from './clinicInvite';
 import { clearPendingGuestCode } from './guestPass';
-import { AUTH_WEB_URL, LINK_EXPIRED, LINK_INVALID, appLinkFor, isMobileBrowser, parseAuthLink, type OtpLink } from './authLink';
+import { AUTH_WEB_URL, LINK_EXPIRED, LINK_INVALID, appLinkFor, createRepeatGuard, isMobileBrowser, parseAuthLink, type LinkSource, type OtpLink } from './authLink';
 
 // E-postadaki bağlantıların dönüş adresi (ortak akislar.md 30, 14 Aralık 2026): platformdan bağımsız sabit https adresi
 // (ebeveyn.moyoapp.com.tr/auth). Bilgisayarda web sayfası açılır, iPhone / iPad'de Moyo yüklüyse Universal Link uygulamayı
@@ -172,9 +172,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // E-posta bağlantısından gelen oturumu kur (akislar.md 30). Güvenlik (denetim 22 Kasım 2026): bağlantıdaki hazır
   // access_token / refresh_token oturum açtırmaz; bağlantıdaki hata açıklaması gösterilmez (sahte uyarı yazdırılamasın).
-  const handleUrl = useCallback(async (url: string | null) => {
+  const repeated = useRef(createRepeatGuard());
+  const handleUrl = useCallback(async (url: string | null, source: LinkSource) => {
     const link = parseAuthLink(url);
-    if (!link) return;
+    if (!link || !url || repeated.current(url, source)) return;
     clearAuthParams();
     if (link.kind === 'error') return Alert.alert('Bağlantı açılamadı', link.expired ? LINK_EXPIRED : LINK_INVALID);
     if (link.kind === 'invalid') return Alert.alert('Bağlantı açılamadı', LINK_INVALID);
@@ -241,8 +242,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // Bekleyen davet kodları da silinir: aynı cihazda sonra giren hesap öncekinin kodunu kullanmasın (güvenlik denetimi 22 Kasım 2026)
       if (event === 'SIGNED_OUT') { setRecovery(false); setConfirmedEmail(null); storeLogOut(); clearPendingInvite().catch(() => {}); clearPendingClinicInvite(); clearPendingGuestCode(); }
     });
-    Linking.getInitialURL().then(handleUrl);
-    const sub = Linking.addEventListener('url', ({ url }) => handleUrl(url));
+    Linking.getInitialURL().then((url) => handleUrl(url, 'initial'));
+    const sub = Linking.addEventListener('url', ({ url }) => handleUrl(url, 'event'));
     return () => {
       data.subscription.unsubscribe();
       sub.remove();

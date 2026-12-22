@@ -14,6 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { columnLayout } from './src/components/Column';
 import LiquidTabBar from './src/components/LiquidTabBar';
 import { StoreProvider, useStore } from './src/store';
+import { createRepeatGuard, type LinkSource } from './src/lib/authLink';
 import { AuthProvider, useAuth, takeJustSignedUp } from './src/lib/auth';
 import { colors, PALETTE } from './src/theme';
 import { loadAppearance } from './src/lib/appearance';
@@ -403,9 +404,13 @@ function Root() {
 export default function App() {
   // Uzman davet bağlantısı oturumdan bağımsız yakalanır: kayıt/giriş bitince Main bağlar
   React.useEffect(() => {
-    const take = (url: string | null) => { const k = parseInviteUrl(url); if (k) setPendingClinicInvite(k); };
-    Linking.getInitialURL().then(take);
-    const sub = Linking.addEventListener('url', ({ url }) => take(url));
+    const repeated = createRepeatGuard(); // iOS scene düzeni: aynı bağlantı iki yoldan gelebilir
+    const take = (url: string | null, source: LinkSource) => {
+      const k = parseInviteUrl(url);
+      if (k && url && !repeated(url, source)) setPendingClinicInvite(k);
+    };
+    Linking.getInitialURL().then((url) => take(url, 'initial'));
+    const sub = Linking.addEventListener('url', ({ url }) => take(url, 'event'));
     return () => sub.remove();
   }, []);
   return (
