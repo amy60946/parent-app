@@ -104,7 +104,7 @@ function CarePlanInner({ navigation, route }: any) {
     const [taskId, cid, day] = k.split('|');
     return st === 'approved' && r.taskIds.includes(taskId) && (!childId || cid === childId) && day >= weekStart && day <= today;
   }).length;
-  const openTasks = () => navigation.navigate('Tabs', { screen: 'Maceralar', params: childId ? { filter: childId, date: today } : { date: today } });
+  const openTasks = () => navigation.popTo('Tabs', { screen: 'Maceralar', params: childId ? { filter: childId, date: today } : { date: today } });
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.header}>

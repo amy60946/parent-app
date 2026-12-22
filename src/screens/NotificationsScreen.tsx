@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, FlatList, Pressable, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { StackActions } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, glass } from '../theme';
 import { IconButton } from '../components/ui';
@@ -98,7 +99,9 @@ function nudgeTarget(kind: unknown): [string, object?] {
 }
 export function openNotification(navigation: any, n: Pick<AppNotification, 'kind' | 'data'>) {
   const t = notificationTarget(n);
-  if (t) navigation.navigate(...t);
+  // Sekmeler yığının dibinde: yeni bir sekme kopyası açılmasın, üstteki ekranlar kapanıp oraya dönülür (React Navigation 7)
+  if (t?.[0] === 'Tabs') navigation.dispatch(StackActions.popTo('Tabs', t[1] as object | undefined));
+  else if (t) navigation.navigate(...t);
   return !!t;
 }
 

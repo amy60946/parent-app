@@ -54,7 +54,7 @@ export default function LegalDocsScreen({ navigation }: any) {
         <Text style={[styles.h, { marginTop: 6 }]}>Verdiğin izinler</Text>
         <Text style={styles.cap}>Bu izinler isteğe bağlıdır. Geri aldığında uygulamayı kullanmaya devam edersin; ilgili paylaşım hemen durur.</Text>
         <View style={styles.list}>
-          <Pressable onPress={() => navigation.navigate('Tabs', { screen: 'Uzmanım' })} style={styles.row} accessibilityRole="button">
+          <Pressable onPress={() => navigation.popTo('Tabs', { screen: 'Uzmanım' })} style={styles.row} accessibilityRole="button">
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={styles.h}>Uzman paylaşımı ve önceki uzman kayıtları</Text>
               <Text style={styles.cap}>Uzmanım sekmesinde görür, durdurur ya da kapatırsın</Text>
