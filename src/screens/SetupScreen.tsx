@@ -27,6 +27,7 @@ import { useKeyboardHeight } from '../lib/useKeyboardHeight';
 import ChildAvatarPicker, { LocalPhoto } from '../components/ChildAvatarPicker';
 import { uploadChildPhoto } from '../lib/avatarPhoto';
 import { tick, tap } from '../lib/haptics';
+import { useReduceMotion } from '../lib/motion';
 
 // İlk kurulum (kullanıcı kararları 27 Ekim 2026; ortak/sozlesme/akislar.md 16):
 // aile soruları → sıradaki (çocuğunu ekle / kodum var) → çocuk (uzman daveti ya da form) → çocuk soruları → çocukların
@@ -214,9 +215,10 @@ function Shell({ children, onBack, progress, onSkip }: { children: React.ReactNo
 // İlerleme çubuğu: değer değişince kayarak dolar (adımlar arası geçiş akıcı görünsün)
 function Progress({ value }: { value: number }) {
   const w = useRef(new Animated.Value(value)).current;
+  const reduce = useReduceMotion();
   useEffect(() => {
-    Animated.timing(w, { toValue: value, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
-  }, [value, w]);
+    Animated.timing(w, { toValue: value, duration: reduce ? 0 : 260, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+  }, [value, w, reduce]);
   return (
     <View style={styles.track} accessibilityLabel={`İlerleme yüzde ${Math.round(value * 100)}`}>
       <Animated.View style={[styles.fill, { width: w.interpolate({ inputRange: [0, 1], outputRange: ['4%', '100%'], extrapolate: 'clamp' }) }]} />
@@ -298,10 +300,12 @@ export function Questionnaire({ steps, childId, onDone, onBackFirst }: {
   // yeni adım ilk karede saydam ve hafif kaymış çizilir, sonra yerine akar (yerel animasyon).
   const anim = useRef(new Animated.Value(1)).current;
   const dir = useRef(1);
+  const reduce = useReduceMotion();
   useLayoutEffect(() => {
+    if (reduce) { anim.setValue(1); return; }
     anim.setValue(0);
     Animated.timing(anim, { toValue: 1, duration: 240, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-  }, [i, anim]);
+  }, [i, anim, reduce]);
   const go = useCallback((to: number) => {
     advancing.current = false;
     if (to >= steps.length) return onDone();

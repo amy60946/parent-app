@@ -8,6 +8,7 @@ import { BottomTabBarHeightCallbackContext, type BottomTabBarProps } from '@reac
 import { colors } from '../theme';
 import { TAB_BAR_GAP, TAB_BAR_HEIGHT, setTabBarCompact, subscribeTabBarCompact } from '../lib/tabBarScroll';
 import { tick } from '../lib/haptics';
+import { useReduceMotion } from '../lib/motion';
 import { BottomFade, GLASS_CAPSULE, GlassFill, glassSurface } from './Glass';
 
 // Yüzen "liquid" sekme çubuğu (kullanıcı isteği 17 Kasım 2026: "instagram gibi liquid menü; ekran kullanımı yapılınca küçülsün
@@ -38,16 +39,6 @@ const CAPSULE_REST = 0.16;
 const CAPSULE_MOVING = 0.22;
 const FADE_ABOVE = 14;      // solma çubuğun üst kenarından bu kadar yukarıda başlar (Rutinler'deki yüzen "+" 16 yukarıda: ona değmez)
 
-function useReduceMotion() {
-  const [on, setOn] = useState(false);
-  useEffect(() => {
-    let live = true;
-    AccessibilityInfo.isReduceMotionEnabled().then((v) => { if (live) setOn(v); }).catch(() => {});
-    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', (v: boolean) => setOn(v));
-    return () => { live = false; sub?.remove(); };
-  }, []);
-  return on;
-}
 
 function useKeyboardOpen() {
   const [open, setOpen] = useState(false);

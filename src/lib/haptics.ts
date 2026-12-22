@@ -13,3 +13,8 @@ export function tap(): void {
 
 // Hızlı onay tikinde (30 Kasım 2026, "Moyo Ebeveyn: 2"); tap ile aynı.
 export function tapLight(): void { tap(); }
+
+// Sunucu onayı geldiğinde (adım onaylandı, ödül verildi): iOS'un "başarılı" titreşimi. Yalnız sonuç başarılıysa.
+export function success(): void {
+  try { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); } catch { /* yok say */ }
+}

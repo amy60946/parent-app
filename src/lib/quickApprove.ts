@@ -17,7 +17,8 @@ export function reviewRows(status: Record<string, string | undefined>, done: Rea
 
 /** Başlık satırının sol yazısı; bekleyen yoksa başlık gizli (null) */
 export function headerLabel(pending: number, approved: number): string | null {
-  if (pending <= 0) return null;
+  // Son bekleyen onaylanınca şerit kaybolmaz ("n onaylandı" kalır): yoksa liste yukarı kayar, parmağın altına başka satır gelir
+  if (pending <= 0) return approved > 0 ? `${approved} onaylandı` : null;
   return approved > 0 ? `${pending} bekliyor · ${approved} onaylandı` : `${pending} adım bekliyor`;
 }
 
