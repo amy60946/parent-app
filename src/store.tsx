@@ -231,6 +231,17 @@ async function saveTasksChunk(items: { id: string; task: Row; children?: Assignm
   return { error };
 }
 
+// Zaman metni → mikrosaniye (Postgres hassasiyeti; REST "…T…+00:00" ve Realtime "… …+00" biçimleri). Okunamazsa -1.
+export const microsOf = (v: string) => {
+  const m = /^(\d{4}-\d\d-\d\d)[T ](\d\d:\d\d:\d\d)(?:\.(\d+))?(Z|[+-]\d\d(?::?\d\d)?)?$/.exec(v.trim());
+  if (!m) return -1;
+  let tz = m[4] ?? 'Z';
+  if (/^[+-]\d\d$/.test(tz)) tz += ':00'; else if (/^[+-]\d{4}$/.test(tz)) tz = `${tz.slice(0, 3)}:${tz.slice(3)}`;
+  const sec = Date.parse(`${m[1]}T${m[2]}${tz}`);
+  if (Number.isNaN(sec)) return -1;
+  return sec * 1000 + Number((m[3] ?? '').padEnd(6, '0').slice(0, 6));
+};
+
 const assignmentRows = (familyId: string, taskId: string, list: Assignment[]) =>
   list.map((a) => ({ task_id: taskId, child_id: a.childId, family_id: familyId, difficulty: a.difficulty, coins: a.coins }));
 
@@ -745,8 +756,7 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
     // Yalnız ekranda gösterilen en yeni iletiye kadar (sunucudan gelen created_at metni): çağrı sürerken gelen ileti
     // görülmeden okundu sayılmaz. Sunucu p_until'i bilmiyorsa (PGRST202) eskisi gibi.
     // Biçimler (REST / Realtime) farklı olabilir: zamanla karşılaştır, sunucunun metnini aynen gönder
-    const t = (v: string) => Date.parse(v.replace(' ', 'T').replace(/([+-]\d\d)$/, '$1:00')) || 0;
-    const until = unread.reduce((x, m) => (t(m.at) > t(x) || (t(m.at) === t(x) && m.at > x) ? m.at : x), unread[0].at);
+    const until = unread.reduce((x, m) => (microsOf(m.at) > microsOf(x) ? m.at : x), unread[0].at);
     const shown = new Set(unread.map((m) => m.id));
     const at = new Date().toISOString();
     setMessages((p) => p.map((m) => (shown.has(m.id) ? { ...m, readAt: at } : m)));
