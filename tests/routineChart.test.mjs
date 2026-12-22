@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chartGroups, pictureFor } from '../src/lib/routineChart.ts';
+import { firstOccurrence } from '../src/lib/taskSchedule.ts';
 import resim from '../src/chart/pictures.js';
 
 const t = (title, x = {}) => ({ title, emoji: '⭐', startDate: '2026-12-01', recurring: true, repeatKind: 'daily', repeatDays: [], sortOrder: 0, assignments: [{ childId: 'a' }], ...x });
-const kur = (l, c = 'a') => chartGroups(l, c, '2026-12-22', (x) => x.part, resim);
+const kur = (l, c = 'a') => chartGroups(l, c, '2026-12-22', (x) => x.part, resim, firstOccurrence);
 
 test('rutin kendi adı ve sırasıyla, ötekiler günün bölümüyle', () => {
   const r = (position) => ({ routine: { id: 'r1', title: 'Okul sabahı', position }, part: 'morning' });
@@ -27,4 +28,10 @@ test('haftaya kadar başlamayan adım girmez; günsüz haftalık adım başladı
 test('8 adımdan uzun grup bölünür, adım kaybolmaz', () => {
   const g = kur(Array.from({ length: 10 }, (_, i) => t('Adım ' + i, { sortOrder: i, part: 'noon' })));
   assert.deepEqual(g.map((x) => [x.key, x.title, x.steps.length]), [['rutin-1', 'Öğlen 1', 8], ['rutin-2', 'Öğlen 2', 2]]);
+});
+
+test('bir daha sırası gelmeyecek haftalık adım girmez', () => {
+  const pzt = { repeatKind: 'weekly', repeatDays: [1] }; // 22 Aralık 2026 Salı
+  assert.equal(kur([t('Piyano', { ...pzt, endDate: '2026-12-23' })]).length, 0);
+  assert.equal(kur([t('Piyano', { ...pzt, endDate: '2026-12-28' })]).length, 1);
 });

@@ -19,12 +19,12 @@ export function pictureFor(title: string, pictures: Record<string, { ara: RegExp
 const weekday = (iso: string) => new Date(`${iso}T12:00:00Z`).getUTCDay() || 7;
 export const emojiKey = (emoji: string) => `simge:${emoji}`;
 
-export function chartGroups<T extends ChartTask>(tasks: T[], childId: string, today: string, partOf: (t: T) => Part | undefined, pictures: Record<string, { ara: RegExp | null }>): ChartGroup[] {
+export function chartGroups<T extends ChartTask>(tasks: T[], childId: string, today: string, partOf: (t: T) => Part | undefined, pictures: Record<string, { ara: RegExp | null }>, next: (t: T, from: string) => string | undefined): ChartGroup[] {
   // Tek seferlik ve ayda bir adımlar haftalık çizelgeye uymaz
-  // Bu hafta içinde başlayacak adım girer (yeni eklenen "her cumartesi" gibi), daha sonra başlayacak girmez
+  // Önümüzdeki yedi günde sırası gelen adım girer (next = taskSchedule firstOccurrence); biten ve daha sonra başlayacak girmez
   const week = new Date(`${today}T12:00:00Z`); week.setUTCDate(week.getUTCDate() + 6);
   const until = week.toISOString().slice(0, 10);
-  const mine = tasks.filter((t) => t.recurring && t.repeatKind !== 'monthly' && t.startDate <= until && (!t.endDate || t.endDate >= today) && t.assignments.some((a) => a.childId === childId));
+  const mine = tasks.filter((t) => t.recurring && t.repeatKind !== 'monthly' && t.assignments.some((a) => a.childId === childId) && (next(t, today) ?? '9999') <= until);
   const step = (t: T): ChartStep => {
     const r = pictureFor(t.title, pictures) ?? (t.emoji ? emojiKey(t.emoji) : 'yildiz');
     return { r, ad: t.title, ilk: r, ...(t.repeatKind === 'weekly' ? { gunler: t.repeatDays.length ? t.repeatDays : [weekday(t.startDate)] } : {}) };

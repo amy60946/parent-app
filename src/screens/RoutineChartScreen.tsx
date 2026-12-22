@@ -1,20 +1,28 @@
 import React, { useEffect, useMemo, useRef } from 'react';
-import { Alert } from 'react-native';
+import { Alert, Platform } from 'react-native';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
-import { File, Paths } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 import ChartFrame, { ChartData, READY } from '../components/ChartFrame';
 import { PAGE } from '../chart/page';
 import { STYLE } from '../chart/style';
 
 // Telefon ve tablet: düzenleyici uygulama içi sayfada çalışır. Sayfa ağa çıkmaz (CSP), başka adrese gitmez;
-// yalnız hazır PDF'i verir. PDF önbellekte durur, ekran kapanınca silinir.
+// yalnız hazır PDF'i verir. PDF önbellekte kendi klasöründedir. iOS'ta iş bitince silinir; Android yazdırma / paylaşma
+// penceresi dosyayı sonradan okur, bu yüzden orada her PDF ayrı dosyadır ve bir saatten eskiler sonraki açılışta silinir.
+const HOUR = 3600000;
+const folder = () => new Directory(Paths.cache, 'rutin-cizelgesi');
+function clean() {
+  try {
+    const d = folder();
+    if (d.exists) d.list().forEach((f) => { if (Platform.OS === 'ios' || Date.now() - Number(/-(\d+)\.pdf$/.exec(f.uri)?.[1] ?? 0) > HOUR) f.delete(); });
+  } catch { /* önbelleği sistem de boşaltır */ }
+}
+
 function Editor({ data }: { data: ChartData }) {
   const busy = useRef(false);
-  const file = useRef<File | null>(null);
-  const drop = () => { try { if (file.current?.exists) file.current.delete(); } catch { /* önbelleği sistem de boşaltır */ } file.current = null; };
-  useEffect(() => drop, []);
+  useEffect(clean, []);
   const html = useMemo(() => {
     const json = JSON.stringify({ ...data, hazir: READY }).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, ' ');
     return PAGE.replace('__STIL__', () => `${STYLE} body { margin: 0; padding: 4px 16px calc(32px + env(safe-area-inset-bottom, 0px)); background: transparent; -webkit-text-size-adjust: 100%; }`).replace('__VERI__', () => json);
@@ -24,11 +32,10 @@ function Editor({ data }: { data: ChartData }) {
     busy.current = true;
     try {
       const m = JSON.parse(e.nativeEvent.data) as { is: 'yazdir' | 'paylas'; pdf: string };
-      drop();
-      const f = new File(Paths.cache, 'moyo-rutin-cizelgesi.pdf'); // dosya adında çocuğun adı yok
-      if (f.exists) f.delete();
+      clean();
+      folder().create({ intermediates: true, idempotent: true });
+      const f = new File(folder(), `moyo-rutin-cizelgesi-${Date.now()}.pdf`); // dosya adında çocuğun adı yok
       f.create(); f.write(m.pdf, { encoding: 'base64' });
-      file.current = f;
       if (m.is === 'yazdir') {
         // iOS'ta yazıcı penceresini kapatmak da hata döndürür; vazgeçmek uyarı göstermez
         await Print.printAsync({ uri: f.uri }).catch((err) => { if (!/did not complete|cancel/i.test(String(err?.message))) throw err; });
@@ -38,6 +45,7 @@ function Editor({ data }: { data: ChartData }) {
     } catch {
       Alert.alert('Çizelge açılamadı', 'Biraz sonra yeniden dene. Yazdırma olmazsa “PDF paylaş” ile kaydedip yazdırabilirsin.');
     } finally {
+      if (Platform.OS === 'ios') clean();
       busy.current = false;
     }
   };
@@ -52,7 +60,7 @@ function Editor({ data }: { data: ChartData }) {
       allowsLinkPreview={false}
       dataDetectorTypes="none"
       hideKeyboardAccessoryView={false}
-      incognito
+      incognito={Platform.OS === 'ios'} // Android'de bütün WebView çerezlerini siler
     />
   );
 }

@@ -5,6 +5,7 @@ import { colors } from '../theme';
 import { IconButton } from './ui';
 import { useStore, Task } from '../store';
 import { todayISO } from '../dates';
+import { firstOccurrence } from '../lib/taskSchedule';
 import { taskDayPartOf } from '../data/dayParts';
 import { chartGroups, emojiKey, ChartGroup } from '../lib/routineChart';
 import pictures, { Picture } from '../chart/pictures';
@@ -24,7 +25,7 @@ export default function ChartFrame({ navigation, route, children: body }: any & 
   useEffect(() => { if (!snap.length && tasks.length) setSnap(tasks); }, [tasks, snap.length]);
   const data = useMemo<ChartData | null>(() => {
     if (!child) return null;
-    const groups = chartGroups(snap, child.id, todayISO(), partOf, pictures);
+    const groups = chartGroups(snap, child.id, todayISO(), partOf, pictures, firstOccurrence);
     const simgeler: Record<string, Picture> = {};
     groups.forEach((g) => g.steps.forEach((s) => {
       if (!(s.r in pictures)) simgeler[s.r] = { ad: 'Uygulamadaki simge', zemin: '#EAE4FF', ara: null, parca: [], simge: s.r.slice(emojiKey('').length).replace(/[<>&"]/g, '') };
