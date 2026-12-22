@@ -19,8 +19,8 @@ SEC='/*
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY'
 # İçerik güvenlik politikası (CSP). Tanıtım sitesi: sayfalarda satır içi betik var, ölçüm betikleri yalnız çerez onayıyla
-# (cerez.js: Google etiketi, Meta pikseli); sayım Supabase'e gider. Sayfa başka siteye gömülemez, eklenti / base değiştirilemez.
-SITE_CSP="  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; media-src 'self' https:; connect-src 'self' https://*.supabase.co https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://www.facebook.com https://connect.facebook.net; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+# (cerez.js: Google etiketi, Meta pikseli); sayım Supabase'e gider; Cloudflare Web Analytics betiği Cloudflare'in eklediği betik. Sayfa başka siteye gömülemez, eklenti / base değiştirilemez.
+SITE_CSP="  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://connect.facebook.net https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; media-src 'self' https:; connect-src 'self' https://*.supabase.co https://cloudflareinsights.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://www.facebook.com https://connect.facebook.net; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 
 # Android App Links (ortak android/README.md): moyoapp.com.tr/d/* ve ebeveyn.moyoapp.com.tr/auth Android'de de Moyo'yu açsın.
 # Parmak izleri gizli değil (dosya herkese açık); virgülle ayrılır: yükleme anahtarı (Android derleme günlüğü "Yükleme anahtarı
@@ -112,7 +112,7 @@ ebeveyn)
   # Web uygulaması (Moyo Mercek'in uzman derlemesiyle aynı politika): betik yalnız kendi paketinden, bağlantı yalnız Supabase'e
   # (REST, Realtime wss, Edge Function, Storage); ses kaydı blob:, görsel / ses Supabase Storage'dan. RN Web stilleri satır içi.
   SB="${EXPO_PUBLIC_SUPABASE_URL%/}"; SBW="wss://${SB#https://}"
-  APP_CSP="  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: $SB; media-src 'self' blob: $SB; font-src 'self' data:; connect-src 'self' blob: $SB $SBW; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+  APP_CSP="  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: $SB; media-src 'self' blob: $SB; font-src 'self' data:; connect-src 'self' blob: $SB $SBW https://cloudflareinsights.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
   printf '%s\n%s\n  Permissions-Policy: camera=(self), microphone=(self), geolocation=()\n' "$SEC" "$APP_CSP" > "$OUT/_headers"
   # Universal Links (ortak akislar.md 30): e-postadaki https://ebeveyn.moyoapp.com.tr/auth bağlantısı Moyo yüklü
   # iPhone / iPad'de uygulamayı açar (app.json associatedDomains). Team ID gizli değil (kök alan adındaki AASA'da herkese açık);
