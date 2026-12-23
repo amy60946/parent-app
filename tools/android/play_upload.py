@@ -43,7 +43,7 @@ def upload(edits, package: str, aab: str, media) -> tuple:
     try:
         listed = [t["track"] for t in edits.tracks().list(packageName=package, editId=edit).execute().get("tracks", [])]
         track = pick_track(listed)
-        version = edits.bundles().upload(packageName=package, editId=edit, media_body=media(aab)).execute()["versionCode"]
+        version = edits.bundles().upload(packageName=package, editId=edit, media_body=media(aab)).execute(num_retries=3)["versionCode"]
 
         def release(status: str) -> None:
             edits.tracks().update(packageName=package, editId=edit, track=track, body={
@@ -70,9 +70,11 @@ def upload(edits, package: str, aab: str, media) -> tuple:
 
 
 def connect(token: str):
+    import socket
     from google.oauth2.credentials import Credentials
     from googleapiclient.discovery import build
     from googleapiclient.http import MediaFileUpload
+    socket.setdefaulttimeout(600)   # Google paketinin varsayılanı 60 sn; büyük AAB'de yanıt daha geç gelebiliyor
     api = build("androidpublisher", "v3", credentials=Credentials(token=token), cache_discovery=False)
     return api.edits(), lambda path: MediaFileUpload(path, mimetype="application/octet-stream", resumable=True)
 
