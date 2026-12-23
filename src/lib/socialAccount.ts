@@ -17,6 +17,13 @@ export function needsKindCheck(user: UserLike, self: 'parent' | 'clinician' = 'p
   return SOCIAL.includes(user.app_metadata?.provider);
 }
 
+// Sunucunun /auth/v1/settings yanıtından açık sağlayıcılar. null: görünürlük koşulu yok, düğme gösterilmez
+// (mailer_autoconfirm açıkça false olmalı; alan yoksa da gösterilmez).
+export function serverProviders(settings: any): { google: boolean; apple: boolean } | null {
+  if (settings?.mailer_autoconfirm !== false) return null;
+  return { google: settings.external?.google === true, apple: settings.external?.apple === true };
+}
+
 // Şifresi olmayan hesap (yalnız Google / Apple): şifre değiştirme görünmez, hesap silmede yeniden giriş
 export function isPasswordless(user: UserLike): boolean {
   const p = user?.app_metadata?.providers;

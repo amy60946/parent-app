@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import * as AppleAuthentication from 'expo-apple-authentication';
+import { serverProviders } from './socialAccount';
 
 // Google ve Apple düğmeleri yalnız sunucuda sağlayıcı açıksa görünür (Supabase › Authentication › Sign In / Providers):
 // açılınca yeni sürüm gerekmez. iPhone / iPad'de ikisi birlikte ya da hiç: Google girişi olan iOS uygulamasında e-postayı
@@ -16,10 +17,11 @@ async function load(): Promise<Providers> {
       headers: { apikey: process.env.EXPO_PUBLIC_SUPABASE_KEY ?? '' },
     });
     if (!r.ok) return NONE;
-    const ext = (await r.json())?.external ?? {};
-    const google = ext.google === true;
+    const server = serverProviders(await r.json());
+    if (!server) return NONE; // görünürlük koşulu sağlanmıyor: saklanmaz, ekran yeniden açılınca tekrar sorulur
+    const { google } = server;
     if (Platform.OS !== 'ios') return (cached = { google, apple: false });
-    const both = google && ext.apple === true && await AppleAuthentication.isAvailableAsync();
+    const both = google && server.apple && await AppleAuthentication.isAvailableAsync();
     return (cached = { google: both, apple: both });
   } catch { return NONE; } // ağ yoksa düğme görünmez; ekran yeniden açılınca tekrar sorulur
 }
