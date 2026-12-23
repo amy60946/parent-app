@@ -43,19 +43,26 @@ if [ -n "${ANDROID_KEYSTORE_B64:-}" ]; then
   ks="${RUNNER_TEMP:-/tmp}/upload.jks"
   printf '%s' "$ANDROID_KEYSTORE_B64" | base64 -d > "$ks"
   trap 'rm -f "$ks"' EXIT
-  # Android Gradle eklentisinin kendi imza özellikleri; ortam değişkeniyle verilir (ORG_GRADLE_PROJECT_<ad>)
+  # Android Gradle eklentisinin kendi imza özellikleri; ortam değişkeniyle verilir (ORG_GRADLE_PROJECT_<ad>).
+  # gradlew bash ile çalıştırılır: Ubuntu'nun sh'ı (dash) adında nokta olan değişkenleri Gradle'a geçirmez, dosya
+  # sessizce deneme anahtarıyla imzalanır (23 Aralık 2026).
   env \
     "ORG_GRADLE_PROJECT_android.injected.signing.store.file=$ks" \
     "ORG_GRADLE_PROJECT_android.injected.signing.store.password=$ANDROID_KEYSTORE_PASSWORD" \
     "ORG_GRADLE_PROJECT_android.injected.signing.key.alias=$ANDROID_KEY_ALIAS" \
     "ORG_GRADLE_PROJECT_android.injected.signing.key.password=${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}" \
-    ./gradlew --no-daemon bundleRelease assembleRelease
+    bash ./gradlew --no-daemon bundleRelease assembleRelease
   art=app/build/outputs/bundle/release/app-release.aab
   bundle_path=base/assets/index.android.bundle
   # İmza parmak izi (gizli değil; App Links için sitedeki .well-known/assetlinks.json'a yazılır, ortak android/README.md)
   fp=$(keytool -list -v -keystore "$ks" -alias "$ANDROID_KEY_ALIAS" -storepass "$ANDROID_KEYSTORE_PASSWORD" 2>/dev/null \
-    | sed -n 's/^[[:space:]]*SHA256:[[:space:]]*//p' | head -1)
-  if [ -n "$fp" ]; then echo "$fp" > "$OUT_DIR/yukleme-anahtari-sha256.txt"; echo "::notice::Yükleme anahtarı SHA-256: $fp"; fi
+    | sed -n 's/^[[:space:]]*SHA256:[[:space:]]*//p' | head -1) || true
+  [ -n "$fp" ] || { echo "::error::Yükleme anahtarının SHA-256 parmak izi okunamadı (anahtar, takma ad ya da şifre hatalı)." >&2; exit 1; }
+  # AAB gerçekten bu anahtarla mı imzalandı; değilse Google Play kabul etmez
+  aab_fp=$(keytool -printcert -jarfile "$art" 2>/dev/null | sed -n 's/^[[:space:]]*SHA256:[[:space:]]*//p' | head -1) || true
+  [ "$aab_fp" = "$fp" ] || { echo "::error::AAB yükleme anahtarıyla imzalanmamış. Beklenen $fp, dosyadaki ${aab_fp:-yok}." >&2; exit 1; }
+  echo "$fp" > "$OUT_DIR/yukleme-anahtari-sha256.txt"
+  echo "::notice::AAB yükleme anahtarıyla imzalı. SHA-256: $fp"
   # Aynı anahtarla imzalı APK da: telefona ya da emülatöre doğrudan kurulup denensin (Play'e AAB gider)
   cp app/build/outputs/apk/release/app-release.apk "$OUT_DIR/"
 else
