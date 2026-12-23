@@ -698,6 +698,19 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
     }
     return { data: p, error: null };
   }
+  // Tanıtım e-postası izni (ortak öneri 20261223140000): önizlemede bayrak localStorage 'demo-marketing' = '1' iken açık
+  if (name === 'marketing_consent' || name === 'marketing_consent_set') {
+    const KEY = 'demo-marketing-consent', V = 'tanitim-eposta-v1';
+    const flag = localStorage.getItem('demo-marketing') === '1';
+    let on = localStorage.getItem(KEY) === '1';
+    if (name === 'marketing_consent_set') {
+      if (args.p_on && !on && !flag) return { data: null, error: { message: 'Bu ayar şu an kullanılamıyor' } };
+      if (args.p_on && !on && args.p_version !== V) return { data: null, error: { message: 'İzin metni güncellendi. Ekranı yeniden açıp tekrar dene' } };
+      on = !!args.p_on;
+      localStorage.setItem(KEY, on ? '1' : '0');
+    }
+    return { data: { on, available: on || flag, version: V, title: 'Kampanya ve yenilikler', body: 'Tanıtım ve kampanya e-postaları. İstediğin an kapatabilirsin.' }, error: null };
+  }
   // Uzmandan gelen raporlar (ortak öneri 20261123100000): önizlemede kurgusal iki örnek, ilk açılışta "görüldü".
   // demo-report-2 içerik biçimi v2 (rapor Aşama 1b, öneri 20261202100000): haftalık çizgi, pay çubukları, önce / sonra.
   if (name === 'family_reports' || name === 'family_report') {

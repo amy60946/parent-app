@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet, Switch, Alert, Platform, Linking, ActivityIndicator, AppState } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -7,6 +7,7 @@ import { colors, radius, glass } from '../theme';
 import { IconButton } from '../components/ui';
 import { pushEnabled, pushPermission, setPushEnabled } from '../lib/notifications';
 import { NotifPrefKey, NotifPrefs, loadNotifPrefs, saveNotifPref } from '../lib/notificationPrefs';
+import { MarketingConsent, loadMarketingConsent, saveMarketingConsent } from '../lib/marketingConsent';
 import { track } from '../lib/track';
 import { errorText } from '../lib/errors';
 import { tick } from '../lib/haptics';
@@ -14,7 +15,7 @@ import { tick } from '../lib/haptics';
 // Bildirim ayarları (kullanıcı kararları 20 Kasım 2026; ortak akislar.md 25 "5a" ve "Sunucu motoru", metin hukuk/50 §14.1).
 // Giriş iki yerden: Bildirimler listesinin sağ üstündeki dişli ve Aile › Hesap › Bildirim ayarları.
 // Telefonun bildirim izni kapalıysa üstte bant + "Ayarları aç" (anahtarlar yine kaydedilir).
-// "Kampanya ve yenilikler" anahtarı (hukuk/50 §14.1) sunucuda izin kaydı ve İYS bildirimi olmadan eklenmez.
+// "Kampanya ve yenilikler" (tanıtım e-postası izni, ortak akislar.md 34) ayrı kart: metni sunucudan gelir, bayrak kapalıyken görünmez.
 const ANDROID_SETTINGS = 'Ayarlar › Uygulamalar › Moyo › Bildirimler';
 const ROWS: { key: NotifPrefKey; title: string; text: string }[] = [
   { key: 'step_done', title: 'Adım bildirimleri', text: 'Çocuğun oyunda bir adımı işaretleyince haber ver.' },
@@ -29,6 +30,14 @@ export default function NotificationSettingsScreen({ navigation }: any) {
   const [failed, setFailed] = useState(false);
   const [push, setPush] = useState(true);
   const [denied, setDenied] = useState(false);
+  const [promo, setPromo] = useState<MarketingConsent | null>(null); // null: gösterilmez
+  const [promoBusy, setPromoBusy] = useState(false);
+  const promoSeq = useRef(0); // geciken eski yanıt yeni durumun üstüne yazmasın
+  const loadPromo = useCallback(() => {
+    const n = ++promoSeq.current;
+    // yüklenemezse eldeki durum kalır; ekran yeniden açılınca denenir
+    return loadMarketingConsent().then((p) => { if (n === promoSeq.current) setPromo(p); }).catch(() => {});
+  }, []);
 
   const checkPermission = useCallback(() => {
     if (Platform.OS === 'web') return;
@@ -39,10 +48,11 @@ export default function NotificationSettingsScreen({ navigation }: any) {
     pushEnabled().then(setPush);
     checkPermission();
     loadNotifPrefs().then((p) => { setPrefs(p); setFailed(p === null); }).catch(() => { setPrefs(null); setFailed(true); });
+    loadPromo();
     // iPhone Ayarları'ndan dönünce izin bandı güncellensin
     const sub = AppState.addEventListener('change', (s) => { if (s === 'active') checkPermission(); });
     return () => sub.remove();
-  }, [checkPermission]));
+  }, [checkPermission, loadPromo]));
 
   const togglePush = async (on: boolean) => {
     setPush(on);
@@ -71,6 +81,24 @@ export default function NotificationSettingsScreen({ navigation }: any) {
     } catch {
       setPrefs(before);
       Alert.alert('Kaydedilemedi', 'Ayar şu an kaydedilemedi. İnternet bağlantını kontrol edip tekrar dene.');
+    }
+  };
+
+  // Açma iyimser gösterilmez: izin ancak sunucuya yazılınca açık görünür
+  const togglePromo = async (on: boolean) => {
+    if (!promo || promoBusy) return;
+    setPromoBusy(true);
+    promoSeq.current++;
+    try {
+      const next = await saveMarketingConsent(on, promo.version);
+      promoSeq.current++;
+      setPromo(next ?? { ...promo, on: false }); // bayrak kapalıyken kapatılınca kart, kapandığı görülsün diye ekrandan çıkana dek durur
+      track('marketing.consent', { on });
+    } catch (e) {
+      Alert.alert('Kaydedilemedi', errorText(e));
+      await loadPromo(); // metin güncellendiyse yenisi görünsün
+    } finally {
+      setPromoBusy(false);
     }
   };
 
@@ -125,6 +153,19 @@ export default function NotificationSettingsScreen({ navigation }: any) {
           Hesap, abonelik, güvenlik ve uzman paylaşımıyla ilgili bildirimler bu ayarlara bağlı değildir.{' '}
           <Text style={styles.link} onPress={() => navigation.navigate('LegalText', { key: 'kosullar-parentapp' })}>Kullanım Koşulları</Text>
         </Text>
+
+        {promo && (
+          <View style={styles.card}>
+            <View style={styles.row}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.h}>{promo.title}</Text>
+                <Text style={styles.cap}>{promo.body}</Text>
+              </View>
+              <Switch value={promo.on} disabled={promoBusy} onValueChange={(v) => { tick(); togglePromo(v); }} trackColor={{ true: colors.sel }}
+                accessibilityLabel={promo.title} accessibilityHint={promo.body} />
+            </View>
+          </View>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
