@@ -1,7 +1,7 @@
 // Google / Apple ile açılan hesap kuralları (src/lib/socialAccount.ts; ortak akislar.md 33)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isPasswordless, needsKindCheck, reauthWith, recentOAuth, suggestedName } from '../src/lib/socialAccount.ts';
+import { isPasswordless, needsKindCheck, reauthWith, recentOAuth, serverProviders, suggestedName } from '../src/lib/socialAccount.ts';
 
 const u = (provider, providers, meta = {}) => ({ app_metadata: { provider, providers }, user_metadata: meta });
 
@@ -39,4 +39,15 @@ test('yakın Google girişi belirteçten okunur', () => {
 test('önerilen ad', () => {
   assert.equal(suggestedName({ user_metadata: { full_name: ' Ayşe Kaya ', name: 'x' } }), 'Ayşe Kaya');
   assert.equal(suggestedName({}), '');
+});
+
+test('düğmelerin görünürlük koşulu', () => {
+  const external = { google: true, apple: true };
+  assert.equal(serverProviders({ external, mailer_autoconfirm: true }), null);
+  assert.equal(serverProviders({ external }), null);                                 // alan yok
+  assert.equal(serverProviders({ external, mailer_autoconfirm: 'false' }), null);
+  assert.equal(serverProviders(null), null);
+  assert.deepEqual(serverProviders({ external, mailer_autoconfirm: false }), { google: true, apple: true });
+  assert.deepEqual(serverProviders({ external: { google: true }, mailer_autoconfirm: false }), { google: true, apple: false });
+  assert.deepEqual(serverProviders({ mailer_autoconfirm: false }), { google: false, apple: false });
 });
