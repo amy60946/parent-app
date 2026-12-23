@@ -18,9 +18,10 @@ SEC='/*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY'
-# İçerik güvenlik politikası (CSP). Tanıtım sitesi: sayfalarda satır içi betik var, ölçüm betikleri yalnız çerez onayıyla
+# İçerik güvenlik politikası (CSP). Tanıtım sitesi: satır içi betikler özetleriyle izinli (__OZET__, derlemede hesaplanır; betik
+# değişince kendiliğinden yenilenir). Sayfada onclick="…" gibi satır içi olay kullanılmaz, çalışmaz. Ölçüm betikleri yalnız çerez onayıyla
 # (cerez.js: Google etiketi, Meta pikseli); sayım Supabase'e gider. Cloudflare Web Analytics bilerek izinli değil: çerez metni üçüncü taraf betiği yalnız onayla yükler (hukuk/40, hukuk/47). Sayfa başka siteye gömülemez, eklenti / base değiştirilemez.
-SITE_CSP="  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; media-src 'self' https:; connect-src 'self' https://*.supabase.co https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://www.facebook.com https://connect.facebook.net; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+SITE_CSP="  Content-Security-Policy: default-src 'self'; script-src 'self' __OZET__ https://www.googletagmanager.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; media-src 'self' https:; connect-src 'self' https://*.supabase.co https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://www.facebook.com https://connect.facebook.net; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 
 # Android App Links (ortak android/README.md): moyoapp.com.tr/d/* ve ebeveyn.moyoapp.com.tr/auth Android'de de Moyo'yu açsın.
 # Parmak izleri gizli değil (dosya herkese açık); virgülle ayrılır: yükleme anahtarı (Android derleme günlüğü "Yükleme anahtarı
@@ -100,6 +101,12 @@ printf '/d/*  /davet/  200\n' > "$OUT/_redirects"
   find "$OUT" -name '*.html' -not -path "$OUT/davet/*" -print0 | xargs -0 sed -i 's#</body>#<script src="/olcum.js" defer></script><script src="/cerez.js" defer></script></body>#'
   if grep -q olcum "$OUT/davet/index.html"; then echo "Davet sayfasına sayım eklenmemeli"; exit 1; fi
   if find "$OUT" -name '*.html' -not -path "$OUT/davet/*" -exec grep -L '/olcum.js' {} + | grep .; then echo "Sayım betiği eksik (yukarıda)"; exit 1; fi
+  OZET="$(node "$ROOT/site/csp-ozet.cjs" "$OUT")"
+  [ -n "$OZET" ] || { echo "Satır içi betik özetleri hesaplanamadı"; exit 1; }
+  SITE_CSP="${SITE_CSP/__OZET__/$OZET}"
+  [ "${#SITE_CSP}" -lt 2000 ] || { echo "CSP satırı 2000 karakteri aştı (Cloudflare _headers sınırı): betikleri dosyaya taşı"; exit 1; }
+  SEC="$SEC
+  Permissions-Policy: camera=(), microphone=(), geolocation=()"
   printf '%s\n%s\n\n/.well-known/apple-app-site-association\n  Content-Type: application/json\n  Cache-Control: max-age=3600\n' "$SEC" "$SITE_CSP" > "$OUT/_headers"
   assetlinks "$OUT"
   echo "✓ dist-site/ hazır (AASA: $TEAM.$BUNDLE_ID)";;
