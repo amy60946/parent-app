@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Cloudflare yayını (kullanıcı kararı 6 Kasım 2026; ortak DURUM 6 Kasım, CANLIYA_ALMA 1.2). İki ayrı Worker, yalnız statik dosya:
-#   bash site/build-cf.sh site      → dist-site/     Worker moyo-site     (moyoapp.com.tr kökü: tanıtım, /img/*, /d/*, /oyun, AASA)
+#   bash site/build-cf.sh site      → dist-site/     Worker moyo-site     (moyoapp.com.tr kökü: tanıtım, /img/*, /d/*, /oyun, /oyun/indir, AASA)
 #   bash site/build-cf.sh ebeveyn   → dist-ebeveyn/  Worker moyo-ebeveyn  (ebeveyn.moyoapp.com.tr: ParentApp web, taban yol /)
 # Yayın: npx wrangler@4 deploy -c wrangler.site.jsonc  /  -c wrangler.ebeveyn.jsonc (workers_dev ve preview_urls kapalı; route'ları
 # yönetim paneli penceresi bağlar). /destek ve /yasal/* bu sitede değil, aynı alan adında yönetim panelinin Worker'ında.
@@ -55,8 +55,9 @@ site)
   OUT="$ROOT/dist-site"; rm -rf "$OUT"; mkdir -p "$OUT/davet" "$OUT/.well-known"
   cp -r "$ROOT/site/public/." "$OUT/"
   cp "$ROOT/site/d/index.html" "$OUT/davet/index.html"   # /d/* buraya yeniden yazılır (aşağıda)
-  # Moyo Oyun'u indirme bağlantısı /oyun (ortak akislar.md 32; kaynak ortak web/oyun): telefon doğru mağazaya, bilgisayar QR
-  mkdir -p "$OUT/oyun" && cp "$ROOT/site/oyun/index.html" "$OUT/oyun/index.html"
+  # Moyo Oyun'u indirme bağlantısı /oyun/indir (ortak akislar.md 32; kaynak ortak web/oyun): telefon doğru mağazaya, bilgisayar QR.
+  # /oyun, tanıtım sayfası yayınlanana dek aynı sayfadır (eski QR'lar kopmasın).
+  mkdir -p "$OUT/oyun/indir" && cp "$ROOT/site/oyun/index.html" "$OUT/oyun/index.html" && cp "$ROOT/site/oyun/indir/index.html" "$OUT/oyun/indir/index.html"
   # Tanıtım sayfası (iskeletsiz yazılır) → tam belge; giriş/kayıt ebeveyn adresine, destek ve yasal kök yoluna
   python3 - "$ROOT/site/landing.html" "$OUT/index.html" "$EBEVEYN_URL" <<'PY'
 import sys
