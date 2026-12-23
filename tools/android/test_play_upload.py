@@ -17,8 +17,7 @@ class Play:
     """edits() taklidi: çağrıları yazar, istenen commit hatalarını sırayla verir."""
 
     def __init__(self, tracks=("production", "beta", "alpha", "internal"), commit_errors=()):
-        self.names, self.errors, self.calls = tracks, list(commit_errors), []
-        self.retries = {}
+        self.names, self.errors, self.calls, self.retries = tracks, list(commit_errors), [], {}
 
     def _r(self, name, value=None, **kw):
         def execute(num_retries=0):
@@ -52,7 +51,7 @@ class Kurallar(unittest.TestCase):
         self.assertEqual(play.did("update")[0]["track"], "internal")
         self.assertEqual(play.did("commit")[0]["changesInReviewBehavior"], "ERROR_IF_IN_REVIEW")
         self.assertEqual(play.did("delete"), [])
-        self.assertEqual((play.retries["bundle"], play.retries["commit"]), (3, 0))   # yalnız dosya yüklemesi yeniden denenir
+        self.assertEqual((play.retries["bundle"], play.retries["commit"]), (3, 0))   # yalnız dosya yeniden denenir
 
     def test_kanal_adi_qa_ise_o_kullanilir(self):
         self.assertEqual(yukle(Play(tracks=("production", "qa")))[0], "qa")
@@ -103,7 +102,7 @@ class Kurallar(unittest.TestCase):
         self.google()
         self.addCleanup(socket.setdefaulttimeout, socket.getdefaulttimeout())
         edits, _ = p.connect("jeton")
-        self.assertEqual(edits._http.http.timeout, 600)
+        self.assertEqual(edits._http.http.timeout, 600)   # büyük AAB: 60 saniye yetmiyor
         uri = edits.commit(packageName="com.ornek", editId="e1", changesInReviewBehavior="ERROR_IF_IN_REVIEW").uri
         self.assertIn("changesInReviewBehavior=ERROR_IF_IN_REVIEW", uri)
         edits.tracks().list(packageName="com.ornek", editId="e1")
