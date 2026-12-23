@@ -527,6 +527,9 @@ function newFamilyFor(userId: string, name: string) {
   db.profiles.push({ id: userId, family_id: fid, nickname: 'Ben', name, avatar: 'erkek', created_at: now() });
 }
 
+const googleSess = (u: any) => ({ access_token: `x.${btoa(JSON.stringify({ amr: [{ method: 'oauth', timestamp: Math.floor(Date.now() / 1000) }] }))}.x`,
+  user: { id: u.id, email: u.email, app_metadata: u.google ? { provider: 'google', providers: ['google'] } : { provider: 'email', providers: ['email', 'google'] }, user_metadata: u.meta ?? {} } });
+
 const auth = {
   async getSession() { sync(); return { data: { session: sess() }, error: null }; },
   onAuthStateChange(cb: Listener) {
@@ -570,6 +573,26 @@ const auth = {
     save(); emit('SIGNED_IN');
     return { data: { session: sess(), user: sess()!.user }, error: null };
   },
+  // Google ile giriş (akislar.md 33): önizlemede Google sayfası açılmaz. localStorage 'demo-google': yeni (varsayılan) |
+  // uzman | başka e-posta (o adresle kayıtlı hesap varsa ona bağlanır, sunucudaki kural)
+  async signInWithOAuth() {
+    sync();
+    const pick = (typeof localStorage !== 'undefined' && localStorage.getItem('demo-google')) || 'yeni';
+    const email = pick === 'yeni' ? 'yeni.ebeveyn@gmail.com' : pick === 'uzman' ? 'yeni.uzman@gmail.com' : pick;
+    let u = db.users.find((x) => x.email.toLowerCase() === email.toLowerCase());
+    if (!u) { u = { id: uuid(), email, password: '', google: true, meta: { full_name: 'Deniz Yılmaz' } } as any; db.users.push(u as any); }
+    if (pick === 'uzman' && !db.clinicians.some((m: Row) => m.id === u!.id)) db.clinicians.push({ id: u!.id, clinic_id: db.clinics[0]?.id, name: 'Uzman', title: '', role: 'owner', created_at: now() });
+    setSess(googleSess(u));
+    save(); emit('SIGNED_IN');
+    return { data: { url: '' }, error: null };
+  },
+  async signInWithIdToken() { return fail('Apple önizlemede yok'); },
+  async refreshSession() {
+    const u: any = db.users.find((x) => x.id === sess()?.user.id);
+    if (u?.google) setSess(googleSess(u));
+    save(); emit('TOKEN_REFRESHED');
+    return { data: { session: sess() }, error: null };
+  },
   async signInAnonymously() {
     const id = uuid();
     db.users.push({ id, email: '', password: '', anonymous: true });
@@ -611,6 +634,19 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
   const me = myProfile();
   const uid = sess()?.user.id;
   if (!uid) return { data: null, error: { message: 'Önce giriş yapmalısın' } };
+  if (name === 'account_kind') return { data: myClinician() ? 'clinician' : me ? 'parent' : 'none', error: null };
+  if (name === 'parent_signup_complete') {
+    if (!me) newFamilyFor(uid, String(args.p_name).trim());
+    const u: any = db.users.find((x) => x.id === uid);
+    if (u) u.meta = { ...u.meta, account: 'parent', name: args.p_name };
+    save();
+    return { data: null, error: null };
+  }
+  if (name === 'signup_cancel') {
+    if (me || myClinician()) return { data: false, error: null };
+    db.users = db.users.filter((x) => x.id !== uid); save();
+    return { data: true, error: null };
+  }
   // Uzaktan ayar: önizlemede localStorage 'demo-client-config' ile denenir
   if (name === 'client_config') {
     let cfg: any = { app: {}, flags: {} };

@@ -1,8 +1,11 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Alert, Platform } from 'react-native';
 import * as Linking from 'expo-linking';
+import * as WebBrowser from 'expo-web-browser';
+import * as AppleAuthentication from 'expo-apple-authentication';
+import * as Crypto from 'expo-crypto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { Session } from '@supabase/supabase-js';
+import type { Session, User } from '@supabase/supabase-js';
 import { supabase, isSupabaseConfigured } from './supabase';
 import { unregisterPush } from './notifications';
 import { cacheOwner } from './cacheCore';
@@ -15,7 +18,8 @@ import { errorText } from './errors';
 import { clearPendingInvite } from './pendingInvite';
 import { clearPendingClinicInvite } from './clinicInvite';
 import { clearPendingGuestCode } from './guestPass';
-import { AUTH_WEB_URL, LINK_EXPIRED, LINK_INVALID, appLinkFor, createRepeatGuard, isMobileBrowser, parseAuthLink, type LinkSource, type OtpLink } from './authLink';
+import { socialText } from './socialAccount';
+import { APP_AUTH_URL, AUTH_WEB_URL, LINK_EXPIRED, LINK_INVALID, appLinkFor, createRepeatGuard, isMobileBrowser, parseAuthLink, type GoogleLink, type LinkSource, type OtpLink } from './authLink';
 
 // E-postadaki bağlantıların dönüş adresi (ortak akislar.md 30, 14 Aralık 2026): platformdan bağımsız sabit https adresi
 // (ebeveyn.moyoapp.com.tr/auth). Bilgisayarda web sayfası açılır, iPhone / iPad'de Moyo yüklüyse Universal Link uygulamayı
@@ -24,6 +28,9 @@ import { AUTH_WEB_URL, LINK_EXPIRED, LINK_INVALID, appLinkFor, createRepeatGuard
 // (bağlantı yalnız isteği yapan telefonda açılıyordu; bilgisayarda boş sayfa).
 export const authRedirectUrl = () =>
   Platform.OS === 'web' && typeof window !== 'undefined' ? `${window.location.origin}/auth` : AUTH_WEB_URL;
+
+// Google'dan dönüş (akislar.md 33): telefonda uygulamanın şeması (sistem tarayıcı penceresi buna dönünce kapanır), web'de /auth
+export const googleRedirectUrl = () => `${Platform.OS === 'web' ? authRedirectUrl() : APP_AUTH_URL}?google=1`;
 
 // Web: telefon / tablet tarayıcısı mı (bağlantıyı uygulamada açma seçeneği)
 export function mobileBrowser(): boolean {
@@ -65,6 +72,12 @@ type Auth = {
   changePassword: (current: string, password: string) => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string, name: string, clinicInvite?: string) => Promise<{ needsConfirmation: boolean }>;
+  // Google ile kayıt ve giriş (akislar.md 33). 'redirect': web'de sayfa Google'a gidiyor. Hata uyarısını kendisi gösterir.
+  signInWithGoogle: (email?: string) => Promise<SocialOutcome>;
+  // Apple ile (yalnız iOS). code: hesap silmede iznin kaldırılması için tek kullanımlık (apple-revoke)
+  signInWithApple: () => Promise<{ outcome: SocialOutcome; code?: string | null }>;
+  completeSignUp: (name: string, clinicInvite?: string) => Promise<void>; // yarım kayıt: aile hesabını aç
+  cancelSignUp: () => Promise<void>; // yarım kaydı sil, oturumu kapat
   resendConfirmation: (email: string) => Promise<void>;
   sendPasswordReset: (email: string) => Promise<void>;
   updatePassword: (password: string) => Promise<void>;
@@ -73,6 +86,8 @@ type Auth = {
   childSignIn: (code: string) => Promise<ChildProfile>; // çocuk: giriş koduyla (anonim oturum)
   childLinking: boolean; // çocuk kodu bağlanırken true
 };
+
+export type SocialOutcome = 'ok' | 'cancelled' | 'failed' | 'redirect';
 
 export type ChildProfile = { child_id: string; family_id: string; name: string; avatar: string };
 
@@ -170,6 +185,105 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Oturum açıkken Google / Apple yalnız kimlik doğrulamak için açılır (hesap silme): başka hesap seçildiyse hiçbir işlem sürmez
+  const leaveOtherAccount = async (before: User | undefined, now: User): Promise<boolean> => {
+    if (!before || before.is_anonymous || before.id === now.id) return false;
+    await supabase.rpc('signup_cancel'); // yeni ve yarım bir kayıt oluştuysa silinir; var olan hesaba dokunmaz
+    leaveAccount();
+    await supabase.auth.signOut({ scope: 'local' });
+    Alert.alert('Başka bir hesap seçtin', socialText.otherAccount);
+    return true;
+  };
+
+  // Google dönüşü. Android'de aynı adres hem tarayıcı sonucundan hem Linking olayından gelir: kod başına tek deneme, iki çağıran
+  // aynı sonucu bekler. Uygulama tarayıcı açıkken kapatıldıysa yalnız Linking'den gelir (doğrulayıcı cihazda saklı).
+  // Başkasının hazırladığı bağlantı oturum açamaz: kod, bu cihazda başlatılan isteğin doğrulayıcısı olmadan çözülmez (PKCE).
+  const googleRuns = useRef(new Map<string, Promise<SocialOutcome>>());
+  const finishGoogle = useCallback((link: GoogleLink): Promise<SocialOutcome> => {
+    if (link.code === null) {
+      if (!link.cancelled) Alert.alert('Google ile giriş yapılamadı', socialText.failed('Google'));
+      return Promise.resolve(link.cancelled ? 'cancelled' : 'failed');
+    }
+    const code = link.code;
+    const running = googleRuns.current.get(code);
+    if (running) return running;
+    const run = (async (): Promise<SocialOutcome> => {
+      const before = (await supabase.auth.getSession()).data.session?.user;
+      const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+      if (error || !data.user) {
+        const net = /network|fetch/i.test(error?.message ?? '');
+        Alert.alert('Google ile giriş yapılamadı', net ? 'İnternet bağlantını kontrol et.' : socialText.failed('Google'));
+        return 'failed';
+      }
+      if (await leaveOtherAccount(before, data.user)) return 'failed';
+      if (before && Platform.OS === 'web') Alert.alert('Google ile doğrulandı', socialText.verifiedWeb);
+      return 'ok';
+    })().catch((e): SocialOutcome => { Alert.alert('Google ile giriş yapılamadı', authErrorText(e)); return 'failed'; });
+    googleRuns.current.set(code, run);
+    return run;
+  }, []);
+
+  const signInWithGoogle = useCallback(async (email?: string): Promise<SocialOutcome> => {
+    const web = Platform.OS === 'web';
+    try {
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: googleRedirectUrl(),
+          skipBrowserRedirect: !web,
+          queryParams: { prompt: 'select_account', ...(email ? { login_hint: email } : {}) }, // hangi hesap olduğu hep sorulur
+        },
+      });
+      if (error) throw error;
+      if (web) return 'redirect';
+      const r = await WebBrowser.openAuthSessionAsync(data.url!, APP_AUTH_URL);
+      const link = r.type === 'success' ? parseAuthLink(r.url) : null;
+      return link?.kind === 'google' ? await finishGoogle(link) : 'cancelled';
+    } catch (e) {
+      Alert.alert('Google ile giriş yapılamadı', authErrorText(e));
+      return 'failed';
+    }
+  }, [finishGoogle]);
+
+  // Apple: sistem penceresi kimlik belirteci verir. Nonce her girişte yeni; Apple'a özeti gider, Supabase aslıyla karşılaştırır.
+  const signInWithApple = useCallback(async (): Promise<{ outcome: SocialOutcome; code?: string | null }> => {
+    try {
+      const raw = Array.from(Crypto.getRandomBytes(32), (b) => b.toString(16).padStart(2, '0')).join('');
+      const nonce = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, raw);
+      const scope = AppleAuthentication.AppleAuthenticationScope;
+      const c = await AppleAuthentication.signInAsync({ requestedScopes: [scope.FULL_NAME, scope.EMAIL], nonce });
+      if (!c.identityToken) throw new Error('apple token');
+      const before = (await supabase.auth.getSession()).data.session?.user;
+      const { data, error } = await supabase.auth.signInWithIdToken({ provider: 'apple', token: c.identityToken, nonce: raw });
+      if (error) throw error;
+      if (await leaveOtherAccount(before, data.user)) return { outcome: 'failed' };
+      // Apple adı yalnız ilk girişte verir: "Kaydını tamamla" ekranında dolu gelsin
+      const full = [c.fullName?.givenName, c.fullName?.familyName].filter(Boolean).join(' ').trim();
+      if (full) await supabase.auth.updateUser({ data: { full_name: full } }).catch(() => {});
+      return { outcome: 'ok', code: c.authorizationCode };
+    } catch (e) {
+      if ((e as { code?: string }).code === 'ERR_REQUEST_CANCELED') return { outcome: 'cancelled' };
+      const net = /network|fetch/i.test((e as Error).message ?? '');
+      Alert.alert('Apple ile giriş yapılamadı', net ? 'İnternet bağlantını kontrol et.' : socialText.failed('Apple'));
+      return { outcome: 'failed' };
+    }
+  }, []);
+
+  // Yarım kayıt tamamlandı: sunucu türü kullanıcı bilgisine yazar, oturum yenilenince ekran geçer (lib/socialAccount.ts)
+  const completeSignUp = useCallback(async (name: string, clinicInvite?: string) => {
+    const { error } = await supabase.rpc('parent_signup_complete', { p_name: name.trim(), p_clinic_invite: clinicInvite ?? null });
+    if (error) throw error;
+    await markJustSignedUp();
+    await supabase.auth.refreshSession().catch(() => {}); // yenilenemezse bir sonraki açılışta sunucuya sorulur
+  }, []);
+
+  const cancelSignUp = useCallback(async () => {
+    const { error } = await supabase.rpc('signup_cancel');
+    if (error) throw error;
+    leaveAccount();
+    await supabase.auth.signOut({ scope: 'local' });
+  }, []);
+
   // E-posta bağlantısından gelen oturumu kur (akislar.md 30). Güvenlik (denetim 22 Kasım 2026): bağlantıdaki hazır
   // access_token / refresh_token oturum açtırmaz; bağlantıdaki hata açıklaması gösterilmez (sahte uyarı yazdırılamasın).
   const repeated = useRef(createRepeatGuard());
@@ -177,6 +291,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const link = parseAuthLink(url);
     if (!link || !url || repeated.current(url, source)) return;
     clearAuthParams();
+    if (link.kind === 'google') { await finishGoogle(link); return; }
     if (link.kind === 'error') return Alert.alert('Bağlantı açılamadı', link.expired ? LINK_EXPIRED : LINK_INVALID);
     if (link.kind === 'invalid') return Alert.alert('Bağlantı açılamadı', LINK_INVALID);
     if (link.kind === 'otp') {
@@ -219,7 +334,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch (e) {
       Alert.alert('Bağlantı açılamadı', authErrorText(e));
     }
-  }, [verifyLink]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [verifyLink, finishGoogle]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const confirmLink = useCallback(async () => {
     const link = pendingLink;
@@ -270,6 +385,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       options: { data: { name: name.trim(), ...(clinicInvite ? { clinic_invite: clinicInvite } : {}) }, emailRedirectTo: authRedirectUrl() },
     });
     if (error) throw error;
+    // E-posta kayıtlıysa (Google ile açılmış hesap dahil) Supabase hata vermez, kimliksiz kullanıcı döner: gelmeyecek e-posta beklenmesin
+    if (data.user && data.user.identities?.length === 0) throw Object.assign(new Error('E-posta kullanımda'), { code: 'user_already_exists' });
     // Kayıttan hemen sonra "Kodun var mı?" ekranı açılır (App.tsx → Main); onaylı e-postada bağlantıyla açılan ilk oturumda
     await markJustSignedUp();
     // E-posta onayı açıkken (önerilen) oturum, hoş geldin e-postasındaki bağlantıyla açılır.
@@ -356,7 +473,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <Ctx.Provider value={{ session, loading, recovery, passwordChange, cancelPasswordChange: () => setPasswordChange(false), signIn, signUp, resendConfirmation, sendPasswordReset, updatePassword, signOut, signOutLocal, childSignIn, childLinking,
+    <Ctx.Provider value={{ session, loading, recovery, passwordChange, cancelPasswordChange: () => setPasswordChange(false), signIn, signUp, signInWithGoogle, signInWithApple, completeSignUp, cancelSignUp, resendConfirmation, sendPasswordReset, updatePassword, signOut, signOutLocal, childSignIn, childLinking,
       pendingLink, confirmLink, dismissLink, confirmedEmail, clearConfirmed, changePassword }}>
       {children}
     </Ctx.Provider>
