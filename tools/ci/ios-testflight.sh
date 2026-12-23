@@ -29,6 +29,9 @@ echo "Çalışma alanı: $ws, şema: $scheme"
 
 keydir="$RUNNER_TEMP/asc"; mkdir -p "$keydir"; chmod 700 "$keydir"
 key="$keydir/AuthKey_${ASC_KEY_ID}.p8"
+# İş nasıl biterse bitsin: bu işin açtığı sertifikalar ve profil iptal edilir, anahtar dosyası ve geçici anahtar zinciri silinir
+sign="$RUNNER_TEMP/sign"; kc="$RUNNER_TEMP/ci.keychain-db"; devcerts="$RUNNER_TEMP/dev-certs.json"
+trap 'python3 "$here/asc_sign.py" cleanup "$key" "$sign/info.json" || true; python3 "$here/asc_sign.py" dev_cleanup "$key" "$devcerts" || true; security delete-keychain "$kc" 2>/dev/null || true; rm -rf "$keydir" "$sign"' EXIT
 # p8 metni nasıl yapıştırılmış olursa olsun (BEGIN/END'li ya da yalnız gövde, \r, boşluk, tek satır, "\n" yazıları) geçerli PEM'e çevrilir
 body=$(printf '%s' "$ASC_KEY_P8" | sed 's/\\n/\n/g' | tr -d '\r' | sed -E 's/-----(BEGIN|END) [A-Z ]*KEY-----//g' | tr -d ' \t\n')
 [ -n "$body" ] || { echo "::error::ASC_KEY_P8 boş"; exit 1; }
@@ -46,13 +49,18 @@ for c in AppleWWDRCAG3 AppleWWDRCAG6; do
 done
 python3 -m pip install -q --disable-pip-version-check "pyjwt[crypto]" 2>/dev/null || python3 -m pip install -q --break-system-packages "pyjwt[crypto]"
 python3 "$here/asc_device.py" "$key"
-python3 "$here/asc_sign.py" prune_dev "$key"
 python3 "$here/asc_sign.py" push_cap "$key" "$BUNDLE_ID"
 archive="$RUNNER_TEMP/ParentApp.xcarchive"
+python3 "$here/asc_sign.py" dev_snapshot "$devcerts"
 xcodebuild -workspace "$ws" -scheme "$scheme" -configuration Release \
   -destination 'generic/platform=iOS' -archivePath "$archive" \
   DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic \
-  "${auth[@]}" -quiet archive
+  "${auth[@]}" -quiet archive 2>&1 | tee "$RUNNER_TEMP/archive.log" || {
+    if grep -qi "maximum number of.*certificates" "$RUNNER_TEMP/archive.log"; then
+      echo "::error::Geliştirme sertifikası sınırı dolu. Kullanılmayan 'Created via API' sertifikalarını hesabın sahibi developer.apple.com › Certificates sayfasından kaldırmalı."
+    fi
+    exit 1
+  }
 [ -d "$archive" ] || { echo "::error::Arşiv oluşmadı"; exit 1; }
 # Sunucu adresi JS paketine girmiş mi (girmezse uygulamada her giriş "ağ hatası" verir)
 jsb=$(find "$archive/Products/Applications" -name 'main.jsbundle' | head -1)
@@ -68,8 +76,7 @@ codesign -dvv "$(ls -d "$archive"/Products/Applications/*.app | head -1)" 2>&1 |
 
 # Dışa aktarma: elle App Store dağıtım imzası (asc_sign.py → geçici sertifika + profil, geçici yerel anahtar zinciri;
 # iş bitince sertifika/profil iptal edilir, anahtar zinciri silinir). Kullanıcı onayı: 19 Ekim 2026.
-sign="$RUNNER_TEMP/sign"; kc="$RUNNER_TEMP/ci.keychain-db"; kcpw=$(openssl rand -hex 16)
-trap 'python3 "$here/asc_sign.py" cleanup "$key" "$sign/info.json" || true; security delete-keychain "$kc" 2>/dev/null || true; rm -rf "$key" "$sign"' EXIT
+kcpw=$(openssl rand -hex 16)
 python3 "$here/asc_sign.py" create "$key" "$BUNDLE_ID" "$sign"
 openssl x509 -inform DER -in "$sign/cert.der" -out "$sign/cert.pem"
 p12pw=$(openssl rand -hex 12)
