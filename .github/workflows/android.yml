@@ -18,8 +18,9 @@ on:
 permissions:
   contents: read
 
+# Sıraya yalnız gerçekten derleyen koşular girer; işi atlanan dal itmeleri aynı sırada olsaydı bekleyen yüklemeyi iptal ederdi.
 concurrency:
-  group: parentapp-android
+  group: ${{ (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[android]')) && 'parentapp-android' || format('parentapp-android-{0}', github.run_id) }}
   cancel-in-progress: false
 
 jobs:

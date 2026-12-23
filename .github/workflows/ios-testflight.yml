@@ -13,8 +13,9 @@ on:
   push:
     branches: [claude/zen-noether-nlt3wm, main]
 
+# Sıraya yalnız gerçekten derleyen koşular girer; işi atlanan dal itmeleri aynı sırada olsaydı bekleyen yüklemeyi iptal ederdi.
 concurrency:
-  group: parentapp-ios
+  group: ${{ (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[ios]')) && 'parentapp-ios' || format('parentapp-ios-{0}', github.run_id) }}
   cancel-in-progress: false
 
 # En az yetki (ISO/IEC 27001 A.8.9, güvenlik incelemesi 10 Aralık 2026): iş akışı depoya yazmaz.
