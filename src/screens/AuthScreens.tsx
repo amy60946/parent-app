@@ -11,6 +11,7 @@ import { colors, radius, glass, PALETTE, pageBg } from '../theme';
 import { useFlag } from '../clientConfig';
 import { PARENT_PAYWALL_FLAG } from '../lib/billing';
 import { IconButton } from '../components/ui';
+import SocialSignIn from '../components/SocialSignIn';
 import * as Linking from 'expo-linking';
 import { useAuth, authErrorText, mobileBrowser, PASSWORD_CHANGED, CURRENT_PASSWORD_WRONG } from '../lib/auth';
 import { APP_AUTH_URL, appLinkFor, linkCopy } from '../lib/authLink';
@@ -42,7 +43,7 @@ function AppIcon({ size = 76 }: { size?: number }) {
   );
 }
 
-function Layout({ title, subtitle, onBack, logo, children }: {
+export function Layout({ title, subtitle, onBack, logo, children }: {
   title: string; subtitle?: string; onBack?: () => void; logo?: boolean; children: React.ReactNode;
 }) {
   return (
@@ -65,7 +66,7 @@ function Layout({ title, subtitle, onBack, logo, children }: {
   );
 }
 
-function Input({ secure, ...props }: TextInputProps & { secure?: boolean }) {
+export function Input({ secure, ...props }: TextInputProps & { secure?: boolean }) {
   const [hidden, setHidden] = useState(true);
   return (
     <View style={styles.inputWrap}>
@@ -84,7 +85,7 @@ function Input({ secure, ...props }: TextInputProps & { secure?: boolean }) {
   );
 }
 
-function Cta({ label, onPress, busy, disabled }: { label: string; onPress: () => void; busy?: boolean; disabled?: boolean }) {
+export function Cta({ label, onPress, busy, disabled }: { label: string; onPress: () => void; busy?: boolean; disabled?: boolean }) {
   return (
     <Pressable style={[styles.cta, (busy || disabled) && { opacity: busy ? 0.7 : 0.45 }]} onPress={() => { tap(); onPress(); }} disabled={busy || disabled}
       accessibilityRole="button" accessibilityState={{ disabled: !!(busy || disabled) }}>
@@ -93,7 +94,7 @@ function Cta({ label, onPress, busy, disabled }: { label: string; onPress: () =>
   );
 }
 
-function LinkText({ children, onPress }: { children: string; onPress: () => void }) {
+export function LinkText({ children, onPress }: { children: string; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} hitSlop={8} style={{ alignSelf: 'center', paddingVertical: 6 }}>
       <Text style={styles.link}>{children}</Text>
@@ -171,6 +172,7 @@ export function LoginScreen({ navigation }: any) {
 
   return (
     <Layout title="Ebeveyn girişi" subtitle="Ailenin rutinlerine kaldığın yerden devam et." logo>
+      <SocialSignIn />
       <Input value={email} onChangeText={setEmail} placeholder="E-posta" keyboardType="email-address"
         autoCapitalize="none" autoComplete="email" textContentType="emailAddress" />
       <Input value={password} onChangeText={setPassword} placeholder="Şifre" secure
@@ -338,6 +340,8 @@ export function SignUpScreen({ navigation, route }: any) {
             : 'Bu davet kullanılmış. Kayıttan sonra uzmanının yeni kodunu yazabilirsin.'}
         </Text>
       )}
+      {/* Koşullar Google / Apple'dan dönünce "Kaydını tamamla" ekranında sorulur (akislar.md 33) */}
+      <SocialSignIn />
       <Input value={name} onChangeText={setName} placeholder="Adın" autoComplete="name" textContentType="name" />
       <Input value={email} onChangeText={setEmail} placeholder="E-posta" keyboardType="email-address"
         autoCapitalize="none" autoComplete="email" textContentType="emailAddress" />
@@ -560,7 +564,7 @@ const fairy = StyleSheet.create({
   parent: { fontSize: 12, color: '#EDE6FF', opacity: 0.85, textAlign: 'center' },
 });
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   inviteBand: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radius.md, padding: 14, ...glass.card },
   safe: { flex: 1 },
   error: { fontSize: 13, fontWeight: '600', color: colors.danger },

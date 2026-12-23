@@ -27,6 +27,10 @@ fi
 # Alt çubuğun cam bulanıklığı (8 Aralık 2026; web'de paketin iOS kodu çalışmaz, yalnız içe aktarım çözülsün diye)
 [ -d "$WORK/node_modules/expo-blur" ] || (cd "$WORK" && npm install "expo-blur@$(node -e 'console.log(require("expo/bundledNativeModules.json")["expo-blur"] || "latest")')" >/dev/null)
 [ -d "$WORK/node_modules/expo-sharing" ] || (cd "$WORK" && npm install "expo-sharing@$(node -e 'console.log(require("expo/bundledNativeModules.json")["expo-sharing"] || "latest")')" >/dev/null)
+# Google / Apple ile giriş (23 Aralık 2026; akislar.md 33) ve rutin çizelgesi (22 Aralık 2026)
+for p in expo-web-browser expo-apple-authentication expo-crypto expo-print react-native-webview; do
+  [ -d "$WORK/node_modules/$p" ] || (cd "$WORK" && npm install "$p@$(node -e 'console.log(require("expo/bundledNativeModules.json")[process.argv[1]] || "latest")' "$p")" >/dev/null)
+done
 # site/build.sh aynı Expo projesini kullanır: yalnız hazırlık
 [ "${PREVIEW_PREPARE_ONLY:-}" = "1" ] && exit 0
 
@@ -45,6 +49,8 @@ if [ "${PREVIEW_SHARED:-}" = "1" ]; then
   grep -q "const KEY = '$CLINIC_KEY';" "$WORK/src/lib/supabase.ts" && grep -q "SHARED_WITH_CLINIC = true" "$WORK/src/lib/supabase.ts" || { echo "ortak depo ayarı yazılamadı"; exit 1; }
   echo "› Klinik önizlemesiyle ortak depo: $CLINIC_KEY"
 fi
+# Google düğmesi önizlemede hep görünür (gerçekte Supabase ayarından okunur)
+node -e 'const fs=require("fs"),f=process.argv[1],a="let cached: Providers | undefined;",s=fs.readFileSync(f,"utf8");if(!s.includes(a))process.exit(1);fs.writeFileSync(f,s.replace(a,"let cached: Providers | undefined = { google: true, apple: false };"))' "$WORK/src/lib/socialProviders.ts"
 cp "$ROOT/preview/demo-purchases.ts" "$WORK/src/lib/purchases.ts"  # mağaza (RevenueCat) taklidi
 cp "$ROOT/preview/demo-purchases.ts" "$WORK/src/lib/purchases.web.ts"  # web derlemesi .web.ts'yi seçer
 

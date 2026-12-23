@@ -78,3 +78,14 @@ test('kullanıcının yeniden açtığı bağlantı yutulmaz', () => {
   t = 4_000; assert.equal(late('parentapp://auth?a', 'event'), false);
   assert.equal(late('parentapp://auth?b', 'initial'), false);
 });
+
+test('Google dönüşü e-posta bağlantısından ayrılır', () => {
+  assert.deepEqual(parseAuthLink('parentapp://auth?google=1&code=abcd-1234-efgh'), { kind: 'google', code: 'abcd-1234-efgh' });
+  assert.deepEqual(parseAuthLink('https://ebeveyn.moyoapp.com.tr/auth?google=1&code=abcd-1234-efgh#'), { kind: 'google', code: 'abcd-1234-efgh' });
+  assert.deepEqual(parseAuthLink('parentapp://auth?google=1&error=access_denied&error_description=x'), { kind: 'google', code: null, cancelled: true });
+  assert.deepEqual(parseAuthLink('parentapp://auth?google=1&error=server_error'), { kind: 'google', code: null, cancelled: false });
+  assert.deepEqual(parseAuthLink('parentapp://auth?google=1&code=<x>'), { kind: 'invalid' });
+  assert.equal(parseAuthLink('parentapp://auth?google=1'), null);
+  assert.deepEqual(parseAuthLink('parentapp://auth?google=1#access_token=abc'), { kind: 'invalid' });
+  assert.deepEqual(parseAuthLink('parentapp://auth?code=abcd-1234-efgh'), { kind: 'code', code: 'abcd-1234-efgh' });
+});

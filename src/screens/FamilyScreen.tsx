@@ -22,6 +22,7 @@ import ParentAvatarPicker from '../components/ParentAvatarPicker';
 import { AgeBand, ageBands, ageBandLabel, suggestAgeBand } from '../data/ageBands';
 import { useStore } from '../store';
 import { useAuth } from '../lib/auth';
+import { isPasswordless } from '../lib/socialAccount';
 import { formatTR, toISO, todayISO } from '../dates';
 import { useBilling } from '../billing';
 import { IssuedCode } from '../store';
@@ -425,6 +426,8 @@ function Account({ onLogout }: { onLogout?: () => void }) {
   const [open, setOpen] = useState<AccountRow | null>(null);
   const navigation = useNavigation<any>();
   const bar = useTabBarScroll();
+  const { session } = useAuth();
+  const rows = isPasswordless(session?.user) ? accountRows.filter((r) => r.id !== 'password') : accountRows; // yalnız Google / Apple: şifre yok
   const pick = (id: AccountRow) => (id === 'notifications' ? navigation.navigate('Notifications')
     : id === 'notifSettings' ? navigation.navigate('NotificationSettings')
     : id === 'clinic' ? navigation.navigate('Uzmanım')
@@ -435,7 +438,7 @@ function Account({ onLogout }: { onLogout?: () => void }) {
   return (
     <ScrollView {...bar.scrollProps} contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: bar.contentInsetBottom }}>
       <Card style={{ padding: 0 }}>
-        {accountRows.map((r, i) => (
+        {rows.map((r, i) => (
           <Pressable key={r.label} onPress={() => pick(r.id)} style={styles.accRow}>
             {i > 0 && <View style={[styles.rowSep, { left: 50 }]} />}
             <Ionicons name={r.icon} size={20} color={colors.ink} />

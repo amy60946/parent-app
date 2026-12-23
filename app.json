@@ -14,6 +14,7 @@
     "ios": {
       "bundleIdentifier": "com.parentapp.ios",
       "supportsTablet": true,
+      "usesAppleSignIn": true,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "CFBundleDevelopmentRegion": "tr"

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, TextInput, Pressable, ScrollView, StyleSheet, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, TextInput, Pressable, ScrollView, StyleSheet, ActivityIndicator, Alert, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, glass } from '../theme';
@@ -12,6 +12,7 @@ import { track } from '../lib/track';
 import { storeManage, storeSubscription } from '../lib/purchases';
 import { errorText, hintOf } from '../lib/errors';
 import { supabase } from '../lib/supabase';
+import { reauthWith, recentOAuth } from '../lib/socialAccount';
 import Sheet from '../components/Sheet';
 import { tap } from '../lib/haptics';
 
@@ -20,7 +21,7 @@ import { tap } from '../lib/haptics';
 // ailenin bütün verisi silinir; başka ebeveyn varsa yalnız bu hesap. Onay: "SİL" yazılır.
 export default function DeleteAccountScreen({ navigation }: any) {
   const { isOnlyParent, deleteAccount } = useStore();
-  const { signOutLocal, session } = useAuth();
+  const { signOutLocal, session, signInWithGoogle, signInWithApple } = useAuth();
   // Son adım: şifre (kullanıcı isteği 24 Kasım 2026; ortak akislar.md 28): yanlışsa silme yok
   const [askPw, setAskPw] = useState(false);
   const [pw, setPw] = useState('');
@@ -38,6 +39,31 @@ export default function DeleteAccountScreen({ navigation }: any) {
   const ok = typed.trim().toLocaleUpperCase('tr') === 'SİL' && !busy;
 
   const openPw = () => { setPw(''); setPwErr(''); setAskPw(true); };
+  // Google / Apple hesabı (ortak akislar.md 33): şifre yerine aynı hesapla yeniden giriş. Başka hesap seçilirse auth.tsx oturumu
+  // kapatır, silme sürmez. Web'de sayfa Google'a gidip döner; dönünce kişi bu ekrana yeniden gelir (son 10 dakikadaki giriş yeter).
+  const via = reauthWith(session?.user, Platform.OS === 'ios');
+  const confirm = () => {
+    if (!via) return openPw();
+    if (via === 'google' && recentOAuth(session?.access_token)) return finish();
+    const who = via === 'apple' ? 'Apple' : 'Google';
+    Alert.alert(`${who} ile yeniden gir`, `Hesabını silmek için ${who} ile bir kez daha giriş yapman gerekiyor.`, [
+      { text: 'Vazgeç', style: 'cancel' },
+      { text: 'Devam et', onPress: async () => {
+        setBusy(true);
+        if (via === 'google') {
+          const r = await signInWithGoogle(session?.user.email);
+          if (r === 'ok') return finish();
+          if (r !== 'redirect') setBusy(false);
+          return;
+        }
+        const r = await signInWithApple();
+        if (r.outcome !== 'ok') return setBusy(false);
+        // Apple iznini kaldır; olmazsa silme yine sürer (Apple TN3194)
+        if (r.code) await supabase.functions.invoke('apple-revoke', { body: { app: 'com.parentapp.ios', code: r.code } }).catch(() => {});
+        await finish();
+      } },
+    ]);
+  };
   const del = async () => {
     const email = session?.user.email;
     if (!email || !pw) return;
@@ -51,6 +77,10 @@ export default function DeleteAccountScreen({ navigation }: any) {
       return;
     }
     setAskPw(false);
+    await finish();
+  };
+  const finish = async () => {
+    setBusy(true);
     try {
       track('account.delete', { only: !!only });
       await deleteAccount();
@@ -58,7 +88,10 @@ export default function DeleteAccountScreen({ navigation }: any) {
       Alert.alert('Hesabın silindi');
     } catch (e) {
       setBusy(false);
-      if (hintOf(e) === 'recent_login_required') { openPw(); setPwErr('Güvenliğin için şifreni yeniden gir.'); return; }
+      if (hintOf(e) === 'recent_login_required') {
+        if (via) return Alert.alert('Hesap silinemedi', 'Güvenliğin için yeniden giriş yapıp tekrar dene.');
+        openPw(); setPwErr('Güvenliğin için şifreni yeniden gir.'); return;
+      }
       Alert.alert('Hesap silinemedi', errorText(e));
     }
   };
@@ -109,7 +142,7 @@ export default function DeleteAccountScreen({ navigation }: any) {
         <Text style={styles.h}>Bu işlem geri alınamaz. Onaylamak için SİL yaz:</Text>
         <TextInput value={typed} onChangeText={setTyped} autoCapitalize="characters" placeholder="SİL" placeholderTextColor={colors.faint}
           style={styles.input} accessibilityLabel="Onay için SİL yaz" />
-        <Pressable onPress={openPw} disabled={!ok} style={[styles.cta, !ok && { opacity: 0.4 }]} accessibilityRole="button">
+        <Pressable onPress={confirm} disabled={!ok} style={[styles.cta, !ok && { opacity: 0.4 }]} accessibilityRole="button">
           {busy ? <ActivityIndicator color={colors.white} /> : (
             <><Ionicons name="trash-outline" size={18} color={colors.white} /><Text style={styles.ctaText}>Hesabımı kalıcı olarak sil</Text></>
           )}

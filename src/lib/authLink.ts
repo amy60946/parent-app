@@ -12,9 +12,12 @@ export type OtpType = 'recovery' | 'email' | 'signup' | 'invite' | 'magiclink' |
 const OTP_TYPES: readonly string[] = ['recovery', 'email', 'signup', 'invite', 'magiclink', 'email_change'];
 
 export type OtpLink = { kind: 'otp'; tokenHash: string; type: OtpType };
+// Google'dan dönüş (akislar.md 33): …/auth?google=1&code=…; kişi Google ekranında vazgeçerse error=access_denied
+export type GoogleLink = { kind: 'google'; code: string } | { kind: 'google'; code: null; cancelled: boolean };
 export type AuthLink =
   | OtpLink
   | { kind: 'code'; code: string; type?: string }
+  | GoogleLink
   | { kind: 'error'; expired: boolean }
   | { kind: 'invalid' };
 
@@ -41,6 +44,10 @@ export function urlParams(url: string): Record<string, string> {
 export function parseAuthLink(url: string | null | undefined): AuthLink | null {
   if (!url) return null;
   const p = urlParams(url);
+  if (p.google === '1') {
+    if (p.error || p.error_description || p.error_code) return { kind: 'google', code: null, cancelled: p.error === 'access_denied' };
+    if (p.code) return TOKEN_RE.test(p.code) ? { kind: 'google', code: p.code } : { kind: 'invalid' };
+  }
   if (p.error || p.error_description || p.error_code) return { kind: 'error', expired: p.error_code === 'otp_expired' };
   if (p.token_hash) {
     if (!TOKEN_RE.test(p.token_hash) || !OTP_TYPES.includes(p.type)) return { kind: 'invalid' };

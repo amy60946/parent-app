@@ -65,6 +65,8 @@ import { clearPendingClinicInvite, getPendingClinicInvite, onClinicInvite, parse
 import { BillingProvider } from './src/billing';
 import Onboarding, { markOnboardingSeen, shouldShowOnboarding } from './src/components/Onboarding';
 import CodeStep from './src/components/CodeStep';
+import AccountGate from './src/components/AccountGate';
+import { FinishSignUpScreen } from './src/screens/SocialSignUpScreens';
 import SetupScreen from './src/screens/SetupScreen';
 import DeviceSetupScreen from './src/screens/DeviceSetupScreen';
 import { SetupCtx, SetupEnd } from './src/setupContext';
@@ -364,6 +366,18 @@ function AuthFlow() {
   );
 }
 
+// Google / Apple ile gelen yeni kişi: ad ve Kullanım Koşulları alınmadan aile açılmaz (ortak akislar.md 33)
+function FinishFlow({ onDone }: { onDone?: () => void }) {
+  return (
+    <NavigationContainer theme={navTheme}>
+      <Stack.Navigator screenOptions={{ headerShown: false }} screenLayout={columnLayout}>
+        <Stack.Screen name="FinishSignUp">{(props) => <FinishSignUpScreen {...props} onDone={onDone} />}</Stack.Screen>
+        <Stack.Screen name="LegalText" component={LegalTextScreen} options={{ presentation: 'modal' }} />
+      </Stack.Navigator>
+    </NavigationContainer>
+  );
+}
+
 // Kullanım kaydı: oturum açıkken başlar (kişisel veri yok; ortak/sozlesme/akislar.md 9)
 function Tracking({ userId }: { userId: string }) {
   React.useEffect(() => startTracking(), [userId]);
@@ -382,6 +396,7 @@ function Root() {
   if (confirmedEmail !== null && session) return <EmailConfirmedScreen />;
   if (!session) return <AuthFlow />;
   return (
+    <AccountGate finish={<FinishFlow />}>
     <ClientConfigProvider>
     <StoreProvider userId={session?.user.id ?? null}>
       <ParentTasksProvider>
@@ -398,6 +413,7 @@ function Root() {
       </ParentTasksProvider>
     </StoreProvider>
     </ClientConfigProvider>
+    </AccountGate>
   );
 }
 
