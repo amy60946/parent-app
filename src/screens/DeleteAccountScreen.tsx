@@ -44,7 +44,8 @@ export default function DeleteAccountScreen({ navigation }: any) {
   const via = reauthWith(session?.user, Platform.OS === 'ios');
   const confirm = () => {
     if (!via) return openPw();
-    if (via === 'google' && recentOAuth(session?.access_token)) return finish();
+    const uid = session?.user.id;
+    if (via === 'google' && Platform.OS === 'web' && recentOAuth(session?.access_token)) return finish(uid);
     const who = via === 'apple' ? 'Apple' : 'Google';
     Alert.alert(`${who} ile yeniden gir`, `Hesabını silmek için ${who} ile bir kez daha giriş yapman gerekiyor.`, [
       { text: 'Vazgeç', style: 'cancel' },
@@ -52,7 +53,7 @@ export default function DeleteAccountScreen({ navigation }: any) {
         setBusy(true);
         if (via === 'google') {
           const r = await signInWithGoogle(session?.user.email);
-          if (r === 'ok') return finish();
+          if (r === 'ok') return finish(uid);
           if (r !== 'redirect') setBusy(false);
           return;
         }
@@ -60,12 +61,13 @@ export default function DeleteAccountScreen({ navigation }: any) {
         if (r.outcome !== 'ok') return setBusy(false);
         // Apple iznini kaldır; olmazsa silme yine sürer (Apple TN3194)
         if (r.code) await supabase.functions.invoke('apple-revoke', { body: { app: 'com.parentapp.ios', code: r.code } }).catch(() => {});
-        await finish();
+        await finish(uid);
       } },
     ]);
   };
   const del = async () => {
     const email = session?.user.email;
+    const uid = session?.user.id;
     if (!email || !pw) return;
     setBusy(true);
     setPwErr('');
@@ -77,11 +79,17 @@ export default function DeleteAccountScreen({ navigation }: any) {
       return;
     }
     setAskPw(false);
-    await finish();
+    await finish(uid);
   };
-  const finish = async () => {
+  // uid: silmeyi başlatan hesap. Bu arada oturum başka hesaba geçtiyse (ör. öteki sekme) o hesap silinmez.
+  const finish = async (uid: string | undefined) => {
     setBusy(true);
     try {
+      const now = (await supabase.auth.getSession()).data.session?.user.id;
+      if (!uid || now !== uid) {
+        setBusy(false);
+        return Alert.alert('Hesap silinmedi', 'Bu arada başka bir hesapla giriş yapılmış. Silmek istediğin hesapla yeniden giriş yap.');
+      }
       track('account.delete', { only: !!only });
       await deleteAccount();
       await signOutLocal();

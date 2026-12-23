@@ -7,7 +7,7 @@ import { useAuth, type SocialOutcome } from '../lib/auth';
 import { useSocialProviders } from '../lib/socialProviders';
 import { tap } from '../lib/haptics';
 
-// "Google ile devam et" ve iOS'ta "Apple ile devam et" (ortak akislar.md 33). Renkler ve logo Google'ın marka kuralından ("neutral" düğme: #F2F2F2 zemin,
+// "Google ile devam et" ve iOS'ta "Apple ile devam et" (ortak akislar.md 33). Renkler ve logo Google'ın marka kuralından ("light" düğme: beyaz zemin, #747775 kenar,
 // #1F1F1F yazı, dört renkli G; https://developers.google.com/identity/branding-guidelines); temanın renkleriyle değiştirilmez.
 const G = [
   ['#4285F4', 'M45.12 24.5c0-1.56-.14-3.06-.4-4.5H24v8.51h11.84c-.51 2.75-2.06 5.08-4.39 6.64v5.52h7.11c4.16-3.83 6.56-9.47 6.56-16.17z'],
@@ -51,7 +51,7 @@ export default function SocialSignIn() {
 
 const styles = StyleSheet.create({
   apple: { height: 52 },
-  btn: { height: 52, borderRadius: radius.pill, backgroundColor: '#F2F2F2', flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center' },
+  btn: { height: 52, borderRadius: radius.pill, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#747775', flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center' },
   text: { color: '#1F1F1F', fontSize: 15, fontWeight: '600' },
   or: { flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 4 },
   line: { flex: 1, height: 1, backgroundColor: colors.inset },

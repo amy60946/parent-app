@@ -355,7 +355,7 @@ export function SignUpScreen({ navigation, route }: any) {
         <Text style={styles.legalText}>
           <Text style={styles.legalLink} onPress={() => navigation.navigate('LegalText', { key: 'kosullar-parentapp' })}>Kullanım Koşulları</Text>'nı kabul ediyorum.{' '}
           <Text style={styles.legalLink} onPress={() => navigation.navigate('LegalText', { key: 'aydinlatma-ebeveyn' })}>Aydınlatma</Text>
-          {' · '}
+          {'\u00A0·\u00A0'}
           <Text style={styles.legalLink} onPress={() => navigation.navigate('LegalText', { key: 'gizlilik' })}>Gizlilik</Text>
         </Text>
       </Pressable>
