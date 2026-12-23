@@ -18,7 +18,7 @@ Aynı kod; `expo prebuild --platform android` + Gradle, GitHub Actions'ta Linux 
 | `src/lib/notifications.ts` | Android bildirim kanalı `default` (izin penceresinden önce kurulur; sunucu aynı kanala gönderir); `pushData` FCM verisini iOS biçimine getirir |
 | `src/components/Glass.tsx` | Android'de cam menü bulanıklık yerine yarı saydam düz dolgu |
 | `tools/android/build.sh` | imza secret'ları varsa AAB, yoksa telefona kurulacak deneme APK'sı; JS paketinde sunucu adresi denetimi |
-| `tools/android/play_upload.py` | AAB'yi Play iç deneme kanalına **taslak** yükler (yayına almaz) |
+| `tools/android/play_upload.py` | AAB'yi yalnız Play dahili test kanalına yükler, testçilere hemen açılır (uygulama Play'de henüz taslaksa taslak yükler); mağaza yayını elle. Testi `test_play_upload.py`, paketleri `play-requirements.txt` |
 
 Bilerek dokunulmayanlar: renk teması Android'de açık değerlerle (koyu görünüm kararı bekliyor), ödeme (`purchases.ts`) yalnız iOS (Moyo ücretsiz).
 `expo-system-ui` yok: prebuild "userInterfaceStyle" için onu öneriyor; tarih seçici gibi yerel parçalar telefon koyu temadaysa koyu açılabilir. İlk denemede bakılır, gerekirse `npx expo install expo-system-ui`.
@@ -32,7 +32,7 @@ Bilerek dokunulmayanlar: renk teması Android'de açık değerlerle (koyu görü
    `keytool -genkeypair -v -keystore moyo-upload.jks -alias moyo -keyalg RSA -keysize 2048 -validity 10000`
    Sonra `base64 -i moyo-upload.jks | pbcopy` (Mac) ile içeriği kopyala, secret'lar: `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (= moyo), `ANDROID_KEY_PASSWORD`. Dosyayı güvenli bir yerde sakla; kaybolursa Play App Signing ile sıfırlatılır.
 5. **İlk yükleme elle:** Actions → "Android (Play)" → Run workflow → derleme bitince "Artifacts"tan AAB'yi indir → Play Console → Test ve yayın → İç deneme → Yeni sürüm → AAB'yi bırak. (Play, API ile yüklemeye ilk elle yüklemeden sonra izin verir.)
-6. **Sonraki yüklemeler otomatik (isteğe bağlı):** Play Console → Kullanıcılar ve izinler → hizmet hesabı ekle (Google Cloud'da oluşturulur, "Sürümler" izni) → JSON'u `PLAY_SERVICE_ACCOUNT_JSON` secret'ı olarak ekle. Run workflow'da "Play iç deneme" kutusunu işaretle.
+6. **Sonraki yüklemeler otomatik (kullanıcı kararı 23 Aralık 2026):** anahtar dosyası yok; GitHub işi Google'a anahtarsız girer (Workload Identity Federation) ve kısa ömürlü jeton alır. Google Cloud'da kimlik havuzu ve sağlayıcı yalnız bu depolara açılır, hizmet hesabı Play Console → Kullanıcılar ve izinler'den eklenir (yalnız bu uygulama ve test kanallarına sürüm izni; üretim izni verilmez). GitHub → Settings → Secrets and variables → Actions → **Variables**: `PLAY_WIF_PROVIDER` (sağlayıcının tam adı) ve `PLAY_SERVICE_ACCOUNT` (hizmet hesabının e-postası); ikisi de gizli değildir. Actions → "Android (Play)" → Run workflow'da "dahili teste yükle" kutusunu işaretle. Mağaza değişikliği incelemedeyken yükleme hata verir (incelemeyi iptal etmemek için).
 7. **Davet bağlantısı:** Play Console → Uygulama bütünlüğü → Uygulama imzalama → SHA-256 parmak izi. `moyoapp.com.tr/.well-known/assetlinks.json` bu parmak iziyle yayınlanır (tanıtım sayfaları Moyo Mercek penceresinde: `site/build-cf.sh`).
 
 ## Telefonsuz deneme (kullanıcının Android telefonu yok, 11 Aralık 2026)

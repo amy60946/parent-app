@@ -35,6 +35,13 @@ jobs:
         run: npx tsc --noEmit
       - name: Testler (saf yardımcılar, tests/)
         run: npm test
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Play yükleme kuralları (Google'a bağlanmaz)
+        run: |
+          pip install --quiet --require-hashes --only-binary=:all: -r tools/android/play-requirements.txt
+          python3 tools/android/test_play_upload.py
       - name: Web derlemesi
         env:
           EXPO_PUBLIC_SUPABASE_URL: ${{ env.SUPABASE_URL }}
