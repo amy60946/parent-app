@@ -1,17 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Pressable, Text } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../theme';
+import { Alert } from 'react-native';
 import { useAuth } from '../lib/auth';
 import { suggestedName } from '../lib/socialAccount';
 import { errorText } from '../lib/errors';
 import { getPendingClinicInvite } from '../lib/clinicInvite';
 import { acceptSignupConsent, markSignupConsent } from '../lib/legal';
-import { tick } from '../lib/haptics';
-import { Cta, Input, Layout, LinkText, styles } from './AuthScreens';
+import TermsCheck from '../components/TermsCheck';
+import { Cta, Input, Layout, LinkText } from './AuthScreens';
 
 // Google / Apple ile gelen yeni kişi (ortak akislar.md 33): ad + Kullanım Koşulları. Hukuki satır kayıt ekranındakiyle aynı
-// (hukuk/50 §1.1): koşullar önceden işaretsiz kutu, aydınlatma ve gizlilik bağlantı. Kabul edilmeden aile hesabı açılmaz.
+// (hukuk/50 §1.1): koşullar önceden işaretsiz kutu, altında Aydınlatma Metni bağlantısı (`TermsCheck`). Kabul edilmeden aile hesabı açılmaz.
 export function FinishSignUpScreen({ navigation, onDone }: any) {
   const { session, completeSignUp, cancelSignUp } = useAuth();
   const email = session?.user.email ?? '';
@@ -44,16 +42,7 @@ export function FinishSignUpScreen({ navigation, onDone }: any) {
   return (
     <Layout title="Kaydını tamamla" subtitle={hidden || !email ? 'Son bir adım kaldı.' : `${email} ile hesabını açıyorsun.`}>
       <Input value={name} onChangeText={setName} placeholder="Adın" autoComplete="name" textContentType="name" />
-      <Pressable onPress={() => { tick(); setTerms(!terms); }} style={styles.legalRow} accessibilityRole="checkbox" accessibilityState={{ checked: terms }}
-        accessibilityLabel="Kullanım Koşulları'nı kabul ediyorum">
-        <Ionicons name={terms ? 'checkbox' : 'square-outline'} size={20} color={terms ? colors.sel : colors.muted} />
-        <Text style={styles.legalText}>
-          <Text style={styles.legalLink} onPress={() => navigation.navigate('LegalText', { key: 'kosullar-parentapp' })}>Kullanım Koşulları</Text>'nı kabul ediyorum.{' '}
-          <Text style={styles.legalLink} onPress={() => navigation.navigate('LegalText', { key: 'aydinlatma-ebeveyn' })}>Aydınlatma</Text>
-          {'\u00A0·\u00A0'}
-          <Text style={styles.legalLink} onPress={() => navigation.navigate('LegalText', { key: 'gizlilik' })}>Gizlilik</Text>
-        </Text>
-      </Pressable>
+      <TermsCheck on={terms} onChange={setTerms} navigation={navigation} />
       <Cta label="Hesabımı aç" onPress={submit} busy={busy} disabled={!terms} />
       <LinkText onPress={() => { if (!busy) cancel(); }}>Vazgeç</LinkText>
     </Layout>

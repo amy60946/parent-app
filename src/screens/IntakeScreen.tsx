@@ -41,7 +41,7 @@ export default function IntakeScreen({ navigation }: any) {
   };
   const name = children.find((c) => c.id === id)?.name ?? 'Çocuğun';
   return (
-    <Questionnaire key={id ?? 'family'} steps={id ? childSteps(name) : familySteps} childId={id} onDone={next}
+    <Questionnaire key={id ?? 'family'} steps={id ? childSteps(name) : familySteps} childId={id} childName={id ? name : undefined} onDone={next}
       onBackFirst={() => (i > 0 ? setI(i - 1) : navigation.goBack())} />
   );
 }

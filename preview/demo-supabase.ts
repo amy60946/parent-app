@@ -711,6 +711,26 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
     }
     return { data: { on, available: on || flag, version: V, title: 'Kampanya ve yenilikler', body: 'Tanıtım ve kampanya e-postaları. İstediğin an kapatabilirsin.' }, error: null };
   }
+  // Tanışmadaki dokuz sorunun izni (ortak öneri 20261224200000): önizlemede bayrak localStorage 'demo-intake-consent' = '1' iken açık
+  if (name === 'intake_consents' || name === 'intake_consent_set') {
+    const uid = sess()?.user.id;
+    if (!uid || !myProfile()?.family_id) return { data: null, error: { message: 'Yalnız ebeveyn', code: '42501' } };
+    const KEY = 'demo-intake-consents', flag = localStorage.getItem('demo-intake-consent') === '1';
+    let all: Row[] = [];
+    try { all = JSON.parse(localStorage.getItem(KEY) ?? '[]'); } catch {}
+    if (name === 'intake_consent_set') {
+      if (args.p_on && !flag) return { data: null, error: { message: 'Bu ayar şu an kullanılamıyor' } };
+      const had = all.some((c) => c.user_id === uid && c.child_id === args.p_child);
+      if (args.p_on && !had) all.push({ user_id: uid, child_id: args.p_child, version: args.p_version, at: now() });
+      if (!args.p_on) {
+        all = all.filter((c) => !(c.user_id === uid && c.child_id === args.p_child));
+        db.intake_answers = db.intake_answers.filter((a: Row) => !(a.user_id === uid && a.child_id === args.p_child && /^child_(therapists|organizing|effort_avoid|waiting|rules_argue|tantrums|feelings|worry|transitions)$/.test(a.question_key)));
+        save();
+      }
+      localStorage.setItem(KEY, JSON.stringify(all));
+    }
+    return { data: { available: flag, children: all.filter((c) => c.user_id === uid) }, error: null };
+  }
   // Uzmandan gelen raporlar (ortak öneri 20261123100000): önizlemede kurgusal iki örnek, ilk açılışta "görüldü".
   // demo-report-2 içerik biçimi v2 (rapor Aşama 1b, öneri 20261202100000): haftalık çizgi, pay çubukları, önce / sonra.
   if (name === 'family_reports' || name === 'family_report') {
