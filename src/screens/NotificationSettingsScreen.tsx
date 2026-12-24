@@ -1,5 +1,6 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { View, Text, Pressable, ScrollView, StyleSheet, Switch, Alert, Platform, Linking, ActivityIndicator, AppState } from 'react-native';
+import { View, Text, Pressable, ScrollView, StyleSheet, Alert, Platform, Linking, ActivityIndicator, AppState } from 'react-native';
+import { Toggle } from '../components/Toggle';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
@@ -129,7 +130,7 @@ export default function NotificationSettingsScreen({ navigation }: any) {
                 <Text style={styles.h}>Telefona bildirim gönder</Text>
                 <Text style={styles.cap}>Kapalıyken bildirimler yalnız uygulamada görünür.</Text>
               </View>
-              <Switch value={push} onValueChange={(v) => { tick(); togglePush(v); }} trackColor={{ true: colors.sel }} accessibilityLabel="Telefona bildirim gönder" />
+              <Toggle value={push} onValueChange={(v) => { tick(); togglePush(v); }} trackColor={{ true: colors.sel }} accessibilityLabel="Telefona bildirim gönder" />
             </View>
           </View>
         )}
@@ -144,7 +145,7 @@ export default function NotificationSettingsScreen({ navigation }: any) {
                 <Text style={styles.h}>{r.title}</Text>
                 <Text style={styles.cap}>{r.text}</Text>
               </View>
-              <Switch value={!!prefs[r.key]} onValueChange={(v) => { tick(); toggle(r.key, v); }} trackColor={{ true: colors.sel }} accessibilityLabel={r.title} />
+              <Toggle value={!!prefs[r.key]} onValueChange={(v) => { tick(); toggle(r.key, v); }} trackColor={{ true: colors.sel }} accessibilityLabel={r.title} />
             </View>
           ))}
         </View>
@@ -161,7 +162,7 @@ export default function NotificationSettingsScreen({ navigation }: any) {
                 <Text style={styles.h}>{promo.title}</Text>
                 <Text style={styles.cap}>{promo.body}</Text>
               </View>
-              <Switch value={promo.on} disabled={promoBusy} onValueChange={(v) => { tick(); togglePromo(v); }} trackColor={{ true: colors.sel }}
+              <Toggle value={promo.on} disabled={promoBusy} onValueChange={(v) => { tick(); togglePromo(v); }} trackColor={{ true: colors.sel }}
                 accessibilityLabel={promo.title} accessibilityHint={promo.body} />
             </View>
           </View>
