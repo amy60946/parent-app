@@ -75,7 +75,7 @@ export default function FamilyScreen({ onLogout }: { onLogout?: () => void }) {
           <Pressable onPress={() => setSheet(true)} accessibilityLabel="Ekle" style={styles.plus}>
             <Ionicons name="add" size={26} color={colors.onInk} />
           </Pressable>
-          <Text style={{ fontSize: 11, color: 'transparent' }}>.</Text>
+          <Text style={{ fontSize: 11, opacity: 0 }} accessible={false}>.</Text>
         </View>
       </ScrollView>
 
