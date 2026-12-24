@@ -940,7 +940,7 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
     if (have) return { data: { link_id: have.id }, error: null };
     const id = uuid();
     db.clinic_links.push({ id, clinic_id: args.p_clinic_id, clinician_id: base.clinician_id, family_id: me.family_id, child_id: args.p_child_id,
-      label: '', status: 'active', consent_by: uid, consent_at: now(), revoked_at: null, created_at: now() });
+      label: '', status: 'active', consent_by: uid, consent_version: args.p_consent_version ?? null, consent_at: now(), revoked_at: null, created_at: now() });
     save();
     return { data: { link_id: id }, error: null };
   }

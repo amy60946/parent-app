@@ -49,13 +49,15 @@ export async function listLinks(): Promise<ClinicLink[]> {
 
 // Aynı uzmanla etkin paylaşım varsa yeni kod gerekmeden başka bir çocuğu da ekle
 // Onay metninin sürümü kaydedilir (20261026300000); eski sunucuda 3 argümanlı işlev yoksa 2 argümanla
-export async function addChildToClinic(clinicId: string, childId: string) {
-  const r = await supabase.rpc('clinic_share_child', { p_clinic_id: clinicId, p_child_id: childId, p_consent_version: 'uzman-paylasim-v1' });
+export async function addChildToClinic(clinicId: string, childId: string): Promise<string | undefined> {
+  const r = await supabase.rpc('clinic_share_child', { p_clinic_id: clinicId, p_child_id: childId, p_consent_version: SHARE_CONSENT });
   if (r.error && isMissingRpc(r.error)) {
-    const { error } = await supabase.rpc('clinic_share_child', { p_clinic_id: clinicId, p_child_id: childId });
-    return fail(error);
+    const { data, error } = await supabase.rpc('clinic_share_child', { p_clinic_id: clinicId, p_child_id: childId });
+    fail(error);
+    return data?.link_id;
   }
   fail(r.error);
+  return r.data?.link_id;
 }
 
 export async function stopSharing(linkId: string) {
@@ -134,7 +136,7 @@ export async function decideSuggestion(id: string, accepted: boolean) {
 /* ---------- Uzman daveti (ortak/sozlesme/akislar.md 10–14; öneri 20261026100000_family_invite_links.sql) ---------- */
 
 // Onay metinlerinin sürümleri: metin değişirse sürüm de değişir (hukuk_notlari.md 3B, 3F)
-export const SHARE_CONSENT = 'uzman-paylasim-v1';
+export const SHARE_CONSENT = 'uzman-paylasim-v2';
 export const HISTORY_CONSENT = 'uzman-gecis-v1';
 
 export type InviteAgeGroup = 'K' | 'A' | 'B' | 'C';
@@ -206,6 +208,13 @@ export async function acceptInvite(key: string, child: NewChild | null, childIds
 export async function declineInvite(key: string) {
   const { error } = await supabase.rpc('family_decline_invite', { p_key: key });
   fail(error);
+}
+
+// Daha önce bir uzmanla paylaşılıp durdurulmuş çocuklar: davet ekranındaki "Önceki uzmanın kayıtları" seçeneği yalnız bunlarda görünür
+export async function childrenWithPastClinician(): Promise<string[]> {
+  const { data, error } = await supabase.from('clinic_links').select('child_id').neq('status', 'active');
+  fail(error);
+  return [...new Set((data ?? []).map((r: { child_id: string }) => r.child_id))];
 }
 
 // Önceki uzman kayıtlarının bu uzmana aktarımı (geri alınabilir rıza)

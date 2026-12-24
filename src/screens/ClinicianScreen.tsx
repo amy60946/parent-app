@@ -16,7 +16,7 @@ import { useStore } from '../store';
 import { useAuth } from '../lib/auth';
 import { useCare, groupClinicians, CareTodo, CARE_PLAN_FLAG } from '../lib/care';
 import { useFlag } from '../clientConfig';
-import { ClinicLink, addChildToClinic, saveLog, setHistoryShared, stopSharing } from '../lib/clinic';
+import { ClinicLink, saveLog, setHistoryShared, stopSharing } from '../lib/clinic';
 import { historyConsent, removeText, unlinkText } from '../data/clinicTexts';
 import { formatTR, todayISO } from '../dates';
 import { genitive } from '../lib/tr';
@@ -145,16 +145,8 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
   };
   const openPlan = (l: ClinicLink) => navigation.navigate('CarePlan', { linkId: l.linkId, childName: childName(l.childId), clinician: c.name });
 
-  const add = (childId: string) => Alert.alert(
-    `${childName(childId)} da paylaşılsın mı?`,
-    `${c.name}, ${childName(childId)} için görevleri, tamamlanma durumunu ve davranış kayıtlarını görebilecek. Mesajlar ve inciler paylaşılmaz. İstediğin an durdurabilirsin.`,
-    [
-      { text: 'Vazgeç', style: 'cancel' },
-      { text: 'Onaylıyorum, paylaş', onPress: async () => {
-        try { await addChildToClinic(c.clinicId, childId); reload(); } catch (e) { Alert.alert('Paylaşılamadı', errorText(e)); }
-      } },
-    ],
-  );
+  // Başka çocuk: davet ekranıyla aynı bilgi ve onay (ortak hukuk/30, uzman-paylasim-v2), o çocuk seçili açılır
+  const add = (childId: string) => navigation.navigate('Invite', { add: { clinicId: c.clinicId, childId, clinician: c.name, clinic: c.clinic, title: c.title, verifiedAs: c.verifiedAs } });
 
   // Önceki uzman kayıtlarının bu uzmana aktarımı: açarken açık rıza (uzman-gecis-v1), kapatınca erişim hemen biter
   const history = (l: ClinicLink, on: boolean) => {
@@ -342,7 +334,7 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
                 <Text style={styles.rowTitle}>{k.name}</Text>
                 <Text style={styles.cap}>Paylaşılmıyor</Text>
               </View>
-              <Pressable onPress={() => add(k.id)} hitSlop={8} accessibilityLabel={`${k.name} çocuğunu da paylaş`}
+              <Pressable onPress={() => add(k.id)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`${k.name} çocuğunu da paylaş`}
                 style={{ height: 36, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' }}>
                 <Text style={{ color: colors.text, fontSize: 14, fontWeight: '700' }}>Ekle</Text>
               </Pressable>
@@ -372,7 +364,7 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
         <Pressable onPress={remove} disabled={!!busy} style={styles.remove} accessibilityRole="button">
           {busy === 'all' ? <ActivityIndicator color={colors.danger} /> : <Text style={styles.removeText}>{c.name} uzmanını kaldır</Text>}
         </Pressable>
-        <Text style={[styles.cap, { textAlign: 'center' }]}>Uzman, ayırdığın çocuk için yeni verileri göremez. Daha önce aldığı notlar uzmanda kalır.</Text>
+        <Text style={[styles.cap, { textAlign: 'center' }]}>Uzman, ayırdığın çocuğun kayıtlarını artık göremez. Kendi aldığı notlar uzmanda kalır.</Text>
       </Sheet>
     </View>
   );
