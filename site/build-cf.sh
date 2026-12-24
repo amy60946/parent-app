@@ -57,8 +57,8 @@ site)
   cp -r "$ROOT/site/public/." "$OUT/"
   cp "$ROOT/site/d/index.html" "$OUT/davet/index.html"   # /d/* buraya yeniden yazılır (aşağıda)
   # Moyo Oyun'u indirme bağlantısı /oyun/indir (ortak akislar.md 32; kaynak ortak web/oyun): telefon doğru mağazaya, bilgisayar QR.
-  # /oyun, tanıtım sayfası yayınlanana dek aynı sayfadır (eski QR'lar kopmasın).
-  mkdir -p "$OUT/oyun/indir" && cp "$ROOT/site/oyun/index.html" "$OUT/oyun/index.html" && cp "$ROOT/site/oyun/indir/index.html" "$OUT/oyun/indir/index.html"
+  # /oyun/ Moyo Oyun tanıtım sayfası (24 Aralık 2026; Oyun penceresinin teslimi `Moyo-Oyun/tanitim-site/site`, olduğu gibi; indir/ ayrı).
+  mkdir -p "$OUT/oyun" && cp -R "$ROOT/site/oyun/." "$OUT/oyun/"
   # Tanıtım sayfası (iskeletsiz yazılır) → tam belge; giriş/kayıt ebeveyn adresine, destek ve yasal kök yoluna
   python3 - "$ROOT/site/landing.html" "$OUT/index.html" "$EBEVEYN_URL" <<'PY'
 import sys
