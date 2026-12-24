@@ -6,9 +6,9 @@ export const INTAKE_CONSENT_LINK = 'açık rıza';
 
 export const intakeConsentTitle = (child: string) => `${child} için kişisel öneriler`;
 export const INTAKE_CONSENT_WHY =
-  'İleride kişiselleştirilmiş önerilerde bulunabilmemiz için dokuz soru soracağız.';
+  'İleride kişisel öneriler için davranışı ve aldığı destekle ilgili dokuz soru soracağız.';
 export const INTAKE_CONSENT_TEXT =
-  `Yanıtlarımın, önerileri ve Moyo'yu geliştirmek için saklanıp kullanılmasına ${INTAKE_CONSENT_LINK} veriyorum.`;
+  `Yanıtlarımın, kişisel öneriler ve Moyo'yu geliştirmek için saklanıp kullanılmasına ${INTAKE_CONSENT_LINK} veriyorum.`;
 export const INTAKE_CONSENT_FOOT = 'Reddetmen uygulamayı kullanmanı engellemez.';
 
 export const INTAKE_CONSENT_DETAILS: { title: string; text: string }[] = [
