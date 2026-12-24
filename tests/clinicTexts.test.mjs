@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SCOPE_FULL, shareConsent, shareFacts } from '../src/data/clinicTexts.ts';
+import { SCOPE_FULL, shareConsent } from '../src/data/clinicTexts.ts';
 
 // Metin değişirse onay sürümü de değişir (src/lib/clinic.ts SHARE_CONSENT, ortak hukuk/30)
 test('onay cümlesi: çocuk adı, uzman ve kapsam', () => {
@@ -14,5 +14,4 @@ test('ses kaydı paylaşılanlarda, mesajlardaki ses paylaşılmayanlarda', () =
   const [on, off] = SCOPE_FULL.split('Paylaşılmaz:');
   assert.ok(on.includes('eklediysen ses kaydı dahil'));
   assert.ok(off.includes('mesajlardaki fotoğraf ve sesler') && !off.includes('ses kaydı'));
-  assert.equal(shareFacts('D').length, 5);
 });

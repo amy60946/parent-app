@@ -1,7 +1,7 @@
 // Uzman paylaşımı metinleri (ortak/sozlesme/hukuk_notlari.md 3B, 3E–3F). Metin değişirse onay sürümü de değişir.
 // Ekranda kısa satır + i; tam metin i'de (kullanıcı kararı 26 Ekim 2026: uzun açıklamalar i'de).
 
-// uzman-paylasim-v2 (24 Aralık 2026): SHARE_WARNING + shareFacts + shareConsent + SCOPE_FULL birlikte
+// uzman-paylasim-v2 (24 Aralık 2026): SHARE_WARNING + shareConsent + SCOPE_FULL birlikte
 export const SHARE_WARNING = 'Moyo uzmanların kimliğini ve mesleki belgelerini doğrulamaz. Çocuğunun bilgilerini paylaşmadan önce bu uzmanı gerçek hayatta tanıdığından ve davetin ondan geldiğinden emin ol. Emin değilsen paylaşma; uzmanını bildiğin bir yoldan arayıp sor. Paylaşımı istediğin an Uzmanım bölümünden durdurabilirsin.';
 export const SHARE_WARNING_SHORT = 'Uzmanlar doğrulanmaz. Tanımadığın biriyle paylaşma.';
 
@@ -13,15 +13,6 @@ export const historyConsent = (children: string, clinician: string) =>
 // (names: joinNames ile birleşik; birden çok çocukta many)
 export const shareConsent = (names: string, many: boolean, clinician: string) =>
   `${many ? 'Çocuklarım' : 'Çocuğum'} ${names ? `${names} ` : ''}ile ilgili şu kayıtların, takibini yapabilmesi için ${clinician} ve kliniğinde bu paylaşımı görmeye yetkili kişilerle (klinik sahibi ve onun görevlendirdiği ekip üyeleri) yalnız okunur olarak paylaşılmasına açık rıza veriyorum: profil bilgileri ve ailedeki ebeveynlerin adı; rutinler, adımlar, atamalar ve adımların durum geçmişi; "Yaptım" ve "Yapamam" yanıtları ("Yapamam" nedeni dahil); onay ve ret kararlarım (verdiğim Güneş Taşı sayısı dahil), adıma eklediğim not ve motivasyon yanıtım; davranış kayıtları (eklediysem ses kaydı dahil), bildirdiğim davranış olayları ve "Bugün olmadı" işaretlerim; randevu yanıtlarım; takip planında uyguladığım günler, zorluk, engel ve notlarım; uzmanımın önerdiği derslerde uyguladığım günler; önerilere verdiğim kararlar. Paylaşımdan önceki rutin ve davranış geçmişi de görünür. Mesajlarımız (içindeki fotoğraf ve sesler dahil), İnci hareketleri, Güneş Taşı bakiyesi ve harcamaları, ödüller, oyun kaydı, tanışma yanıtlarım ve kendi seçtiğim dersler paylaşılmaz. Paylaşımı Uzmanım bölümünden istediğim an durdurabilirim; durdurduğumda erişim hemen sona erer.`;
-
-// Onaydan önceki kısa bilgi (hukuk/30 §1.1)
-export const shareFacts = (clinician: string): [string, string][] => [
-  ['Veri sorumlusu ve hakların', "Aydınlatma Metni'nde."],
-  ['Ne için', `${clinician} çocuğunun takibini yapabilsin diye.`],
-  ['Kim görür', `${clinician}, kliniğin sahibi ve sahibin bu paylaşımı atadığı ekip üyeleri. Kayıtları yalnız okurlar, değiştiremezler.`],
-  ['Ne paylaşılır', 'Aşağıdaki onay cümlesinde yazan kayıtlar.'],
-  ['Ne kadar', 'Sen durdurana kadar. Uzmanım bölümünden istediğin an durdurursun; erişim hemen biter.'],
-];
 
 // Uzmanın gördükleri (i'de); onay cümlesiyle aynı kapsam. Moyo Mercek yeni bir alan okuyacaksa önce bu liste ve yasal metin değişir, sonra kod
 export const SCOPE_FULL = [

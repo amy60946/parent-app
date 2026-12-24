@@ -11,7 +11,7 @@ import { GameSetupCard } from '../components/GameSetupCard';
 import Info from '../components/Info';
 import PhoneStep from '../components/PhoneStep';
 import { ClinicianAvatar } from '../components/ClinicianAvatar';
-import { SCOPE_FULL, SHARE_WARNING, SHARE_WARNING_SHORT, TELL_CLINICIAN, historyConsent, shareConsent, shareFacts } from '../data/clinicTexts';
+import { SCOPE_FULL, SHARE_WARNING, SHARE_WARNING_SHORT, TELL_CLINICIAN, historyConsent, shareConsent } from '../data/clinicTexts';
 import { useChildConsent } from '../legal';
 import { useStore, IssuedCode } from '../store';
 import { useAuth } from '../lib/auth';
@@ -236,18 +236,6 @@ export default function InviteScreen({ navigation, route }: any) {
             </View>
           </Card>
 
-          {/* Kısa bilgi: onaydan önce, ayrı başlıkla ve her zaman açık (hukuk/30 §1.1) */}
-          <View style={styles.facts}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Text style={[styles.h, { flex: 1 }]} accessibilityRole="header">Uzmanla paylaşım hakkında kısa bilgi</Text>
-              <Info title="Uzman ne görür?" text={SCOPE_FULL} />
-            </View>
-            {shareFacts(who).map(([k, v]) => (
-              <Text key={k} style={styles.fact}><Text style={{ fontWeight: '700', color: colors.text }}>{k}: </Text>{v}</Text>
-            ))}
-            <Text style={styles.link} accessibilityRole="link" onPress={() => navigation.navigate('LegalText', { key: 'aydinlatma-ebeveyn' })}>Aydınlatma Metni'nin tamamı</Text>
-          </View>
-
           <View style={{ gap: 8 }}>
             <Text style={styles.lead}>{add ? 'Bu çocuğu da paylaş' : 'Bu kimin uzmanı?'}</Text>
             <Card style={{ paddingVertical: 4 }}>
@@ -327,9 +315,13 @@ export default function InviteScreen({ navigation, route }: any) {
             </View>
           </View>
 
-          {/* Onay cümlesi (uzman-paylasim-v2): tam ve açık durur, i'ye taşınmaz; aşağıdaki düğme bu cümlenin onayıdır */}
+          {/* Onay cümlesi (uzman-paylasim-v2): tam ve açık durur, i'ye taşınmaz; aşağıdaki düğme bu cümlenin onayıdır.
+              Aydınlatma burada yinelenmez: kayıt ekranında gösterilir (Oguz, 24 Aralık 2026; KVKK md. 10, İlke Kararı 2026/347) */}
           <Card style={{ gap: 8 }}>
-            <Text style={styles.h} accessibilityRole="header">Açık rıza</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Text style={[styles.h, { flex: 1 }]} accessibilityRole="header">Açık rıza</Text>
+              <Info title="Uzman ne görür?" text={SCOPE_FULL} />
+            </View>
             <Text style={styles.consent}>{shareConsent(joinNames(consentNames), consentNames.length > 1, titled)}</Text>
           </Card>
 
@@ -463,9 +455,6 @@ const styles = StyleSheet.create({
   chipText: { fontSize: 13, fontWeight: '600', color: colors.text },
   checkRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   box: { width: 24, height: 24, borderRadius: 7, borderWidth: 1.5, borderColor: colors.faint, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
-  facts: { gap: 6, backgroundColor: colors.inset, borderRadius: radius.md, padding: 14 },
-  fact: { fontSize: 14, lineHeight: 20, color: colors.muted },
-  link: { fontSize: 14, fontWeight: '600', color: colors.link, paddingVertical: 4 },
   consent: { fontSize: 14, lineHeight: 21, color: colors.text },
   warn: { gap: 12, backgroundColor: colors.amberBg, borderRadius: radius.md, padding: 14, borderWidth: 1, borderColor: colors.amberEdge },
   cta: { height: 52, borderRadius: radius.pill, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
