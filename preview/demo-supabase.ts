@@ -127,7 +127,7 @@ function seed(): Db {
     kids.forEach(([child_id, difficulty, coins]) => db.task_assignments.push({ task_id: id, child_id, family_id: F, difficulty, coins }));
   };
   task('k-yatak', 'Yatağını topla', '🛏️', 'Takım Çalışması', -14, true, '08:00', true, [['c-nazli', 'easy', 5], ['c-arven', 'easy', 5]]);
-  task('k-kitap', '10 dakika kitap oku', '📖', 'Odaklanma', -10, true, null, true, [['c-nazli', 'medium', 10]]);
+  task('k-kitap', '15 dakika kitap oku', '📖', 'Odaklanma', -10, true, null, true, [['c-nazli', 'medium', 10]]);
   task('k-dis', 'Dişlerini fırçala', '🪥', 'Öz Bakım', -20, true, '21:00', false, [['c-nazli', 'easy', 5], ['c-arven', 'easy', 5]]);
   task('k-cicek', 'Çiçekleri sula', '🪴', 'Sorumluluk', 0, false, null, true, [['c-arven', 'easy', 5]]);
   // Çocuğun "Yaptım" dediği an: görevin hatırlatma saatine göre biraz önce ya da sonra
@@ -272,9 +272,9 @@ function seed(): Db {
     });
   });
 
-  // Değişiklik önerisi (12.1): ailede ekli "10 dakika kitap oku" için saat ve gün değişikliği
+  // Değişiklik önerisi (12.1): ailede ekli "15 dakika kitap oku" için saat ve gün değişikliği
   db.clinic_task_suggestions.push({
-    id: uuid(), link_id: L, clinic_id: K, family_id: F, child_id: 'c-nazli', title: '10 dakika kitap oku', emoji: '📖', skill: 'Odaklanma', difficulty: 'medium',
+    id: uuid(), link_id: L, clinic_id: K, family_id: F, child_id: 'c-nazli', title: '15 dakika kitap oku', emoji: '📖', skill: 'Odaklanma', difficulty: 'medium',
     recurring: true, note: 'Okul günlerinde akşam yemeğinden sonra daha kolay.', status: 'pending', created_by: D, created_at: ago(90), decided_at: null, description: '',
     coins: 10, repeat_kind: 'weekly', repeat_days: [1, 2, 3, 4, 5], reminder: '19:45', requires_review: true, kind: 'change', target_task_id: 'k-kitap', change_remove: false,
   });
@@ -283,7 +283,7 @@ function seed(): Db {
   const note = (id: number, kind: string, title: string, body: string, min: number, data: Row, read = false) =>
     db.notifications.push({ id, user_id: U, app: 'parent', kind, title, body, data, child_id: data.child_id ?? null, created_at: ago(min), read_at: read ? ago(min - 1) : null });
   note(1, 'clinic_suggestion', 'Uzmanın Nazlı için görev önerdi', '👕 Kıyafetini akşamdan hazırla', 300, { child_id: 'c-nazli' });
-  note(2, 'task_done', 'Nazlı görevi yaptı: 10 dakika kitap oku', 'Onayını bekliyor.', 45, { child_id: 'c-nazli', task_id: 'k-kitap', date: day(-1) });
+  note(2, 'task_done', 'Nazlı görevi yaptı: 15 dakika kitap oku', 'Onayını bekliyor.', 45, { child_id: 'c-nazli', task_id: 'k-kitap', date: day(-1) });
   note(3, 'message', 'Nazlı mesaj gönderdi', 'Anne bugün çok eğlendim!', 1500, { child_id: 'c-nazli' }, true);
   note(4, 'reward_request', 'Nazlı bir ödül istiyor', 'Film gecesi · 12 Güneş Taşı', 35, { child_id: 'c-nazli', request_id: 'rq-1' });
   note(5, 'message', 'Nazlı mesaj gönderdi', 'Çıkartma gönderdi', 20, { child_id: 'c-nazli' });
