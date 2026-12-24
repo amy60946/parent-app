@@ -144,7 +144,7 @@ export default function DeleteAccountScreen({ navigation }: any) {
           </View>
         )}
         <Text style={styles.cap}>
-          Kanunen saklamamız gereken ödeme kayıtları ve ekip işlem kaydı, e-posta adresin çıkarılarak süresi dolana kadar tutulur. Ücretsiz deneme hakkının tekrar kullanılmaması için e-posta adresinin geri çevrilemez bir özeti saklanır.{' '}
+          Kanunen saklamamız gereken ödeme kayıtları ve ekip işlem kaydı, e-posta adresin çıkarılarak süresi dolana kadar tutulur.{' '}
           <Text style={styles.link} onPress={() => navigation.navigate('LegalText', { key: 'gizlilik' })}>Ayrıntı</Text>
         </Text>
         <Text style={styles.h}>Bu işlem geri alınamaz. Onaylamak için SİL yaz:</Text>

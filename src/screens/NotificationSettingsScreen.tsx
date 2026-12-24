@@ -150,7 +150,7 @@ export default function NotificationSettingsScreen({ navigation }: any) {
         </View>
         <Text style={styles.foot}>
           Bu ayarlar yalnız telefona gelen bildirimleri etkiler; hepsi uygulamadaki Bildirimler listesinde görünür. Ailedeki öteki ebeveyn kendi ayarını seçer.
-          Hesap, abonelik, güvenlik ve uzman paylaşımıyla ilgili bildirimler bu ayarlara bağlı değildir.{' '}
+          Hesap, güvenlik ve uzman paylaşımıyla ilgili bildirimler bu ayarlara bağlı değildir.{' '}
           <Text style={styles.link} onPress={() => navigation.navigate('LegalText', { key: 'kosullar-parentapp' })}>Kullanım Koşulları</Text>
         </Text>
 
