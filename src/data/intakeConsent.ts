@@ -1,13 +1,14 @@
 // Tanışmadaki dokuz sorunun izni: ekran metni (ortak hukuk/30 bölüm 3 ile birebir aynı; Oguz, 24 Aralık 2026: "C ile ilerleyelim").
-// Metin ya da soru listesi değişirse INTAKE_CONSENT sürümü de değişir. Rıza cümlesi INTAKE_CONSENT_LINK'ten bölünür (altı çizili, dokunulur).
+// Açıklama ve rıza cümlesi telefonda en fazla ikişer satır (Oguz, 24 Aralık 2026: "kısalt, en fazla iki satır").
+// Yayından sonra metin ya da soru listesi değişirse INTAKE_CONSENT sürümü de değişir. Rıza cümlesi INTAKE_CONSENT_LINK'ten bölünür (altı çizili, dokunulur).
 export const INTAKE_CONSENT = 'tanisma-yanitlari-v1';
 export const INTAKE_CONSENT_LINK = 'açık rıza';
 
 export const intakeConsentTitle = (child: string) => `${child} için kişisel öneriler`;
 export const INTAKE_CONSENT_WHY =
-  'İleride kişiselleştirilmiş önerilerde bulunabilmemiz için geçen haftası ve aldığı destek hakkında dokuz kısa soru soracağız.';
+  'İleride kişiselleştirilmiş önerilerde bulunabilmemiz için dokuz soru soracağız.';
 export const INTAKE_CONSENT_TEXT =
-  `Yanıtlarımın, önerileri kişiselleştirmek ve Moyo'yu geliştirmek için saklanıp kullanılmasına ${INTAKE_CONSENT_LINK} veriyorum.`;
+  `Yanıtlarımın, önerileri ve Moyo'yu geliştirmek için saklanıp kullanılmasına ${INTAKE_CONSENT_LINK} veriyorum.`;
 export const INTAKE_CONSENT_FOOT = 'Reddetmen uygulamayı kullanmanı engellemez.';
 
 export const INTAKE_CONSENT_DETAILS: { title: string; text: string }[] = [

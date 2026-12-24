@@ -45,7 +45,8 @@ test('ekran metni', () => {
   assert.equal(intakeConsentTitle('Nazlı'), 'Nazlı için kişisel öneriler');
   assert.ok(INTAKE_CONSENT_WHY.startsWith('İleride kişiselleştirilmiş önerilerde bulunabilmemiz için'));
   assert.equal(INTAKE_CONSENT_TEXT.split(INTAKE_CONSENT_LINK).length, 2);
-  assert.ok(INTAKE_CONSENT_TEXT.includes('önerileri kişiselleştirmek ve Moyo\'yu geliştirmek için saklanıp kullanılmasına'));
+  assert.ok(INTAKE_CONSENT_TEXT.includes('önerileri ve Moyo\'yu geliştirmek için saklanıp kullanılmasına'));
+  for (const t of [INTAKE_CONSENT_WHY, INTAKE_CONSENT_TEXT]) assert.ok(t.length <= 96, `iki satırı aşar: ${t}`);
   const all = INTAKE_CONSENT_DETAILS.map((d) => d.text).join(' ');
   for (const w of ['dokuz soru', 'henüz kullanmaz', 'tek kişi', 'Uzmanın görmesi için ayrıca', 'Aile › Hesap', 'silinir']) assert.ok(all.includes(w), w);
 });
