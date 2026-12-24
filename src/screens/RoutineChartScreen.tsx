@@ -62,7 +62,7 @@ function Editor({ data }: { data: ChartData }) {
       renderLoading={() => <ActivityIndicator style={StyleSheet.absoluteFill} color={colors.muted} accessibilityLabel="Çizelge hazırlanıyor" />}
       setSupportMultipleWindows={false}
       allowsLinkPreview={false}
-      dataDetectorTypes="none"
+      dataDetectorTypes={['none']} // dizi olmalı: düz yazı Android'de uygulamayı kapatıyor
       hideKeyboardAccessoryView={false}
       incognito={Platform.OS === 'ios'} // Android'de bütün WebView çerezlerini siler
     />
