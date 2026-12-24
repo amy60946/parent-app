@@ -6,14 +6,15 @@ export const historyConsent = (children: string, clinician: string) =>
   `Çocuğum ${children} için daha önce çalıştığım uzman(lar)ın Moyo Uzman'a girdiği notların, hedeflerin, haftalık değerlendirmelerin, rutin ve adım önerilerinin, aile programının ve benim uygulama kayıtlarımın, takibin kesintisiz sürmesi amacıyla yeni uzmanım ${clinician} ile yalnız okunur olarak paylaşılmasına açık rıza veriyorum. Önceki uzmanın adı ve bilgileri yeni uzmana gösterilmez. Bu izni Uzmanım bölümünden istediğim an geri alabilirim; geri aldığımda erişim hemen sona erer.`;
 
 // Uzmanla paylaşımın onayı (ortak hukuk/30 §1.2, uzman-paylasim-v2 = shareConsent + shareDetails birlikte).
-// Ekranda yalnız cümle durur: ne için, hangi bilgiler (tanımlı terim), kiminle (KVKK md. 3/1-a). Terime ya da başlığın yanındaki
-// "Ayrıntılı liste"ye dokununca tanım açılır, onay kutusundan önce (Oguz, 24 Aralık 2026). Tanım KAPALI listedir:
+// Ekranda yalnız cümle durur: ne için, hangi bilgiler (tanımlı terim), kiminle (KVKK md. 3/1-a). Cümledeki altı çizili
+// "açık rıza"ya (SHARE_LINK) dokununca tanım açılır, onay kutusundan önce (Oguz, 24 Aralık 2026). Tanım KAPALI listedir:
 // "bunlarla sınırlı olmamak üzere" yazılmaz (Kurul 20.05.2020, 2020/404: kapsam muğlak kalır, açık rıza geçersiz). Yeni bir kayıt türü
 // eklenirse liste ve sürüm değişir, onay yeniden alınır.
 // childs: tamlayan ekli ad(lar), ör. "Nazlı'nın" (lib/tr genitive); çocuk seçilmediyse boş. clinic: uzman adı yoksa kliniğin adı
 export const SHARE_TERM = 'Takip Bilgileri';
+export const SHARE_LINK = 'açık rıza';
 export const shareConsent = (childs: string, clinician: string, clinic: string) =>
-  `${childs || 'Çocuğumun'} takibi için ${SHARE_TERM}'ni ${clinician ? `${clinician} ve kliniğiyle` : `${clinic || 'uzmanım'} ile`} paylaşmaya açık rıza veriyorum.`;
+  `${childs || 'Çocuğumun'} takibi için ${SHARE_TERM}'ni ${clinician ? `${clinician} ve kliniğiyle` : `${clinic || 'uzmanım'} ile`} paylaşmaya ${SHARE_LINK} veriyorum.`;
 
 // Terimin tanımı ve ayrıntılar (dokununca açılır). Moyo Mercek yeni bir alan okuyacaksa önce bu liste ve yasal metin değişir, sonra kod.
 // invited: davetle gelindi (zaten bağlı uzmana başka çocuk eklerken davet yok)

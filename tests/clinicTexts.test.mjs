@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SHARE_TERM, shareConsent, shareDetails } from '../src/data/clinicTexts.ts';
+import { SHARE_LINK, SHARE_TERM, shareConsent, shareDetails } from '../src/data/clinicTexts.ts';
 import { genitive, joinNames } from '../src/lib/tr.ts';
 
 // Metin değişirse onay sürümü de değişir (src/lib/clinic.ts SHARE_CONSENT, ortak hukuk/30)
@@ -8,7 +8,8 @@ test('onay cümlesi: kimin, ne için, hangi kayıtlar, kiminle', () => {
   const one = shareConsent("Nazlı'nın", 'Uzm. Psk. Deniz Ak', 'Ak Klinik');
   for (const w of ["Nazlı'nın takibi için", "Takip Bilgileri'ni", 'Uzm. Psk. Deniz Ak ve kliniğiyle', 'açık rıza veriyorum.']) assert.ok(one.includes(w), w);
   assert.ok(one.length <= 115, String(one.length));
-  assert.equal(one.split(SHARE_TERM).length, 2); // terim bir kez geçer: ekran cümleyi ondan böler
+  assert.equal(one.split(SHARE_TERM).length, 2);
+  assert.equal(one.split(SHARE_LINK).length, 2); // bir kez geçer: ekran cümleyi ondan böler (altı çizili, dokunulur)
   assert.ok(!/ses/i.test(one)); // ses kaydı cümlede değil, tanımda
   assert.ok(shareConsent('', 'D', 'K').startsWith('Çocuğumun takibi için'));
   assert.ok(shareConsent('', '', 'Ak Klinik').includes('Ak Klinik ile paylaşmaya'));

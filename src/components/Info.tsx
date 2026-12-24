@@ -7,9 +7,9 @@ import { BottomFade } from './Glass';
 
 // "i" düğmesi: uzun açıklama ekranda yazılmaz, ilgili başlığın/eylemin yanındaki i'ye dokununca açılır.
 // Ekranda yalnız çok önemli bilgi kısa cümleyle kalır; ayrıntısı burada.
-// label verilirse i yerine yazılı bağlantı görünür (ör. "Ayrıntılı liste"). trigger verilirse açan yeri çağıran çizer (ör. cümlenin içindeki terim).
+// label verilirse i yerine yazılı bağlantı görünür (ör. "Ayrıntı"). trigger verilirse açan yeri çağıran çizer (ör. cümlenin içindeki altı çizili söz).
 export default function Info({ title, text, children, label, trigger, size = 18, color = colors.muted }: {
-  title: string; text?: string; children?: React.ReactNode; label?: string; trigger?: (open: () => void, link: React.ReactNode) => React.ReactNode; size?: number; color?: string;
+  title: string; text?: string; children?: React.ReactNode; label?: string; trigger?: (open: () => void) => React.ReactNode; size?: number; color?: string;
 }) {
   const [open, setOpen] = useState(false);
   const { height } = useWindowDimensions();
@@ -25,7 +25,7 @@ export default function Info({ title, text, children, label, trigger, size = 18,
   );
   return (
     <>
-      {trigger ? trigger(() => setOpen(true), link) : link}
+      {trigger ? trigger(() => setOpen(true)) : link}
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable style={styles.backdrop} onPress={() => setOpen(false)} accessibilityLabel="Kapat">
           <Pressable style={styles.card} onPress={() => {}}>

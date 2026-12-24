@@ -11,7 +11,7 @@ import { GameSetupCard } from '../components/GameSetupCard';
 import Info from '../components/Info';
 import PhoneStep from '../components/PhoneStep';
 import { ClinicianAvatar } from '../components/ClinicianAvatar';
-import { SHARE_TERM, ShareDetail, TELL_CLINICIAN, historyConsent, shareConsent, shareDetails } from '../data/clinicTexts';
+import { SHARE_LINK, ShareDetail, TELL_CLINICIAN, historyConsent, shareConsent, shareDetails } from '../data/clinicTexts';
 import { useChildConsent } from '../legal';
 import { useStore, IssuedCode } from '../store';
 import { useAuth } from '../lib/auth';
@@ -316,18 +316,16 @@ export default function InviteScreen({ navigation, route }: any) {
             </Card>
           </View>
 
-          {/* Onay (uzman-paylasim-v2): tek cümle açık durur, aşağıdaki düğme onun onayıdır; geri kalan her şey "Ayrıntılı liste"de.
+          {/* Onay (uzman-paylasim-v2): tek cümle açık durur, aşağıdaki düğme onun onayıdır; geri kalan her şey cümledeki altı çizili "açık rıza"ya
+              dokununca açılır (Oguz, 24 Aralık 2026: ayrı "Ayrıntılı liste" bağlantısı yok; cümlenin tamamı aynı yazı tipi ve renkte).
               Aydınlatma burada yinelenmez: kayıt ekranında gösterilir (Oguz, 24 Aralık 2026; KVKK md. 10, İlke Kararı 2026/347) */}
           <Card style={{ paddingVertical: 4 }}>
-            <Info title="Ayrıntılı liste" label="Ayrıntılı liste" trigger={(open, link) => {
-              const [before, after] = shareConsent(consentNames.length ? genitive(joinNames(consentNames)) : '', invite.clinician, invite.clinic).split(SHARE_TERM);
+            <Info title="Açık rızanın ayrıntısı" trigger={(open) => {
+              const [before, after] = shareConsent(consentNames.length ? genitive(joinNames(consentNames)) : '', invite.clinician, invite.clinic).split(SHARE_LINK);
               return (
                 <View style={{ gap: 6, paddingVertical: 12 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <Text style={styles.h} accessibilityRole="header">Açık rıza</Text>
-                    {link}
-                  </View>
-                  <Text style={styles.consent}>{before}<Text style={{ color: colors.link, fontWeight: '600' }} onPress={open} accessibilityRole="link">{SHARE_TERM}</Text>{after}</Text>
+                  <Text style={styles.h} accessibilityRole="header">Açık rıza</Text>
+                  <Text style={styles.consent}>{before}<Text style={{ textDecorationLine: 'underline' }} onPress={open} suppressHighlighting accessibilityRole="link" accessibilityHint="Ayrıntısını açar">{SHARE_LINK}</Text>{after}</Text>
                 </View>
               );
             }}><Details items={shareDetails(titled, !add)} /></Info>
@@ -428,7 +426,7 @@ function Done({ invite, who, done, fromSetup, onClose, createChildCode }: {
   );
 }
 
-// "Ayrıntılı liste" penceresinin içi: başlık + cümle ya da maddeler
+// "Açık rızanın ayrıntısı" penceresinin içi: başlık + cümle ya da maddeler
 function Details({ items }: { items: ShareDetail[] }) {
   return (
     <View style={{ gap: 14 }}>
