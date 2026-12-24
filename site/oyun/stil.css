@@ -43,7 +43,7 @@ main{position:relative;z-index:2;pointer-events:none}
 .durak{position:relative;height:205vh}.ilk{height:145vh}
 .durak.kahraman{height:180vh}.kahraman .ilk{height:118vh}.durak.uzun{height:400vh}#macera .ilk,#dalis .ilk{height:175vh}.durak#macera,.durak#dalis{height:240vh}.durak.son,.son .ilk{height:125vh}
 .yapis{position:sticky;top:0;height:100vh;height:100svh;display:flex;align-items:center;padding:96px clamp(24px,6vw,110px) 40px}
-.sayac{position:fixed;z-index:4;left:50%;bottom:calc(5vh + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:90vw;margin:0!important;padding:0;border:solid transparent;border-width:14px 40px;border-image:url(gorsel/levha.webp) 48 88 fill/22px 40px;color:#fff3dc;font-weight:700;font-size:1.2rem}.sayac:empty{visibility:hidden}
+.sayac{position:fixed;z-index:4;left:50%;bottom:calc(5vh + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:90vw;margin:0!important;padding:0;border:solid transparent;border-width:14px 40px;border-image:url(gorsel/levha.webp) 48 88 fill/22px 40px;color:#fff3dc;font-weight:700;font-size:1.2rem}.sayac{transition:opacity .1s}.sayac:empty{visibility:hidden}.sayac.gitti{opacity:0}
 .sag .yapis{justify-content:flex-end}.durak.tasar.tasar .ilk{height:auto}.tasar .yapis{position:relative;height:auto;min-height:100vh;min-height:100svh}
 .durak a,.durak button,.kagit{pointer-events:auto}
 .soz{max-width:38rem;color:#fff;text-shadow:0 2px 14px rgba(4,34,56,.55),0 1px 2px rgba(4,34,56,.6)}
@@ -83,7 +83,7 @@ main{position:relative;z-index:2;pointer-events:none}
 details{border-bottom:3px dotted rgba(122,74,38,.38)}details:last-child{border:0}summary{cursor:pointer;font-weight:700;font-size:1.28rem;line-height:1.25;padding:15px 44px 15px 0;list-style:none;position:relative}summary::-webkit-details-marker{display:none}summary::after{content:"";position:absolute;right:6px;top:50%;width:13px;height:13px;margin-top:-10px;border:solid #b4551f;border-width:0 4px 4px 0;border-radius:2px;transform:rotate(45deg);transition:transform .2s}details[open] summary::after{transform:translateY(6px) rotate(-135deg)}
 details p{padding:0 44px 18px 0;max-width:44rem}
 .indir{min-height:100vh;display:flex;align-items:center;justify-content:flex-end;color:var(--murekkep)}
-footer{margin:calc(-1*clamp(64px,10vw,120px)) calc(-1*clamp(20px,6vw,110px)) 0;padding:18px clamp(20px,6vw,110px) 22px;background:rgba(46,20,26,.72);display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 30px;font-size:1.02rem}footer p:first-child{display:flex;gap:22px}
+footer{margin:calc(-1*clamp(64px,10vw,120px)) calc(-1*clamp(20px,6vw,110px)) 0;padding:18px clamp(20px,6vw,110px) 22px;background:rgba(46,20,26,.72);display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 30px;font-size:1.02rem}footer p:first-child{display:flex;flex-wrap:wrap;gap:4px 22px}footer button{all:unset;cursor:pointer;text-decoration:underline;text-underline-offset:inherit}footer button:focus-visible{outline:3px solid #ffd27a;outline-offset:3px}
 
 .ust .kisa{display:none}@media (max-width:760px),(max-height:560px){.ust .yazi{display:none}.ust .kisa{display:block}.ust nav{padding-left:8px;gap:2px}}
 #sorular{scroll-margin-top:96px}#bilgi{scroll-margin-top:-3vh}
@@ -154,7 +154,7 @@ footer{margin:calc(-1*clamp(64px,10vw,120px)) calc(-1*clamp(20px,6vw,110px)) 0;p
  .kagit.genis p:first-of-type{font-size:.94rem}.sonuc{font-size:.94rem}.macera{margin-top:7px;gap:7px}
 }
 /* parmak için en az 44 px */
-@media (pointer:coarse){.ust .yazi,#ses{min-height:44px;min-width:44px;justify-content:center;display:flex;align-items:center}.ust .kisa{display:none}footer a{display:inline-flex;align-items:center;min-height:44px;min-width:44px}footer{padding-top:8px}}
+@media (pointer:coarse){.ust .yazi,#ses{min-height:44px;min-width:44px;justify-content:center;display:flex;align-items:center}.ust .kisa{display:none}footer a,footer button{display:inline-flex;align-items:center;min-height:44px;min-width:44px}footer{padding-top:8px}}
 @media (pointer:coarse) and (max-width:760px),(pointer:coarse) and (max-height:560px){.ust .yazi{display:none}.ust .kisa{display:flex}}
 /* levha yazıları damarın ve pirinç kulpların üstüne binmez */
 .levha.acik ul{background:rgba(224,178,114,.5);box-shadow:0 0 14px 12px rgba(224,178,114,.5);border-radius:10px}.levha.koyu{padding-left:14px;padding-right:10px}
