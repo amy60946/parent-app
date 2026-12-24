@@ -26,13 +26,12 @@ SITE_CSP="  Content-Security-Policy: default-src 'self'; script-src 'self' __OZE
 # Android App Links (ortak android/README.md): moyoapp.com.tr/d/* ve ebeveyn.moyoapp.com.tr/auth Android'de de Moyo'yu açsın.
 # Parmak izleri gizli değil (dosya herkese açık); virgülle ayrılır: yükleme anahtarı (Android derleme günlüğü "Yükleme anahtarı
 # SHA-256") + Play Console › Uygulama bütünlüğü › Uygulama imzalama anahtarı (Cloudflare değişkeni ANDROID_CERT_SHA256, virgülle).
-# Varsayılan: Moyo'nun yükleme anahtarı (Android derlemesi 52, 20 Aralık 2026). ANDROID_CERT_SHA256 verilirse ona eklenir (Play imza anahtarı).
+# Varsayılan: Moyo'nun yükleme anahtarı (Android derlemesi 52, 20 Aralık 2026). ANDROID_CERT_SHA256 verilirse bunlara eklenir.
 ANDROID_UPLOAD_SHA256="D6:EE:2A:2A:05:C2:A3:FB:1F:10:14:B0:CE:B6:12:D0:50:2B:B8:C6:AE:91:84:FD:BC:14:34:2F:99:98:A8:89"
+# Play'in telefonlara dağıttığı uygulamanın imzası (Android derlemesi 216, 25 Aralık 2026; yükleme işi her seferinde notuna yazar)
+ANDROID_PLAY_SHA256="3D:BC:E8:F0:18:4A:E2:DF:66:56:94:B6:64:26:FB:E1:9F:D7:E5:DF:E7:4C:1F:D9:FB:04:6C:16:D3:A2:23:85"
 assetlinks() {   # $1 = çıktı klasörü
-  local fps="" fp all="${ANDROID_CERT_SHA256:+$ANDROID_CERT_SHA256,}$ANDROID_UPLOAD_SHA256"
-  if [ -z "${ANDROID_CERT_SHA256:-}" ]; then
-    echo "UYARI: ANDROID_CERT_SHA256 eksik. Yalnız yükleme anahtarı eklendi, Play üzerinden kurulan uygulamada bağlantılar doğrulanamayabilir." >&2
-  fi
+  local fps="" fp all="${ANDROID_CERT_SHA256:+$ANDROID_CERT_SHA256,}$ANDROID_PLAY_SHA256,$ANDROID_UPLOAD_SHA256"
   while [ -n "$all" ]; do
     fp=${all%%,*}
     if [[ ! $fp =~ ^[[:blank:]]*(([[:xdigit:]]{2}:){31}[[:xdigit:]]{2})[[:blank:]]*$ ]]; then
