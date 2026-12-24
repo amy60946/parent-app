@@ -162,7 +162,7 @@ export function SeriesChart({ sec }: { sec: Series }) {
       {(sec.sessions.length > 0 || !!hollowKind || sec.medians) && (
         <Text style={s.key}>
           {[sec.sessions.length ? '▲ seans yapılan hafta' : '', hollowKind ? `${HOLLOW[hollowKind]} içi boş: o hafta kayıt eksik` : '',
-            sec.medians ? 'gri çizgi: dönemin ortancası' : ''].filter(Boolean).join(' · ')}
+            sec.medians ? 'gri çizgi: o dönemde tipik bir haftanın değeri' : ''].filter(Boolean).join(' · ')}
         </Text>
       )}
       {!!sec.caption && <Text style={s.caption}>{sec.caption}</Text>}
