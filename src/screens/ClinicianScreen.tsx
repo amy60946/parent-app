@@ -278,7 +278,7 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
               const pct = active.length ? Math.round((week / (active.length * 7)) * 100) : 0;
               const sub = !l.planReady ? 'Takip planı bu sürümde açık değil'
                 : !p || (!p.modules.length && !p.goals.length) ? 'Uzmanın henüz plan paylaşmadı'
-                : [active.length ? `${active.length} uygulama` : '', p.goals.length ? `${p.goals.length} davranış hedefi` : '', active.length ? `bu hafta %${pct}` : ''].filter(Boolean).join(' · ');
+                : [active.length ? `${active.length} uygulama` : '', p.goals.length ? `${p.goals.length} davranış hedefi` : '', active.length ? `bu hafta ${week} kez uygulandı` : ''].filter(Boolean).join(' · ');
               return (
                 <Pressable key={l.linkId} onPress={() => openPlan(l)} disabled={!l.planReady} style={[styles.row, i > 0 && styles.sep]} accessibilityRole="button">
                   <View style={{ flex: 1, gap: 6 }}>

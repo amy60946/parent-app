@@ -16,6 +16,7 @@ import { reportDate, reportPeriod } from './ReportScreen';
 import { useFlag } from '../clientConfig';
 import { PARENT_TRAINING_FLAG } from '../lib/trainings';
 import { useTabBarScroll } from '../lib/tabBarScroll';
+import { countsForWeek, stepA11y, supportText, weekCompare, weekHeadline } from '../lib/progressText';
 import { tick } from '../lib/haptics';
 
 // Gelişim: çocuklar + aile üyesi "Ben" (ebeveyn eğitimi; ortak akislar.md 22, kullanıcı kararları 5 Kasım 2026)
@@ -93,8 +94,9 @@ export default function ProgressScreen({ navigation, route }: any) {
       if (future || !child) return;
       tasks.forEach((t) => {
         if (!taskOccursOn(t, iso) || !t.assignments.some((a) => a.childId === child.id)) return;
-        const x = per.get(t.id) ?? { id: t.id, title: t.title, emoji: t.emoji, planned: 0, done: 0, declined: 0 };
         const st = completions[completionKey(t.id, child.id, iso)];
+        if (!countsForWeek(iso, todayIso, st)) return; // bugünün bitmemiş adımı "tamamlanmadı" sayılmaz
+        const x = per.get(t.id) ?? { id: t.id, title: t.title, emoji: t.emoji, planned: 0, done: 0, declined: 0 };
         x.planned++;
         if (st === 'approved') x.done++;
         if (st === 'declined') x.declined++;
@@ -111,13 +113,14 @@ export default function ProgressScreen({ navigation, route }: any) {
   }, [tasks, completions, child?.id, week, todayIso]);
 
   const weekName = week === 0 ? 'bu hafta' : week === -1 ? 'geçen hafta' : `${formatTR(toISO(data.base))} haftası`;
-  const diff = data.now.done - data.prev.done;
+  const compare = weekCompare(week, data.now, data.prev);
   const next = !child || week !== 0 ? null
     : data.pending > 0 ? { text: `${data.pending} adım onayını bekliyor.`, cta: 'İncele', go: () => navigation.navigate('Review', { childId: child.id }) }
-    : data.support[0] ? { text: `"${data.support[0].title}" bu hafta sık aksadı. Saatini ya da günlerini değiştirmeyi dene.`, cta: 'Adımı düzenle',
+    : data.support[0] ? { text: supportText(data.support[0].title, data.support[0].planned, data.support[0].done), cta: 'Adımı düzenle',
       go: () => navigation.navigate('TaskDetails', { taskId: data.support[0].id }) }
     : data.now.total === 0 ? { text: 'Bu hafta için planlı adım yok. Bir rutinle başlayabilirsin.', cta: 'Adım ekle', go: () => navigation.navigate('CreateTask') }
-    : { text: 'Güzel bir hafta. Bir ödülle kutlamak ister misin?', cta: 'Ödüller', go: () => navigation.navigate('Rewards') };
+    : data.now.done / data.now.total >= 0.8 ? { text: 'Bu hafta planlanan adımların çoğu tamamlandı. Bir ödülle kutlamak ister misin?', cta: 'Ödüller', go: () => navigation.navigate('Rewards') }
+    : { text: 'Bugünün adımlarına çocuğunla birlikte bakabilirsin.', cta: 'Rutinler', go: () => navigation.navigate('Maceralar', { filter: child.id, date: todayIso }) };
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -170,17 +173,11 @@ export default function ProgressScreen({ navigation, route }: any) {
 
         <Card style={{ gap: 14 }}>
           <Text style={styles.headline}>
-            {data.now.total === 0
-              ? `${child.name} için ${weekName} planlı adım yok.`
-              : `${child.name} ${weekName} ${data.now.total} adımdan ${data.now.done} tanesini tamamladı.`}
+            {weekHeadline(child.name, week, weekName, data.now)}
           </Text>
-          {data.prev.total > 0 && data.now.total > 0 && (
-            <View style={[styles.pill, diff > 0 && styles.pillGood]}>
-              <Text style={[styles.pillText, diff > 0 && { color: colors.easy.fg }]}>
-                {week === 0
-                  ? (diff > 0 ? `▲ Geçen haftanın aynı günlerinden ${diff} adım fazla` : diff < 0 ? `Geçen haftanın aynı günlerinden ${-diff} adım az` : 'Geçen haftanın aynı günleriyle aynı')
-                  : (diff > 0 ? `▲ Önceki haftadan ${diff} adım fazla` : diff < 0 ? `Önceki haftadan ${-diff} adım az` : 'Önceki haftayla aynı')}
-              </Text>
+          {!!compare && (
+            <View style={[styles.pill, compare.up && styles.pillGood]}>
+              <Text style={[styles.pillText, compare.up && { color: colors.easy.fg }]}>{compare.text}</Text>
             </View>
           )}
           <View style={{ flexDirection: 'row' }} accessible accessibilityLabel={data.days.map((x) => `${DAY_SHORT[(x.d.getDay() + 6) % 7]} ${x.future ? 'henüz yok' : x.total ? `${x.done} / ${x.total}` : 'adım yok'}`).join(', ')}>
@@ -193,6 +190,7 @@ export default function ProgressScreen({ navigation, route }: any) {
               </View>
             ))}
           </View>
+          {data.now.total > 0 && <Text style={styles.dayKey}>Günlerin altında: tamamlanan / planlanan adım</Text>}
         </Card>
 
         {data.good.length > 0 && (
@@ -200,10 +198,10 @@ export default function ProgressScreen({ navigation, route }: any) {
             <Text style={styles.section}>İyi gidenler</Text>
             <Card style={{ paddingVertical: 4 }}>
               {data.good.map((x, i) => (
-                <View key={x.id} style={[styles.stepRow, i > 0 && styles.sep]}>
+                <View key={x.id} style={[styles.stepRow, i > 0 && styles.sep]} accessible accessibilityLabel={stepA11y(x.title, x.planned, x.done)}>
                   <Text style={styles.emoji}>{x.emoji}</Text>
                   <Text style={styles.stepTitle} numberOfLines={2}>{x.title}</Text>
-                  <Text style={styles.stepNum}>{x.done} / {x.planned}</Text>
+                  <Text style={styles.stepNum}>{x.done} / {x.planned} gün</Text>
                 </View>
               ))}
             </Card>
@@ -215,13 +213,13 @@ export default function ProgressScreen({ navigation, route }: any) {
             <Text style={styles.section}>Desteğe ihtiyacı olan</Text>
             <Card style={{ paddingVertical: 4 }}>
               {data.support.map((x, i) => (
-                <View key={x.id} style={[styles.stepRow, i > 0 && styles.sep]}>
+                <View key={x.id} style={[styles.stepRow, i > 0 && styles.sep]} accessible accessibilityLabel={stepA11y(x.title, x.planned, x.done)}>
                   <Text style={styles.emoji}>{x.emoji}</Text>
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text style={[styles.stepTitle, { flex: 0 }]} numberOfLines={2}>{x.title}</Text>
                     {x.declined > 0 && <Text style={styles.cap}>{x.declined} kez "Yapamam" dedi</Text>}
                   </View>
-                  <Text style={styles.stepNum}>{x.done} / {x.planned}</Text>
+                  <Text style={styles.stepNum}>{x.done} / {x.planned} gün</Text>
                 </View>
               ))}
             </Card>
@@ -289,6 +287,7 @@ const styles = StyleSheet.create({
   nextBtn: { alignSelf: 'flex-start', height: 44, paddingHorizontal: 18, borderRadius: radius.pill, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   nextBtnText: { fontSize: 15, fontWeight: '700', color: colors.onInk },
   big: { fontSize: 18, fontWeight: '700', color: colors.text },
+  dayKey: { fontSize: 12, color: colors.muted, textAlign: 'center' },
   cap: { fontSize: 11, color: colors.muted, marginTop: 2 },
   h: { fontSize: 13, fontWeight: '600', color: colors.text },
   reportRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, minHeight: 56 },

@@ -300,7 +300,7 @@ export default function MeScreen({ navigation }: any) {
             const pct = r.total ? Math.round((r.done / r.total) * 100) : 0;
             return (
               <Pressable key={r.id} onPress={() => (r.total ? navigation.navigate('Maceralar', { filter: r.id, date: today }) : navigation.navigate('CreateTask', { date: today }))}
-                style={[styles.row, i > 0 && styles.sep]} accessibilityRole="button" accessibilityLabel={`${r.name}: ${r.total ? `yüzde ${pct}` : 'bugün adım yok'}`}>
+                style={[styles.row, i > 0 && styles.sep]} accessibilityRole="button" accessibilityLabel={`${r.name}: ${r.total ? `bugün ${r.total} adım, ${r.done} yapıldı` : 'bugün adım yok'}`}>
                 <Avatar id={r.avatar} size={34} />
                 <View style={{ flex: 1, gap: 5 }}>
                   {r.id === 'me' ? (
@@ -311,7 +311,7 @@ export default function MeScreen({ navigation }: any) {
                   ) : <Text style={styles.rowTitle}>{r.name}</Text>}
                   {r.total > 0 && <View style={styles.bar}><View style={[styles.barFill, { width: `${pct}%` }]} /></View>}
                 </View>
-                {r.total ? <Text style={styles.pct}>%{pct}</Text> : <View style={styles.setUp}><Text style={styles.setUpText}>Rutin ekle</Text></View>}
+                {r.total ? <Text style={styles.pct}>{r.done} / {r.total} adım</Text> : <View style={styles.setUp}><Text style={styles.setUpText}>Rutin ekle</Text></View>}
               </Pressable>
             );
           })}
