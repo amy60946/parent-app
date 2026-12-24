@@ -7,9 +7,9 @@ import { BottomFade } from './Glass';
 
 // "i" düğmesi: uzun açıklama ekranda yazılmaz, ilgili başlığın/eylemin yanındaki i'ye dokununca açılır.
 // Ekranda yalnız çok önemli bilgi kısa cümleyle kalır; ayrıntısı burada.
-// label verilirse i yerine yazılı bağlantı görünür (ör. "Ayrıntılı liste").
-export default function Info({ title, text, children, label, size = 18, color = colors.muted }: {
-  title: string; text?: string; children?: React.ReactNode; label?: string; size?: number; color?: string;
+// label verilirse i yerine yazılı bağlantı görünür (ör. "Ayrıntılı liste"). trigger verilirse açan yeri çağıran çizer (ör. cümlenin içindeki terim).
+export default function Info({ title, text, children, label, trigger, size = 18, color = colors.muted }: {
+  title: string; text?: string; children?: React.ReactNode; label?: string; trigger?: (open: () => void, link: React.ReactNode) => React.ReactNode; size?: number; color?: string;
 }) {
   const [open, setOpen] = useState(false);
   const { height } = useWindowDimensions();
@@ -18,11 +18,14 @@ export default function Info({ title, text, children, label, size = 18, color = 
   const m = useRef({ y: 0, view: 0, content: 0 }).current;
   const measure = (v: Partial<typeof m>) => { Object.assign(m, v); setMore(m.view > 0 && m.content - m.view - m.y > 8); };
   useModalOpen(open); // açıkken modal ekran açılamaz (lib/modal whenNoModal)
-  return (
-    <>
+  const link = (
       <Pressable onPress={() => setOpen(true)} hitSlop={10} accessibilityRole="button" accessibilityLabel={label ?? `Bilgi: ${title}`} style={label ? { alignSelf: 'flex-start' } : undefined}>
         {label ? <Text style={styles.link}>{label} <Ionicons name="chevron-forward" size={13} color={colors.link} /></Text> : <Ionicons name="information-circle-outline" size={size} color={color} />}
       </Pressable>
+  );
+  return (
+    <>
+      {trigger ? trigger(() => setOpen(true), link) : link}
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable style={styles.backdrop} onPress={() => setOpen(false)} accessibilityLabel="Kapat">
           <Pressable style={styles.card} onPress={() => {}}>

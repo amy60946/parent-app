@@ -1,13 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { shareConsent, shareDetails } from '../src/data/clinicTexts.ts';
+import { SHARE_TERM, shareConsent, shareDetails } from '../src/data/clinicTexts.ts';
 import { genitive, joinNames } from '../src/lib/tr.ts';
 
 // Metin değişirse onay sürümü de değişir (src/lib/clinic.ts SHARE_CONSENT, ortak hukuk/30)
 test('onay cümlesi: kimin, ne için, hangi kayıtlar, kiminle', () => {
   const one = shareConsent("Nazlı'nın", 'Uzm. Psk. Deniz Ak', 'Ak Klinik');
-  for (const w of ["Nazlı'nın takibi için", 'rutin, davranış ve ses kayıtları dahil listedeki bilgileri', 'Uzm. Psk. Deniz Ak ve kliniğiyle', 'açık rıza veriyorum.']) assert.ok(one.includes(w), w);
-  assert.ok(one.length <= 160, String(one.length));
+  for (const w of ["Nazlı'nın takibi için", "Takip Bilgileri'ni", 'Uzm. Psk. Deniz Ak ve kliniğiyle', 'açık rıza veriyorum.']) assert.ok(one.includes(w), w);
+  assert.ok(one.length <= 115, String(one.length));
+  assert.equal(one.split(SHARE_TERM).length, 2); // terim bir kez geçer: ekran cümleyi ondan böler
+  assert.ok(!/ses/i.test(one)); // ses kaydı cümlede değil, tanımda
   assert.ok(shareConsent('', 'D', 'K').startsWith('Çocuğumun takibi için'));
   assert.ok(shareConsent('', '', 'Ak Klinik').includes('Ak Klinik ile paylaşmaya'));
 });
@@ -19,9 +21,11 @@ test('ayrıntılı liste kapsamı eksik söylemez', () => {
   const d = shareDetails('Deniz Ak', true);
   const part = (t) => { const x = d.find((y) => y.title === t); return [x?.text, ...(x?.items ?? [])].join(' '); };
   assert.ok(part('Kim görür').includes('klinik sahibi ve görevlendirdiği ekip'));
-  for (const w of ['ebeveynlerin adı', 'değişiklik geçmişiyle', '"Yapamam" yanıtları', 'Onay ve ret kararların', 'Güneş Taşı sayısı', 'ses kaydı dahil', '"Bugün olmadı"', 'Randevulara', 'Takip planında', 'Paylaşımdan önceki']) assert.ok(part('Uzman görür').includes(w), w);
+  for (const w of ['ebeveynlerin adı', 'değişiklik geçmişiyle', '"Yapamam" yanıtları', 'Onay ve ret kararların', 'Güneş Taşı sayısı', 'senin eklediğin sesli notlar', 'kendiliğinden ses kaydetmez', '"Bugün olmadı"', 'Randevulara', 'Takip planında', 'Paylaşımdan önceki']) assert.ok(part('Uzman görür').includes(w), w);
   for (const w of ['mesajlardaki fotoğraf ve sesler', 'profil fotoğrafı', 'ödüller', 'oyun kaydı', 'Tanışma yanıtların']) assert.ok(part('Uzman görmez').includes(w), w);
-  assert.ok(!part('Uzman görmez').includes('ses kaydı'));
+  assert.ok(!part('Uzman görmez').includes('sesli not'));
+  assert.ok(part(SHARE_TERM).includes('Yalnız aşağıda "Uzman görür" altında yazanları kapsar')); // kapalı tanım
+  assert.ok(!JSON.stringify(d).includes('sınırlı olma'));
   assert.ok(part('Paylaşımı durdurma').includes('İstediğin an'));
   assert.ok(part('Uzman ne yapabilir').includes('değiştiremez'));
 });

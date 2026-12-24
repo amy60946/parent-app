@@ -11,7 +11,7 @@ import { GameSetupCard } from '../components/GameSetupCard';
 import Info from '../components/Info';
 import PhoneStep from '../components/PhoneStep';
 import { ClinicianAvatar } from '../components/ClinicianAvatar';
-import { ShareDetail, TELL_CLINICIAN, historyConsent, shareConsent, shareDetails } from '../data/clinicTexts';
+import { SHARE_TERM, ShareDetail, TELL_CLINICIAN, historyConsent, shareConsent, shareDetails } from '../data/clinicTexts';
 import { useChildConsent } from '../legal';
 import { useStore, IssuedCode } from '../store';
 import { useAuth } from '../lib/auth';
@@ -319,13 +319,18 @@ export default function InviteScreen({ navigation, route }: any) {
           {/* Onay (uzman-paylasim-v2): tek cümle açık durur, aşağıdaki düğme onun onayıdır; geri kalan her şey "Ayrıntılı liste"de.
               Aydınlatma burada yinelenmez: kayıt ekranında gösterilir (Oguz, 24 Aralık 2026; KVKK md. 10, İlke Kararı 2026/347) */}
           <Card style={{ paddingVertical: 4 }}>
-            <View style={{ gap: 6, paddingVertical: 12 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                <Text style={styles.h} accessibilityRole="header">Açık rıza</Text>
-                <Info title="Ayrıntılı liste" label="Ayrıntılı liste"><Details items={shareDetails(titled, !add)} /></Info>
-              </View>
-              <Text style={styles.consent}>{shareConsent(consentNames.length ? genitive(joinNames(consentNames)) : '', invite.clinician, invite.clinic)}</Text>
-            </View>
+            <Info title="Ayrıntılı liste" label="Ayrıntılı liste" trigger={(open, link) => {
+              const [before, after] = shareConsent(consentNames.length ? genitive(joinNames(consentNames)) : '', invite.clinician, invite.clinic).split(SHARE_TERM);
+              return (
+                <View style={{ gap: 6, paddingVertical: 12 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Text style={styles.h} accessibilityRole="header">Açık rıza</Text>
+                    {link}
+                  </View>
+                  <Text style={styles.consent}>{before}<Text style={{ color: colors.link, fontWeight: '600' }} onPress={open} accessibilityRole="link">{SHARE_TERM}</Text>{after}</Text>
+                </View>
+              );
+            }}><Details items={shareDetails(titled, !add)} /></Info>
             {/* Uzman değişimi: önceki uzmanın kayıtları (adı gizlenir), ayrı açık rıza (uzman-gecis-v1) */}
             {pastPicked.length > 0 && (
               <Pressable style={[styles.checkRow, styles.sep]} onPress={() => { tick(); setHistory(!history); }} accessibilityRole="checkbox" accessibilityState={{ checked: history }}>

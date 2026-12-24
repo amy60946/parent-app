@@ -6,23 +6,28 @@ export const historyConsent = (children: string, clinician: string) =>
   `Çocuğum ${children} için daha önce çalıştığım uzman(lar)ın Moyo Uzman'a girdiği notların, hedeflerin, haftalık değerlendirmelerin, rutin ve adım önerilerinin, aile programının ve benim uygulama kayıtlarımın, takibin kesintisiz sürmesi amacıyla yeni uzmanım ${clinician} ile yalnız okunur olarak paylaşılmasına açık rıza veriyorum. Önceki uzmanın adı ve bilgileri yeni uzmana gösterilmez. Bu izni Uzmanım bölümünden istediğim an geri alabilirim; geri aldığımda erişim hemen sona erer.`;
 
 // Uzmanla paylaşımın onayı (ortak hukuk/30 §1.2, uzman-paylasim-v2 = shareConsent + shareDetails birlikte).
-// Ekranda yalnız cümle durur; hangi kayıt, kim ve ne için olduğunu söyler (KVKK md. 3/1-a). Geri kalan her şey
-// başlığın yanındaki "Ayrıntılı liste"de, onay kutusundan önce (Oguz, 24 Aralık 2026). Cümle listeyi daraltmaz: "dahil listedeki bilgileri".
+// Ekranda yalnız cümle durur: ne için, hangi bilgiler (tanımlı terim), kiminle (KVKK md. 3/1-a). Terime ya da başlığın yanındaki
+// "Ayrıntılı liste"ye dokununca tanım açılır, onay kutusundan önce (Oguz, 24 Aralık 2026). Tanım KAPALI listedir:
+// "bunlarla sınırlı olmamak üzere" yazılmaz (Kurul 20.05.2020, 2020/404: kapsam muğlak kalır, açık rıza geçersiz). Yeni bir kayıt türü
+// eklenirse liste ve sürüm değişir, onay yeniden alınır.
 // childs: tamlayan ekli ad(lar), ör. "Nazlı'nın" (lib/tr genitive); çocuk seçilmediyse boş. clinic: uzman adı yoksa kliniğin adı
+export const SHARE_TERM = 'Takip Bilgileri';
 export const shareConsent = (childs: string, clinician: string, clinic: string) =>
-  `${childs || 'Çocuğumun'} takibi için rutin, davranış ve ses kayıtları dahil listedeki bilgileri ${clinician ? `${clinician} ve kliniğiyle` : `${clinic || 'uzmanım'} ile`} paylaşmaya açık rıza veriyorum.`;
+  `${childs || 'Çocuğumun'} takibi için ${SHARE_TERM}'ni ${clinician ? `${clinician} ve kliniğiyle` : `${clinic || 'uzmanım'} ile`} paylaşmaya açık rıza veriyorum.`;
 
-// Ayrıntılı liste (dokununca açılır). Moyo Mercek yeni bir alan okuyacaksa önce bu liste ve yasal metin değişir, sonra kod.
+// Terimin tanımı ve ayrıntılar (dokununca açılır). Moyo Mercek yeni bir alan okuyacaksa önce bu liste ve yasal metin değişir, sonra kod.
 // invited: davetle gelindi (zaten bağlı uzmana başka çocuk eklerken davet yok)
 export type ShareDetail = { title: string; text?: string; items?: string[] };
 export const shareDetails = (clinician: string, invited: boolean): ShareDetail[] => [
+  { title: SHARE_TERM, text: 'Çocuğunun takibi için uzmanla paylaşılan bilgilerdir. Yalnız aşağıda "Uzman görür" altında yazanları kapsar.' },
   { title: 'Kim görür', text: `${clinician} ve kliniğindeki yetkili kişiler (klinik sahibi ve görevlendirdiği ekip).` },
   { title: 'Uzman görür', items: [
     'Çocuğun profil bilgileri (ad ya da takma ad, simge, yaş grubu; girdiysen doğum günü ve cinsiyet) ve ailedeki ebeveynlerin adı',
     'Rutinler, adımlar ve atamalar; adımların durumu ve saati, değişiklik geçmişiyle (geri alma ve "Tekrar dene" dahil)',
     '"Yaptım" ve "Yapamam" yanıtları, "Yapamam" nedeni (çocuk seçtiyse)',
     'Onay ve ret kararların (verdiğin Güneş Taşı sayısı dahil), adıma eklediğin not ve "Motive etmek ne kadar zordu?" yanıtın',
-    'Davranış kayıtları (eklediysen davranışın ses kaydı dahil); uzmanının istediği hedef davranışlar için bildirdiğin olaylar ve "Bugün olmadı" işaretlerin',
+    'Davranış kayıtları; uzmanının istediği hedef davranışlar için bildirdiğin olaylar ve "Bugün olmadı" işaretlerin',
+    'Davranış kaydına senin eklediğin sesli notlar. Moyo kendiliğinden ses kaydetmez; mikrofon yalnız sen kayda bastığında açılır.',
     'Randevulara verdiğin yanıt ve notun',
     'Takip planında uyguladığın günler, zorluk, engel ve notların; uzmanının önerdiği derslerde uyguladığın günler',
     'Uzmanının rutin ve adım önerilerine verdiğin kararlar',
