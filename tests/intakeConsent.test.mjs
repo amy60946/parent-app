@@ -43,11 +43,12 @@ test('sunucu yanıtı', () => {
 test('ekran metni', () => {
   assert.equal(INTAKE_CONSENT, 'tanisma-yanitlari-v1');
   assert.equal(intakeConsentTitle('Nazlı'), 'Nazlı için kişisel öneriler');
-  assert.ok(INTAKE_CONSENT_WHY.startsWith('İleride kişisel öneriler için davranışı ve aldığı destekle ilgili'));
+  assert.ok(INTAKE_CONSENT_WHY.startsWith('İleride kişisel öneriler için davranışıyla ilgili'));
   assert.equal(INTAKE_CONSENT_TEXT.split(INTAKE_CONSENT_LINK).length, 2);
-  assert.ok(INTAKE_CONSENT_TEXT.includes('kişisel öneriler ve Moyo\'yu geliştirmek için saklanıp kullanılmasına'));
+  assert.ok(INTAKE_CONSENT_TEXT.includes('kişisel öneriler için saklanıp kullanılmasına'));
   // 103 karakter: 360–430 genişlikte iki satır olarak ölçüldü (24 Aralık 2026); daha uzunu önizlemede yeniden ölçülür
   for (const t of [INTAKE_CONSENT_WHY, INTAKE_CONSENT_TEXT]) assert.ok(t.length <= 103, `iki satırı aşar: ${t}`);
   const all = INTAKE_CONSENT_DETAILS.map((d) => d.text).join(' ');
+  assert.ok(!/geliştir/i.test(INTAKE_CONSENT_TEXT + all)); // tek amaç: kişisel öneriler
   for (const w of ['dokuz soru', 'henüz kullanmaz', 'tek kişi', 'Uzmanın görmesi için ayrıca', 'Aile › Hesap', 'silinir']) assert.ok(all.includes(w), w);
 });
