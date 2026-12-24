@@ -11,7 +11,7 @@ import { GameSetupCard } from '../components/GameSetupCard';
 import Info from '../components/Info';
 import PhoneStep from '../components/PhoneStep';
 import { ClinicianAvatar } from '../components/ClinicianAvatar';
-import { SCOPE_FULL, SHARE_WARNING, SHARE_WARNING_SHORT, TELL_CLINICIAN, historyConsent } from '../data/clinicTexts';
+import { SCOPE_FULL, SHARE_WARNING, SHARE_WARNING_SHORT, TELL_CLINICIAN, historyConsent, shareConsent, shareFacts } from '../data/clinicTexts';
 import { useChildConsent } from '../legal';
 import { useStore, IssuedCode } from '../store';
 import { useAuth } from '../lib/auth';
@@ -22,7 +22,7 @@ import { hintOf, errorText } from '../lib/errors';
 import { requestPremium } from '../lib/billing';
 import { track } from '../lib/track';
 import { joinNames } from '../lib/tr';
-import { PendingInvite, NewChild, acceptInvite, declineInvite, openInvite, INVITE_FINAL, inviteErrorTitle } from '../lib/clinic';
+import { PendingInvite, NewChild, acceptInvite, addChildToClinic, setHistoryShared, declineInvite, openInvite, INVITE_FINAL, inviteErrorTitle } from '../lib/clinic';
 import { tick, tap } from '../lib/haptics';
 
 // Uzman bağla (kullanıcı isteği 28 Ekim 2026, Joon "Link a therapist" örneğinden; ortak/sozlesme/akislar.md 10 adım 6–6d, 19):
@@ -32,12 +32,17 @@ import { tick, tap } from '../lib/haptics';
 // Paylaşım yalnız ebeveynin onayıyla; onay metinlerinin sürümü sunucuda kaydedilir (hukuk_notlari.md 3B, 3F).
 type Stage = 'form' | 'phone' | 'done';
 
+// Aynı uzmana başka çocuk (Uzmanım › uzman › Paylaşılan çocuklar › Ekle): kod yok, aynı bilgi ve onay, o çocuk seçili
+type AddChild = { clinicId: string; childId: string; clinician: string; clinic: string; title: string; verifiedAs?: string };
+
 export default function InviteScreen({ navigation, route }: any) {
+  const add: AddChild | undefined = route.params?.add;
   const fromSetup = !!route.params?.fromSetup;
   const { children, refresh, createChildCode } = useStore();
   const { session } = useAuth();
   const smsOn = useFlag('parent_sms_verify');
-  const [invite, setInvite] = useState<PendingInvite | undefined>(route.params?.invite);
+  const [invite, setInvite] = useState<PendingInvite | undefined>(add
+    ? { code: '', clinic: add.clinic, clinician: add.clinician, title: add.title, hasPlan: false, verifiedAs: add.verifiedAs } : route.params?.invite);
   const [stage, setStage] = useState<Stage>('form');
   const [done, setDone] = useState<{ childIds: string[]; newId?: string } | null>(null);
 
@@ -48,7 +53,7 @@ export default function InviteScreen({ navigation, route }: any) {
   const [codeError, setCodeError] = useState<string | undefined>();
 
   // Kimin uzmanı: yeni çocuk (uzmanın önerdiği ya da ebeveynin yazdığı) + ailede zaten olan çocuklar
-  const [newOn, setNewOn] = useState(!!invite?.childName || children.length === 0);
+  const [newOn, setNewOn] = useState(!add && (!!invite?.childName || children.length === 0));
   const [name, setName] = useState(invite?.childName ?? '');
   const [group, setGroup] = useState<AgeBand | undefined>(invite?.childAgeGroup);
   const [more, setMore] = useState(false);
@@ -57,7 +62,7 @@ export default function InviteScreen({ navigation, route }: any) {
   const [avatar, setAvatarState] = useState(defaultChildAvatar());
   const touched = useRef(false); // avatar elle seçilmediyse cinsiyet seçilince o cinsiyetin ilk Okti'si
   const setAvatar = (a: string) => { touched.current = true; setAvatarState(a); };
-  const [picked, setPicked] = useState<string[]>([]);
+  const [picked, setPicked] = useState<string[]>(add ? [add.childId] : []);
   const [history, setHistory] = useState(false); // açık rıza önceden işaretli olamaz (ortak hukuk/README.md sorun 1)
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -66,6 +71,9 @@ export default function InviteScreen({ navigation, route }: any) {
   const suggested = !!invite?.childName;
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   const pickedNames = children.filter((c) => picked.includes(c.id)).map((c) => c.name);
+  // Onay cümlesindeki adlar: seçilen çocuklar + yazılan yeni çocuk
+  const consentNames = [...pickedNames, ...(newOn && name.trim() ? [name.trim()] : [])];
+  const titled = [invite?.title, who].filter(Boolean).join(' ');
   const validNew = !newOn || (name.trim().length > 0 && name.trim().length <= 40);
   const canSend = !!invite && agreed && validNew && (newOn || picked.length > 0) && !busy;
   const close = () => navigation.goBack();
@@ -98,6 +106,24 @@ export default function InviteScreen({ navigation, route }: any) {
   const child = (allowDuplicate = false): NewChild | null => (newOn ? {
     name: name.trim(), age_group: group, birthday, gender, avatar, ...(allowDuplicate ? { allow_duplicate: true } : {}),
   } : null);
+
+  const sendAdd = async (a: AddChild) => {
+    setBusy(true);
+    try {
+      const linkId = await addChildToClinic(a.clinicId, a.childId);
+      track('invite.add_child', { history });
+      // Paylaşım oluştu; önceki kayıtların izni ayrı yazılır, olmazsa söylenir (uzmanın sayfasından yeniden açılabilir)
+      if (history && linkId) {
+        try { await setHistoryShared(linkId, true); }
+        catch (e) { Alert.alert('Önceki uzmanın kayıtları paylaşılamadı', `Paylaşım başladı. ${errorText(e)}`); }
+      }
+      close();
+    } catch (e) {
+      Alert.alert('Paylaşılamadı', errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const send = async (newChild: NewChild | null, ids: string[]) => {
     if (!invite) return;
@@ -205,15 +231,27 @@ export default function InviteScreen({ navigation, route }: any) {
             <View style={{ flex: 1, gap: 3 }}>
               <Text style={styles.h}>{who}</Text>
               {!!(invite.title || invite.clinic) && <Text style={styles.cap}>{[invite.title, invite.clinic !== who ? invite.clinic : ''].filter(Boolean).join(' · ')}</Text>}
-              <Text style={styles.cap}>Kod {invite.code}</Text>
+              {!add && <Text style={styles.cap}>Kod {invite.code}</Text>}
               <VerifiedBadge verifiedAs={invite.verifiedAs} />
             </View>
           </Card>
 
+          {/* Kısa bilgi: onaydan önce, ayrı başlıkla ve her zaman açık (hukuk/30 §1.1) */}
+          <View style={styles.facts}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Text style={[styles.h, { flex: 1 }]} accessibilityRole="header">Uzmanla paylaşım hakkında kısa bilgi</Text>
+              <Info title="Uzman ne görür?" text={SCOPE_FULL} />
+            </View>
+            {shareFacts(who).map(([k, v]) => (
+              <Text key={k} style={styles.fact}><Text style={{ fontWeight: '700', color: colors.text }}>{k}: </Text>{v}</Text>
+            ))}
+            <Text style={styles.link} accessibilityRole="link" onPress={() => navigation.navigate('LegalText', { key: 'aydinlatma-ebeveyn' })}>Aydınlatma Metni'nin tamamı</Text>
+          </View>
+
           <View style={{ gap: 8 }}>
-            <Text style={styles.lead}>Bu kimin uzmanı?</Text>
+            <Text style={styles.lead}>{add ? 'Bu çocuğu da paylaş' : 'Bu kimin uzmanı?'}</Text>
             <Card style={{ paddingVertical: 4 }}>
-              {children.map((c, i) => (
+              {children.filter((c) => !add || c.id === add.childId).map((c, i) => (
                 <Pressable key={c.id} onPress={() => { tick(); toggle(c.id); }} style={[styles.pickRow, i > 0 && styles.sep]} accessibilityRole="checkbox"
                   accessibilityState={{ checked: picked.includes(c.id) }} accessibilityLabel={c.name}>
                   <Avatar id={c.avatar} size={34} />
@@ -221,7 +259,7 @@ export default function InviteScreen({ navigation, route }: any) {
                   <Check on={picked.includes(c.id)} />
                 </Pressable>
               ))}
-              {(children.length > 0 || suggested) && (
+              {!add && (children.length > 0 || suggested) && (
                 <Pressable onPress={() => { tick(); setNewOn(!newOn); }} style={[styles.pickRow, children.length > 0 && styles.sep]} accessibilityRole="checkbox"
                   accessibilityState={{ checked: newOn }}>
                   <View style={styles.newIcon}><Ionicons name={suggested ? 'person-add-outline' : 'add'} size={18} color={colors.ink} /></View>
@@ -280,6 +318,21 @@ export default function InviteScreen({ navigation, route }: any) {
             </Card>
           </View>
 
+          {/* Zorunlu uyarı; rozet olsa da kalır */}
+          <View style={styles.warn}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <Ionicons name="alert-circle-outline" size={20} color={colors.amber} />
+              <Text style={[styles.h, { flex: 1, color: colors.amber }]}>{SHARE_WARNING_SHORT}</Text>
+              <Info title="Paylaşmadan önce" text={SHARE_WARNING} color={colors.amber} />
+            </View>
+          </View>
+
+          {/* Onay cümlesi (uzman-paylasim-v2): tam ve açık durur, i'ye taşınmaz; aşağıdaki düğme bu cümlenin onayıdır */}
+          <Card style={{ gap: 8 }}>
+            <Text style={styles.h} accessibilityRole="header">Açık rıza</Text>
+            <Text style={styles.consent}>{shareConsent(joinNames(consentNames), consentNames.length > 1, titled)}</Text>
+          </Card>
+
           {/* Uzman değişimi: önceki uzmanın kayıtları (adı gizlenir), açık rıza metni uzman-gecis-v1 */}
           {picked.length > 0 && (
             <Card style={{ gap: 10 }}>
@@ -291,31 +344,21 @@ export default function InviteScreen({ navigation, route }: any) {
             </Card>
           )}
 
-          <View style={styles.note}>
-            <Text style={[styles.cap, { flex: 1 }]}>Uzmanının seninle çalışabilmesi için seçtiğin çocukların görevleri ve davranış kayıtları paylaşılır; mesajlar ve inciler paylaşılmaz.</Text>
-            <Info title="Uzman ne görür?" text={SCOPE_FULL} />
-          </View>
-
-          {/* Zorunlu uyarı + veli beyanı (uzman-paylasim-v2); rozet olsa da kalır */}
-          <View style={styles.warn}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <Ionicons name="alert-circle-outline" size={20} color={colors.amber} />
-              <Text style={[styles.h, { flex: 1, color: colors.amber }]}>{SHARE_WARNING_SHORT}</Text>
-              <Info title="Paylaşmadan önce" text={SHARE_WARNING} color={colors.amber} />
-            </View>
+          <Card>
             <Pressable style={styles.checkRow} onPress={() => { tick(); setAgreed(!agreed); }} accessibilityRole="checkbox" accessibilityState={{ checked: agreed }}>
               <Check on={agreed} />
               <Text style={[styles.h, { flex: 1 }]}>Bu uzmanı tanıyorum ve çocuğun velisiyim (yasal temsilcisiyim).</Text>
             </Pressable>
-          </View>
+          </Card>
 
-          <Pressable style={[styles.cta, { backgroundColor: colors.cta }, !canSend && { opacity: 0.45 }]} disabled={!canSend} onPress={() => { tap(); send(child(), picked); }}
+          <Pressable style={[styles.cta, { backgroundColor: colors.cta }, !canSend && { opacity: 0.45 }]} disabled={!canSend} onPress={() => { tap(); if (add) sendAdd(add); else send(child(), picked); }}
             accessibilityRole="button" accessibilityState={{ disabled: !canSend }}>
-            {busy ? <ActivityIndicator color={colors.onCta} /> : <Text style={[styles.ctaText, { color: colors.onCta }]}>Uzmanla bağlan</Text>}
+            {busy ? <ActivityIndicator color={colors.onCta} /> : <Text style={[styles.ctaText, { color: colors.onCta }]}>Onayla ve paylaş</Text>}
           </Pressable>
-          <Pressable onPress={decline} hitSlop={8} style={{ alignSelf: 'center', paddingVertical: 6 }}>
-            <Text style={{ fontSize: 14, fontWeight: '600', color: colors.danger }}>Bu davet bana ait değil</Text>
+          <Pressable onPress={add ? close : decline} hitSlop={8} style={{ alignSelf: 'center', paddingVertical: 6 }} accessibilityRole="button">
+            <Text style={{ fontSize: 14, fontWeight: '600', color: add ? colors.muted : colors.danger }}>{add ? 'Vazgeç' : 'Bu davet bana ait değil'}</Text>
           </Pressable>
+          <Text style={[styles.cap, { textAlign: 'center' }]}>Reddetmen uygulamayı kullanmanı engellemez.</Text>
         </View>
       )}
     </Screen>
@@ -420,7 +463,10 @@ const styles = StyleSheet.create({
   chipText: { fontSize: 13, fontWeight: '600', color: colors.text },
   checkRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   box: { width: 24, height: 24, borderRadius: 7, borderWidth: 1.5, borderColor: colors.faint, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
-  note: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.inset, borderRadius: radius.sm, padding: 12 },
+  facts: { gap: 6, backgroundColor: colors.inset, borderRadius: radius.md, padding: 14 },
+  fact: { fontSize: 14, lineHeight: 20, color: colors.muted },
+  link: { fontSize: 14, fontWeight: '600', color: colors.link, paddingVertical: 4 },
+  consent: { fontSize: 14, lineHeight: 21, color: colors.text },
   warn: { gap: 12, backgroundColor: colors.amberBg, borderRadius: radius.md, padding: 14, borderWidth: 1, borderColor: colors.amberEdge },
   cta: { height: 52, borderRadius: radius.pill, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   ctaText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
