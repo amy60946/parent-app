@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chartGroups, pictureFor } from '../src/lib/routineChart.ts';
@@ -34,4 +35,11 @@ test('bir daha sırası gelmeyecek haftalık adım girmez', () => {
   const pzt = { repeatKind: 'weekly', repeatDays: [1] }; // 22 Aralık 2026 Salı
   assert.equal(kur([t('Piyano', { ...pzt, endDate: '2026-12-23' })]).length, 0);
   assert.equal(kur([t('Piyano', { ...pzt, endDate: '2026-12-28' })]).length, 1);
+});
+
+// Android'in WebView'ı bu değeri yalnız dizi olarak okur: düz yazı verilince ekran açılırken uygulama kapanıyordu (25 Aralık 2026).
+// iPhone'da kitaplık kendisi diziye çevirdiği için fark edilmiyordu.
+test('WebView dataDetectorTypes dizi verilir', () => {
+  const kaynak = readFileSync(new URL('../src/screens/RoutineChartScreen.tsx', import.meta.url), 'utf8');
+  assert.match(kaynak, /dataDetectorTypes=\{\[/);
 });
