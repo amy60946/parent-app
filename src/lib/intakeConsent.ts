@@ -4,7 +4,7 @@ import { isMissingRpc } from './clinic';
 import { INTAKE_CONSENT } from '../data/intakeConsent';
 import { IntakeConsents, NO_CONSENTS, toConsents } from './intakeConsentRule';
 
-// Tanışmadaki dokuz sorunun izni (ortak akislar.md 35, veritabani.md 17). Bayrak `intake_sensitive_consent` kapalıyken ya da
+// Tanışmadaki dokuz sorunun izni (ortak akislar.md 36, veritabani.md 17). Bayrak `intake_sensitive_consent` kapalıyken ya da
 // sunucuda işlev yokken izin ekranı ve Aile › Hesap satırı görünmez; sorular bugünkü gibi sorulur.
 export const INTAKE_CONSENT_FLAG = 'intake_sensitive_consent';
 export const intakeConsentsKey = (userId: string) => `intake-consents:${userId}`;

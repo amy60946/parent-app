@@ -418,7 +418,7 @@ const accountRows: { icon: keyof typeof Ionicons.glyphMap; label: string; id: Ac
   { icon: 'notifications-outline', label: 'Bildirimler', id: 'notifications' },
   { icon: 'options-outline', label: 'Bildirim ayarları', id: 'notifSettings' },
   { icon: 'briefcase-outline', label: 'Uzmanım', id: 'clinic' },
-  { icon: 'sparkles-outline', label: 'Kişisel öneri izni', id: 'consent' }, // ortak akislar.md 35: yalnız geçerli izin varken
+  { icon: 'sparkles-outline', label: 'Kişisel öneri izni', id: 'consent' }, // ortak akislar.md 36: yalnız geçerli izin varken
   { icon: 'compass-outline', label: 'Nasıl kullanılır?', id: 'guide' },
   { icon: 'shield-checkmark-outline', label: 'Yasal ve gizlilik', id: 'legal' },
   { icon: 'create-outline', label: 'Geri bildirim gönder', id: 'feedback' },

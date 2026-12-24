@@ -1,4 +1,4 @@
-// Tanışmadaki dokuz sorunun izni, saf kural (ortak akislar.md 35; testi tests/intakeConsent.test.mjs).
+// Tanışmadaki dokuz sorunun izni, saf kural (ortak akislar.md 36; testi tests/intakeConsent.test.mjs).
 // Liste sunucudaki public.intake_sensitive ile aynıdır.
 export const SENSITIVE_KEYS = [
   'child_therapists', 'child_organizing', 'child_effort_avoid', 'child_waiting', 'child_rules_argue',

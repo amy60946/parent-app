@@ -294,7 +294,7 @@ export function Questionnaire({ steps, childId, childName, onDone, onBackFirst }
   const [multi, setMulti] = useState<string[]>([]);
   const advancing = useRef(false);
   const step = steps[i];
-  // Dokuz sorudan önce izin (ortak akislar.md 35): izin yoksa bu soruların yerinde izin ekranı durur
+  // Dokuz sorudan önce izin (ortak akislar.md 36): izin yoksa bu soruların yerinde izin ekranı durur
   const consents = useIntakeConsents();
   const ask = mustAsk(childId, consents.data, useFlag(INTAKE_CONSENT_FLAG));
   const asking = ask && isSensitive(step);

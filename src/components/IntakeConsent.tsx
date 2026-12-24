@@ -16,7 +16,7 @@ import {
   INTAKE_CONSENT_DETAILS, INTAKE_CONSENT_FOOT, INTAKE_CONSENT_LINK, INTAKE_CONSENT_TEXT, INTAKE_CONSENT_WHY, intakeConsentTitle,
 } from '../data/intakeConsent';
 
-// Tanışmadaki dokuz sorunun izni (ortak akislar.md 35)
+// Tanışmadaki dokuz sorunun izni (ortak akislar.md 36)
 export function useIntakeConsents() {
   const uid = useAuth().session?.user.id;
   return useCached(uid ? intakeConsentsKey(uid) : null, loadIntakeConsents);
