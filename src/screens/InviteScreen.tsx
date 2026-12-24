@@ -247,7 +247,7 @@ export default function InviteScreen({ navigation, route }: any) {
           </Card>
 
           <View style={{ gap: 8 }}>
-            <Text style={styles.lead}>{add ? 'Bu çocuğu da paylaş' : 'Bu kimin uzmanı?'}</Text>
+            <Text style={styles.lead}>{add ? 'Bu çocuğun bilgilerini de paylaş' : 'Bu kimin uzmanı?'}</Text>
             <Card style={{ paddingVertical: 4 }}>
               {children.filter((c) => !add || c.id === add.childId).map((c, i) => (
                 <Pressable key={c.id} onPress={() => { tick(); toggle(c.id); }} style={[styles.pickRow, i > 0 && styles.sep]} accessibilityRole="checkbox"
