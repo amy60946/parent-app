@@ -11,6 +11,7 @@ import { colors, radius, glass, PALETTE, pageBg } from '../theme';
 import { useFlag } from '../clientConfig';
 import { PARENT_PAYWALL_FLAG } from '../lib/billing';
 import { IconButton } from '../components/ui';
+import TermsCheck from '../components/TermsCheck';
 import SocialSignIn from '../components/SocialSignIn';
 import * as Linking from 'expo-linking';
 import { useAuth, authErrorText, mobileBrowser, PASSWORD_CHANGED, CURRENT_PASSWORD_WRONG } from '../lib/auth';
@@ -20,7 +21,7 @@ import { clearPendingClinicInvite, getPendingClinicInvite, isInviteToken, setPen
 import { GUEST_CODE, setPendingGuestCode } from '../lib/guestPass';
 import { InviteInfo, inviteInfo } from '../lib/clinic';
 import { markSignupConsent } from '../lib/legal';
-import { tick, tap } from '../lib/haptics';
+import { tap } from '../lib/haptics';
 
 const MIN_PASSWORD = 8;
 const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim());
@@ -349,16 +350,7 @@ export function SignUpScreen({ navigation, route }: any) {
         autoComplete="new-password" textContentType="newPassword" onSubmitEditing={submit} />
       {/* Hukuki satır (hukuk/50 §1.1; kullanıcı isteği 28 Ekim 2026: tek küçük satır, ayrıntı bağlantılarda): koşullar kutulu;
           aydınlatma ve gizlilik kutusuz bağlantı; açık rıza bu ekranda yok */}
-      <Pressable onPress={() => { tick(); setTerms(!terms); }} style={styles.legalRow} accessibilityRole="checkbox" accessibilityState={{ checked: terms }}
-        accessibilityLabel="Kullanım Koşulları'nı kabul ediyorum">
-        <Ionicons name={terms ? 'checkbox' : 'square-outline'} size={20} color={terms ? colors.sel : colors.muted} />
-        <Text style={styles.legalText}>
-          <Text style={styles.legalLink} onPress={() => navigation.navigate('LegalText', { key: 'kosullar-parentapp' })}>Kullanım Koşulları</Text>'nı kabul ediyorum.{' '}
-          <Text style={styles.legalLink} onPress={() => navigation.navigate('LegalText', { key: 'aydinlatma-ebeveyn' })}>Aydınlatma</Text>
-          {'\u00A0·\u00A0'}
-          <Text style={styles.legalLink} onPress={() => navigation.navigate('LegalText', { key: 'gizlilik' })}>Gizlilik</Text>
-        </Text>
-      </Pressable>
+      <TermsCheck on={terms} onChange={setTerms} navigation={navigation} />
       <Cta label="Kayıt ol" onPress={submit} busy={busy} disabled={!terms} />
       <LinkText onPress={() => navigation.navigate('Login')}>Zaten hesabın var mı? Giriş yap</LinkText>
     </Layout>
@@ -586,8 +578,5 @@ export const styles = StyleSheet.create({
   ctaText: { color: colors.onCta, fontSize: 15, fontWeight: '700' },
   link: { fontSize: 13, fontWeight: '600', color: colors.link },
   small: { fontSize: 12, color: colors.muted },
-  legalRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  legalText: { flex: 1, fontSize: 12, lineHeight: 17, color: colors.muted },
-  legalLink: { color: colors.link, fontWeight: '600', textDecorationLine: 'underline' },
   sent: { flexDirection: 'row', gap: 12, backgroundColor: colors.card, borderRadius: radius.md, padding: 16, alignItems: 'center', ...glass.card },
 });

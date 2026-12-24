@@ -10,6 +10,7 @@ import { colors, radius, glass } from '../theme';
 import { Avatar, Segmented, Card } from '../components/ui';
 import DateField from '../components/DateField';
 import Sheet from '../components/Sheet';
+import { IntakeConsentSheet, useIntakeConsents } from '../components/IntakeConsent';
 import { CodeBox } from '../components/CodeBox';
 import { GameSetupCard } from '../components/GameSetupCard';
 import { ChildPushCard } from '../components/ChildPushCard';
@@ -405,7 +406,7 @@ function Mail() {
 
 /* ---------- Hesap ---------- */
 
-type AccountRow = 'manage' | 'password' | 'join' | 'clinic' | 'notifications' | 'notifSettings' | 'guide' | 'legal' | 'feedback' | 'other';
+type AccountRow = 'manage' | 'password' | 'join' | 'clinic' | 'notifications' | 'notifSettings' | 'guide' | 'legal' | 'feedback' | 'other' | 'consent';
 
 // Moyo ücretsiz (8 Aralık 2026): Üyelik satırı yok; App Store aboneliği olan aile iOS Ayarlar › Abonelikler'den yönetir.
 // "Yakında" satırları (Uygulamayı puanla, Ebeveyn kaynakları, Ebeveyn topluluğu, Yardım merkezi) 1.0.0'da yok: App Review
@@ -417,6 +418,7 @@ const accountRows: { icon: keyof typeof Ionicons.glyphMap; label: string; id: Ac
   { icon: 'notifications-outline', label: 'Bildirimler', id: 'notifications' },
   { icon: 'options-outline', label: 'Bildirim ayarları', id: 'notifSettings' },
   { icon: 'briefcase-outline', label: 'Uzmanım', id: 'clinic' },
+  { icon: 'sparkles-outline', label: 'Kişisel öneri izni', id: 'consent' }, // ortak akislar.md 36: yalnız geçerli izin varken
   { icon: 'compass-outline', label: 'Nasıl kullanılır?', id: 'guide' },
   { icon: 'shield-checkmark-outline', label: 'Yasal ve gizlilik', id: 'legal' },
   { icon: 'create-outline', label: 'Geri bildirim gönder', id: 'feedback' },
@@ -427,7 +429,9 @@ function Account({ onLogout }: { onLogout?: () => void }) {
   const navigation = useNavigation<any>();
   const bar = useTabBarScroll();
   const { session } = useAuth();
-  const rows = isPasswordless(session?.user) ? accountRows.filter((r) => r.id !== 'password') : accountRows; // yalnız Google / Apple: şifre yok
+  const consented = !!useIntakeConsents().data?.children.length;
+  const passwordless = isPasswordless(session?.user); // yalnız Google / Apple: şifre yok
+  const rows = accountRows.filter((r) => (r.id !== 'password' || !passwordless) && (r.id !== 'consent' || consented));
   const pick = (id: AccountRow) => (id === 'notifications' ? navigation.navigate('Notifications')
     : id === 'notifSettings' ? navigation.navigate('NotificationSettings')
     : id === 'clinic' ? navigation.navigate('Uzmanım')
@@ -460,6 +464,7 @@ function Account({ onLogout }: { onLogout?: () => void }) {
       </Pressable>
       <ManageSheet visible={open === 'manage'} onClose={() => setOpen(null)} />
       <CodeSheet visible={open === 'join'} onClose={() => setOpen(null)} />
+      <IntakeConsentSheet visible={open === 'consent'} onClose={() => setOpen(null)} />
       <Onboarding visible={open === 'guide'} mode="full" onClose={() => setOpen(null)} />
     </ScrollView>
   );
