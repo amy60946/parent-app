@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Modal, Pressable, Text, View, ScrollView, StyleSheet } from 'react-native';
+import { Modal, Pressable, Text, View, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, shadow } from '../theme';
 import { useModalOpen } from '../lib/modal';
@@ -10,6 +10,7 @@ export default function Info({ title, text, children, size = 18, color = colors.
   title: string; text?: string; children?: React.ReactNode; size?: number; color?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const { height } = useWindowDimensions(); // uzun liste (Uzman ne görür?) telefonda kaydırmadan görünsün
   useModalOpen(open); // açıkken modal ekran açılamaz (lib/modal whenNoModal)
   return (
     <>
@@ -23,7 +24,7 @@ export default function Info({ title, text, children, size = 18, color = colors.
               <Ionicons name="information-circle" size={22} color={colors.ink} />
               <Text style={styles.title} accessibilityRole="header">{title}</Text>
             </View>
-            <ScrollView style={{ maxHeight: 420 }} contentContainerStyle={{ gap: 8 }}>
+            <ScrollView style={{ maxHeight: Math.max(240, height - 260) }} contentContainerStyle={{ gap: 8 }}>
               {!!text && <Text style={styles.text}>{text}</Text>}
               {children}
             </ScrollView>
