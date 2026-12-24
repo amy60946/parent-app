@@ -1,7 +1,7 @@
 // Uzman paylaşımı metinleri (ortak/sozlesme/hukuk_notlari.md 3B, 3E–3F). Metin değişirse onay sürümü de değişir.
 // Ekranda kısa satır + i; tam metin i'de (kullanıcı kararı 26 Ekim 2026: uzun açıklamalar i'de).
 
-// uzman-paylasim-v1
+// uzman-paylasim-v2 (SHARE_WARNING + SCOPE_FULL; v2, 24 Aralık 2026: davranış kaydındaki ses kaydı "Paylaşılır"da)
 export const SHARE_WARNING = 'Moyo uzmanların kimliğini ve mesleki belgelerini doğrulamaz. Çocuğunun bilgilerini paylaşmadan önce bu uzmanı gerçek hayatta tanıdığından ve davetin ondan geldiğinden emin ol. Emin değilsen paylaşma; uzmanını bildiğin bir yoldan arayıp sor. Paylaşımı istediğin an Uzmanım bölümünden durdurabilirsin.';
 export const SHARE_WARNING_SHORT = 'Uzmanlar doğrulanmaz. Tanımadığın biriyle paylaşma.';
 
@@ -15,11 +15,11 @@ export const SCOPE_FULL = [
   'Paylaşılır:',
   '• Görevler ve tamamlanma durumu (saatiyle)',
   '• "Yapamam" yanıtları ve nedenleri',
-  '• Bu uygulamada eklediğin davranış kayıtları',
+  '• Davranış kayıtları (eklediysen ses kaydı dahil)',
   '• Takip planında uyguladığın günler ve uzmanının önerdiği derslerde uyguladığın günler',
   '',
   'Paylaşılmaz:',
-  '• Mesajlar, fotoğraf ve sesler',
+  '• Mesajlar, mesajlardaki fotoğraf ve sesler',
   '• İnci bakiyesi ve oyun içi bilgiler',
   '• Kendi seçtiğin dersler',
   '',

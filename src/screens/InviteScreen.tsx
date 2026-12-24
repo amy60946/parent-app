@@ -296,7 +296,7 @@ export default function InviteScreen({ navigation, route }: any) {
             <Info title="Uzman ne görür?" text={SCOPE_FULL} />
           </View>
 
-          {/* Zorunlu uyarı + veli beyanı (uzman-paylasim-v1); rozet olsa da kalır */}
+          {/* Zorunlu uyarı + veli beyanı (uzman-paylasim-v2); rozet olsa da kalır */}
           <View style={styles.warn}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <Ionicons name="alert-circle-outline" size={20} color={colors.amber} />
