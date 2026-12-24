@@ -11,7 +11,7 @@ import { GameSetupCard } from '../components/GameSetupCard';
 import Info from '../components/Info';
 import PhoneStep from '../components/PhoneStep';
 import { ClinicianAvatar } from '../components/ClinicianAvatar';
-import { clinicianUnverified, SCOPE_FULL, SCOPE_SHORT, SHARE_STOP, TELL_CLINICIAN, historyConsent, shareConsent } from '../data/clinicTexts';
+import { ShareDetail, TELL_CLINICIAN, historyConsent, shareConsent, shareDetails } from '../data/clinicTexts';
 import { useChildConsent } from '../legal';
 import { useStore, IssuedCode } from '../store';
 import { useAuth } from '../lib/auth';
@@ -21,7 +21,8 @@ import { ageBands, AgeBand } from '../data/ageBands';
 import { hintOf, errorText } from '../lib/errors';
 import { requestPremium } from '../lib/billing';
 import { track } from '../lib/track';
-import { joinNames } from '../lib/tr';
+import { genitive, joinNames } from '../lib/tr';
+import { inviteSelection } from '../lib/inviteMatch';
 import { PendingInvite, NewChild, acceptInvite, addChildToClinic, childrenWithPastClinician, setHistoryShared, declineInvite, openInvite, INVITE_FINAL, inviteErrorTitle } from '../lib/clinic';
 import { tick, tap } from '../lib/haptics';
 
@@ -53,7 +54,9 @@ export default function InviteScreen({ navigation, route }: any) {
   const [codeError, setCodeError] = useState<string | undefined>();
 
   // Kimin uzmanı: yeni çocuk (uzmanın önerdiği ya da ebeveynin yazdığı) + ailede zaten olan çocuklar
-  const [newOn, setNewOn] = useState(!add && (!!invite?.childName || children.length === 0));
+  // Aynı adda çocuk varsa o seçili gelir; ad farklıysa ebeveyn seçer (yanlışlıkla ikinci kayıt açılmasın)
+  const first = useRef(add ? { picked: [add.childId], newOn: false } : inviteSelection(children, invite?.childName)).current;
+  const [newOn, setNewOn] = useState(first.newOn);
   const [name, setName] = useState(invite?.childName ?? '');
   const [group, setGroup] = useState<AgeBand | undefined>(invite?.childAgeGroup);
   const [more, setMore] = useState(false);
@@ -62,7 +65,7 @@ export default function InviteScreen({ navigation, route }: any) {
   const [avatar, setAvatarState] = useState(defaultChildAvatar());
   const touched = useRef(false); // avatar elle seçilmediyse cinsiyet seçilince o cinsiyetin ilk Okti'si
   const setAvatar = (a: string) => { touched.current = true; setAvatarState(a); };
-  const [picked, setPicked] = useState<string[]>(add ? [add.childId] : []);
+  const [picked, setPicked] = useState<string[]>(first.picked);
   const [history, setHistory] = useState(false); // açık rıza önceden işaretli olamaz (ortak hukuk/README.md sorun 1)
   const [agreed, setAgreed] = useState(false);
   // Önceki uzman seçeneği yalnız daha önce paylaşılmış çocukta; okunamazsa görünmez (sonra uzmanın sayfasından açılabilir)
@@ -97,7 +100,9 @@ export default function InviteScreen({ navigation, route }: any) {
       }
       track('invite.code', { suggested: !!r.invite.childName });
       setInvite(r.invite);
-      setNewOn(!!r.invite.childName || children.length === 0);
+      const sel = inviteSelection(children, r.invite.childName);
+      setNewOn(sel.newOn);
+      setPicked(sel.picked);
       setName(r.invite.childName ?? '');
       setGroup(r.invite.childAgeGroup);
     } catch (e) {
@@ -142,7 +147,7 @@ export default function InviteScreen({ navigation, route }: any) {
           { text: 'Vazgeç', style: 'cancel' },
           { text: 'Yine de yeni ekle', onPress: () => send(child(true), ids) },
           // Mevcut çocuk seçilir, gönderilmez: önceki uzman kayıtları seçeneği ve rıza metni ekranda görünsün, ebeveyn yeniden onaylasın
-          { text: `Bu ${d.name}`, onPress: () => { setNewOn(false); setPicked((p) => [...new Set([...p, d.childId])]); } },
+          { text: 'Kayıtlı olanı seç', onPress: () => { setNewOn(false); setPicked((p) => [...new Set([...p, d.childId])]); } },
         ]);
         return;
       }
@@ -257,7 +262,7 @@ export default function InviteScreen({ navigation, route }: any) {
                   accessibilityState={{ checked: newOn }}>
                   <View style={styles.newIcon}><Ionicons name={suggested ? 'person-add-outline' : 'add'} size={18} color={colors.ink} /></View>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.h}>{suggested ? `${invite.childName} (yeni)` : 'Yeni çocuk ekle'}</Text>
+                    <Text style={styles.h}>{suggested ? `${name.trim() || invite.childName} (yeni)` : 'Yeni çocuk ekle'}</Text>
                     {suggested && <Text style={styles.cap}>Uzmanının yazdığı bilgiler{label ? ` · ${label}` : ''}; kontrol edip düzeltebilirsin</Text>}
                   </View>
                   <Check on={newOn} />
@@ -311,35 +316,27 @@ export default function InviteScreen({ navigation, route }: any) {
             </Card>
           </View>
 
-          {/* Onay (uzman-paylasim-v2): cümle ve kısa liste açık durur; aşağıdaki düğme bunların onayıdır, ayrıntılı liste dokununca açılır.
+          {/* Onay (uzman-paylasim-v2): tek cümle açık durur, aşağıdaki düğme onun onayıdır; geri kalan her şey "Ayrıntılı liste"de.
               Aydınlatma burada yinelenmez: kayıt ekranında gösterilir (Oguz, 24 Aralık 2026; KVKK md. 10, İlke Kararı 2026/347) */}
-          <Card style={{ gap: 12 }}>
-            <Text style={styles.h} accessibilityRole="header">Açık rıza</Text>
-            <Text style={styles.consent}>{shareConsent(joinNames(consentNames), consentNames.length > 1, titled)}</Text>
-            <Scope title="Uzman görür" icon="checkmark" items={SCOPE_SHORT.sees} />
-            <Scope title="Uzman görmez" icon="close" items={SCOPE_SHORT.hidden} />
-            <Info title="Uzman ne görür?" text={SCOPE_FULL} label="Ayrıntılı liste" />
-            <Text style={styles.cap}>{SHARE_STOP}</Text>
-          </Card>
-
-          {/* Uzman değişimi: önceki uzmanın kayıtları (adı gizlenir), açık rıza metni uzman-gecis-v1 */}
-          {pastPicked.length > 0 && (
-            <Card style={{ gap: 10 }}>
-              <Pressable style={styles.checkRow} onPress={() => { tick(); setHistory(!history); }} accessibilityRole="checkbox" accessibilityState={{ checked: history }}>
+          <Card style={{ paddingVertical: 4 }}>
+            <View style={{ gap: 6, paddingVertical: 12 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Text style={styles.h} accessibilityRole="header">Açık rıza</Text>
+                <Info title="Ayrıntılı liste" label="Ayrıntılı liste"><Details items={shareDetails(titled, !add)} /></Info>
+              </View>
+              <Text style={styles.consent}>{shareConsent(consentNames.length ? genitive(joinNames(consentNames)) : '', invite.clinician, invite.clinic)}</Text>
+            </View>
+            {/* Uzman değişimi: önceki uzmanın kayıtları (adı gizlenir), ayrı açık rıza (uzman-gecis-v1) */}
+            {pastPicked.length > 0 && (
+              <Pressable style={[styles.checkRow, styles.sep]} onPress={() => { tick(); setHistory(!history); }} accessibilityRole="checkbox" accessibilityState={{ checked: history }}>
                 <Check on={history} />
                 <Text style={[styles.h, { flex: 1 }]}>Önceki uzmanın kayıtlarını da paylaş (adı gizlenir)</Text>
                 <Info title="Önceki uzmanın kayıtları" text={historyConsent(joinNames(pastPicked.map((c) => c.name)), who)} />
               </Pressable>
-            </Card>
-          )}
-
-          <Card>
-            <Pressable style={styles.checkRow} onPress={() => { tick(); setAgreed(!agreed); }} accessibilityRole="checkbox" accessibilityState={{ checked: agreed }}>
+            )}
+            <Pressable style={[styles.checkRow, styles.sep]} onPress={() => { tick(); setAgreed(!agreed); }} accessibilityRole="checkbox" accessibilityState={{ checked: agreed }}>
               <Check on={agreed} />
-              <View style={{ flex: 1, gap: 3 }}>
-                <Text style={styles.h}>Bu uzmanı tanıyorum ve çocuğun velisiyim (yasal temsilcisiyim).</Text>
-                <Text style={styles.note}>{clinicianUnverified(!add)}</Text>
-              </View>
+              <Text style={[styles.h, { flex: 1 }]}>Bu uzmanı tanıyorum ve çocuğun velisiyim (yasal temsilcisiyim).</Text>
             </Pressable>
           </Card>
 
@@ -426,15 +423,20 @@ function Done({ invite, who, done, fromSetup, onClose, createChildCode }: {
   );
 }
 
-// Kısa kapsam listesi: "Uzman görür" / "Uzman görmez"
-function Scope({ title, icon, items }: { title: string; icon: 'checkmark' | 'close'; items: string[] }) {
+// "Ayrıntılı liste" penceresinin içi: başlık + cümle ya da maddeler
+function Details({ items }: { items: ShareDetail[] }) {
   return (
-    <View style={{ gap: 6 }}>
-      <Text style={styles.label}>{title}</Text>
-      {items.map((t) => (
-        <View key={t} style={{ flexDirection: 'row', gap: 8 }}>
-          <Ionicons name={icon} size={16} color={colors.muted} style={{ marginTop: 2 }} />
-          <Text style={[styles.consent, { flex: 1, lineHeight: 20 }]}>{t}</Text>
+    <View style={{ gap: 14 }}>
+      {items.map((d) => (
+        <View key={d.title} style={{ gap: 4 }}>
+          <Text style={styles.label} accessibilityRole="header">{d.title}</Text>
+          {!!d.text && <Text style={styles.consent}>{d.text}</Text>}
+          {d.items?.map((t) => (
+            <View key={t} style={{ flexDirection: 'row', gap: 8 }}>
+              <Text style={styles.consent}>•</Text>
+              <Text style={[styles.consent, { flex: 1 }]}>{t}</Text>
+            </View>
+          ))}
         </View>
       ))}
     </View>
@@ -468,9 +470,8 @@ const styles = StyleSheet.create({
   chip: { paddingHorizontal: 14, height: 36, borderRadius: 18, borderWidth: 1, borderColor: 'transparent', backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
   chipOn: { backgroundColor: colors.sel, borderColor: colors.sel },
   chipText: { fontSize: 13, fontWeight: '600', color: colors.text },
-  checkRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  checkRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 14 },
   box: { width: 24, height: 24, borderRadius: 7, borderWidth: 1.5, borderColor: colors.faint, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
-  note: { fontSize: 13, lineHeight: 18, color: colors.text },
   consent: { fontSize: 14, lineHeight: 21, color: colors.text },
   cta: { height: 52, borderRadius: radius.pill, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   ctaText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },

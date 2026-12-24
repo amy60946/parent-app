@@ -1,24 +1,32 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SCOPE_FULL, SCOPE_SHORT, SHARE_STOP, shareConsent } from '../src/data/clinicTexts.ts';
+import { shareConsent, shareDetails } from '../src/data/clinicTexts.ts';
+import { genitive, joinNames } from '../src/lib/tr.ts';
 
 // Metin değişirse onay sürümü de değişir (src/lib/clinic.ts SHARE_CONSENT, ortak hukuk/30)
-test('onay cümlesi: çocuk adı, uzman ve amaç', () => {
-  const one = shareConsent('Nazlı', false, 'Uzm. Psk. Deniz Ak');
-  assert.ok(one.startsWith('Çocuğum Nazlı ile ilgili aşağıdaki kayıtların, takibini yapabilmesi için Uzm. Psk. Deniz Ak ve kliniğindeki'));
-  assert.ok(one.endsWith('açık rıza veriyorum.'));
-  assert.ok(shareConsent('Nazlı ve Arven', true, 'D').startsWith('Çocuklarım Nazlı ve Arven ile ilgili'));
-  assert.ok(shareConsent('', false, 'D').startsWith('Çocuğum ile ilgili'));
+test('onay cümlesi: kimin, ne için, hangi kayıtlar, kiminle', () => {
+  const one = shareConsent("Nazlı'nın", 'Uzm. Psk. Deniz Ak', 'Ak Klinik');
+  for (const w of ["Nazlı'nın takibi için", 'rutin, davranış ve ses kayıtları dahil listedeki bilgileri', 'Uzm. Psk. Deniz Ak ve kliniğiyle', 'açık rıza veriyorum.']) assert.ok(one.includes(w), w);
+  assert.ok(one.length <= 160, String(one.length));
+  assert.ok(shareConsent('', 'D', 'K').startsWith('Çocuğumun takibi için'));
+  assert.ok(shareConsent('', '', 'Ak Klinik').includes('Ak Klinik ile paylaşmaya'));
 });
-test('ekranda açık duran kısa liste kapsamı eksik söylemez', () => {
-  const sees = SCOPE_SHORT.sees.join(' ');
-  for (const w of ['ebeveynlerin adı', 'değişiklik geçmişi', '"Yapamam" yanıtları', 'Onayların ve retlerin, notların', 'Güneş Taşı sayısı', 'ses kaydı dahil', '"Bugün olmadı"', 'Randevu', 'takip planı', 'Paylaşımdan önceki']) assert.ok(sees.includes(w), w);
-  const hidden = SCOPE_SHORT.hidden.join(' ');
-  for (const w of ['Mesajlar (içindeki fotoğraf ve sesler dahil)', 'profil fotoğrafı', 'Ödüller', 'Oyun kaydı', 'tanışma yanıtların']) assert.ok(hidden.includes(w), w);
-  assert.ok(SHARE_STOP.includes('istediğin an'));
+test('cümledeki ad doğru ek alır', () => {
+  for (const [n, e] of [['Ece', "Ece'nin"], ['Ali', "Ali'nin"], ['Efe', "Efe'nin"], ['Arven', "Arven'in"], ['Can', "Can'ın"], ['Uğur', "Uğur'un"], ['Gül', "Gül'ün"]]) assert.equal(genitive(n), e);
+  assert.ok(shareConsent(genitive(joinNames(['Nazlı', 'Arven'])), 'D', '').startsWith("Nazlı ve Arven'in takibi için"));
 });
-test('ses kaydı paylaşılanlarda, mesajlardaki ses paylaşılmayanlarda', () => {
-  const [on, off] = SCOPE_FULL.split('Paylaşılmaz:');
-  assert.ok(on.includes('eklediysen ses kaydı dahil'));
-  assert.ok(off.includes('mesajlardaki fotoğraf ve sesler') && !off.includes('ses kaydı'));
+test('ayrıntılı liste kapsamı eksik söylemez', () => {
+  const d = shareDetails('Deniz Ak', true);
+  const part = (t) => { const x = d.find((y) => y.title === t); return [x?.text, ...(x?.items ?? [])].join(' '); };
+  assert.ok(part('Kim görür').includes('klinik sahibi ve görevlendirdiği ekip'));
+  for (const w of ['ebeveynlerin adı', 'değişiklik geçmişiyle', '"Yapamam" yanıtları', 'Onay ve ret kararların', 'Güneş Taşı sayısı', 'ses kaydı dahil', '"Bugün olmadı"', 'Randevulara', 'Takip planında', 'Paylaşımdan önceki']) assert.ok(part('Uzman görür').includes(w), w);
+  for (const w of ['mesajlardaki fotoğraf ve sesler', 'profil fotoğrafı', 'ödüller', 'oyun kaydı', 'Tanışma yanıtların']) assert.ok(part('Uzman görmez').includes(w), w);
+  assert.ok(!part('Uzman görmez').includes('ses kaydı'));
+  assert.ok(part('Paylaşımı durdurma').includes('İstediğin an'));
+  assert.ok(part('Uzman ne yapabilir').includes('değiştiremez'));
+});
+test('doğrulama cümlesi: davette ikinci yarısı da var, zaten bağlı uzmanda yok', () => {
+  const id = (inv) => shareDetails('D', inv).find((x) => x.title === 'Uzmanın kimliği').text;
+  assert.ok(id(true).endsWith('davet edenin uzmanın olduğundan emin ol.'));
+  assert.ok(id(false).endsWith('doğrulamaz.'));
 });
