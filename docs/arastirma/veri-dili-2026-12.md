@@ -27,4 +27,6 @@ Benzer uygulamalar: Apple Sağlık öne çıkanları "ölçü + dönem" kurar ve
 6. "Sık aksadı", "başarı", "puan", "iyileşti", "sayesinde" ve tanı sözcükleri yazılmaz (ortak `rapor.md` §2.7).
 7. İstatistik terimi yazılmaz: "ortanca" yerine "tipik bir haftanın değeri".
 
-Cümleler `src/lib/progressText.ts` içinde, testi `tests/progressText.test.mjs`. Uzmandan gelen raporun cümlelerini Moyo Mercek üretir; terimler Mercek'in listesi gelince karşılaştırılır.
+Cümleler `src/lib/progressText.ts` içinde, testi `tests/progressText.test.mjs`. Uzmandan gelen raporun cümlelerini Moyo Mercek üretir.
+
+Moyo Mercek ile karşılaştırma (24 Aralık 2026; clinic-app `docs/arastirma/rapor-literatur-2026-12.md` §6, ortak `rapor.md` §17): aile raporu aynı terimleri kullanır ("tamamlandı", "tamamlama oranı", "en çok desteğe ihtiyacı olan adım", "tipik bir haftanın değeri"). Bilerek farklı tek yer aile raporundaki haftalık grafik ve adım tablosudur: haftaların plan sayısı farklı olduğu için yüzde yazılır, açıklaması grafiğin altındadır. Moyo'da sabit yazılmış "onay oranı" yoktur.
