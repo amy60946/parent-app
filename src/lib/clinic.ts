@@ -210,6 +210,13 @@ export async function declineInvite(key: string) {
   fail(error);
 }
 
+// Daha önce bir uzmanla paylaşılıp durdurulmuş çocuklar: davet ekranındaki "Önceki uzmanın kayıtları" seçeneği yalnız bunlarda görünür
+export async function childrenWithPastClinician(): Promise<string[]> {
+  const { data, error } = await supabase.from('clinic_links').select('child_id').neq('status', 'active');
+  fail(error);
+  return [...new Set((data ?? []).map((r: { child_id: string }) => r.child_id))];
+}
+
 // Önceki uzman kayıtlarının bu uzmana aktarımı (geri alınabilir rıza)
 export async function setHistoryShared(linkId: string, on: boolean) {
   const { error } = await supabase.rpc('clinic_link_history_set', { p_link_id: linkId, p_on: on, p_consent_version: on ? HISTORY_CONSENT : null });

@@ -6,16 +6,17 @@ import { useModalOpen } from '../lib/modal';
 
 // "i" düğmesi: uzun açıklama ekranda yazılmaz, ilgili başlığın/eylemin yanındaki i'ye dokununca açılır.
 // Ekranda yalnız çok önemli bilgi kısa cümleyle kalır; ayrıntısı burada.
-export default function Info({ title, text, children, size = 18, color = colors.muted }: {
-  title: string; text?: string; children?: React.ReactNode; size?: number; color?: string;
+// label verilirse i yerine yazılı bağlantı görünür (ör. "Ayrıntılı liste").
+export default function Info({ title, text, children, label, size = 18, color = colors.muted }: {
+  title: string; text?: string; children?: React.ReactNode; label?: string; size?: number; color?: string;
 }) {
   const [open, setOpen] = useState(false);
   const { height } = useWindowDimensions(); // uzun liste (Uzman ne görür?) telefonda kaydırmadan görünsün
   useModalOpen(open); // açıkken modal ekran açılamaz (lib/modal whenNoModal)
   return (
     <>
-      <Pressable onPress={() => setOpen(true)} hitSlop={10} accessibilityRole="button" accessibilityLabel={`Bilgi: ${title}`}>
-        <Ionicons name="information-circle-outline" size={size} color={color} />
+      <Pressable onPress={() => setOpen(true)} hitSlop={10} accessibilityRole="button" accessibilityLabel={label ?? `Bilgi: ${title}`} style={label ? { alignSelf: 'flex-start' } : undefined}>
+        {label ? <Text style={styles.link}>{label} <Ionicons name="chevron-forward" size={13} color={colors.link} /></Text> : <Ionicons name="information-circle-outline" size={size} color={color} />}
       </Pressable>
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable style={styles.backdrop} onPress={() => setOpen(false)} accessibilityLabel="Kapat">
@@ -24,7 +25,7 @@ export default function Info({ title, text, children, size = 18, color = colors.
               <Ionicons name="information-circle" size={22} color={colors.ink} />
               <Text style={styles.title} accessibilityRole="header">{title}</Text>
             </View>
-            <ScrollView style={{ maxHeight: Math.max(240, height - 260) }} contentContainerStyle={{ gap: 8 }}>
+            <ScrollView style={{ maxHeight: Math.max(240, height - 230) }} contentContainerStyle={{ gap: 8 }}>
               {!!text && <Text style={styles.text}>{text}</Text>}
               {children}
             </ScrollView>
@@ -53,5 +54,6 @@ const styles = StyleSheet.create({
   card: { width: '100%', maxWidth: 420, backgroundColor: colors.card, borderRadius: radius.lg, padding: 20, gap: 12, ...shadow.float },
   title: { flex: 1, fontSize: 17, fontWeight: '800', color: colors.text },
   text: { fontSize: 14, lineHeight: 21, color: colors.text },
+  link: { fontSize: 14, fontWeight: '600', color: colors.link },
   ok: { height: 46, borderRadius: radius.pill, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
 });

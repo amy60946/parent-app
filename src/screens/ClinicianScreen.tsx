@@ -364,7 +364,7 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
         <Pressable onPress={remove} disabled={!!busy} style={styles.remove} accessibilityRole="button">
           {busy === 'all' ? <ActivityIndicator color={colors.danger} /> : <Text style={styles.removeText}>{c.name} uzmanını kaldır</Text>}
         </Pressable>
-        <Text style={[styles.cap, { textAlign: 'center' }]}>Uzman, ayırdığın çocuk için yeni verileri göremez. Daha önce aldığı notlar uzmanda kalır.</Text>
+        <Text style={[styles.cap, { textAlign: 'center' }]}>Uzman, ayırdığın çocuğun kayıtlarını artık göremez. Kendi aldığı notlar uzmanda kalır.</Text>
       </Sheet>
     </View>
   );

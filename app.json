@@ -239,7 +239,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Çocuğuna mesajla göndermek için seçtiğin fotoğrafa erişiriz.",
+          "photosPermission": "Çocuğuna mesajla göndermek ya da çocuğunun profil resmi yapmak için seçtiğin fotoğrafa erişiriz.",
           "cameraPermission": false
         }
       ],
