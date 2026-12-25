@@ -19,7 +19,7 @@ PARENTAPP_PREVIEW_WORK="$WORK" PREVIEW_PREPARE_ONLY=1 bash "$ROOT/preview/build.
 
 echo "› Kaynaklar kopyalanıyor"
 rm -rf "$WORK/src" "$WORK/App.tsx" "$WORK/assets/avatars" "$WORK/.env"
-cp -r "$ROOT/App.tsx" "$ROOT/src" "$WORK/"
+cp -r "$ROOT/App.tsx" "$ROOT/src" "$ROOT/metro.config.js" "$ROOT/tsconfig.json" "$WORK/"
 mkdir -p "$WORK/assets" && cp -r "$ROOT/assets/." "$WORK/assets/"
 if [ "$DEMO" = 1 ]; then
   cp "$ROOT/preview/demo-supabase.ts" "$WORK/src/lib/supabase.ts"

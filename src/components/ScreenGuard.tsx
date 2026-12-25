@@ -1,14 +1,16 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, radius } from '../theme';
+import { screenError } from '../lib/appErrors';
 
 // Bir ekran çizilirken hata verirse yalnız o ekran durur: uygulama kapanmaz, web'de sayfa bembeyaz kalmaz, öteki sekmeler
-// çalışır. "Yeniden dene" ekranı baştan kurar. Hata hiçbir yere gönderilmez; yalnız geliştirici günlüğüne yazılır.
-type Props = { children: React.ReactNode };
+// çalışır. "Yeniden dene" ekranı baştan kurar. Hata geliştirici günlüğüne yazılır; `app_errors` bayrağı açıksa
+// kimliksiz ve iletisiz olarak kendi hata kaydımıza da gider (src/lib/appErrors.ts).
+type Props = { children: React.ReactNode; name?: string }; // name: rota adı
 export default class ScreenGuard extends React.Component<Props, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
-  componentDidCatch(error: unknown) { console.error('[ekran]', error); }
+  componentDidCatch(error: unknown, info: React.ErrorInfo) { console.error('[ekran]', error); screenError(error, info.componentStack, this.props.name); }
   render() {
     if (!this.state.failed) return this.props.children;
     return (
