@@ -25,6 +25,12 @@ Kullanıcı kararı: `moyoapp.com.tr` kök = tanıtım sitesi, `ebeveyn.moyoapp.
 
 Yayın komutu: `npx wrangler@4 deploy -c wrangler.site.jsonc` / `-c wrangler.ebeveyn.jsonc`. Tanıtım sayfasının kaynağı değişmez (önizleme için `app/index.html#…`); `build-cf.sh` giriş/kayıt düğmelerini `https://ebeveyn.moyoapp.com.tr/#kayit` `#giris`'e, alt bilgiyi `/destek` ve `/yasal/…`'a çevirir. Uygulama: `app.json` `ios.associatedDomains` = `applinks:moyoapp.com.tr`, `applinks:ebeveyn.moyoapp.com.tr` (14 Aralık 2026, `/auth`) (App ID yeteneği `tools/ci/asc_sign.py` açar). Supabase dönüş adresleri: `https://ebeveyn.moyoapp.com.tr/**` ve `parentapp://**`.
 
+**Yayından sonra IndexNow (25 Aralık 2026, Oguz onayı):** değişen sayfalar arama motorlarına (Bing, Yandex ve öteki katılanlar; Google katılmıyor) elle bildirilir, zamanlanmış iş yok. Önce göster, liste doğruysa sonuna `--gonder` ekle:
+
+`node tools/web/indexnow.mjs https://moyoapp.com.tr site/moyo/8c4b21ba018b7c9f3b1de6627fa0d6f7.txt`
+
+Bu bilgisayardaki ilk çalıştırma yalnız başlangıç kaydı alır (`~/.moyo-indexnow/`). Anahtar dosyası gizli değildir, sitenin kökünde durmalıdır. Betik clinic-app ile aynıdır; değişiklik iki depoda birlikte yapılır.
+
 ## Web uygulaması (`/app/`)
 
 - ParentApp'in kendisi (react-native-web), ClinicApp'teki `site/` + `/app/` düzeniyle aynı. Tanıtım sayfasındaki düğmeler `app/index.html#kayit` ve `#giris` ile doğrudan kayıt ya da giriş ekranını açar (`AuthScreens` WelcomeScreen).
