@@ -7,7 +7,9 @@ export function declinedParams(date: string) {
 }
 
 export function declinedTarget(kind: string, data: Record<string, unknown>, today: string): [string, object] | null {
-  if (kind !== 'task_declined' && !(kind === 'day_complete' && Number(data.declined) > 0)) return null;
+  // Rutin bitti: onay bekleyen varsa önce İnceleme (null), yoksa yapılamayan adımlar
+  const routine = kind === 'routine_done' && !(Number(data.pending) > 0) && Number(data.declined) > 0;
+  if (kind !== 'task_declined' && !routine && !(kind === 'day_complete' && Number(data.declined) > 0)) return null;
   const date = typeof data.date === 'string' && data.date ? data.date : today;
   return ['Tabs', { screen: 'Maceralar', params: declinedParams(date) }];
 }
