@@ -63,7 +63,7 @@ type Auth = {
   cancelPasswordChange: () => void;
   // Web'de e-posta bağlantısı (token_hash) açıldı: "Devam et"e basılınca doğrulanır (akislar.md 30, satır 3)
   pendingLink: OtpLink | null;
-  googleReturn: boolean; // Google'dan dönüldü, oturum açılıyor
+  socialOpening: boolean; // Google / Apple onayı alındı, oturum açılıyor
   confirmLink: () => Promise<void>;
   dismissLink: () => void;
   // Bağlantıyla e-posta onaylandı: "E-postan onaylandı" ekranı (hesabın e-postasıyla; başkasının bağlantısı fark edilsin)
@@ -152,7 +152,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [childLinking, setChildLinking] = useState(false);
 
   const [pendingLink, setPendingLink] = useState<OtpLink | null>(null);
-  const [googleReturn, setGoogleReturn] = useState(false);
+  // Google / Apple onayından sonra oturum açılana kadar giriş ekranlarının üstünü dönen gösterge örter (App.tsx): altta e-posta ve şifre
+  // formu açık kalırsa kişi giriş olmadı sanıp onu doldurur. Yanıt gecikirse 15 sn sonra ekran yine açılır.
+  const [socialOpening, setSocialOpening] = useState(false);
+  const opening = useCallback(async <T,>(f: () => Promise<T>): Promise<T> => {
+    setSocialOpening(true);
+    const limit = setTimeout(() => setSocialOpening(false), 15_000);
+    try { return await f(); } finally { clearTimeout(limit); setSocialOpening(false); }
+  }, []);
   const [confirmedEmail, setConfirmedEmail] = useState<string | null>(null);
 
   // Açık bir hesap varken gelen bağlantı oturumu sessizce başka hesaba geçirmesin (çocuk cihazının anonim oturumu sayılmaz)
@@ -209,7 +216,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const code = link.code;
     const running = googleRuns.current.get(code);
     if (running) return running;
-    const run = (async (): Promise<SocialOutcome> => {
+    const run = opening(async (): Promise<SocialOutcome> => {
       const before = (await supabase.auth.getSession()).data.session?.user;
       const { data, error } = await supabase.auth.exchangeCodeForSession(code);
       if (error || !data.user) {
@@ -220,10 +227,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (await leaveOtherAccount(before, data.user)) return 'failed';
       if (before && Platform.OS === 'web') Alert.alert('Google ile doğrulandı', socialText.verifiedWeb);
       return 'ok';
-    })().catch((e): SocialOutcome => { Alert.alert('Google ile giriş yapılamadı', authErrorText(e)); return 'failed'; });
+    }).catch((e): SocialOutcome => { Alert.alert('Google ile giriş yapılamadı', authErrorText(e)); return 'failed'; });
     googleRuns.current.set(code, run);
     return run;
-  }, []);
+  }, [opening]);
 
   const signInWithGoogle = useCallback(async (email?: string): Promise<SocialOutcome> => {
     const web = Platform.OS === 'web';
@@ -258,22 +265,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const nonce = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, raw);
       const scope = AppleAuthentication.AppleAuthenticationScope;
       const c = await AppleAuthentication.signInAsync({ requestedScopes: [scope.FULL_NAME, scope.EMAIL], nonce });
-      if (!c.identityToken) throw new Error('apple token');
-      const before = (await supabase.auth.getSession()).data.session?.user;
-      const { data, error } = await supabase.auth.signInWithIdToken({ provider: 'apple', token: c.identityToken, nonce: raw });
-      if (error) throw error;
-      if (await leaveOtherAccount(before, data.user)) return { outcome: 'failed' };
-      // Apple adı yalnız ilk girişte verir: "Kaydını tamamla" ekranında dolu gelsin
-      const full = [c.fullName?.givenName, c.fullName?.familyName].filter(Boolean).join(' ').trim();
-      if (full) await supabase.auth.updateUser({ data: { full_name: full } }).catch(() => {});
-      return { outcome: 'ok', code: c.authorizationCode };
+      const token = c.identityToken;
+      if (!token) throw new Error('apple token');
+      return await opening(async () => {
+        const before = (await supabase.auth.getSession()).data.session?.user;
+        const { data, error } = await supabase.auth.signInWithIdToken({ provider: 'apple', token, nonce: raw });
+        if (error) throw error;
+        if (await leaveOtherAccount(before, data.user)) return { outcome: 'failed' as const };
+        // Apple adı yalnız ilk girişte verir: "Kaydını tamamla" ekranında dolu gelsin
+        const full = [c.fullName?.givenName, c.fullName?.familyName].filter(Boolean).join(' ').trim();
+        if (full) await supabase.auth.updateUser({ data: { full_name: full } }).catch(() => {});
+        return { outcome: 'ok' as const, code: c.authorizationCode };
+      });
     } catch (e) {
       if ((e as { code?: string }).code === 'ERR_REQUEST_CANCELED') return { outcome: 'cancelled' };
       const net = /network|fetch/i.test((e as Error).message ?? '');
       Alert.alert('Apple ile giriş yapılamadı', net ? 'İnternet bağlantını kontrol et.' : socialText.failed('Apple'));
       return { outcome: 'failed' };
     }
-  }, []);
+  }, [opening]);
 
   // Yarım kayıt tamamlandı: sunucu türü kullanıcı bilgisine yazar, oturum yenilenince ekran geçer (lib/socialAccount.ts)
   const completeSignUp = useCallback(async (name: string, clinicInvite?: string) => {
@@ -297,17 +307,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const link = parseAuthLink(url);
     if (!link || !url || repeated.current(url, source)) return;
     clearAuthParams();
-    if (link.kind === 'google') {
-      // Google'dan dönüşte sayfa (Android'de uygulama) baştan açılır: kod çözülürken açılış ekranı değil dönen gösterge görünür,
-      // yoksa kişi giriş olmadı sanıp e-posta formuna gider. Yanıt gecikirse 15 sn sonra ekran yine açılır.
-      if (source !== 'initial') { await finishGoogle(link); return; }
-      setGoogleReturn(true);
-      const limit = setTimeout(() => setGoogleReturn(false), 15_000);
-      await finishGoogle(link);
-      clearTimeout(limit);
-      setGoogleReturn(false);
-      return;
-    }
+    if (link.kind === 'google') { await finishGoogle(link); return; }
     if (link.kind === 'error') return Alert.alert('Bağlantı açılamadı', link.expired ? LINK_EXPIRED : LINK_INVALID);
     if (link.kind === 'invalid') return Alert.alert('Bağlantı açılamadı', LINK_INVALID);
     if (link.kind === 'otp') {
@@ -490,7 +490,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <Ctx.Provider value={{ session, loading, recovery, passwordChange, cancelPasswordChange: () => setPasswordChange(false), signIn, signUp, signInWithGoogle, signInWithApple, completeSignUp, cancelSignUp, resendConfirmation, sendPasswordReset, updatePassword, signOut, signOutLocal, childSignIn, childLinking,
-      pendingLink, googleReturn, confirmLink, dismissLink, confirmedEmail, clearConfirmed, changePassword }}>
+      pendingLink, socialOpening, confirmLink, dismissLink, confirmedEmail, clearConfirmed, changePassword }}>
       {children}
     </Ctx.Provider>
   );

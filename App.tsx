@@ -1,7 +1,7 @@
 import 'react-native-gesture-handler';
 import { errorScreen } from './src/lib/appErrors'; // erken alınır: hata dinleyicileri erken kurulsun
 import React from 'react';
-import { Alert, AppState } from 'react-native';
+import { Alert, AppState, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import './src/lib/webAlert';
 import { NavigationContainer, DefaultTheme, createNavigationContainerRef } from '@react-navigation/native';
@@ -390,8 +390,8 @@ function Tracking({ userId }: { userId: string }) {
 }
 
 function Root() {
-  const { session, loading, recovery, passwordChange, childLinking, pendingLink, googleReturn, confirmedEmail } = useAuth();
-  if (loading || googleReturn) return <Loading />;
+  const { session, loading, recovery, passwordChange, childLinking, pendingLink, socialOpening, confirmedEmail } = useAuth();
+  if (loading) return <Loading />;
   // E-posta bağlantısı web'de "Devam et"le doğrulanır (ortak akislar.md 30); açık oturum olsa da önce bu ekran
   if (pendingLink) return <LinkConfirmScreen />;
   // Eski sürümden kalan çocuk (anonim) oturumu ebeveyn paneline giremez; bilgi ekranı + ebeveyn girişine geçiş
@@ -399,7 +399,13 @@ function Root() {
   if ((recovery || passwordChange) && session) return <NewPasswordScreen />;
   // Bağlantıyla e-posta onaylandı: hesabın e-postası görünür (akislar.md 30, satır 3)
   if (confirmedEmail !== null && session) return <EmailConfirmedScreen />;
-  if (!session) return <AuthFlow />;
+  // Gösterge giriş ekranlarının yerine geçmez, üstünü örter: hata olursa kişi aynı ekranda, yazdıklarıyla kalır
+  if (!session) return (
+    <View style={{ flex: 1 }}>
+      <AuthFlow />
+      {socialOpening && <View style={StyleSheet.absoluteFill} accessibilityViewIsModal><Loading /></View>}
+    </View>
+  );
   return (
     <AccountGate finish={<FinishFlow />}>
     <ClientConfigProvider>
