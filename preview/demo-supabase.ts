@@ -732,7 +732,7 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
     return { data: { available: flag, children: all.filter((c) => c.user_id === uid) }, error: null };
   }
   // Uzmandan gelen raporlar (ortak öneri 20261123100000): önizlemede kurgusal iki örnek, ilk açılışta "görüldü".
-  // demo-report-2 içerik biçimi v2 (rapor Aşama 1b, öneri 20261202100000): haftalık çizgi, pay çubukları, önce / sonra.
+  // demo-report-2 içerik biçimi v2 (rapor Aşama 1b, öneri 20261202100000): haftalık sütun, rutin çizgisi, pay çubukları, önce / sonra.
   if (name === 'family_reports' || name === 'family_report') {
     const KEY = 'demo-report-seen';
     let seenMap: Record<string, string> = {};
@@ -767,6 +767,11 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
         phases: [{ index: 5, label: '5 dakika önce uyar' }], medians: true, sessions: [1, 3, 5, 7, 9, 11],
         caption: 'Uyarı başladıktan sonra haftalık olay sayısı azaldı. Dördüncü haftada kayıt yok.',
         alt: `Ekranı kapatırken ağlama, haftalık olay sayısı: ${w12.length} hafta. Önce 6, 7, 5, kayıt yok, 6; 5 dakika önce uyar başladıktan sonra 4, 4, 3, 3, 2, 2, 1.` },
+      { type: 'series', title: 'Haftalık kayıt · ABC, Süre', unit: 'dk', direction: 'down_good', weeks: w12,
+        lines: [{ name: 'Ekranı kapatırken ağlama', kind: 'duration', style: 'solid', values: [16.5, 15.5, 15, 14, 13, 12, 11, 10, 9, 8, null, 6.5], hollow: [] }],
+        phases: [{ index: 10, label: 'Önceden uyarı ve zamanlayıcı' }], medians: true, sessions: [6, 7, 9, 11],
+        caption: 'Kesikli dikey çizgi: müdahale başlangıcı; üstünde uzmanınızın verdiği ad.',
+        alt: 'Ekranı kapatırken ağlama, haftalık bir olayın tipik süresi, dakika: 16,5; 15,5; 15; 14; 13; 12; 11; 10; 9; 8; kayıt yok; 6,5.' },
       { type: 'series', title: 'Rutinler', unit: '%', weeks: w8,
         lines: [{ name: 'Sabah rutini', kind: 'rate', style: 'solid', values: [55, 60, 58, 70, 74, 80, 85, 88], hollow: [] },
           { name: 'Akşam rutini', kind: 'rate', style: 'dash', values: [40, 42, 45, 44, 50, 52, 55, 60], hollow: [] }],
