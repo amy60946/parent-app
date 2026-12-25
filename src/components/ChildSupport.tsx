@@ -72,7 +72,13 @@ export function ChildSupportCard({ childId, name }: { childId: string; name: str
         </View>
         <Ionicons name="chevron-forward" size={16} color={colors.faint} />
       </Pressable>
-      <Sheet visible={open} title={childSupportTitle(name)} onClose={close}>
+      {/* Geri alma düğmesi altta sabit: uzun ayrıntının altında kalmaz, onay vermek kadar kolay bulunur */}
+      <Sheet visible={open} title={childSupportTitle(name)} onClose={close} footer={ask ? undefined : (
+        <Pressable onPress={() => { tap(); decide(false); }} disabled={busy !== null} accessibilityRole="button" accessibilityState={{ busy: busy !== null }}
+          style={[styles.button, styles.foot]}>
+          {busy ? <ActivityIndicator color={colors.text} /> : <Text style={[styles.buttonText, { color: colors.text }]}>İzni geri al</Text>}
+        </Pressable>
+      )}>
         <Text style={styles.why}>{childSupportWhy(name)}</Text>
         {ask ? (
           <>
@@ -101,10 +107,6 @@ export function ChildSupportCard({ childId, name }: { childId: string; name: str
             {now === 'waiting' && <Text style={styles.why}>{childSupportWaiting(name)}</Text>}
             <Details />
             {!!day && <Text style={styles.small}>İzin tarihi: {day}</Text>}
-            <Pressable onPress={() => { tap(); decide(false); }} disabled={busy !== null} accessibilityRole="button" accessibilityState={{ busy: busy !== null }}
-              style={[styles.button, { flex: 0, backgroundColor: colors.inset }]}>
-              {busy ? <ActivityIndicator color={colors.text} /> : <Text style={[styles.buttonText, { color: colors.text }]}>İzni geri al</Text>}
-            </Pressable>
           </>
         )}
       </Sheet>
@@ -166,6 +168,7 @@ const styles = StyleSheet.create({
   detail: { fontSize: 14, lineHeight: 20, color: colors.text },
   buttons: { flexDirection: 'row', gap: 10, marginTop: 4 },
   button: { flex: 1, minHeight: 52, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
+  foot: { flex: 0, marginTop: 14, backgroundColor: colors.inset },
   buttonText: { fontSize: 16, fontWeight: '700' },
   line: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56 },
   withdraw: { height: 44, paddingHorizontal: 18, borderRadius: radius.pill, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
