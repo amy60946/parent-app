@@ -18,6 +18,7 @@ import { PARENT_TRAINING_FLAG } from '../lib/trainings';
 import { useTabBarScroll } from '../lib/tabBarScroll';
 import { countsForWeek, stepA11y, supportText, weekCompare, weekHeadline } from '../lib/progressText';
 import { tick } from '../lib/haptics';
+import { track } from '../lib/track';
 
 // Gelişim: çocuklar + aile üyesi "Ben" (ebeveyn eğitimi; ortak akislar.md 22, kullanıcı kararları 5 Kasım 2026)
 // Çocuğun görünümü "A · haftanın tek cümlesi" (bug fixings "Moyo Ebeveyn 6", kullanıcı kararı 1 Aralık 2026): bir cümle +
@@ -62,6 +63,13 @@ export default function ProgressScreen({ navigation, route }: any) {
   const today = new Date();
   const todayIso = toISO(today);
   const [week, setWeek] = useState(0); // 0 bu hafta, -1 geçen hafta …
+  const moveWeek = (dir: -1 | 1) => {
+    const to = week + dir;
+    if (to > 0 || to < -WEEKS_BACK) return;
+    tick();
+    setWeek(to);
+    track('progress.week', { dir });
+  };
 
   const stat = (iso: string) => {
     if (!child) return { total: 0, done: 0 };
@@ -161,11 +169,11 @@ export default function ProgressScreen({ navigation, route }: any) {
         <>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Text style={[styles.title, { flex: 1 }]}>{genitive(child.name)} haftası</Text>
-          <Pressable onPress={() => { tick(); setWeek((w) => Math.max(-WEEKS_BACK, w - 1)); }} disabled={week <= -WEEKS_BACK} hitSlop={8}
+          <Pressable onPress={() => moveWeek(-1)} disabled={week <= -WEEKS_BACK} hitSlop={8}
             style={[styles.weekBtn, week <= -WEEKS_BACK && { opacity: 0.35 }]} accessibilityRole="button" accessibilityLabel="Önceki hafta">
             <Ionicons name="chevron-back" size={18} color={colors.ink} />
           </Pressable>
-          <Pressable onPress={() => { tick(); setWeek((w) => Math.min(0, w + 1)); }} disabled={week >= 0} hitSlop={8}
+          <Pressable onPress={() => moveWeek(1)} disabled={week >= 0} hitSlop={8}
             style={[styles.weekBtn, week >= 0 && { opacity: 0.35 }]} accessibilityRole="button" accessibilityLabel="Sonraki hafta">
             <Ionicons name="chevron-forward" size={18} color={colors.ink} />
           </Pressable>
