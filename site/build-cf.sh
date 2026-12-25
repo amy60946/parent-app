@@ -97,7 +97,7 @@ printf '/d/*  /davet/  200\n' > "$OUT/_redirects"
   [[ -z "$META_ID" || "$META_ID" =~ ^[0-9]{6,20}$ ]] || { echo "MOYO_META_PIXEL_ID biçimi hatalı (yalnız rakam)"; exit 1; }
   cp "$ROOT/site/olcum.js" "$OUT/olcum.js"
   sed "s/__GA_ID__/$GA_ID/; s/__META_ID__/$META_ID/" "$ROOT/site/cerez.js" > "$OUT/cerez.js"
-  find "$OUT" -name '*.html' -not -path "$OUT/davet/*" -print0 | xargs -0 sed -i 's#</body>#<script src="/olcum.js" defer></script><script src="/cerez.js" defer></script></body>#'
+  find "$OUT" -name '*.html' -not -path "$OUT/davet/*" -print0 | xargs -0 perl -pi -e 's#</body>#<script src="/olcum.js" defer></script><script src="/cerez.js" defer></script></body>#'
   if grep -q olcum "$OUT/davet/index.html"; then echo "Davet sayfasına sayım eklenmemeli"; exit 1; fi
   if find "$OUT" -name '*.html' -not -path "$OUT/davet/*" -exec grep -L '/olcum.js' {} + | grep .; then echo "Sayım betiği eksik (yukarıda)"; exit 1; fi
   OZET="$(node "$ROOT/site/csp-ozet.cjs" "$OUT")"
@@ -114,7 +114,19 @@ ebeveyn)
   case "$EXPO_PUBLIC_SUPABASE_KEY" in sb_secret_*|*service_role*) echo "Gizli anahtar web derlemesine girmez; yalnız publishable anahtar"; exit 1;; esac
   OUT="$ROOT/dist-ebeveyn"; rm -rf "$OUT"
   (cd "$ROOT" && CI=1 npx expo export --platform web --output-dir dist-ebeveyn > /dev/null)
-  sed -i -E 's/<html lang="[^"]*"/<html/; s/<html/<html lang="tr"/' "$OUT/index.html"   # Expo lang="en" yazar
+  # Expo lang="en" yazar, açıklama ve asıl adres yazmaz (tek sayfa: /auth gibi yollar da bu belgeyi döndürür)
+  python3 - "$OUT/index.html" "$EBEVEYN_URL" <<'PY'
+import re, sys
+f, url = sys.argv[1], sys.argv[2]
+s = open(f, encoding='utf-8').read()
+s = re.sub(r'<html[^>]*>', '<html lang="tr">', s, count=1)
+bas = ('<meta name="description" content="Moyo Ebeveyn’e giriş yapın ya da ücretsiz hesap açın. Çocuğunuzun günlük rutinini '
+       'planlayın, adımlarını onaylayın, ilerlemeyi görün.">'
+       f'<link rel="canonical" href="{url}">')
+if s.count('</head>') != 1 or 'name="description"' in s or 'rel="canonical"' in s:
+    sys.exit('Web uygulamasının sayfa başlığı değişmiş: açıklama ve canonical elle bakılmalı')
+open(f, 'w', encoding='utf-8').write(s.replace('</head>', bas + '</head>'))
+PY
   grep -q "$(echo "$EXPO_PUBLIC_SUPABASE_URL" | sed 's#https://##')" -r "$OUT/_expo" || { echo "Derlemede Supabase adresi yok"; exit 1; }
   # Web uygulaması (Moyo Mercek'in uzman derlemesiyle aynı politika): betik yalnız kendi paketinden, bağlantı yalnız Supabase'e
   # (REST, Realtime wss, Edge Function, Storage); ses kaydı blob:, görsel / ses Supabase Storage'dan. RN Web stilleri satır içi.
