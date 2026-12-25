@@ -23,7 +23,7 @@ import { KEPT_NOTE, openTaskCount, trainingPct, useTrainings } from '../lib/trai
 import { reportable, useBehaviorDays, useTargetBehaviors } from '../lib/incidents';
 import BehaviorDaysCard from '../components/BehaviorDaysCard';
 import { declinedCount, declinedParams } from '../lib/declined';
-import { todayISO } from '../dates';
+import { useToday } from '../lib/useToday';
 import { useTabBarScroll } from '../lib/tabBarScroll';
 import { pendingChildRequests, pendingRewardsKey } from '../lib/rewards';
 import { useNotifications } from '../notifications';
@@ -43,7 +43,7 @@ export default function MeScreen({ navigation }: any) {
   const pt = useParentTasks();
   const { session } = useAuth();
   const { care } = useCare(familyId);
-  const today = todayISO();
+  const today = useToday();
   const wide = Math.min(useWindowDimensions().width, WIDE_COLUMN) >= 900;
   const bar = useTabBarScroll(); // yüzen sekme çubuğu: kaydırınca küçülür; alt boşluk
   const [guestHidden, setGuestHidden] = useState<boolean | null>(null);

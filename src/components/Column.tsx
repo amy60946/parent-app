@@ -1,6 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import { colors, pageBg } from '../theme';
+import ScreenGuard from './ScreenGuard';
 
 // iPad ve geniş ekran (kullanıcı isteği 3 Kasım 2026): ekran içeriği ortada en çok COLUMN nokta genişlikte bir sütunda;
 // telefonda etkisiz (ekran zaten dar). Ağaç her genişlikte aynı kalır: iPad döndürülünce ekran yeniden kurulmaz, durum kaybolmaz.
@@ -21,6 +22,7 @@ const FULL = new Set(['Tabs', 'Welcome']); // Tabs: sekme çubuğu tam genişlik
 const WIDE = new Set(['Ben', 'RoutineChart']);
 const BG: Record<string, string> = { Paywall: colors.card };
 export function columnLayout({ route, children }: { route: { name: string }; children: React.ReactElement }) {
-  if (FULL.has(route.name)) return children;
-  return <Column max={WIDE.has(route.name) ? WIDE_COLUMN : COLUMN} bg={BG[route.name]}>{children}</Column>;
+  const screen = <ScreenGuard>{children}</ScreenGuard>; // ekran hata verirse yalnız o ekran durur
+  if (FULL.has(route.name)) return screen;
+  return <Column max={WIDE.has(route.name) ? WIDE_COLUMN : COLUMN} bg={BG[route.name]}>{screen}</Column>;
 }

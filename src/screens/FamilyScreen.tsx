@@ -38,6 +38,7 @@ import { useTabBarScroll } from '../lib/tabBarScroll';
 import { errorText } from '../lib/errors';
 import { tick, tap } from '../lib/haptics';
 import { track } from '../lib/track';
+import { useOnce } from '../lib/once';
 
 type Tab = 'general' | 'mail' | 'account';
 // Geri bildirim: destek sayfası (yasal metinlerdeki iletişim yolu; App Store destek adresiyle aynı)
@@ -537,6 +538,7 @@ function AddSheet({ visible, onClose }: { visible: boolean; onClose: () => void 
   const setAvatar = (a: string) => { touched.current = true; setAvatarState(a); };
   const [code, setCode] = useState<IssuedCode | undefined>();
   const [busy, setBusy] = useState(false);
+  const once = useOnce();
   const invite = async () => {
     setBusy(true);
     try { setCode(await createInviteCode()); }
@@ -544,7 +546,7 @@ function AddSheet({ visible, onClose }: { visible: boolean; onClose: () => void 
     finally { setBusy(false); }
   };
 
-  const close = () => { setName(''); setBirthday(undefined); setBand('A'); setCode(undefined); setKind('child'); setPhoto(null);
+  const close = () => { setName(''); setBirthday(undefined); setBand(null); setCode(undefined); setKind('child'); setPhoto(null);
     setGender('kız'); setAvatarState(defaultChildAvatar('kız')); touched.current = false; onClose(); };
 
   // Aynı ad uyarısı (akislar.md 10 adım 6c): uzmanın bekleyen davetinde ya da ailede bu adda çocuk varsa önce sor
@@ -557,7 +559,7 @@ function AddSheet({ visible, onClose }: { visible: boolean; onClose: () => void 
       return Alert.alert(`Uzmanının davetinde ${inv.childName} zaten var`,
         `${inv.clinician || inv.clinic} ${inv.childName} için davet gönderdi. Bilgileri davette kontrol edip tek adımda ekleyebilirsin.`, [
           { text: 'Vazgeç', style: 'cancel' },
-          { text: 'Yine de ekle', onPress: () => { doSave(); } },
+          { text: 'Yine de ekle', onPress: () => { once('do', doSave); } },
           { text: 'Davete git', onPress: () => { close(); afterModal(() => navigation.navigate('Invite', { invite: inv })); } },
         ]);
     }
@@ -565,10 +567,10 @@ function AddSheet({ visible, onClose }: { visible: boolean; onClose: () => void 
     if (dup) {
       return Alert.alert(`Kayıtlarında ${dup.name} adında bir çocuk var`, 'Aynı çocuğu iki kez eklemek istemiyorsan vazgeç.', [
         { text: 'Vazgeç', style: 'cancel' },
-        { text: 'Yine de ekle', onPress: () => { doSave(); } },
+        { text: 'Yine de ekle', onPress: () => { once('do', doSave); } },
       ]);
     }
-    doSave();
+    await once('do', doSave);
   };
 
   const doSave = async () => {
@@ -623,7 +625,7 @@ function AddSheet({ visible, onClose }: { visible: boolean; onClose: () => void 
             <Text style={[styles.cap, { marginBottom: 6 }]}>Oyundaki yaş grubu</Text>
             <AgeBandPicker value={band ?? undefined} birthday={birthday} onChange={setBand} />
           </View>
-          <Pressable style={[styles.cta, { backgroundColor: colors.cta }, busy && { opacity: 0.6 }]} disabled={busy} onPress={() => { tap(); save(); }}><Text style={[styles.ctaText, { color: colors.onCta }]}>Çocuğu ekle</Text></Pressable>
+          <Pressable style={[styles.cta, { backgroundColor: colors.cta }, busy && { opacity: 0.6 }]} disabled={busy} onPress={() => { tap(); once('save', save); }}><Text style={[styles.ctaText, { color: colors.onCta }]}>Çocuğu ekle</Text></Pressable>
           {/* Veli beyanı satırı kaldırıldı (kullanıcı kararı 3 Kasım 2026): beyan Kullanım Koşulları'nda (hukuk/50 §1.4) */}
         </>
       ) : (

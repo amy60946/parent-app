@@ -12,6 +12,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Ionicons } from '@expo/vector-icons';
 import { columnLayout } from './src/components/Column';
+import ScreenGuard from './src/components/ScreenGuard';
 import LiquidTabBar from './src/components/LiquidTabBar';
 import { StoreProvider, useStore } from './src/store';
 import { createRepeatGuard, type LinkSource } from './src/lib/authLink';
@@ -432,9 +433,11 @@ export default function App() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <AuthProvider>
-          <Root />
-        </AuthProvider>
+        <ScreenGuard>
+          <AuthProvider>
+            <Root />
+          </AuthProvider>
+        </ScreenGuard>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

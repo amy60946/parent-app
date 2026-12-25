@@ -23,6 +23,8 @@ import { useTabBarScroll } from '../lib/tabBarScroll';
 import { tick, tap } from '../lib/haptics';
 import { declineReasonText, useDeclineReasons } from '../lib/declineReasons';
 import { useReduceMotion } from '../lib/motion';
+import { useToday } from '../lib/useToday';
+import { followDay } from '../lib/dayClock';
 
 const HINT_KEY = 'hint-plus-longpress-v2';
 const NEW_REWARD_KEY = 'hint-reward-new';
@@ -55,7 +57,15 @@ export default function TasksScreen({ navigation, route }: any) {
   useFocusEffect(loadSuggested);
   React.useEffect(() => (familyId ? onSuggestionsChange(familyId, loadSuggested) : undefined), [familyId, loadSuggested]);
   const suggestedText = suggestionsLabel(suggested);
-  const [selected, setSelected] = useState(todayISO());
+  const today = useToday();
+  const [selected, setSelected] = useState(today);
+  // Gece yarısı: "bugün"e bakan kişi yeni güne geçer, başka bir güne bakan orada kalır
+  const shownDay = useRef(today);
+  React.useEffect(() => {
+    const before = shownDay.current;
+    shownDay.current = today;
+    if (before !== today) setSelected((s) => followDay(s, before, today));
+  }, [today]);
   // Oyunda "Yapamam" denen adımın nedeni (yalnız seçili günde "Yapamadı" varken okunur)
   const declined = useMemo(() => declinedCount(completions, selected), [completions, selected]);
   const reasons = useDeclineReasons(familyId, selected, declined > 0, completions);
@@ -89,17 +99,17 @@ export default function TasksScreen({ navigation, route }: any) {
   const go = (screen: string, params?: object) => { setDial(null); navigation.navigate(screen, params); };
   const listRef = useRef<FlatList>(null);
 
+  const thisWeek = toISO(startOfWeek(fromISO(today))); // hafta dönünce şerit ve sıra birlikte yenilenir
   const weeks = useMemo(() => {
-    const base = startOfWeek(new Date());
+    const base = fromISO(thisWeek);
     return Array.from({ length: WEEK_RANGE * 2 + 1 }, (_, i) => addDays(base, (i - WEEK_RANGE) * 7));
-  }, []);
+  }, [thisWeek]);
 
-  const today = todayISO();
   // Genişlik değişince (iPad döndürme) seçili günün haftasına yeniden hizala
   const weekIndex = useMemo(() => {
-    const base = startOfWeek(new Date()).getTime();
+    const base = fromISO(thisWeek).getTime();
     return WEEK_RANGE + Math.round((startOfWeek(fromISO(selected)).getTime() - base) / (7 * 864e5));
-  }, [selected]);
+  }, [selected, thisWeek]);
   const firstLayout = useRef(true);
   React.useEffect(() => {
     if (firstLayout.current) { firstLayout.current = false; return; }
