@@ -743,6 +743,7 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
     const weeks = (n: number) => Array.from({ length: n }, (_, i) => mon(n - i));
     const base = { child_id: kid?.id ?? null, child_name: kid?.name ?? '', clinician_name: 'Elif Örnek, Aile danışmanı' };
     const rows = [
+      { id: 'demo-report-3', ...base, title: 'Davranış trendi', period_start: mon(4), period_end: d(1), created_at: new Date(Date.now() - 600e3).toISOString() },
       { id: 'demo-report-2', ...base, title: 'Davranış trendi', period_start: mon(12), period_end: d(1), created_at: new Date(Date.now() - 1 * 3600e3).toISOString() },
       { id: 'demo-report-1', ...base, title: 'Aylık ilerleme özeti', period_start: d(30), period_end: d(1), created_at: new Date(Date.now() - 26 * 3600e3).toISOString() },
     ].map((r) => ({ ...r, seen_at: seenMap[r.id] ?? null }));
@@ -760,6 +761,30 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
       ] } }, error: null };
     }
     const w12 = weeks(12), w8 = weeks(8);
+    if (row.id === 'demo-report-3') { // Mercek'in gönderdiği biçim (clinic-app trendShare.ts, v2, 4 hafta)
+      const w4 = weeks(4);
+      const beh = (title: string, kinds: string, kind: string, values: (number | null)[], body: string) => [
+        { type: 'text', title, body },
+        { type: 'series', title: `Haftalık kayıt · ${kinds}`, unit: kind === 'duration' ? 'dk' : 'olay', direction: 'down_good', weeks: w4,
+          lines: [{ name: title, kind, style: 'solid', values, hollow: [] }], phases: [], medians: false, sessions: [0, 2],
+          alt: `${title}, haftalık: ${values.map((v) => v ?? 'kayıt yok').join(', ')}.` },
+      ];
+      return { data: { ...row, content: { v: 2, ...head, footer: "Sizin Moyo'da bıraktığınız kayıtların özetidir; tanı ya da değerlendirme değildir.", sections: [
+        { type: 'list', title: 'Kısaca', items: ["Son 4 haftada planlanan rutin adımlarının %70'i tamamlandı.", '4 hedef davranış için kayıt girdiniz.', 'Değişimi görmek için en az 6 haftalık rapor gerekiyor.'] },
+        ...beh('Ekranı kapatırken ağlama', 'Sıklık, ABC', 'abc', [4, 4, 3, 1], '4 haftada 12 olay kaydettiniz; son hafta 1.'),
+        ...beh('Kardeşine vurma', 'Sıklık', 'frequency', [4, 5, 4, 3], '4 haftada 16 olay kaydettiniz; son hafta 3.'),
+        ...beh('Yatma saati direnci', 'Süre', 'duration', [16, 16, 10, 5], 'Haftalık süre: 16, 16, 10, 5 dk.'),
+        ...beh('Ödev başında masadan kalkma', 'Sıklık', 'frequency', [null, null, 2, 2], '4 haftada 4 olay kaydettiniz; son hafta 2.'),
+        { type: 'series', title: 'Haftalık tamamlama oranı', unit: '%', weeks: w4,
+          lines: [{ name: 'Sabah rutini', kind: 'rate', style: 'solid', values: [71, 81, 71, 52], hollow: [] },
+            { name: 'Akşam rutini', kind: 'rate', style: 'dash', values: [69, 81, 88, 50], hollow: [] },
+            { name: 'Okul dönüşü', kind: 'rate', style: 'dot', values: [70, 100, 80, 30], hollow: [] }],
+          phases: [], medians: false, sessions: [], alt: 'Her hafta planlanan adımların ne kadarının tamamlandığı.' },
+        { type: 'bars', title: 'Adımlar', columns: ['Tamamlanan'], rows: ([['Diş fırçalama', 86], ['Giyinme', 82], ['Çanta hazırlama', 39], ['Pijama giyme', 82], ['Yatma kartı', 57], ['Ayakkabıları dolaba koyma', 65], ['Ara öğün', 75], ['Odayı toplama', 88]] as [string, number][])
+          .map(([label, pct]) => ({ label, pct, values: [`%${pct}`], dim: false })), note: 'Son 4 haftada adımın planlandığı günlerin yüzde kaçında onaylandığı.' },
+        { type: 'text', title: 'Uzmanınızın notu', body: 'Akşam rutininde ilk adımı birlikte başlatmayı deneyelim. Seansta konuşuruz.' },
+      ] } }, error: null };
+    }
     return { data: { ...row, content: { v: 2, ...head, sections: [
       { type: 'list', title: 'Kısaca', items: ['Ekranı kapatırken ağlama 12 haftada azaldı.', 'Sabah rutini son 4 haftada daha düzenli.', 'Önce–sonra cümlesinden sonra olumlu tepki daha sık.'] },
       { type: 'series', title: 'Ekranı kapatırken ağlama', unit: 'olay', direction: 'down_good', weeks: w12,
