@@ -711,6 +711,24 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
     }
     return { data: { on, available: on || flag, version: V, title: 'Kampanya ve yenilikler', body: 'Tanıtım ve kampanya e-postaları. İstediğin an kapatabilirsin.' }, error: null };
   }
+  // Çocuğun gidişinin izlenmesi izni (ortak öneri 20261225140000): önizlemede localStorage 'demo-child-support' = '1' iken açık;
+  // 'demo-other-parent' = '1' iken öteki ebeveynin izni eksik görünür
+  if (name === 'child_analysis_consent' || name === 'child_analysis_consent_set') {
+    const uid = sess()?.user.id;
+    if (!uid || !myProfile()?.family_id) return { data: null, error: { message: 'Yalnız ebeveyn', code: '42501' } };
+    const KEY = 'demo-child-supports', V = 'cocuk-analiz-v1', on = localStorage.getItem('demo-child-support') === '1';
+    let all: Row[] = [];
+    try { all = JSON.parse(localStorage.getItem(KEY) ?? '[]'); } catch {}
+    if (name === 'child_analysis_consent_set') {
+      if (args.p_on && !on) return { data: null, error: { message: 'Bu ayar şu an kullanılamıyor' } };
+      if (args.p_on && args.p_version !== V) return { data: null, error: { message: 'İzin metni değişti; sayfayı yenile' } };
+      all = all.filter((c) => !(c.user_id === uid && c.child_id === args.p_child));
+      if (args.p_on) all.push({ user_id: uid, child_id: args.p_child, version: V, at: now() });
+      localStorage.setItem(KEY, JSON.stringify(all));
+    }
+    const active = on && localStorage.getItem('demo-other-parent') !== '1';
+    return { data: { available: on, version: on ? V : null, children: all.filter((c) => c.user_id === uid).map((c) => ({ ...c, active })) }, error: null };
+  }
   // Tanışmadaki dokuz sorunun izni (ortak öneri 20261224200000): önizlemede bayrak localStorage 'demo-intake-consent' = '1' iken açık
   if (name === 'intake_consents' || name === 'intake_consent_set') {
     const uid = sess()?.user.id;

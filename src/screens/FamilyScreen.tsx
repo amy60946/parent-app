@@ -14,6 +14,7 @@ import { IntakeConsentSheet, useIntakeConsents } from '../components/IntakeConse
 import { CodeBox } from '../components/CodeBox';
 import { GameSetupCard } from '../components/GameSetupCard';
 import { ChildPushCard } from '../components/ChildPushCard';
+import { ChildSupportCard, ChildSupportSheet, useChildSupport } from '../components/ChildSupport';
 import Onboarding from '../components/Onboarding';
 import Info, { InfoTitle } from '../components/Info';
 import CodeEntry, { CodeResult } from '../components/CodeEntry';
@@ -312,6 +313,7 @@ function ChildInfo({ id }: { id: string }) {
         )}
       </Card>
       <ChildPushCard childId={c.id} linked={c.linked} />
+      <ChildSupportCard childId={c.id} name={c.name} />
       {consentUi}
     </ScrollView>
   );
@@ -407,7 +409,7 @@ function Mail() {
 
 /* ---------- Hesap ---------- */
 
-type AccountRow = 'manage' | 'password' | 'join' | 'clinic' | 'notifications' | 'notifSettings' | 'guide' | 'legal' | 'feedback' | 'other' | 'consent';
+type AccountRow = 'manage' | 'password' | 'join' | 'clinic' | 'notifications' | 'notifSettings' | 'guide' | 'legal' | 'feedback' | 'other' | 'consent' | 'support';
 
 // Moyo ücretsiz (8 Aralık 2026): Üyelik satırı yok; App Store aboneliği olan aile iOS Ayarlar › Abonelikler'den yönetir.
 // "Yakında" satırları (Uygulamayı puanla, Ebeveyn kaynakları, Ebeveyn topluluğu, Yardım merkezi) 1.0.0'da yok: App Review
@@ -420,6 +422,7 @@ const accountRows: { icon: keyof typeof Ionicons.glyphMap; label: string; id: Ac
   { icon: 'options-outline', label: 'Bildirim ayarları', id: 'notifSettings' },
   { icon: 'briefcase-outline', label: 'Uzmanım', id: 'clinic' },
   { icon: 'sparkles-outline', label: 'Kişisel öneri izni', id: 'consent' }, // ortak akislar.md 36: yalnız geçerli izin varken
+  { icon: 'heart-outline', label: 'Destek izni', id: 'support' }, // ortak hukuk/30 bölüm 4: yalnız geçerli izin varken
   { icon: 'compass-outline', label: 'Nasıl kullanılır?', id: 'guide' },
   { icon: 'shield-checkmark-outline', label: 'Yasal ve gizlilik', id: 'legal' },
   { icon: 'create-outline', label: 'Geri bildirim gönder', id: 'feedback' },
@@ -431,8 +434,9 @@ function Account({ onLogout }: { onLogout?: () => void }) {
   const bar = useTabBarScroll();
   const { session } = useAuth();
   const consented = !!useIntakeConsents().data?.children.length;
+  const supported = !!useChildSupport().data?.children.length;
   const passwordless = isPasswordless(session?.user); // yalnız Google / Apple: şifre yok
-  const rows = accountRows.filter((r) => (r.id !== 'password' || !passwordless) && (r.id !== 'consent' || consented));
+  const rows = accountRows.filter((r) => (r.id !== 'password' || !passwordless) && (r.id !== 'consent' || consented) && (r.id !== 'support' || supported || open === 'support'));
   const pick = (id: AccountRow) => (id === 'notifications' ? navigation.navigate('Notifications')
     : id === 'notifSettings' ? navigation.navigate('NotificationSettings')
     : id === 'clinic' ? navigation.navigate('Uzmanım')
@@ -466,6 +470,7 @@ function Account({ onLogout }: { onLogout?: () => void }) {
       <ManageSheet visible={open === 'manage'} onClose={() => setOpen(null)} />
       <CodeSheet visible={open === 'join'} onClose={() => setOpen(null)} />
       <IntakeConsentSheet visible={open === 'consent'} onClose={() => setOpen(null)} />
+      <ChildSupportSheet visible={open === 'support'} onClose={() => setOpen(null)} />
       <Onboarding visible={open === 'guide'} mode="full" onClose={() => setOpen(null)} />
     </ScrollView>
   );
