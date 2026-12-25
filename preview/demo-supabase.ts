@@ -689,7 +689,7 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
   // Bildirim ayarları (ortak akislar.md 25 "5a"): önizlemede bu sekmede localStorage'da
   if (name === 'parent_notification_prefs' || name === 'parent_notification_prefs_set') {
     const KEY = 'demo-notification-prefs';
-    let p: Row = { step_done: false, day_complete: true, tips: true, retry_done: true }; // retry_done: ortak öneri 20261201110000
+    let p: Row = { step_done: true, day_complete: true, tips: true, retry_done: true }; // retry_done: ortak öneri 20261201110000
     try { p = { ...p, ...(JSON.parse(localStorage.getItem(KEY) || 'null') ?? {}) }; } catch {}
     if (name === 'parent_notification_prefs_set') {
       if (!['step_done', 'day_complete', 'tips', 'retry_done'].includes(args.p_key)) return { data: null, error: { message: 'Geçersiz bildirim ayarı' } };

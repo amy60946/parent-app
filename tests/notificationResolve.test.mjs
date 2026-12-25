@@ -12,9 +12,10 @@ test('yalnız ilgili adım ve son kararda gün kapanır', () => {
     note(4, 'task_done', step, 'b'), note(5, 'task_done', { ...step, date: '2026-12-17' }),
     note(6, 'task_done', { ...step, task_id: 'u' }), note(7, 'task_declined', step),
     { ...note(8, 'task_done', step), readAt: 'önce' },
+    note(9, 'routine_done', { date: step.date }), note(10, 'routine_left', { date: step.date }),
   ];
   assert.deepEqual(resolvedIds(items, { ...review, pending: true }), [1, 2]);
-  assert.deepEqual(resolvedIds(items, { ...review, pending: false }), [1, 2, 3]);
+  assert.deepEqual(resolvedIds(items, { ...review, pending: false }), [1, 2, 3, 9, 10]);
 });
 
 test('ödül kararı yalnız aynı isteği kapatır', () => {

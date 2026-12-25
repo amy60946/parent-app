@@ -38,6 +38,7 @@ export default function ReviewScreen({ navigation, route }: any) {
   const seenAtOpen = useRef<{ key: string; status: string } | null>(null);
   useEffect(() => { seenAtOpen.current = open ? { key: open.key, status: completions[open.key] ?? 'none' } : null; }, [open?.key]); // eslint-disable-line react-hooks/exhaustive-deps
   const [ask, setAsk] = useState<Item | null>(null); // bildirim ön sorusu, ardından ayrıntı açılır
+  const [askAfter, setAskAfter] = useState<string | null>(null); // aynı soru hızlı onaydan sonra (çocuğun adı); ayrıntı açılmaz
   const [party, setParty] = useState<string | null>(null); // ilk onay kutlaması (çocuğun adı)
   const [tip, setTip] = useState(false);
   useEffect(() => { AsyncStorage.getItem(TIP_KEY).then((v) => { if (!v) setTip(true); }).catch(() => {}); }, []);
@@ -51,6 +52,7 @@ export default function ReviewScreen({ navigation, route }: any) {
   const [, setNow] = useState(0); // Geri al kilidi bitince yeniden çiz
   const busyRef = useRef<Record<string, true>>({});
   const mounted = useRef(true);
+  const askingRef = useRef(false);
   useEffect(() => () => { mounted.current = false; }, []);
   const doneKeys = new Set(Object.keys(done));
 
@@ -61,6 +63,8 @@ export default function ReviewScreen({ navigation, route }: any) {
     })
     .filter((x): x is Item => !!x.task && !!x.child && (filter === 'all' || x.child.id === filter));
   const pending = rows.filter((x) => completions[x.key] === 'pending');
+  const pendingRef = useRef(0);
+  pendingRef.current = pending.length;
   const header = headerLabel(pending.length, rows.length - pending.length);
 
   // Bildirimden (retry_done) gelince o adımın ayrıntısı doğrudan açılır; adım beklemiyorsa yalnız liste
@@ -106,12 +110,22 @@ export default function ReviewScreen({ navigation, route }: any) {
     return ok;
   };
 
+  // Bildirim izni hızlı ✓ ve "Hepsini onayla"dan sonra da sorulur: yalnız ayrıntı açılınca sorulduğu için hep hızlı onaylayan
+  // ebeveynin telefonuna hiç bildirim gitmiyordu (25 Aralık 2026). Kutlama varsa sonraki onaya kalır.
+  const askPushAfter = async (name: string) => {
+    if (askingRef.current) return;
+    askingRef.current = true;
+    try { if ((await shouldAskPush()) && mounted.current) afterModal(() => { if (mounted.current) setAskAfter(name); }); } finally { askingRef.current = false; }
+  };
+
   const quickApprove = async (x: Item) => {
     if (busyRef.current[x.key] || completions[x.key] !== 'pending') return;
     tapLight();
     const ok = await approveInPlace(x);
     if (ok) success();
-    if (ok && mounted.current && (await isFirstApproval())) setParty(x.child.name);
+    if (!ok || !mounted.current) return;
+    if (await isFirstApproval()) setParty(x.child.name);
+    else if (!pendingRef.current) await askPushAfter(x.child.name); // bekleyen kalmayınca: art arda onayın arasına girmez
   };
 
   const undo = async (x: Item) => {
@@ -134,7 +148,10 @@ export default function ReviewScreen({ navigation, route }: any) {
       if (!ok) break; // hata uyarısı store'dan geldi; kalanlar bekler
       first ??= x.child.name;
     }
-    if (first && mounted.current && (await isFirstApproval())) { const name = first; afterModal(() => setParty(name)); }
+    if (!first || !mounted.current) return;
+    const name = first;
+    if (await isFirstApproval()) afterModal(() => setParty(name));
+    else await askPushAfter(name);
   };
 
   const decide = async (x: Item, decision: ReviewDecision, extra?: ReviewExtra) => {
@@ -253,6 +270,7 @@ export default function ReviewScreen({ navigation, route }: any) {
       </ScrollView>
       {open && <ReviewSheet item={open} onClose={() => setOpen(null)} onDecide={(d, e) => decide(open, d, e)} />}
       <PushAsk visible={!!ask} childName={ask?.child.name} onDone={() => { const x = ask; setAsk(null); if (x) afterModal(() => setOpen(x)); }} />
+      <PushAsk visible={!!askAfter} childName={askAfter ?? undefined} onDone={() => setAskAfter(null)} />
       <Dialog
         visible={!!bulk}
         icon="checkmark-done-outline"

@@ -19,7 +19,7 @@ import { tick } from '../lib/haptics';
 // "Kampanya ve yenilikler" (tanıtım e-postası izni, ortak akislar.md 34) ayrı kart: metni sunucudan gelir, bayrak kapalıyken görünmez.
 const ANDROID_SETTINGS = 'Ayarlar › Uygulamalar › Moyo › Bildirimler';
 const ROWS: { key: NotifPrefKey; title: string; text: string }[] = [
-  { key: 'step_done', title: 'Adım bildirimleri', text: 'Çocuğun oyunda bir adımı işaretleyince haber ver.' },
+  { key: 'step_done', title: 'Adım ve rutin bildirimleri', text: 'Tek adım işaretlenince hemen, rutin bitince bir kez haber ver. Yarım kalan rutini akşam özetle.' },
   // Moyo Ebeveyn 3 (kullanıcı kararı 30 Kasım 2026; ortak akislar.md 7.1): yalnız sunucu bu anahtarı döndürürse görünür
   { key: 'retry_done', title: 'Tekrar denenen adım yapılınca', text: '"Tekrar dene" dediğin adımı çocuğun yeniden yapınca haber ver.' },
   { key: 'day_complete', title: 'Günün özeti', text: 'Çocuk bugünün bütün adımlarına yanıt verince (Yaptım ya da Yapamam) tek bildirim.' },
@@ -42,11 +42,15 @@ export default function NotificationSettingsScreen({ navigation }: any) {
 
   const checkPermission = useCallback(() => {
     if (Platform.OS === 'web') return;
-    pushPermission().then((p) => setDenied(p === 'denied'));
+    // İzin hiç sorulmadıysa (ör. uygulama silinip yeniden kuruldu) anahtar kapalı görünür: açık görünüp hiçbir şey
+    // gelmemesin; açınca sistem izni sorulur.
+    Promise.all([pushEnabled(), pushPermission()]).then(([on, p]) => {
+      setDenied(p === 'denied');
+      setPush(on && p !== 'undetermined');
+    });
   }, []);
 
   useFocusEffect(useCallback(() => {
-    pushEnabled().then(setPush);
     checkPermission();
     loadNotifPrefs().then((p) => { setPrefs(p); setFailed(p === null); }).catch(() => { setPrefs(null); setFailed(true); });
     loadPromo();
@@ -135,7 +139,7 @@ export default function NotificationSettingsScreen({ navigation }: any) {
           </View>
         )}
 
-        <Text style={styles.lead}>Moyo sana günde birden fazla bildirim göndermemeye çalışır.</Text>
+        <Text style={styles.lead}>Telefonuna hangi haberlerin geleceğini seç. Hepsi Bildirimler listesinde kalır.</Text>
         <View style={styles.card}>
           {prefs === undefined && <ActivityIndicator color={colors.ink} style={{ paddingVertical: 20 }} />}
           {failed && <Text style={[styles.cap, { paddingVertical: 14 }]}>Bu ayarlar şu an yüklenemedi. Biraz sonra tekrar dene.</Text>}
