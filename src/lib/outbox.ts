@@ -17,13 +17,14 @@ export function createOutbox<T>(
   let queue: T[] = [];
   let timer: Timer | undefined;
   let sending = false;
+  let again = false;   // gönderim sürerken istendi (uygulama arka plana geçiyor): bitince beklemeden kalanlar da gider
   let fails = 0;
 
   const wait = () => Math.min(MAX_WAIT, WAIT * 2 ** fails);
   const plan = () => { if (!timer && queue.length) timer = clock.set(() => { timer = undefined; flush(); }, wait()); };
 
   async function flush(): Promise<void> {
-    if (sending) return;
+    if (sending) { again = true; return; }
     if (timer) { clock.clear(timer); timer = undefined; }
     if (!queue.length) return;
     sending = true;
@@ -32,6 +33,9 @@ export function createOutbox<T>(
     sending = false;
     if (result === 'retry') { queue = [...batch, ...queue].slice(-KEEP); fails = Math.min(fails + 1, 5); }
     else fails = 0;
+    const now = again && result !== 'retry';
+    again = false;
+    if (now && queue.length) return flush();
     plan();
   }
 

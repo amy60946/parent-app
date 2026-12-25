@@ -24,6 +24,7 @@ export function createCompletionSync() {
   let byId = new Map<string, string>();   // satır kimliği → anahtar
   let byKey = new Map<string, string>();  // anahtar → satır kimliği (aynı adım silinip yeniden işaretlenince yeni kimlik)
   let ticket = 0;
+  let applied = 0;                                    // durumu en son yazan okuma
   let recent: { at: number; e: SyncEvent }[] = [];   // süren okuma başladıktan sonra gelen olaylar
   const open = new Set<number>();                     // süren okumalar
 
@@ -42,21 +43,24 @@ export function createCompletionSync() {
 
   return {
     knows: (id: string) => byId.has(id),
+    busy: () => open.size > 0,
     resolve,
     // Okuma sürerken gelen olay, eski anlık görüntüyle ezilmesin diye ayrıca tutulur
     note: (e: SyncEvent) => { if (open.size) recent.push({ at: ticket, e }); },
     begin: () => { open.add(++ticket); return ticket; },
-    // Okuma bitti: satırlardan yeni durum. Daha yeni bir okuma başladıysa ya da okuma başarısızsa null (durum değişmez)
+    // Okuma bitti: satırlardan yeni durum. Daha yeni bir okuma yazdıysa ya da okuma başarısızsa null (durum değişmez).
+    // Yenisi yalnız başladıysa beklenmez: o başarısız olursa bu okumanın sonucu da kaybolurdu
     finish: (mine: number, rows: SyncRow[] | null): State | null => {
       open.delete(mine);
       const since = recent.filter((x) => x.at >= mine).map((x) => x.e);
       if (!open.size) recent = [];
-      if (!rows || mine !== ticket) return null;
+      if (!rows || mine < applied) return null;
+      applied = mine;
       byId = new Map(); byKey = new Map();
       const state: State = {};
       for (const r of rows) { learn(r); state[keyOf(r)] = r.status; }
       return patchCompletions(state, resolve(since));
     },
-    reset: () => { byId = new Map(); byKey = new Map(); recent = []; open.clear(); ticket++; },
+    reset: () => { byId = new Map(); byKey = new Map(); recent = []; open.clear(); applied = ++ticket; },
   };
 }

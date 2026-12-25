@@ -72,3 +72,20 @@ test('stres: rastgele olaylar, tam okumayla aynı sonuç', () => {
   }
   assert.deepEqual(st, Object.fromEntries([...db.values()].map((r) => [K(r.task_id), r.status])));
 });
+
+test('okuma sürerken silinen, henüz bilinmeyen satır geri gelmez', () => {
+  const s = createCompletionSync();
+  const t = s.begin();
+  assert.equal(s.knows('9'), false);
+  assert.equal(s.busy(), true);
+  s.note({ type: 'delete', id: '9' });
+  assert.deepEqual(s.finish(t, [row('1', 'a'), row('9', 'b')]), { [K('a')]: 'pending' });
+  assert.equal(s.busy(), false);
+});
+
+test('ikinci okuma başarısız olursa birincinin sonucu kaybolmaz', () => {
+  const s = createCompletionSync();
+  const first = s.begin(); const second = s.begin();
+  assert.equal(s.finish(second, null), null);
+  assert.deepEqual(s.finish(first, [row('1', 'a')]), { [K('a')]: 'pending' });
+});

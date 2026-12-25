@@ -325,7 +325,9 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
   // Canlı olaylar satır satır işlenir, bütün geçmiş yeniden okunmaz (lib/completionSync.ts, testli)
   const sync = useRef<ReturnType<typeof createCompletionSync>>(undefined);
   sync.current ??= createCompletionSync();
+  const applyQueued = useRef(() => {});   // toplanan canlı olaylar hemen işlensin (okumadan önceki olay, okumanın üstüne yazmasın)
   const loadCompletions = useCallback(async (f: string) => {
+    applyQueued.current();
     const mine = sync.current!.begin();
     // Sayfa sayfa ve en yeni gün önce: tek istekte 1000 satırı aşan ailede yeni "Yaptım"lar listeden düşüyordu
     const { data, error } = await fetchAll<SyncRow>((from, to) =>
@@ -434,15 +436,18 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
     // Art arda gelen "Yaptım" olayları tek çizimde işlenir
     let queue: SyncEvent[] = [];
     let batch: ReturnType<typeof setTimeout> | undefined;
+    const applyNow = () => {
+      clearTimeout(batch);
+      const events = queue;
+      queue = []; batch = undefined;
+      const changes = events.length ? sync.current!.resolve(events) : [];
+      if (changes.length) setCompletions((p) => patchCompletions(p, changes) as Completions);
+    };
+    applyQueued.current = applyNow;
     const onCompletion = (e: SyncEvent) => {
       sync.current!.note(e);
       queue.push(e);
-      batch ??= setTimeout(() => {
-        const events = queue;
-        queue = []; batch = undefined;
-        const changes = sync.current!.resolve(events);
-        if (changes.length) setCompletions((p) => patchCompletions(p, changes) as Completions);
-      }, 120);
+      batch ??= setTimeout(applyNow, 120);
     };
     const channel = supabase
       .channel(`family:${f}`)
@@ -451,6 +456,7 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
         // Kendi gönderdiğimiz mesaj zaten ekranda (yerel dosyayla); bağlantı imzalamaya gerek yok
         if (messagesRef.current.some((x) => x.id === raw.id)) return;
         const [m] = await withMediaUrls([raw]);
+        if (fid.current !== f) return;   // bağlantı imzalanırken hesap değişti
         setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
       })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages', filter }, (p) => {
@@ -463,10 +469,10 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
       })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'completions', filter }, (p) => onCompletion({ type: 'set', row: p.new as SyncRow }))
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'completions', filter }, (p) => onCompletion({ type: 'set', row: p.new as SyncRow }))
-      // Silme olayı süzgeçsiz gelir (yalnız id taşır): bilinmeyen kimlik başka ailenindir
+      // Silme olayı süzgeçsiz gelir (yalnız id taşır): bilinmeyen kimlik başka ailenindir (okuma sürüyorsa bizim yeni satırımız olabilir)
       .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'completions' }, (p) => {
         const id = (p.old as Row)?.id;
-        if (id && (sync.current!.knows(id) || queue.length)) onCompletion({ type: 'delete', id });
+        if (id && (sync.current!.knows(id) || queue.length || sync.current!.busy())) onCompletion({ type: 'delete', id });
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'tasks', filter }, () => later('t', () => loadTasks(f)))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'task_assignments', filter }, () => later('t', () => loadTasks(f)))
@@ -479,6 +485,7 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
       });
     return () => {
       clearTimeout(batch);
+      applyQueued.current = () => {};
       Object.values(timers).forEach(clearTimeout);
       supabase.removeChannel(channel);
     };

@@ -53,3 +53,13 @@ test('sunucunun reddettiği paket atılır, sonsuza dek denenmez', async () => {
   assert.deepEqual([0, 500, 503, 401, 429, 404, 422].map((s) => sendResult(s, true)), ['retry', 'retry', 'retry', 'retry', 'retry', 'drop', 'drop']);
   assert.equal(sendResult(200, false), 'ok');
 });
+
+test('gönderim sürerken "hemen gönder" istenirse kalanlar beklemeden gider (uygulama arka plana geçiyor)', async () => {
+  const c = clock(); const got = []; const free = [];
+  const box = createOutbox((b) => new Promise((r) => free.push(() => { got.push(...b); r('ok'); })), c);
+  box.push(1); box.flush(); box.push(2); box.flush();
+  free.shift()(); await tickle();
+  assert.equal(free.length, 1);          // zamanlayıcı beklenmedi
+  free.shift()(); await tickle();
+  assert.deepEqual(got, [1, 2]); assert.equal(c.list.length, 0);
+});
