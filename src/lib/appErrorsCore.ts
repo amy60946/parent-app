@@ -71,10 +71,13 @@ export function serverPlace(url: string): string | null {
   const name = m[1] ?? `edge_${m[2].toLowerCase().replace(/-/g, '_')}`;
   return name === 'track_app_errors' || !OK.test(name) ? null : name;   // kaydın kendi hatası kaydedilmez
 }
-// null = beklenen yanıt: bizim işlevlerimizin bilerek yazdığı ileti (P0001 ve Türkçe metin), Edge Function'ın 4xx yanıtı
+const REFUSAL_KEY = /^[a-z]+(_[a-z0-9]+)+$/;
+// null = beklenen yanıt: bizim işlevlerimizin bilerek yazdığı ileti (P0001, Türkçe metin
+// ya da 'session_closed' gibi kısa anahtar; Moyo Mercek'le aynı kural), Edge Function'ın 4xx yanıtı
 export function serverClass(status: number, body: { code?: unknown; message?: unknown } | null, edge: boolean): string | null {
   const code = typeof body?.code === 'string' ? body.code : '';
-  if (/^P0/.test(code) || isOurMessage(message(body))) return null;
+  const text = message(body);
+  if (/^P0/.test(code) || isOurMessage(text) || (status < 500 && REFUSAL_KEY.test(text))) return null;
   if (code === '57014' || status === 408 || status === 504) return 'timeout';
   if (code === '42501' || status === 401 || status === 403) return 'permission';
   if (['PGRST202', 'PGRST205', '42883', '42P01'].includes(code) || status === 404) return 'missing';

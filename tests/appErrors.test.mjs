@@ -93,6 +93,9 @@ test('sunucu çağrısı: ad ve sınıf', () => {
   assert.equal(c(403, '42501', 'new row violates row-level security policy for table "tasks"'), 'permission');
   assert.equal(c(500, '57014'), 'timeout'); assert.equal(c(404, 'PGRST202'), 'missing');
   assert.equal(c(409, '23505', 'duplicate key value violates unique constraint "a_b"'), 'invalid');
+  assert.equal(c(400, '22023', 'session_closed'), null); assert.equal(c(403, '42501', 'link_not_active'), null);   // anahtarlı ret
+  assert.equal(c(409, '23505', 'request_pending'), null); assert.equal(c(500, 'XX000', 'session_closed'), 'server');
+  assert.equal(c(403, '42501', 'permission denied for table profiles'), 'permission');
   assert.equal(c(429), 'rate_limit'); assert.equal(serverClass(502, null, false), 'server');
   assert.equal(c(400, undefined, 'x', true), null); assert.equal(serverClass(500, null, true), 'server');
 });
