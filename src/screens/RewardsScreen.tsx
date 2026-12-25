@@ -26,6 +26,7 @@ import {
 import { formatTR, toISO } from '../dates';
 import { afterModal, useModalOpen } from '../lib/modal';
 import { tick, tap } from '../lib/haptics';
+import { useOnce } from '../lib/once';
 
 // İlk açılışta 3 adımlık "kullanıyormuş gibi" tur (kullanıcı isteği 3 Kasım 2026: uzun açıklama yerine); ⓘ yeniden açar.
 // Coin / Güneş Taşı bilgi notu (hukuk/50 §8) turun son kartında.
@@ -79,6 +80,7 @@ export default function RewardsScreen({ navigation }: any) {
   const [toast, setToast] = useState<{ text: string; edit?: string; warn?: boolean } | null>(null); // edit: eklenen ödülün adı; warn: uyarı
   const [intro, setIntro] = useState(false);
   const tips = useFirstTip();
+  const once = useOnce();
 
   useEffect(() => { AsyncStorage.getItem(INTRO_KEY).then((v) => { if (!v) setIntro(true); }).catch(() => {}); }, []);
   const closeIntro = () => { setIntro(false); AsyncStorage.setItem(INTRO_KEY, '1').catch(() => {}); };
@@ -153,12 +155,12 @@ export default function RewardsScreen({ navigation }: any) {
     if (!familyId || !ready()) return;
     // Sınır doluysa öneriler penceresi kapanır, üyelik ekranı ardından açılır (iOS: pencere açıkken ekran açılmaz)
     if (!allow('reward')) { setSuggest(false); return; }
-    tips.gate('create', rewardTips.create, async () => {
+    tips.gate('create', rewardTips.create, () => once(`tpl:${t.title}`, async () => {
       const ok = await act(() => saveReward(familyId, {
         title: t.title, kind: t.kind, cost: t.cost, unit: t.unit, unitAmount: t.unitAmount, childIds: [], icon: iconKey(t.icon),
       }), 'Eklenemedi');
       if (ok) setToast({ text: `${t.title} eklendi · ${priceText(t)}`, edit: t.title });
-    });
+    }));
   };
   // Çocuğun harfine dokun: eşyada onay kartı, değiş tokuşta önce kaç kez
   const tapKid = (r: Reward, childId: string) => {

@@ -14,6 +14,7 @@ import { routineById, routineTasks, WEEKDAYS, WEEKEND } from '../data/routines';
 import { uuid } from '../lib/uuid';
 import { track } from '../lib/track';
 import { tick, tap } from '../lib/haptics';
+import { useOneShot } from '../lib/once';
 import { fetchChildPush } from '../lib/childPushData';
 import { ChildPush, quietConflicts } from '../lib/childPush';
 
@@ -29,6 +30,7 @@ export default function RoutineScreen({ navigation, route }: any) {
   // Hızlı atama: üç seçenek; gün gün seçim yok, eklendikten sonra görev düzenlemesinden değişir (kullanıcı kararı 27 Ekim 2026)
   const [when, setWhen] = useState<'weekdays' | 'weekend' | 'daily'>(r?.repeat === 'daily' ? 'daily' : 'weekdays');
   const [timed, setTimed] = useState(true);
+  const oneShot = useOneShot();
   // Çocuğa bildirim ayarları: saat sessiz saatlere denk gelirse adımın altında uyarı (ortak akislar.md "Çocuğa hatırlatma")
   const [push, setPush] = useState<Record<string, ChildPush>>({});
   useEffect(() => {
@@ -69,8 +71,7 @@ export default function RoutineScreen({ navigation, route }: any) {
       }];
     });
     track('routine.add', { id: r.id, n: list.length, kids: kids.length, timed });
-    addTasks(list);
-    navigation.popToTop();
+    oneShot(() => { addTasks(list); navigation.popToTop(); });
   };
 
   return (

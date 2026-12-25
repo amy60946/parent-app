@@ -13,6 +13,7 @@ import { Category, categories, categorySkill, skillLabels } from '../data/templa
 import { useParentTasks, memberName } from '../parentTasks';
 import { dayToShow, scheduleProblem } from '../lib/taskSchedule';
 import { tick, tap } from '../lib/haptics';
+import { useOneShot } from '../lib/once';
 import { fetchChildPush } from '../lib/childPushData';
 import { quietConflicts } from '../lib/childPush';
 
@@ -102,6 +103,7 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
   const [saveTemplate, setSaveTemplate] = useState(false);
   const [category, setCategory] = useState<Category>('home'); // yeni özel görevde beceri buradan gelir
 
+  const oneShot = useOneShot(); // kapanma hareketi sürerken ikinci Kaydet aynı adımı yeniden eklemesin
   const isPast = startDate < todayISO();
   const isCustom = !!custom;
   const canTitle = editing || isCustom;
@@ -151,24 +153,26 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
       requiresReview,
     };
 
-    if (editing) {
-      // Tekrarlayan görevde tek kayıt güncellenir; her güne yansır.
-      // Ebeveyn atamaları yüklenmeden kaydedilirse onlara dokunulmaz
-      updateTask(editing.id, { ...common, title: title.trim() }, pt.ready && prowsReady && prowsTouched ? { parents: parentList, parentsSaved } : {});
-    } else if (isCustom) {
-      if (saveTemplate) {
-        addCustomTemplate({ title: title.trim(), emoji: '⭐', category, difficulty: assignments[0]?.difficulty ?? parentList[0].difficulty });
+    oneShot(() => {
+      if (editing) {
+        // Tekrarlayan görevde tek kayıt güncellenir; her güne yansır.
+        // Ebeveyn atamaları yüklenmeden kaydedilirse onlara dokunulmaz
+        updateTask(editing.id, { ...common, title: title.trim() }, pt.ready && prowsReady && prowsTouched ? { parents: parentList, parentsSaved } : {});
+      } else if (isCustom) {
+        if (saveTemplate) {
+          addCustomTemplate({ title: title.trim(), emoji: '⭐', category, difficulty: assignments[0]?.difficulty ?? parentList[0].difficulty });
+        }
+        addTasks([{ ...common, title: title.trim(), emoji: '⭐', skill: categorySkill[category] }], undefined, parentList.length ? { parents: parentList, parentsSaved } : {});
+      } else {
+        addTasks(picked.map((t: any) => ({ ...common, title: t.title, emoji: t.emoji, skill: t.skill })), undefined, parentList.length ? { parents: parentList, parentsSaved } : {});
       }
-      addTasks([{ ...common, title: title.trim(), emoji: '⭐', skill: categorySkill[category] }], undefined, parentList.length ? { parents: parentList, parentsSaved } : {});
-    } else {
-      addTasks(picked.map((t: any) => ({ ...common, title: t.title, emoji: t.emoji, skill: t.skill })), undefined, parentList.length ? { parents: parentList, parentsSaved } : {});
-    }
-    navigation.popToTop();
-    // Yeni adım: Rutinler, adımın düştüğü ilk günde ve süzgeçsiz açılır. Önceden seçili gün (çoğu zaman bugün) kalıyordu;
-    // "her Cumartesi" gibi bugüne düşmeyen adım görünmüyor, "eklenmedi" sanılıyordu (geri bildirim 7 Aralık 2026).
-    if (!editing) {
-      navigation.popTo('Tabs', { screen: 'Maceralar', params: { date: dayToShow(common, todayISO()), reset: true } });
-    }
+      navigation.popToTop();
+      // Yeni adım: Rutinler, adımın düştüğü ilk günde ve süzgeçsiz açılır. Önceden seçili gün (çoğu zaman bugün) kalıyordu;
+      // "her Cumartesi" gibi bugüne düşmeyen adım görünmüyor, "eklenmedi" sanılıyordu (geri bildirim 7 Aralık 2026).
+      if (!editing) {
+        navigation.popTo('Tabs', { screen: 'Maceralar', params: { date: dayToShow(common, todayISO()), reset: true } });
+      }
+    });
   };
 
   const confirmDelete = () => {

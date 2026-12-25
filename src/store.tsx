@@ -8,6 +8,8 @@ import { fromISO, toISO, todayISO } from './dates';
 import { supabase, MAIL_BUCKET } from './lib/supabase';
 import { uuid } from './lib/uuid';
 import { fetchAll } from './lib/fetchAll';
+import { createCompletionSync, patchCompletions, type SyncEvent, type SyncRow } from './lib/completionSync';
+import { createUrlCache } from './lib/urlCache';
 import { track } from './lib/track';
 import { readFileBytes, readRecording } from './lib/files';
 import { TaskDayPart } from './data/dayParts';
@@ -258,15 +260,22 @@ const toMessage = (r: Row): Message => ({
 });
 
 const SIGNED_URL_SECONDS = 60 * 60 * 24; // gizli kovadaki dosyalar için geçici bağlantı
+const mediaUrls = createUrlCache(SIGNED_URL_SECONDS * 1000 / 2); // yarı ömrüne kadar yeniden kullanılır; hesap değişince boşalır
 
 // Medya mesajlarına görüntüleme bağlantısı ekle
 async function withMediaUrls(list: Message[]): Promise<Message[]> {
   const paths = list.filter((m) => m.mediaPath && !m.mediaUrl).map((m) => m.mediaPath!);
   if (!paths.length) return list;
-  const { data } = await supabase.storage.from(MAIL_BUCKET).createSignedUrls(paths, SIGNED_URL_SECONDS);
-  const urls: Record<string, string> = {};
-  (data ?? []).forEach((d) => { if (d.path && d.signedUrl) urls[d.path] = d.signedUrl; });
-  return list.map((m) => (m.mediaPath && urls[m.mediaPath] ? { ...m, mediaUrl: urls[m.mediaPath] } : m));
+  // Süresi bitmemiş bağlantı yeniden kullanılır: her öne gelişte yeni bağlantı, bütün fotoğrafları baştan indirtiyordu
+  const missing = mediaUrls.missing(paths);
+  if (missing.length) {
+    const { data } = await supabase.storage.from(MAIL_BUCKET).createSignedUrls(missing, SIGNED_URL_SECONDS);
+    (data ?? []).forEach((d) => { if (d.path && d.signedUrl) mediaUrls.put(d.path, d.signedUrl); });
+  }
+  return list.map((m) => {
+    const url = m.mediaPath ? mediaUrls.get(m.mediaPath) : undefined;
+    return url ? { ...m, mediaUrl: url } : m;
+  });
 }
 
 const extFor = (mime: string) =>
@@ -301,7 +310,7 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
 
   const loadChildren = useCallback(async (f: string) => {
     const { data, error } = await supabase.from('children').select('*').eq('family_id', f).order('created_at');
-    if (!error && data) setChildren(data.map(toChild));
+    if (!error && data && fid.current === f) setChildren(data.map(toChild));
   }, []);
 
   const loadTasks = useCallback(async (f: string) => {
@@ -310,22 +319,20 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
       .select('*, task_assignments(child_id, difficulty, coins)')
       .eq('family_id', f)
       .order('created_at');
-    if (!error && data) setTasks(data.map(toTask).sort(bySortOrder));
+    if (!error && data && fid.current === f) setTasks(data.map(toTask).sort(bySortOrder));
   }, []);
 
-  // Silme olayı süzgeçsiz gelir (yalnız id taşır): yalnız bu ailenin satırıysa liste yeniden okunur
-  const completionIds = useRef<Set<string>>(new Set());
+  // Canlı olaylar satır satır işlenir, bütün geçmiş yeniden okunmaz (lib/completionSync.ts, testli)
+  const sync = useRef<ReturnType<typeof createCompletionSync>>(undefined);
+  sync.current ??= createCompletionSync();
   const loadCompletions = useCallback(async (f: string) => {
+    const mine = sync.current!.begin();
     // Sayfa sayfa ve en yeni gün önce: tek istekte 1000 satırı aşan ailede yeni "Yaptım"lar listeden düşüyordu
-    const { data, error } = await fetchAll<{ id: string; task_id: string; child_id: string; date: string; status: CompletionStatus }>((from, to) =>
+    const { data, error } = await fetchAll<SyncRow>((from, to) =>
       supabase.from('completions').select('id, task_id, child_id, date, status').eq('family_id', f)
         .order('date', { ascending: false }).order('task_id').order('child_id').range(from, to));
-    if (!error && data) {
-      const c: Completions = {};
-      data.forEach((r) => { c[completionKey(r.task_id, r.child_id, r.date)] = r.status; });
-      completionIds.current = new Set(data.map((r) => r.id).filter(Boolean));
-      setCompletions(c);
-    }
+    const next = sync.current!.finish(mine, error || fid.current !== f ? null : data);
+    if (next) setCompletions(next as Completions);
   }, []);
 
   const loadMessages = useCallback(async (f: string) => {
@@ -335,6 +342,7 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
       supabase.from('messages').select('*').eq('family_id', f).order('created_at').order('id').range(from, to));
     if (!error && data) {
       const loaded = await withMediaUrls(data.map(toMessage));
+      if (fid.current !== f) return; // bu arada hesap değişti
       setMessages((prev) => [
         ...loaded,
         ...prev.filter((m) => sendingIds.current.has(m.id) && !loaded.some((x) => x.id === m.id)),
@@ -344,16 +352,22 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
 
   const loadSaved = useCallback(async (f: string) => {
     const { data, error } = await supabase.from('saved_templates').select('*').eq('family_id', f).order('created_at');
-    if (!error && data) setSavedRows(data);
+    if (!error && data && fid.current === f) setSavedRows(data);
   }, []);
 
   const loadCodes = useCallback(async (f: string) => {
     const { data, error } = await supabase
       .from('invite_codes').select('code, created_at, expires_at').eq('family_id', f).eq('kind', 'parent').order('created_at');
-    if (!error && data) setInviteCodes(data.map((r) => ({ code: r.code, createdAt: r.created_at, expiresAt: r.expires_at })));
+    if (!error && data && fid.current === f) setInviteCodes(data.map((r) => ({ code: r.code, createdAt: r.created_at, expiresAt: r.expires_at })));
   }, []);
 
+  // Oturum değişince yoldaki okuma eski hesabın verisini yeni hesaba yazmaz
+  const uidRef = useRef(userId);
+  uidRef.current = userId;
+  // Bağlantı yokken her başarısız işlem ayrı bir yeniden deneme döngüsü başlatıyordu; artık tek zamanlayıcı
+  const retry = useRef<ReturnType<typeof setTimeout>>(undefined);
   const refresh = useCallback(async () => {
+    clearTimeout(retry.current);
     if (!userId) return;
     let { data: profile, error: pErr } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
     if (!profile) {
@@ -361,8 +375,14 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
       await new Promise((r) => setTimeout(r, 800));
       ({ data: profile, error: pErr } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle());
     }
+    if (uidRef.current !== userId) return;
     // Okunamadı (ağ / sunucu): kurulum bitmiş sayılmaz; karar App'teki okumaya kalır, birazdan yeniden denenir
-    if (pErr) { setSetupCompleted(null); setReady(true); setTimeout(() => refreshRef.current(), 4000); return; }
+    if (pErr) { 
+      setSetupCompleted(null); setReady(true);
+      clearTimeout(retry.current);
+      retry.current = setTimeout(() => refreshRef.current(), 4000);
+      return;
+    }
     if (!profile) { setSetupCompleted(true); setReady(true); return; }
     // Alan yanıtta yoksa (eski sunucu, önizleme) karar App'teki ayrı okumaya kalır (null)
     setSetupCompleted('setup_completed_at' in profile ? !!(profile as any).setup_completed_at : null);
@@ -372,6 +392,7 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
     setFamilyId(f);
     if (f) {
       await Promise.all([loadChildren(f), loadTasks(f), loadCompletions(f), loadMessages(f), loadSaved(f), loadCodes(f)]);
+      if (uidRef.current !== userId) return;
     }
     setReady(true);
   }, [userId, loadChildren, loadTasks, loadCompletions, loadMessages, loadSaved, loadCodes]);
@@ -394,7 +415,9 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
     setFamilyId(null); fid.current = null;
     setParent(emptyParent); setChildren([]); setTasks([]); setCompletions({});
     setMessages([]); setSavedRows([]); setInviteCodes([]);
+    sync.current!.reset(); mediaUrls.clear();
     if (userId) refresh();
+    return () => clearTimeout(retry.current);
   }, [userId, refresh]);
 
   // Realtime: diğer ebeveynin ve çocuk uygulamasının değişiklikleri anında gelir
@@ -407,6 +430,20 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
       timers[name] = setTimeout(fn, 250);
     };
     const filter = `family_id=eq.${f}`;
+    let joined = false;
+    // Art arda gelen "Yaptım" olayları tek çizimde işlenir
+    let queue: SyncEvent[] = [];
+    let batch: ReturnType<typeof setTimeout> | undefined;
+    const onCompletion = (e: SyncEvent) => {
+      sync.current!.note(e);
+      queue.push(e);
+      batch ??= setTimeout(() => {
+        const events = queue;
+        queue = []; batch = undefined;
+        const changes = sync.current!.resolve(events);
+        if (changes.length) setCompletions((p) => patchCompletions(p, changes) as Completions);
+      }, 120);
+    };
     const channel = supabase
       .channel(`family:${f}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter }, async (p) => {
@@ -424,19 +461,28 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
         const id = (p.old as Row).id;
         setMessages((prev) => prev.filter((x) => x.id !== id));
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'completions', filter }, () => later('c', () => loadCompletions(f)))
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'completions', filter }, (p) => onCompletion({ type: 'set', row: p.new as SyncRow }))
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'completions', filter }, (p) => onCompletion({ type: 'set', row: p.new as SyncRow }))
+      // Silme olayı süzgeçsiz gelir (yalnız id taşır): bilinmeyen kimlik başka ailenindir
       .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'completions' }, (p) => {
-        if (completionIds.current.has((p.old as Row)?.id)) later('c', () => loadCompletions(f));
+        const id = (p.old as Row)?.id;
+        if (id && (sync.current!.knows(id) || queue.length)) onCompletion({ type: 'delete', id });
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'tasks', filter }, () => later('t', () => loadTasks(f)))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'task_assignments', filter }, () => later('t', () => loadTasks(f)))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'children', filter }, () => later('k', () => loadChildren(f)))
-      .subscribe();
+      .subscribe((status) => {
+        if (status !== 'SUBSCRIBED') return;
+        // Bağlantı koptuktan sonra yeniden kuruldu: arada kaçan olaylar için baştan oku
+        if (joined) { loadMessages(f); loadCompletions(f); loadTasks(f); loadChildren(f); }
+        joined = true;
+      });
     return () => {
+      clearTimeout(batch);
       Object.values(timers).forEach(clearTimeout);
       supabase.removeChannel(channel);
     };
-  }, [familyId, loadCompletions, loadTasks, loadChildren]);
+  }, [familyId, loadMessages, loadCompletions, loadTasks, loadChildren]);
 
   // Ön plana dönünce eşitle (arka plandayken kaçan Realtime olayları, süresi dolan medya bağlantıları)
   useEffect(() => {
