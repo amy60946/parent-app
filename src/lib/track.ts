@@ -3,6 +3,7 @@ import Constants from 'expo-constants';
 import { supabase } from './supabase';
 import { uuid } from './uuid';
 import { createOutbox, sendResult } from './outbox';
+import { errorScreen, flushErrors, setErrorSender } from './appErrors';
 
 // Birinci taraf kullanım kaydı (ortak/sozlesme/akislar.md 9): oturum + olay adı ve küçük, kimlik dışı alanlar.
 // Kişisel veri ya da serbest metin (ad, not, mesaj, gözlem içeriği) asla gönderilmez. Hata kullanıcıya gösterilmez.
@@ -16,6 +17,13 @@ const outbox = createOutbox<Ev>(async (batch) => {
   return sendResult(status, !!error);
 });
 let lastSession = 0;
+// Hata kaydı (akislar.md 9.1): oturum yoksa ya da bağlantı yoksa satır cihazda kalır
+setErrorSender(async (rows) => {
+  const { data } = await supabase.auth.getSession();
+  if (!data.session) return false;
+  const { status } = await supabase.rpc('track_app_errors', { p_app: APP, p_platform: platform, p_errors: rows });
+  return status > 0;
+});
 
 const NAME = /^[a-z][a-z0-9_.]{1,59}$/;
 type Props = Record<string, string | number | boolean | undefined>;
@@ -45,8 +53,9 @@ export async function trackSession() {
 export function startTracking() {
   sessionId = uuid();
   trackSession();
+  flushErrors();
   const sub = AppState.addEventListener('change', (s) => {
-    if (s === 'active') { sessionId = uuid(); trackSession(); }
+    if (s === 'active') { sessionId = uuid(); trackSession(); flushErrors(); }
     else if (s === 'background') flush();
   });
   return () => { sub.remove(); flush(); };
@@ -60,6 +69,7 @@ const screenName: Record<string, string> = {
 };
 let lastScreen = '';
 export function trackScreen(route?: string) {
+  errorScreen(route);
   const name = route && screenName[route];
   if (!name || name === lastScreen) return;
   lastScreen = name;

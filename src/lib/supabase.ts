@@ -2,6 +2,7 @@ import 'react-native-url-polyfill/auto';
 import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
+import { errorFetch } from './appErrors';
 
 // Değerler proje kökündeki .env dosyasından gelir (bkz. .env.example).
 // Gerçek anahtarları koda veya depoya yazma.
@@ -15,6 +16,7 @@ if (!isSupabaseConfigured) {
 }
 
 export const supabase = createClient(url ?? 'https://ayarlanmadi.supabase.co', key ?? 'ayarlanmadi', {
+  global: { fetch: errorFetch }, // beklenmeyen sunucu hatası kaydı (bayrak kapalıyken yalnız fetch)
   auth: {
     storage: AsyncStorage,
     autoRefreshToken: true,

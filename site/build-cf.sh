@@ -113,7 +113,8 @@ ebeveyn)
   : "${EXPO_PUBLIC_SUPABASE_URL:?EXPO_PUBLIC_SUPABASE_URL gerekli}" "${EXPO_PUBLIC_SUPABASE_KEY:?EXPO_PUBLIC_SUPABASE_KEY gerekli (publishable)}"
   case "$EXPO_PUBLIC_SUPABASE_KEY" in sb_secret_*|*service_role*) echo "Gizli anahtar web derlemesine girmez; yalnız publishable anahtar"; exit 1;; esac
   OUT="$ROOT/dist-ebeveyn"; rm -rf "$OUT"
-  (cd "$ROOT" && CI=1 npx expo export --platform web --output-dir dist-ebeveyn > /dev/null)
+  # --clear: önbellek önceki derlemenin adresini / yayın gününü saklayabilir (25 Aralık 2026: deneme adresi pakette kaldı)
+  (cd "$ROOT" && CI=1 npx expo export --platform web --clear --output-dir dist-ebeveyn > /dev/null)
   # Expo lang="en" yazar, açıklama ve asıl adres yazmaz (tek sayfa: /auth gibi yollar da bu belgeyi döndürür)
   python3 - "$OUT/index.html" "$EBEVEYN_URL" <<'PY'
 import re, sys

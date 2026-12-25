@@ -36,7 +36,7 @@ done
 
 echo "› Kaynaklar kopyalanıyor"
 rm -rf "$WORK/src" "$WORK/App.tsx" "$WORK/assets/avatars"
-cp -r "$ROOT/App.tsx" "$ROOT/src" "$WORK/"
+cp -r "$ROOT/App.tsx" "$ROOT/src" "$ROOT/metro.config.js" "$ROOT/tsconfig.json" "$WORK/"
 mkdir -p "$WORK/assets" && cp -r "$ROOT/assets/." "$WORK/assets/"
 cp "$ROOT/preview/demo-supabase.ts" "$WORK/src/lib/supabase.ts"
 cp "$ROOT/preview/demo-training.ts" "$WORK/src/lib/demo-training.ts"     # ebeveyn eğitimi örnek verisi (ClinicApp kopyası)

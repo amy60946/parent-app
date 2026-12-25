@@ -7,7 +7,7 @@ import { isMissingRpc } from './clinic';
 export type NotifPrefs = { step_done: boolean; day_complete: boolean; tips: boolean; retry_done?: boolean };
 export type NotifPrefKey = keyof NotifPrefs;
 
-const DEFAULTS: NotifPrefs = { step_done: false, day_complete: true, tips: true };
+const DEFAULTS: NotifPrefs = { step_done: true, day_complete: true, tips: true }; // step_done 25 Aralık 2026'dan beri açık (ortak öneri 20261225230000)
 const norm = (d: any): NotifPrefs => ({
   step_done: typeof d?.step_done === 'boolean' ? d.step_done : DEFAULTS.step_done,
   day_complete: typeof d?.day_complete === 'boolean' ? d.day_complete : DEFAULTS.day_complete,
