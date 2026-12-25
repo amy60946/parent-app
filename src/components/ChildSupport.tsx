@@ -16,11 +16,11 @@ import { track } from '../lib/track';
 import { CHILD_SUPPORT_FLAG, childSupportKey, loadChildSupport, saveChildSupport } from '../lib/childSupport';
 import { SupportState, supportState } from '../lib/childSupportRule';
 import {
-  CHILD_SUPPORT, CHILD_SUPPORT_DETAILS, CHILD_SUPPORT_FOOT, CHILD_SUPPORT_LINK, childSupportText, childSupportTitle, childSupportWaiting, childSupportWhy,
+  CHILD_SUPPORT, CHILD_SUPPORT_DETAILS, CHILD_SUPPORT_FOOT, CHILD_SUPPORT_LINK, CHILD_SUPPORT_WAITING, childSupportText, childSupportTitle, childSupportWhy,
 } from '../data/childSupport';
 
 // "[Ad] için destek": çocuğun gidişinin izlenmesi izni (ortak hukuk/30 bölüm 4). Kendiliğinden sorulmaz; ebeveyn çocuğun
-// sayfasındaki karttan açar. Geri alma aynı yerden ya da Aile › Hesap › "Destek izni"nden, onay penceresi olmadan.
+// sayfasındaki karttan açar. "Şimdi değil" kayıt yazmaz; geri alma yazar. Geri alma aynı yerden ya da Aile › Hesap › "Destek izni"nden, onay penceresi olmadan.
 export function useChildSupport() {
   const uid = useAuth().session?.user.id;
   const flag = useFlag(CHILD_SUPPORT_FLAG);
@@ -104,7 +104,7 @@ export function ChildSupportCard({ childId, name }: { childId: string; name: str
           </>
         ) : (
           <>
-            {now === 'waiting' && <Text style={styles.why}>{childSupportWaiting(name)}</Text>}
+            {now === 'waiting' && <Text style={styles.why}>{CHILD_SUPPORT_WAITING}</Text>}
             <Details />
             {!!day && <Text style={styles.small}>İzin tarihi: {day}</Text>}
           </>

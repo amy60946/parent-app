@@ -10,7 +10,7 @@ export const childSupportTitle = (child: string) => `${child} için destek`;
 export const childSupportWhy = (child: string) => `Ekibimiz ${genitive(child)} rutin gidişine bakıp zorlandığında sana öneri sunabilir.`;
 export const childSupportText = (child: string) =>
   `${genitive(child)} Moyo'daki gidişinin, bana öneri ve destek sunmak için Moyo ekibince adıyla izlenmesine ${CHILD_SUPPORT_LINK} veriyorum.`;
-export const childSupportWaiting = (child: string) => `${child} için izlemenin başlaması için öteki ebeveynin de izni gerekiyor.`;
+export const CHILD_SUPPORT_WAITING = 'İzlemenin başlaması için öteki ebeveynin de izni gerekiyor.';
 export const CHILD_SUPPORT_FOOT = 'Reddetmen uygulamayı kullanmanı engellemez.';
 
 export const CHILD_SUPPORT_DETAILS: { title: string; text: string }[] = [
