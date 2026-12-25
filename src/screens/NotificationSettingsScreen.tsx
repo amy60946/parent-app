@@ -42,11 +42,15 @@ export default function NotificationSettingsScreen({ navigation }: any) {
 
   const checkPermission = useCallback(() => {
     if (Platform.OS === 'web') return;
-    pushPermission().then((p) => setDenied(p === 'denied'));
+    // İzin hiç sorulmadıysa (ör. uygulama silinip yeniden kuruldu) anahtar kapalı görünür: açık görünüp hiçbir şey
+    // gelmemesin; açınca sistem izni sorulur.
+    Promise.all([pushEnabled(), pushPermission()]).then(([on, p]) => {
+      setDenied(p === 'denied');
+      setPush(on && p !== 'undetermined');
+    });
   }, []);
 
   useFocusEffect(useCallback(() => {
-    pushEnabled().then(setPush);
     checkPermission();
     loadNotifPrefs().then((p) => { setPrefs(p); setFailed(p === null); }).catch(() => { setPrefs(null); setFailed(true); });
     loadPromo();
