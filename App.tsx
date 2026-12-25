@@ -1,4 +1,5 @@
 import 'react-native-gesture-handler';
+import { errorScreen } from './src/lib/appErrors'; // erken alınır: hata dinleyicileri erken kurulsun
 import React from 'react';
 import { Alert, AppState } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -86,6 +87,9 @@ import {
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
 const navRef = createNavigationContainerRef<any>();
+// Giriş ve kayıt tamamlama ekranları: hata kaydında ekran adı (kullanım kaydı oturum açılınca başlar)
+const outerRef = createNavigationContainerRef<any>();
+const outerScreen = () => errorScreen(outerRef.getCurrentRoute()?.name);
 
 const navTheme = { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: colors.bg } };
 // Gezinme seçeneklerine dinamik renk (colors.*) verilmez: kitaplık rengi kendi hesaplayabilir; sabit değer kullanılır.
@@ -352,7 +356,7 @@ function Main() {
 
 function AuthFlow() {
   return (
-    <NavigationContainer theme={navTheme}>
+    <NavigationContainer theme={navTheme} ref={outerRef} onReady={outerScreen} onStateChange={outerScreen}>
       <Stack.Navigator screenOptions={{ headerShown: false }} screenLayout={columnLayout}>
         {/* ParentApp yalnızca ebeveyn uygulaması (çocuk girişi Pofi Adası oyununda). Açılış: Başla / Hesabım var (27 Ekim 2026) */}
         <Stack.Screen name="Welcome" component={WelcomeScreen} />
@@ -370,7 +374,7 @@ function AuthFlow() {
 // Google / Apple ile gelen yeni kişi: ad ve Kullanım Koşulları alınmadan aile açılmaz (ortak akislar.md 33)
 function FinishFlow({ onDone }: { onDone?: () => void }) {
   return (
-    <NavigationContainer theme={navTheme}>
+    <NavigationContainer theme={navTheme} ref={outerRef} onReady={outerScreen} onStateChange={outerScreen}>
       <Stack.Navigator screenOptions={{ headerShown: false }} screenLayout={columnLayout}>
         <Stack.Screen name="FinishSignUp">{(props) => <FinishSignUpScreen {...props} onDone={onDone} />}</Stack.Screen>
         <Stack.Screen name="LegalText" component={LegalTextScreen} options={{ presentation: 'modal' }} />

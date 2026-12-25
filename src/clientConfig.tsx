@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from './lib/supabase';
+import { setErrorsOn } from './lib/appErrors';
 import { colors, radius, shadow } from './theme';
 
 // Uzaktan ayar (ortak/sozlesme/admin.md "Uygulamaların okuması"): client_config('parent') açılışta ve öne gelişte okunur.
@@ -48,6 +49,7 @@ async function fetchConfig(): Promise<Config> {
   const app = (data as any).app ?? {};
   const flags: Record<string, boolean> = {};
   for (const [k, v] of Object.entries((data as any).flags ?? {})) flags[k] = v === true;
+  setErrorsOn(flags.app_errors === true); // okunamadıysa buraya gelinmez: bilinmiyor ≠ kapalı
   return {
     minVersion: typeof app.min_version === 'string' ? app.min_version : undefined,
     maintenance: app.maintenance === true,

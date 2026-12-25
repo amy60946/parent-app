@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { errorFetch } from './appErrors';
 import { AppError } from './errors';
 import { Difficulty } from '../theme';
 import { categorySkill, skillLabels, toCategory } from '../data/templates';
@@ -230,7 +231,7 @@ export async function inviteInfo(token: string): Promise<InviteInfo | null> {
   const key = process.env.EXPO_PUBLIC_SUPABASE_KEY;
   if (!url || !/^[0-9a-f]{32}$/i.test(token)) return null;
   try {
-    const r = await fetch(`${url}/functions/v1/invite-info?t=${token.toLowerCase()}`, { headers: key ? { apikey: key } : {} });
+    const r = await errorFetch(`${url}/functions/v1/invite-info?t=${token.toLowerCase()}`, { headers: key ? { apikey: key } : {} });
     if (!r.ok) return null;
     const j = await r.json();
     return { status: j.status, clinic: j.independent ? undefined : j.clinic, clinician: j.clinician, title: j.title, code: j.code, verifiedAs: j.verified_as ?? undefined };
