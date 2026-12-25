@@ -63,6 +63,7 @@ type Auth = {
   cancelPasswordChange: () => void;
   // Web'de e-posta bağlantısı (token_hash) açıldı: "Devam et"e basılınca doğrulanır (akislar.md 30, satır 3)
   pendingLink: OtpLink | null;
+  googleReturn: boolean; // Google'dan dönüldü, oturum açılıyor
   confirmLink: () => Promise<void>;
   dismissLink: () => void;
   // Bağlantıyla e-posta onaylandı: "E-postan onaylandı" ekranı (hesabın e-postasıyla; başkasının bağlantısı fark edilsin)
@@ -151,6 +152,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [childLinking, setChildLinking] = useState(false);
 
   const [pendingLink, setPendingLink] = useState<OtpLink | null>(null);
+  const [googleReturn, setGoogleReturn] = useState(false);
   const [confirmedEmail, setConfirmedEmail] = useState<string | null>(null);
 
   // Açık bir hesap varken gelen bağlantı oturumu sessizce başka hesaba geçirmesin (çocuk cihazının anonim oturumu sayılmaz)
@@ -238,7 +240,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (web) return 'redirect';
       const r = await WebBrowser.openAuthSessionAsync(data.url!, APP_AUTH_URL);
       const link = r.type === 'success' ? parseAuthLink(r.url) : null;
-      return link?.kind === 'google' ? await finishGoogle(link) : 'cancelled';
+      if (link?.kind === 'google') return await finishGoogle(link);
+      // Pencereyi kişi kapattıysa sessiz; Google'dan dönüldü ama adres kullanılamıyorsa söylenir (kayıt formunda nedensiz kalmasın)
+      if (r.type !== 'success') return 'cancelled';
+      Alert.alert('Google ile giriş yapılamadı', socialText.failed('Google'));
+      return 'failed';
     } catch (e) {
       Alert.alert('Google ile giriş yapılamadı', authErrorText(e));
       return 'failed';
@@ -291,7 +297,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const link = parseAuthLink(url);
     if (!link || !url || repeated.current(url, source)) return;
     clearAuthParams();
-    if (link.kind === 'google') { await finishGoogle(link); return; }
+    if (link.kind === 'google') {
+      // Google'dan dönüşte sayfa (Android'de uygulama) baştan açılır: kod çözülürken açılış ekranı değil dönen gösterge görünür,
+      // yoksa kişi giriş olmadı sanıp e-posta formuna gider. Yanıt gecikirse 15 sn sonra ekran yine açılır.
+      if (source !== 'initial') { await finishGoogle(link); return; }
+      setGoogleReturn(true);
+      const limit = setTimeout(() => setGoogleReturn(false), 15_000);
+      await finishGoogle(link);
+      clearTimeout(limit);
+      setGoogleReturn(false);
+      return;
+    }
     if (link.kind === 'error') return Alert.alert('Bağlantı açılamadı', link.expired ? LINK_EXPIRED : LINK_INVALID);
     if (link.kind === 'invalid') return Alert.alert('Bağlantı açılamadı', LINK_INVALID);
     if (link.kind === 'otp') {
@@ -474,7 +490,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <Ctx.Provider value={{ session, loading, recovery, passwordChange, cancelPasswordChange: () => setPasswordChange(false), signIn, signUp, signInWithGoogle, signInWithApple, completeSignUp, cancelSignUp, resendConfirmation, sendPasswordReset, updatePassword, signOut, signOutLocal, childSignIn, childLinking,
-      pendingLink, confirmLink, dismissLink, confirmedEmail, clearConfirmed, changePassword }}>
+      pendingLink, googleReturn, confirmLink, dismissLink, confirmedEmail, clearConfirmed, changePassword }}>
       {children}
     </Ctx.Provider>
   );

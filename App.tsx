@@ -390,8 +390,8 @@ function Tracking({ userId }: { userId: string }) {
 }
 
 function Root() {
-  const { session, loading, recovery, passwordChange, childLinking, pendingLink, confirmedEmail } = useAuth();
-  if (loading) return <Loading />;
+  const { session, loading, recovery, passwordChange, childLinking, pendingLink, googleReturn, confirmedEmail } = useAuth();
+  if (loading || googleReturn) return <Loading />;
   // E-posta bağlantısı web'de "Devam et"le doğrulanır (ortak akislar.md 30); açık oturum olsa da önce bu ekran
   if (pendingLink) return <LinkConfirmScreen />;
   // Eski sürümden kalan çocuk (anonim) oturumu ebeveyn paneline giremez; bilgi ekranı + ebeveyn girişine geçiş
