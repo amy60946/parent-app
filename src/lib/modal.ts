@@ -12,6 +12,7 @@ export const afterModal = (fn: () => void, ms = MODAL_GAP) => { setTimeout(fn, m
 // her şey `whenNoModal` ile açık pencere kapanana (ve kapanma animasyonu bitene) kadar bekler.
 let openModals = 0;
 let waiting: (() => void)[] = [];
+export const modalOpen = () => openModals > 0;
 export function whenNoModal(fn: () => void) {
   if (openModals === 0) fn();
   else waiting.push(fn);

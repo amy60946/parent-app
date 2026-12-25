@@ -55,7 +55,7 @@ import TrainingScreen from './src/screens/TrainingScreen';
 import TrainingPlayerScreen from './src/screens/TrainingPlayerScreen';
 import TrainingTaskScreen, { TrainingTodoScreen } from './src/screens/TrainingTaskScreen';
 import IncidentScreen from './src/screens/IncidentScreen';
-import { whenNoModal } from './src/lib/modal';
+import { modalOpen, whenNoModal } from './src/lib/modal';
 import { SessionReminderSync } from './src/components/SessionsSection';
 import RewardsScreen from './src/screens/RewardsScreen';
 import InviteScreen from './src/screens/InviteScreen';
@@ -79,12 +79,14 @@ import { NotificationsProvider } from './src/notifications';
 import { ParentTasksProvider } from './src/parentTasks';
 import { onNotificationTap, shouldAskPush } from './src/lib/notifications';
 import PushAsk from './src/components/PushAsk';
+import { canAskPushHere } from './src/lib/pushAsk';
 import { clearPendingInvite } from './src/lib/pendingInvite';
 import {
   LoginScreen, SignUpScreen, ForgotPasswordScreen, NewPasswordScreen, LinkConfirmScreen, EmailConfirmedScreen, PasswordChangeScreen, ChildHomeScreen, WelcomeScreen, ExpertAskScreen, ExpertCodeScreen,
 } from './src/screens/AuthScreens';
 
 const Tab = createBottomTabNavigator();
+const PUSH_ASK_CALM = 2500; // ms; ekran açılır açılmaz araya girmesin
 const Stack = createNativeStackNavigator();
 const navRef = createNavigationContainerRef<any>();
 // Giriş ve kayıt tamamlama ekranları: hata kaydında ekran adı (kullanım kaydı oturum açılınca başlar)
@@ -218,6 +220,29 @@ function Main() {
   const afterInvite = React.useRef(false);
   const childCount = React.useRef(children.length);
   childCount.current = children.length;
+  // İzin bu telefonda hiç sorulmadıysa (yeniden kurulum, eski hesapla giriş: rehber açılmaz) ana sekmede kısa bir sakin
+  // andan sonra sorulur; açılışta, öne gelişte ve her ekran değişiminde yeniden bakılır. Sıklık: lib/pushAsk.
+  const askBusy = React.useRef(false);
+  askBusy.current = !!guide || codeStep || pushAsk;
+  const hasChild = children.length > 0;
+  React.useEffect(() => {
+    if (!ready || setup !== 'done' || !hasChild) return;
+    let live = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const here = () => live && canAskPushHere({
+      route: navRef.isReady() ? navRef.getCurrentRoute()?.name : undefined,
+      active: AppState.currentState === 'active', children: childCount.current,
+      busy: askBusy.current || modalOpen() || afterDevice.current || afterInvite.current,
+    });
+    const plan = () => {
+      clearTimeout(timer);
+      timer = setTimeout(async () => { if (here() && (await shouldAskPush()) && here()) setPushAsk(true); }, PUSH_ASK_CALM);
+    };
+    plan();
+    const nav = navRef.addListener('state', plan);
+    const app = AppState.addEventListener('change', (s) => { if (s === 'active') plan(); });
+    return () => { live = false; clearTimeout(timer); nav(); app.remove(); };
+  }, [ready, setup, hasChild]);
   React.useEffect(() => {
     if (!ready || setup !== 'done') return;
     let busy = false;
