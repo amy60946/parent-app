@@ -223,14 +223,23 @@ export async function syncSessionReminders(list?: Session[] | null) {
 /* ---------- Takvime ekle (.ics; akislar.md 20 ParentApp 4) ---------- */
 const icsDate = (d: Date) => `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}00Z`;
 const icsText = (t: string) => t.replace(/\\/g, '\\\\').replace(/([,;])/g, '\\$1').replace(/\n/g, '\\n');
-export function sessionIcs(s: Session) {
+// Takvim kaydının alanları (.ics dosyası ve Android'de takvimin "yeni etkinlik" ekranı aynı bilgiyi taşır)
+export function sessionEvent(s: Session) {
   const start = new Date(s.startsAt);
-  const end = new Date(start.getTime() + s.durationMin * 60e3);
-  const title = `${s.kindLabel}${s.child ? ` · ${s.child}` : ''}`;
+  return {
+    title: `${s.kindLabel}${s.child ? ` · ${s.child}` : ''}`,
+    description: [s.clinician, s.clinic].filter(Boolean).join(' · '),
+    location: placeLabel(s),
+    start, end: new Date(start.getTime() + s.durationMin * 60e3),
+  };
+}
+
+export function sessionIcs(s: Session) {
+  const e = sessionEvent(s);
   return [
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Moyo//Randevu//TR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
-    'BEGIN:VEVENT', `UID:${s.id}@parentapp`, `DTSTAMP:${icsDate(new Date())}`, `DTSTART:${icsDate(start)}`, `DTEND:${icsDate(end)}`,
-    `SUMMARY:${icsText(title)}`, `DESCRIPTION:${icsText([s.clinician, s.clinic].filter(Boolean).join(' · '))}`,
-    `LOCATION:${icsText(placeLabel(s))}`, 'END:VEVENT', 'END:VCALENDAR', '',
+    'BEGIN:VEVENT', `UID:${s.id}@parentapp`, `DTSTAMP:${icsDate(new Date())}`, `DTSTART:${icsDate(e.start)}`, `DTEND:${icsDate(e.end)}`,
+    `SUMMARY:${icsText(e.title)}`, `DESCRIPTION:${icsText(e.description)}`,
+    `LOCATION:${icsText(e.location)}`, 'END:VEVENT', 'END:VCALENDAR', '',
   ].join('\r\n');
 }
