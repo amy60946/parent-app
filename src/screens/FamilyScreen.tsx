@@ -421,7 +421,7 @@ const accountRows: { icon: keyof typeof Ionicons.glyphMap; label: string; id: Ac
   { icon: 'options-outline', label: 'Bildirim ayarları', id: 'notifSettings' },
   { icon: 'briefcase-outline', label: 'Uzmanım', id: 'clinic' },
   { icon: 'sparkles-outline', label: 'Kişisel öneri izni', id: 'consent' }, // ortak akislar.md 36: yalnız geçerli izin varken
-  { icon: 'chatbox-ellipses-outline', label: 'Davranış konuları', id: 'topics' },
+  { icon: 'chatbox-ellipses-outline', label: 'İstatistik izni', id: 'topics' },
   { icon: 'compass-outline', label: 'Nasıl kullanılır?', id: 'guide' },
   { icon: 'shield-checkmark-outline', label: 'Yasal ve gizlilik', id: 'legal' },
   { icon: 'create-outline', label: 'Geri bildirim gönder', id: 'feedback' },
@@ -450,7 +450,7 @@ function Account({ onLogout }: { onLogout?: () => void }) {
           <Pressable key={r.label} onPress={() => pick(r.id)} style={styles.accRow}>
             {i > 0 && <View style={[styles.rowSep, { left: 50 }]} />}
             <Ionicons name={r.icon} size={20} color={colors.ink} />
-            <Text style={{ flex: 1, fontSize: 15, color: colors.text }}>{r.id === 'topics' && topics ? topics.row : r.label}</Text>
+            <Text style={{ flex: 1, fontSize: 15, color: colors.text }}>{r.label}</Text>
             <Ionicons name="chevron-forward" size={16} color={colors.faint} />
           </Pressable>
         ))}

@@ -11,7 +11,7 @@ import { isMissingRpc } from '../lib/clinic';
 import { errorText } from '../lib/errors';
 import { tick } from '../lib/haptics';
 import { supabase } from '../lib/supabase';
-import { TOPICS, TOPICS_LINK, TOPICS_NOTE, TopicsText } from '../data/behaviorTopics';
+import { TOPICS, TOPICS_LINK, TOPICS_TITLE, TopicsText } from '../data/behaviorTopics';
 
 // ÖNİZLEME (26 Aralık 2026): davranış günlüğü yazılarından konu çıkarma izni. Sunucu işlevleri henüz yok; işlev yokken hiçbir yerde görünmez.
 type Topics = { text: TopicsText | null; on: boolean; answered: boolean };
@@ -58,17 +58,15 @@ export function BehaviorTopicsBox({ on, onChange }: { on: boolean; onChange: (v:
   const [before, after] = t.text.split(TOPICS_LINK);
   return (
     <View style={styles.box}>
-      <Text style={styles.h} accessibilityRole="header">{t.title}</Text>
-      <Info title={t.title} trigger={(open) => (
+      <Info title={TOPICS_TITLE} trigger={(open) => (
         <Pressable onPress={() => { tick(); onChange(!on); }} style={styles.check} accessibilityRole="checkbox"
           accessibilityState={{ checked: on }} aria-checked={on} accessibilityLabel={t.text}>
-          <Ionicons name={on ? 'checkbox' : 'square-outline'} size={24} color={on ? colors.sel : colors.muted} />
-          <Text style={[styles.detail, { flex: 1 }]}>
+          <Ionicons name={on ? 'checkbox' : 'square-outline'} size={22} color={on ? colors.sel : colors.muted} />
+          <Text style={styles.sentence}>
             {before}<Text style={{ textDecorationLine: 'underline' }} onPress={open} suppressHighlighting accessibilityRole="link">{TOPICS_LINK}</Text>{after}
           </Text>
         </Pressable>
       )}><Details items={t.details} /></Info>
-      <Text style={styles.small}>{TOPICS_NOTE}</Text>
     </View>
   );
 }
@@ -78,7 +76,7 @@ export function BehaviorTopicsSheet({ visible, onClose }: { visible: boolean; on
   const { data, save } = useBehaviorTopics();
   if (!data?.text) return null;
   return (
-    <Sheet visible={visible} title={data.text.title} onClose={onClose}>
+    <Sheet visible={visible} title={TOPICS_TITLE} onClose={onClose}>
       <View style={styles.row}>
         <Text style={[styles.detail, { flex: 1 }]}>{data.text.text}</Text>
         <Toggle value={data.on} onChange={save} />
@@ -89,10 +87,9 @@ export function BehaviorTopicsSheet({ visible, onClose }: { visible: boolean; on
 }
 
 const styles = StyleSheet.create({
-  box: { alignSelf: 'stretch', backgroundColor: colors.card, borderRadius: radius.lg, padding: 16, gap: 6, marginTop: 6 },
-  h: { fontSize: 16, fontWeight: '700', color: colors.text },
-  small: { fontSize: 13, lineHeight: 19, color: colors.muted },
-  check: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, minHeight: 48, paddingTop: 4 },
+  box: { alignSelf: 'stretch', backgroundColor: colors.card, borderRadius: radius.lg, paddingHorizontal: 14, paddingVertical: 8 },
+  check: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 },
+  sentence: { flex: 1, fontSize: 13, lineHeight: 19, color: colors.text }, // üstteki rıza cümlesiyle aynı boy
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 48 },
   detail: { fontSize: 14, lineHeight: 20, color: colors.text },
 });
