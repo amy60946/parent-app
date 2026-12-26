@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fromRow, hhmm, quietProblem, inQuiet, quietSummary, isPaused, quietConflicts, CHILD_PUSH_DEFAULT } from '../src/lib/childPush.ts';
 
-test('satır yoksa kapalı ve varsayılan saatler', () => {
+test('satır yoksa kapalı ve varsayılan saatler (sunucuyla aynı; yeni çocuğun satırını sunucu açık yazar)', () => {
   assert.deepEqual(fromRow(null), CHILD_PUSH_DEFAULT);
   assert.equal(CHILD_PUSH_DEFAULT.enabled, false);
 });
