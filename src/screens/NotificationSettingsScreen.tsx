@@ -7,7 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, glass } from '../theme';
 import { IconButton } from '../components/ui';
 import { pushEnabled, pushPermission, setPushEnabled } from '../lib/notifications';
-import { NotifPrefKey, NotifPrefs, loadNotifPrefs, saveNotifPref } from '../lib/notificationPrefs';
+import { NotifMode, NotifModeKey, NotifPrefKey, NotifPrefs, loadNotifPrefs, saveNotifMode, saveNotifPref } from '../lib/notificationPrefs';
 import { MarketingConsent, loadMarketingConsent, saveMarketingConsent } from '../lib/marketingConsent';
 import { track } from '../lib/track';
 import { errorText } from '../lib/errors';
@@ -18,6 +18,20 @@ import { tick } from '../lib/haptics';
 // Telefonun bildirim izni kapalıysa üstte bant + "Ayarları aç" (anahtarlar yine kaydedilir).
 // "Kampanya ve yenilikler" (tanıtım e-postası izni, ortak akislar.md 34) ayrı kart: metni sunucudan gelir, bayrak kapalıyken görünmez.
 const ANDROID_SETTINGS = 'Ayarlar › Uygulamalar › Moyo › Bildirimler';
+// Rutinler ve tek adımlar ayrı ayrı seçilir (Oguz, 26 Aralık 2026; ortak akislar.md 25, öneri 20261226120000). Varsayılan ilk seçenek.
+const OFF = { mode: 'off' as const, title: 'Kapalı', text: 'Yalnız uygulamadaki Bildirimler listesinde görünür.' };
+const MODES: { key: NotifModeKey; title: string; options: { mode: NotifMode; title: string; text: string }[] }[] = [
+  { key: 'routine_mode', title: 'Rutinler', options: [
+    { mode: 'each', title: 'Her rutin bitince', text: 'Rutinin bütün adımları yanıtlanınca bir kez. Yarım kalan rutin akşam özetlenir.' },
+    { mode: 'day', title: 'Günde tek bildirim', text: 'Günün bütün adımları yanıtlanınca gelir. Yanıtlanmayan kalırsa akşam özet gelir.' },
+    OFF,
+  ] },
+  { key: 'step_mode', title: 'Tek adımlar', options: [
+    { mode: 'each', title: 'Hemen', text: 'Çocuğun rutin dışındaki bir adımı işaretleyince.' },
+    { mode: 'day', title: 'Günde tek bildirim', text: 'Günün bütün adımları yanıtlanınca ya da akşam, tek özette.' },
+    OFF,
+  ] },
+];
 const ROWS: { key: NotifPrefKey; title: string; text: string }[] = [
   { key: 'step_done', title: 'Adım ve rutin bildirimleri', text: 'Tek adım işaretlenince hemen, rutin bitince bir kez haber ver. Yarım kalan rutini akşam özetle.' },
   // Moyo Ebeveyn 3 (kullanıcı kararı 30 Kasım 2026; ortak akislar.md 7.1): yalnız sunucu bu anahtarı döndürürse görünür
@@ -33,6 +47,7 @@ export default function NotificationSettingsScreen({ navigation }: any) {
   const [denied, setDenied] = useState(false);
   const [promo, setPromo] = useState<MarketingConsent | null>(null); // null: gösterilmez
   const [promoBusy, setPromoBusy] = useState(false);
+  const modeSeq = useRef(0);
   const promoSeq = useRef(0); // geciken eski yanıt yeni durumun üstüne yazmasın
   const loadPromo = useCallback(() => {
     const n = ++promoSeq.current;
@@ -89,6 +104,21 @@ export default function NotificationSettingsScreen({ navigation }: any) {
     }
   };
 
+  const choose = async (key: NotifModeKey, mode: NotifMode) => {
+    if (!prefs || prefs[key] === mode) return;
+    const before = prefs;
+    const n = ++modeSeq.current;
+    setPrefs({ ...prefs, [key]: mode });
+    try {
+      const next = await saveNotifMode(key, mode);
+      if (n === modeSeq.current) setPrefs(next); // arka arkaya seçimde yalnız son yanıt yazılır
+      track('notification.pref', { key, mode });
+    } catch {
+      if (n === modeSeq.current) setPrefs(before);
+      Alert.alert('Kaydedilemedi', 'Ayar şu an kaydedilemedi. İnternet bağlantını kontrol edip tekrar dene.');
+    }
+  };
+
   // Açma iyimser gösterilmez: izin ancak sunucuya yazılınca açık görünür
   const togglePromo = async (on: boolean) => {
     if (!promo || promoBusy) return;
@@ -106,6 +136,9 @@ export default function NotificationSettingsScreen({ navigation }: any) {
       setPromoBusy(false);
     }
   };
+
+  const modes = !!prefs?.routine_mode; // sunucuda seçim yoksa eski tek anahtar görünür
+  const daily = prefs?.routine_mode === 'day' || prefs?.step_mode === 'day';
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -140,16 +173,34 @@ export default function NotificationSettingsScreen({ navigation }: any) {
         )}
 
         <Text style={styles.lead}>Telefonuna hangi haberlerin geleceğini seç. Hepsi Bildirimler listesinde kalır.</Text>
+        {prefs && modes && MODES.map((g) => (
+          <View key={g.key} style={[styles.card, { paddingVertical: 14 }]} accessibilityRole="radiogroup" accessibilityLabel={g.title}>
+            <Text style={[styles.h, { marginBottom: 4 }]}>{g.title}</Text>
+            {g.options.map((o) => {
+              const on = prefs[g.key] === o.mode;
+              return (
+                <Pressable key={o.mode} onPress={() => { if (!on) { tick(); choose(g.key, o.mode); } }} style={styles.option}
+                  accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${g.title}: ${o.title}. ${o.text}`}>
+                  <View style={[styles.dot, on && styles.dotOn]}>{on && <View style={styles.dotIn} />}</View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.optionTitle}>{o.title}</Text>
+                    <Text style={styles.cap}>{o.text}</Text>
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+        ))}
         <View style={styles.card}>
           {prefs === undefined && <ActivityIndicator color={colors.ink} style={{ paddingVertical: 20 }} />}
           {failed && <Text style={[styles.cap, { paddingVertical: 14 }]}>Bu ayarlar şu an yüklenemedi. Biraz sonra tekrar dene.</Text>}
-          {prefs && ROWS.filter((r) => typeof prefs[r.key] === 'boolean').map((r, i) => (
+          {prefs && ROWS.filter((r) => typeof prefs[r.key] === 'boolean' && !(modes && r.key === 'step_done')).map((r, i) => (
             <View key={r.key} style={[styles.row, i > 0 && styles.sep]}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.h}>{r.title}</Text>
-                <Text style={styles.cap}>{r.text}</Text>
+                <Text style={styles.cap}>{daily && r.key === 'day_complete' ? 'Günde tek bildirim seçtiğin için açık.' : r.text}</Text>
               </View>
-              <Toggle value={!!prefs[r.key]} onValueChange={(v) => { tick(); toggle(r.key, v); }} trackColor={{ true: colors.sel }} accessibilityLabel={r.title} />
+              <Toggle value={!!prefs[r.key] || (daily && r.key === 'day_complete')} disabled={daily && r.key === 'day_complete'} onValueChange={(v) => { tick(); toggle(r.key, v); }} trackColor={{ true: colors.sel }} accessibilityLabel={r.title} />
             </View>
           ))}
         </View>
@@ -188,6 +239,11 @@ const styles = StyleSheet.create({
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   lead: { fontSize: 13, color: colors.muted, paddingHorizontal: 2 },
   h: { fontSize: 14, fontWeight: '600', color: colors.text },
+  option: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 9 },
+  optionTitle: { fontSize: 14, color: colors.text },
+  dot: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: colors.faint, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
+  dotOn: { borderColor: colors.sel },
+  dotIn: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.sel },
   cap: { fontSize: 12, color: colors.muted, marginTop: 2, lineHeight: 16 },
   foot: { fontSize: 12, color: colors.muted, lineHeight: 17, paddingHorizontal: 2 },
   link: { color: colors.link, textDecorationLine: 'underline' },
