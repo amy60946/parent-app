@@ -137,7 +137,7 @@ export async function decideSuggestion(id: string, accepted: boolean) {
 /* ---------- Uzman daveti (ortak/sozlesme/akislar.md 10–14; öneri 20261026100000_family_invite_links.sql) ---------- */
 
 // Onay metinlerinin sürümleri: metin değişirse sürüm de değişir (hukuk_notlari.md 3B, 3F)
-export const SHARE_CONSENT = 'uzman-paylasim-v2';
+export const SHARE_CONSENT = 'uzman-paylasim-v3';
 export const HISTORY_CONSENT = 'uzman-gecis-v1';
 
 export type InviteAgeGroup = 'K' | 'A' | 'B' | 'C';
