@@ -38,6 +38,9 @@ const now = () => new Date().toISOString();
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const day = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
 const ago = (min: number) => new Date(Date.now() - min * 60e3).toISOString();
+// Çocuğa bildirim açık gelir (ortak öneri 20261227100000_child_push_default_on.sql): çocuk eklenince satırı yazılır
+const childPushOn = (c: Row): Row => ({ child_id: c.id, family_id: c.family_id, enabled: true, quiet_from: '20:30:00', quiet_to: '08:00:00',
+  school_quiet: true, reminder_cap: 2, reminders_paused_until: null, updated_by: null, updated_at: now() });
 
 /* ---------- Örnek ebeveyn dersleri (yalnız önizleme; gerçek içerik sonra, ortak akislar.md 22) ---------- */
 const DEMO_LESSONS = [
@@ -119,6 +122,7 @@ function seed(): Db {
     { id: 'c-nazli', family_id: F, name: 'Nazlı', avatar: 'flamingo', gender: 'kız', birthday: '2018-04-12', age_band: 'A', user_id: 'demo-child', coins_spent: 15, created_at: ago(9000) },
     { id: 'c-arven', family_id: F, name: 'Arven', avatar: 'keçi', gender: 'erkek', birthday: '2020-09-03', user_id: null, created_at: ago(8000) },
   );
+  db.child_push_settings = db.children.map(childPushOn);
   const task = (id: string, title: string, emoji: string, skill: string, start: number, recurring: boolean, reminder: string | null, review: boolean, kids: [string, string, number][]) => {
     db.tasks.push({
       id, family_id: F, title, emoji, skill, description: '', start_date: day(start), recurring, end_date: null, reminder,
@@ -495,6 +499,7 @@ class Query implements PromiseLike<{ data: any; error: Err; count?: number }> {
         if (i >= 0 && this.op === 'upsert') rows[i] = { ...rows[i], ...r };
         else if (i >= 0) return { data: null, error: { message: 'Bu kayıt zaten var.' } };
         else rows.push(r);
+        if (this.table === 'children' && i < 0) (db.child_push_settings ??= []).push(childPushOn(r));
       }
     }
     if (this.op === 'update') rows.filter(hit).forEach((r) => Object.assign(r, this.payload));
