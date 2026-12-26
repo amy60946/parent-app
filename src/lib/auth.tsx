@@ -19,6 +19,7 @@ import { clearPendingInvite } from './pendingInvite';
 import { clearPendingClinicInvite } from './clinicInvite';
 import { clearPendingGuestCode } from './guestPass';
 import { socialText } from './socialAccount';
+import { noResponse } from './oneTimeFetch';
 import { APP_AUTH_URL, AUTH_WEB_URL, LINK_EXPIRED, LINK_INVALID, appLinkFor, createRepeatGuard, isMobileBrowser, parseAuthLink, type GoogleLink, type LinkSource, type OtpLink } from './authLink';
 
 // E-postadaki bağlantıların dönüş adresi (ortak akislar.md 30, 14 Aralık 2026): platformdan bağımsız sabit https adresi
@@ -176,7 +177,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // denetimi 22 Kasım 2026).
   const verifyLink = useCallback(async (link: OtpLink) => {
     const { ok, had } = await allowSwitch();
-    if (!ok) return;
+    if (ok) await openOtp(link, had);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const openOtp = async (link: OtpLink, had: boolean): Promise<void> => {
     try {
       const { data, error } = await supabase.auth.verifyOtp({ token_hash: link.tokenHash, type: link.type });
       if (error) throw error;
@@ -189,10 +192,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         ]);
       }
     } catch (e) {
+      // Sunucuya hiç ulaşılamadı (oneTimeFetch üç kez denedi): bağlantı harcanmadı, kişi e-postaya dönmeden yeniden dener
+      if (noResponse(e)) {
+        return Alert.alert('Bağlantı açılamadı', authErrorText(e), [
+          { text: 'Vazgeç', style: 'cancel' },
+          { text: 'Tekrar dene', onPress: () => { openOtp(link, had); } },
+        ]);
+      }
       const code = (e as { code?: string } | null)?.code;
       Alert.alert('Bağlantı açılamadı', code === 'otp_expired' ? LINK_EXPIRED : authErrorText(e));
     }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  };
 
   // Oturum açıkken Google / Apple yalnız kimlik doğrulamak için açılır (hesap silme): başka hesap seçildiyse hiçbir işlem sürmez
   const leaveOtherAccount = async (before: User | undefined, now: User): Promise<boolean> => {
