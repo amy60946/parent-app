@@ -3,6 +3,7 @@ import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
 import { errorFetch } from './appErrors';
+import { oneTimeFetch } from './oneTimeFetch';
 
 // Değerler proje kökündeki .env dosyasından gelir (bkz. .env.example).
 // Gerçek anahtarları koda veya depoya yazma.
@@ -16,7 +17,9 @@ if (!isSupabaseConfigured) {
 }
 
 export const supabase = createClient(url ?? 'https://ayarlanmadi.supabase.co', key ?? 'ayarlanmadi', {
-  global: { fetch: errorFetch }, // beklenmeyen sunucu hatası kaydı (bayrak kapalıyken yalnız fetch)
+  // errorFetch: beklenmeyen sunucu hatası kaydı (bayrak kapalıyken yalnız fetch). oneTimeFetch: e-posta bağlantısı ve Google / Apple
+  // dönüşü uygulama öne gelince gider, ağ hatasında yeniden denenir
+  global: { fetch: oneTimeFetch(errorFetch, AppState) },
   auth: {
     storage: AsyncStorage,
     autoRefreshToken: true,
