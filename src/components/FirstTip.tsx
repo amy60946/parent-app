@@ -1,10 +1,11 @@
 import React, { useRef, useState } from 'react';
-import { View, Text, Pressable, Modal, StyleSheet } from 'react-native';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { colors, radius, shadow } from '../theme';
 import { Tip } from '../data/rewardTips';
 import { afterModal, useModalOpen } from '../lib/modal';
+import { Modal } from './KeyboardSpace';
 
 const KEY = (k: string) => `tip-${k}`;
 

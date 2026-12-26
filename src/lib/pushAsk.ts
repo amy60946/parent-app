@@ -17,3 +17,8 @@ const TABS = ['Ben', 'Maceralar', 'Gelişim', 'Aile', 'Uzmanım'];
 export type AskPlace = { route?: string; active: boolean; children: number; busy: boolean };
 // busy: rehber, kod adımı ya da başka bir pencere açık
 export const canAskPushHere = (p: AskPlace) => p.active && !p.busy && p.children > 0 && !!p.route && TABS.includes(p.route);
+
+// İzin durumu. Android 13+ izin hiç sorulmadan önce de "denied" döndürür (bildirimler kapalı sayılır); sistem penceresi hâlâ
+// açılabiliyorsa (canPrompt) sorulmamış sayılır. Yoksa ön soru hiç çıkmaz, ayarlar da kişiyi boşuna telefon ayarlarına yollar.
+export const permissionState = (status: string, canPrompt = false): 'granted' | 'denied' | 'undetermined' =>
+  status === 'granted' ? 'granted' : status === 'undetermined' || canPrompt ? 'undetermined' : 'denied';

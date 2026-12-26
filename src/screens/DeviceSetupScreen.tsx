@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, Pressable, ScrollView, Modal, Alert, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, Pressable, ScrollView, Alert, StyleSheet, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, glass, shadow } from '../theme';
@@ -13,6 +13,7 @@ import { genitive, joinNames } from '../lib/tr';
 import { useModalOpen } from '../lib/modal';
 import { errorText } from '../lib/errors';
 import { tap } from '../lib/haptics';
+import { Modal } from '../components/KeyboardSpace';
 
 // Kurulumdan sonra ilk iş: çocuğun cihazını kur (kullanıcı kararı 27 Ekim 2026; ortak/sozlesme/akislar.md 16 adım 13).
 // Pencerede üç adımlı "Oyunu indir" kartı (ortak akislar.md 32, 14 Aralık 2026; önceki "Başka cihaz / Bu cihaz" seçimi ve

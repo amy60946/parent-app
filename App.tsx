@@ -14,6 +14,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Ionicons } from '@expo/vector-icons';
 import { columnLayout } from './src/components/Column';
 import ScreenGuard from './src/components/ScreenGuard';
+import { KeyboardSpace } from './src/components/KeyboardSpace';
 import LiquidTabBar from './src/components/LiquidTabBar';
 import { StoreProvider, useStore } from './src/store';
 import { createRepeatGuard, type LinkSource } from './src/lib/authLink';
@@ -468,11 +469,13 @@ export default function App() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <ScreenGuard>
-          <AuthProvider>
-            <Root />
-          </AuthProvider>
-        </ScreenGuard>
+        <KeyboardSpace>
+          <ScreenGuard>
+            <AuthProvider>
+              <Root />
+            </AuthProvider>
+          </ScreenGuard>
+        </KeyboardSpace>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
