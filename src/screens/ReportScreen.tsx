@@ -1,18 +1,25 @@
-import React from 'react';
-import { View, Text, ScrollView, StyleSheet, ActivityIndicator, Pressable, useWindowDimensions } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Alert, View, Text, ScrollView, StyleSheet, ActivityIndicator, Pressable, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { useCached } from '../lib/cached';
 import { colors, radius, glass } from '../theme';
 import { IconButton } from '../components/ui';
 import { COLUMN } from '../components/Column';
 import { Report, ReportSection, familyReport } from '../lib/reports';
 import { BarsChart, DumbbellChart, SeriesChart } from '../components/ReportCharts';
+import Sheet from '../components/Sheet';
 import { errorText } from '../lib/errors';
+import { tap } from '../lib/haptics';
+import { afterModal } from '../lib/modal';
+import { ReportCard, reportLayout } from '../lib/reportLayout';
+import { CAN_SHARE, cleanReports, printReport } from '../lib/reportPrint';
 import { formatTR, toISO } from '../dates';
 
 // Uzmandan gelen rapor, uygulama içi sayfa (kullanıcı kararı 23 Kasım 2026; içerik şeması v1, ortak öneri 20261123100000).
 // Telefonda büyük yazı; tablo dar ekranda satır kartlarına dönüşür (her satır: sütun adı · değer). İlk açılışta "görüldü" yazılır.
 // v2 (rapor Aşama 1b, 2 Aralık 2026; ortak rapor.md §6.3): grafik bölümleri ReportCharts ile; bilinmeyen bölüm başlık + metin karşılığı.
+// Düzen (26 Aralık 2026): sıra ve kartlar src/lib/reportLayout.ts; "Yazdır / PDF" aynı düzeni A4'e basar (reportHtml.ts, reportPrint.ts).
 export const reportPeriod = (start: string | null | undefined, end: string | null | undefined) =>
   start && end ? (start === end ? formatTR(start) : `${formatTR(start)} – ${formatTR(end)}`) : '';
 export const reportDate = (createdAt: string) => formatTR(toISO(new Date(createdAt)));
@@ -29,9 +36,38 @@ export default function ReportScreen({ navigation, route }: any) {
   const load = r.reload;
 
   const c = report?.content;
+  const ready = !!report && !!c && c.v >= 1;
+  const groups = ready ? reportLayout(c.v, c.sections) : [];
+  const lines = report ? [
+    [c?.childName || report.childName, reportPeriod(c?.period?.start ?? report.periodStart, c?.period?.end ?? report.periodEnd)].filter(Boolean).join(' · '),
+    [report.clinicianName, reportDate(report.createdAt)].filter(Boolean).join(' · '),
+  ] : [];
+
+  const [ask, setAsk] = useState(false);
+  const [making, setMaking] = useState(false);
+  const busy = useRef(false);
+  useEffect(() => cleanReports, []);
+  const print = async (how: 'print' | 'share') => {
+    if (busy.current || !report || !c) return;
+    busy.current = true; setMaking(true);
+    try {
+      await printReport({ title: report.title, lines, groups, footer: c.footer }, how);
+    } catch {
+      Alert.alert('PDF hazırlanamadı', 'Biraz sonra yeniden dene.');
+    } finally { busy.current = false; setMaking(false); }
+  };
+  const choose = (how: 'print' | 'share') => { tap(); setAsk(false); afterModal(() => { print(how); }); }; // iOS: önce sayfa kapanır
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <View style={styles.header}><IconButton name="chevron-back" label="Geri" onPress={() => navigation.goBack()} /></View>
+      <View style={styles.header}><IconButton name="chevron-back" label="Geri" onPress={() => navigation.goBack()} />
+        {ready && (
+          <Pressable onPress={() => { tap(); if (CAN_SHARE) setAsk(true); else print('print'); }} disabled={making} style={styles.print}
+            accessibilityRole="button" accessibilityLabel="Yazdır ya da PDF olarak kaydet" accessibilityState={{ disabled: making, busy: making }}>
+            {making ? <ActivityIndicator size="small" color={colors.ink} /> : <Ionicons name="print-outline" size={18} color={colors.ink} />}
+            <Text style={styles.printText}>Yazdır / PDF</Text>
+          </Pressable>
+        )}
+      </View>
       <ScrollView contentContainerStyle={styles.pad}>
         {report === undefined && <ActivityIndicator color={colors.ink} style={{ marginTop: 40 }} />}
         {!!error && (
@@ -44,30 +80,55 @@ export default function ReportScreen({ navigation, route }: any) {
           <>
             <View style={{ gap: 6 }}>
               <Text style={styles.title} accessibilityRole="header">{report.title}</Text>
-              <Text style={styles.meta}>
-                {[c?.childName || report.childName, reportPeriod(c?.period?.start ?? report.periodStart, c?.period?.end ?? report.periodEnd)].filter(Boolean).join(' · ')}
-              </Text>
-              <Text style={styles.meta}>{[report.clinicianName, reportDate(report.createdAt)].filter(Boolean).join(' · ')}</Text>
+              {lines.map((l, i) => !!l && <Text key={i} style={styles.meta}>{l}</Text>)}
             </View>
             {!c || c.v < 1 ? (
               <Text style={styles.body}>Bu rapor Moyo'nun yeni bir sürümünde açılabiliyor. Uygulamayı güncelleyip yeniden dene.</Text>
             ) : (
               <>
-                {c.sections.map((s, i) => <Section key={i} s={s} wide={wide} />)}
+                {groups.map((g, i) => (
+                  <React.Fragment key={i}>
+                    {!!g.title && <Text style={styles.group} accessibilityRole="header">{g.title}</Text>}
+                    {g.cards.map((k, j) => <Card key={j} c={k} wide={wide} />)}
+                  </React.Fragment>
+                ))}
                 {!!c.footer && <Text style={styles.footer}>{c.footer}</Text>}
               </>
             )}
           </>
         )}
       </ScrollView>
+      <Sheet visible={ask} title="Yazdır / PDF" onClose={() => setAsk(false)}>
+        <Pressable onPress={() => choose('share')} style={[styles.choice, styles.main]} accessibilityRole="button">
+          <Ionicons name="document-outline" size={20} color={colors.onInk} />
+          <Text style={[styles.choiceText, { color: colors.onInk }]}>PDF kaydet ya da paylaş</Text>
+        </Pressable>
+        <Pressable onPress={() => choose('print')} style={styles.choice} accessibilityRole="button">
+          <Ionicons name="print-outline" size={20} color={colors.ink} />
+          <Text style={styles.choiceText}>Yazdır</Text>
+        </Pressable>
+      </Sheet>
     </SafeAreaView>
+  );
+}
+
+function Card({ c, wide }: { c: ReportCard; wide: boolean }) {
+  return (
+    <View style={styles.card}>
+      {(!!c.title || !!c.sub) && (
+        <View style={{ gap: 2 }}>
+          {!!c.title && <Text style={styles.h} accessibilityRole="header">{c.title}</Text>}
+          {!!c.sub && <Text style={styles.label}>{c.sub}</Text>}
+        </View>
+      )}
+      {c.parts.map((s, i) => <Section key={i} s={s} wide={wide} />)}
+    </View>
   );
 }
 
 function Section({ s, wide }: { s: ReportSection; wide: boolean }) {
   return (
-    <View style={styles.card}>
-      {!!s.title && <Text style={styles.h} accessibilityRole="header">{s.title}</Text>}
+    <>
       {s.type === 'text' && s.body.split(/\n{2,}/).map((p, i) => <Text key={i} style={styles.body}>{p.trim()}</Text>)}
       {s.type === 'kv' && s.rows.map(([k, v], i) => (
         <View key={i} style={[styles.kv, i > 0 && styles.sep]}>
@@ -102,7 +163,7 @@ function Section({ s, wide }: { s: ReportSection; wide: boolean }) {
           ))}
         </View>
       )))}
-    </View>
+    </>
   );
 }
 
@@ -123,7 +184,13 @@ function Table({ s }: { s: Extract<ReportSection, { type: 'table' }> }) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  header: { paddingHorizontal: 12, paddingVertical: 8 },
+  header: { paddingHorizontal: 12, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  print: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 16, borderRadius: radius.pill, backgroundColor: colors.card },
+  printText: { fontSize: 15, fontWeight: '700', color: colors.ink },
+  choice: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 52, paddingHorizontal: 16, borderRadius: radius.pill, backgroundColor: colors.inset },
+  main: { backgroundColor: colors.ink },
+  choiceText: { fontSize: 16, fontWeight: '700', color: colors.ink, flexShrink: 1 },
+  group: { fontSize: 20, lineHeight: 26, fontWeight: '800', color: colors.text, marginTop: 8, marginBottom: -4 },
   pad: { padding: 20, paddingTop: 4, gap: 16, paddingBottom: 48 },
   title: { fontSize: 24, lineHeight: 30, fontWeight: '800', color: colors.text },
   meta: { fontSize: 14, color: colors.muted },
