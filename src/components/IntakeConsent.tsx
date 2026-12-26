@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius } from '../theme';
+import { BehaviorTopicsBox } from './BehaviorTopics';
 import Info from './Info';
 import Sheet from './Sheet';
 import { useStore } from '../store';
@@ -44,6 +45,7 @@ export function AskIntakeConsent({ child, busy, onYes, onSkip }: { child: string
           </View>
         ))}
       </Info>
+      <BehaviorTopicsBox />
       <View style={styles.buttons}>
         <Pressable onPress={onSkip} disabled={busy} accessibilityRole="button" style={[styles.button, { backgroundColor: colors.card }]}>
           <Text style={[styles.buttonText, { color: colors.text }]}>Atla</Text>

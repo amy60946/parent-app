@@ -716,6 +716,12 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
     }
     return { data: { on, available: on || flag, version: V, title: 'Kampanya ve yenilikler', body: 'Tanıtım ve kampanya e-postaları. İstediğin an kapatabilirsin.' }, error: null };
   }
+  // Davranış konuları izni (önizleme; sunucu işlevi henüz yok): localStorage 'demo-topics' = '1' iken görünür
+  if (name === 'behavior_topic_consent' || name === 'behavior_topic_consent_set') {
+    const KEY = `demo-topics-on:${sess()?.user.id}`;
+    if (name === 'behavior_topic_consent_set') { if (args.p_on) localStorage.setItem(KEY, '1'); else localStorage.removeItem(KEY); }
+    return { data: { available: localStorage.getItem('demo-topics') === '1', on: !!localStorage.getItem(KEY) }, error: null };
+  }
   // Tanışmadaki dokuz sorunun izni (ortak öneri 20261224200000): önizlemede bayrak localStorage 'demo-intake-consent' = '1' iken açık
   if (name === 'intake_consents' || name === 'intake_consent_set') {
     const uid = sess()?.user.id;
