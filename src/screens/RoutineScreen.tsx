@@ -124,7 +124,7 @@ export default function RoutineScreen({ navigation, route }: any) {
         <View style={styles.timed}>
           <View style={styles.timedRow}>
             <Text style={[styles.h, { flex: 1 }]}>Saatleri ekle</Text>
-            <Info title="Saatler" text="Yakın saatteki adımlar için çocuğuna tek hatırlatma gider. Yaptığı adım hatırlatılmaz. Saatinden önce yaparsa küçük bir ek ödül alır. Çocuğa bildirim açık olmalı." />
+            <Info title="Saatler" text="Her rutin için günde tek hatırlatma gider. Yaptığı adım hatırlatılmaz. Saatinden önce yaparsa küçük bir ek ödül alır. Çocuğa bildirim açık olmalı." />
             <Toggle value={timed} onChange={setTimed} />
           </View>
           {timed && (

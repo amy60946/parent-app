@@ -28,7 +28,7 @@ fi
 [ -d "$WORK/node_modules/expo-blur" ] || (cd "$WORK" && npm install "expo-blur@$(node -e 'console.log(require("expo/bundledNativeModules.json")["expo-blur"] || "latest")')" >/dev/null)
 [ -d "$WORK/node_modules/expo-sharing" ] || (cd "$WORK" && npm install "expo-sharing@$(node -e 'console.log(require("expo/bundledNativeModules.json")["expo-sharing"] || "latest")')" >/dev/null)
 # Google / Apple ile giriş (23 Aralık 2026; akislar.md 33) ve rutin çizelgesi (22 Aralık 2026)
-for p in expo-web-browser expo-apple-authentication expo-crypto expo-print react-native-webview; do
+for p in expo-web-browser expo-apple-authentication expo-crypto expo-print react-native-webview expo-intent-launcher; do
   [ -d "$WORK/node_modules/$p" ] || (cd "$WORK" && npm install "$p@$(node -e 'console.log(require("expo/bundledNativeModules.json")[process.argv[1]] || "latest")' "$p")" >/dev/null)
 done
 # site/build.sh aynı Expo projesini kullanır: yalnız hazırlık

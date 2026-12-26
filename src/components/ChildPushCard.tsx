@@ -106,13 +106,13 @@ export function ChildPushCard({ childId, linked }: { childId: string; linked: bo
               <InfoTitle
                 title="Hatırlatmalar"
                 style={styles.sub}
-                info="Bir adıma hatırlatma saati seçersen o saatte çocuğuna nazik bir hatırlatma gider. Adımı daha önce yaptıysa ya da saat sessiz saatlere denk geliyorsa gitmez. Yakın saatteki adımlar tek hatırlatmada toplanır. Hatırlatmaya rağmen uzun süre yapılmayan adımın hatırlatması seyrekleşir ve sana haber veririz."
+                info="Her rutin için günde tek hatırlatma gider; rutine bağlı olmayan adımlar kendi saatinde hatırlatılır. Yaptığı adım hatırlatılmaz, sessiz saatte hatırlatma gitmez. Uzun süre yapılmayan adımın hatırlatması seyrekleşir ve sana haber veririz."
               />
               <View style={{ gap: 6 }}>
-                <Text style={styles.label}>Günlük hatırlatma</Text>
+                <Text style={styles.label}>Rutine bağlı olmayan adımlar</Text>
                 <Segmented options={CAP_OPTIONS} value={String(data.reminderCap) as '1' | '2' | '3'}
                   onChange={(v) => saveReminders({ ...data, reminderCap: Number(v) as 1 | 2 | 3 })} />
-                <Text style={styles.cap}>Gün içinde çocuğuna gidebilecek hatırlatma miktarı.</Text>
+                <Text style={styles.cap}>Bu adımlar için gün içinde gidebilecek hatırlatma miktarı.</Text>
               </View>
               <View style={styles.head}>
                 <View style={{ flex: 1 }}>
