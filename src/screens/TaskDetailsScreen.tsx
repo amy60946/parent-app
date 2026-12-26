@@ -15,7 +15,9 @@ import { dayToShow, scheduleProblem } from '../lib/taskSchedule';
 import { tick, tap } from '../lib/haptics';
 import { useOneShot } from '../lib/once';
 import { fetchChildPush } from '../lib/childPushData';
-import { quietConflicts } from '../lib/childPush';
+import { ChildPush, quietConflicts } from '../lib/childPush';
+import { routineTimed, shiftedPart, shiftPatches, shiftTimes } from '../lib/shiftTimes';
+import ShiftTimes from '../components/ShiftTimes';
 
 type Row = { on: boolean; difficulty: Difficulty; coins: string };
 
@@ -99,6 +101,39 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
       }
     } catch { /* ayar okunamazsa uyarı yok; kayıt etkilenmez */ }
   };
+  // Ekli rutinde bütün saatleri birlikte kaydırma: öteki adımlar da Kaydet'e basınca, bu adımla aynı kayıtta değişir
+  const others = editing ? routineTimed(tasks, editing.id, todayISO()) : [];
+  const [shift, setShift] = useState(0);
+  const canShift = (min: number) => (!reminder || !!shiftTimes([reminder], min)) && !!shiftTimes(others.map((t) => t.reminder!), shift + min);
+  const shiftAll = (min: number) => {
+    if (!canShift(min)) return;
+    setShift(shift + min);
+    if (!reminder) return;
+    const to = shiftTimes([reminder], min)![0];
+    setReminder(to);
+    setDayPart(shiftedPart(dayPart, reminder, to) as TaskDayPart | 'any');
+  };
+  const routineTimes = [...(reminder ? [reminder] : []), ...(shiftTimes(others.map((t) => t.reminder!), shift) ?? [])].sort();
+  // Kaydırınca sessiz saate düşen adım olursa satırın altında uyarı (her dokunuşta pencere açılmaz)
+  const [push, setPush] = useState<Record<string, ChildPush>>({});
+  const shiftable = others.length > 0;
+  useEffect(() => {
+    if (!shiftable) return;
+    let live = true;
+    Promise.all(children.map(async (c) => [c.id, await fetchChildPush(c.id)] as const))
+      .then((l) => { if (live) setPush(Object.fromEntries(l)); })
+      .catch(() => { /* okunamazsa uyarı yok */ });
+    return () => { live = false; };
+  }, [shiftable, children]);
+  const quietAt = (time: string | undefined, kidIds: string[], t: { recurring: boolean; repeatKind: RepeatKind; repeatDays: number[]; startDate: string }) => {
+    const weekday = !t.recurring ? fromISO(t.startDate).getDay() % 6 !== 0
+      : t.repeatKind === 'weekly' && t.repeatDays.length ? t.repeatDays.some((d) => d <= 5) : true;
+    return time ? quietConflicts(time, children.filter((c) => kidIds.includes(c.id)).map((c) => ({ name: c.name, push: push[c.id] })), weekday) : [];
+  };
+  const quietNames = !shift ? [] : [...new Set([
+    ...quietAt(reminder, children.filter((c) => rowOf(c.id).on).map((c) => c.id), { recurring, repeatKind, repeatDays, startDate }),
+    ...others.flatMap((t) => quietAt(shiftTimes([t.reminder!], shift)?.[0], t.assignments.map((a) => a.childId), t)),
+  ])];
   const [requiresReview, setRequiresReview] = useState(editing?.requiresReview ?? true);
   const [saveTemplate, setSaveTemplate] = useState(false);
   const [category, setCategory] = useState<Category>('home'); // yeni özel görevde beceri buradan gelir
@@ -137,6 +172,10 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
     const problem = scheduleProblem({ startDate, recurring, repeatKind, repeatDays, endDate: recurring ? endDate : undefined });
     if (problem) return Alert.alert(problem.title, problem.message);
 
+    // Form açıkken başka biri saatleri değiştirdiyse ve artık sığmıyorsa yarım kayıt yapılmaz
+    const also = shift ? shiftPatches(others, shift) : [];
+    if (!also) return Alert.alert('Saatler kaydırılamadı', 'Rutindeki bir adımın saati bu arada değişti. Ekranı kapatıp yeniden dene.');
+
     // Ebeveyn atamaları görevle tek işlemde (sunucu destekliyorsa); eski sunucuda ayrıca yazılır
     const parentsSaved = (ids: string[], server: boolean) =>
       ids.forEach((id) => (server ? pt.applyAssigns(id, parentList) : pt.saveAssigns(id, parentList)));
@@ -157,7 +196,7 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
       if (editing) {
         // Tekrarlayan görevde tek kayıt güncellenir; her güne yansır.
         // Ebeveyn atamaları yüklenmeden kaydedilirse onlara dokunulmaz
-        updateTask(editing.id, { ...common, title: title.trim() }, pt.ready && prowsReady && prowsTouched ? { parents: parentList, parentsSaved } : {});
+        updateTask(editing.id, { ...common, title: title.trim() }, { also, ...(pt.ready && prowsReady && prowsTouched ? { parents: parentList, parentsSaved } : {}) });
       } else if (isCustom) {
         if (saveTemplate) {
           addCustomTemplate({ title: title.trim(), emoji: '⭐', category, difficulty: assignments[0]?.difficulty ?? parentList[0].difficulty });
@@ -376,9 +415,18 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 20, marginBottom: 8 }}>
           <Text style={{ fontSize: 13, fontWeight: '600', color: colors.muted }}>Hatırlatma saati (isteğe bağlı)</Text>
-          <Info title="Hatırlatma saati" text="Bu saatte çocuğuna nazik bir hatırlatma gider (Çocuğa bildirim açıksa; adımı daha önce yaptıysa gitmez). Saatten önce yapan çocuk küçük bir ek ödül alır. Boş bırakırsan hatırlatma gitmez." />
+          <Info title="Hatırlatma saati" text="Bu saatte çocuğuna hatırlatma gider. Yaptığı adım hatırlatılmaz. Saatinden önce yaparsa küçük bir ek ödül alır. Çocuğa bildirim açık olmalı." />
         </View>
         <DateField mode="time" value={reminder} onChange={pickReminder} placeholder="Saat seç (ör. 19:00)" clearable />
+        {shiftable && (
+          <View style={styles.shift}>
+            <ShiftTimes label="Bütün saatleri kaydır" sub={`${routineTimes.length} adım · ${routineTimes[0]}–${routineTimes[routineTimes.length - 1]}`} can={canShift} onShift={shiftAll} />
+            {shift !== 0 && <Text style={[styles.sub, { marginTop: 0 }]}>Kaydedince öteki adımların saati de değişir.</Text>}
+            {quietNames.length > 0 && (
+              <Text style={[styles.sub, { marginTop: 0, color: colors.medium.fg }]}>Sessiz saatlere denk gelen adım var ({quietNames.join(', ')}): hatırlatma gitmez.</Text>
+            )}
+          </View>
+        )}
 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 20, marginBottom: 8 }}>
           <Text style={{ fontSize: 13, fontWeight: '600', color: colors.muted }}>Günün bölümü</Text>
@@ -465,6 +513,7 @@ const styles = StyleSheet.create({
   input: { letterSpacing: 0, backgroundColor: colors.card, borderRadius: radius.md, padding: 14, fontSize: 15, color: colors.text },
   coinBox: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.inset, borderRadius: radius.sm, paddingHorizontal: 12, height: 40 },
   sub: { fontSize: 12, color: colors.muted, marginTop: 6, marginBottom: 6 },
+  shift: { backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 14, marginTop: 8, ...glass.card },
   switchRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: radius.md, padding: 14, ...glass.card },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.bg, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 28 },
   cta: { height: 52, borderRadius: radius.pill, backgroundColor: colors.cta, alignItems: 'center', justifyContent: 'center' },
