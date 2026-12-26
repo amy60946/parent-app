@@ -376,7 +376,7 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 20, marginBottom: 8 }}>
           <Text style={{ fontSize: 13, fontWeight: '600', color: colors.muted }}>Hatırlatma saati (isteğe bağlı)</Text>
-          <Info title="Hatırlatma saati" text="Bu saatte çocuğuna nazik bir hatırlatma gider (Çocuğa bildirim açıksa; adımı daha önce yaptıysa gitmez). Saatten önce yapan çocuk küçük bir ek ödül alır. Boş bırakırsan hatırlatma gitmez." />
+          <Info title="Hatırlatma saati" text="Bu saatte çocuğuna hatırlatma gider. Yaptığı adım hatırlatılmaz. Saatinden önce yaparsa küçük bir ek ödül alır. Çocuğa bildirim açık olmalı." />
         </View>
         <DateField mode="time" value={reminder} onChange={pickReminder} placeholder="Saat seç (ör. 19:00)" clearable />
 

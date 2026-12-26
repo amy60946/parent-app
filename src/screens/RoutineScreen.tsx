@@ -17,6 +17,7 @@ import { tick, tap } from '../lib/haptics';
 import { useOneShot } from '../lib/once';
 import { fetchChildPush } from '../lib/childPushData';
 import { ChildPush, quietConflicts } from '../lib/childPush';
+import { SHIFT_MIN, shiftTimes } from '../lib/shiftTimes';
 
 type Row = { on: boolean; title: string; time: string };
 
@@ -47,6 +48,8 @@ export default function RoutineScreen({ navigation, route }: any) {
   };
 
   const set = (i: number, patch: Partial<Row>) => setRows((p) => p.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  const shifted = (min: number) => shiftTimes(rows.map((x) => x.time), min);
+  const shiftAll = (min: number) => { const t = shifted(min); if (t) { tick(); setRows((p) => p.map((x, i) => ({ ...x, time: t[i] }))); } };
   const toggleKid = (id: string) => setKids((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   const count = rows.filter((x, i) => x.on && x.title.trim() && items[i]).length;
 
@@ -117,10 +120,26 @@ export default function RoutineScreen({ navigation, route }: any) {
           </View>
         )}
 
-        <View style={styles.timedRow}>
-          <Text style={[styles.h, { flex: 1 }]}>Saatleri ekle</Text>
-          <Info title="Saatler" text="Bu saatte çocuğuna nazik bir hatırlatma gider (Çocuğa bildirim açıksa; adımı daha önce yaptıysa gitmez). Saatten önce yapan çocuk küçük bir ek ödül alır. Kapatırsan adımlar gün içinde herhangi bir saatte yapılabilir ve hatırlatma gitmez." />
-          <Toggle value={timed} onChange={setTimed} />
+        <View style={styles.timed}>
+          <View style={styles.timedRow}>
+            <Text style={[styles.h, { flex: 1 }]}>Saatleri ekle</Text>
+            <Info title="Saatler" text="Yakın saatteki adımlar için çocuğuna tek hatırlatma gider. Yaptığı adım hatırlatılmaz. Saatinden önce yaparsa küçük bir ek ödül alır. Çocuğa bildirim açık olmalı." />
+            <Toggle value={timed} onChange={setTimed} />
+          </View>
+          {timed && (
+            <View style={[styles.timedRow, styles.shiftRow]}>
+              <Text style={styles.shiftLabel}>Bütün saatleri kaydır</Text>
+              {[-SHIFT_MIN, SHIFT_MIN].map((min) => {
+                const off = !shifted(min);
+                return (
+                  <Pressable key={min} disabled={off} onPress={() => shiftAll(min)} hitSlop={{ top: 6, bottom: 6 }} style={[styles.shift, off && { opacity: 0.4 }]}
+                    accessibilityRole="button" accessibilityState={{ disabled: off }} accessibilityLabel={`Bütün saatleri ${SHIFT_MIN} dakika ${min < 0 ? 'geri' : 'ileri'} al`}>
+                    <Text style={styles.shiftText}>{min < 0 ? '−' : '+'}{SHIFT_MIN} dk</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
         </View>
 
         <View style={{ gap: 8 }}>
@@ -198,7 +217,12 @@ const styles = StyleSheet.create({
   h: { fontSize: 14, fontWeight: '700', color: colors.text },
   kid: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 4, paddingRight: 12, height: 36, borderRadius: radius.pill, backgroundColor: colors.card, borderWidth: 1, borderColor: 'transparent' },
   kidOn: { backgroundColor: colors.sel },
-  timedRow: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 10, ...glass.card },
+  timed: { backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 14, ...glass.card },
+  timedRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10 },
+  shiftRow: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
+  shiftLabel: { flex: 1, fontSize: 13, color: colors.muted },
+  shift: { height: 36, minWidth: 72, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.inset, borderRadius: radius.pill, paddingHorizontal: 12 },
+  shiftText: { fontSize: 13, fontWeight: '700', color: colors.text },
   item: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 10, ...glass.card },
   check: { width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: colors.faint, alignItems: 'center', justifyContent: 'center' },
   checkOn: { backgroundColor: colors.sel, borderColor: colors.sel },
