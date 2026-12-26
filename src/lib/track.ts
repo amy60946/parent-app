@@ -4,12 +4,14 @@ import { supabase } from './supabase';
 import { uuid } from './uuid';
 import { createOutbox, sendResult } from './outbox';
 import { errorScreen, flushErrors, setErrorSender } from './appErrors';
+import { createScreenLog } from './screenLog';
 
 // Birinci taraf kullanım kaydı (ortak/sozlesme/akislar.md 9): oturum + olay adı ve küçük, kimlik dışı alanlar.
 // Kişisel veri ya da serbest metin (ad, not, mesaj, gözlem içeriği) asla gönderilmez. Hata kullanıcıya gösterilmez.
 const APP = 'parent';
 const version = Constants.expoConfig?.version ?? undefined;
 const platform = Platform.OS;
+const COUNT_VERSION = 2; // sayım sürümü (akislar.md 9.2): panel yeni satırların oranını yalnız bunu gönderen hesaplara böler
 let sessionId = uuid();
 type Ev = { event: string; props: Record<string, string | number | boolean>; session_id: string; at: string };
 const outbox = createOutbox<Ev>(async (batch) => {
@@ -39,14 +41,16 @@ export function track(event: string, props: Props = {}) {
   outbox.push({ event, props: clean, session_id: sessionId, at: new Date().toISOString() });
 }
 
+const screens = createScreenLog((event) => track(event));
+
 export const flush = () => outbox.flush();
 
 // Açılışta ve öne gelişte oturum (sunucu dakikada en çok bir oturum sayar)
 export async function trackSession() {
   if (Date.now() - lastSession < 60000) return;
   lastSession = Date.now();
+  track('app.open', { cv: COUNT_VERSION }); // istekten önce: oturumun ilk satırı olsun
   try { await supabase.rpc('track_session', { p_app: APP, p_platform: platform, p_version: version }); } catch {}
-  track('app.open');
 }
 
 // Oturum açıkken bir kez çağrılır: öne gelişte oturum, arka plana geçişte gönderim
@@ -54,24 +58,22 @@ export function startTracking() {
   sessionId = uuid();
   trackSession();
   flushErrors();
+  let away = false; // iOS'ta izin penceresi ve bildirim merkezi de 'active' yollar; yalnız arka plandan dönüş yeni oturumdur
   const sub = AppState.addEventListener('change', (s) => {
-    if (s === 'active') { sessionId = uuid(); trackSession(); flushErrors(); }
-    else if (s === 'background') flush();
+    if (s === 'background') { away = true; flush(); }
+    else if (s === 'active' && away) {
+      away = false;
+      sessionId = uuid();
+      trackSession();
+      screens.resume();
+      flushErrors();
+    }
   });
-  return () => { sub.remove(); flush(); };
+  return () => { sub.remove(); screens.reset(); flush(); };
 }
 
-// Ekran adları (sekme adları Türkçe; olay adında ASCII)
-const screenName: Record<string, string> = {
-  Maceralar: 'tasks', İnceleme: 'review', Gelişim: 'progress', Aile: 'family',
-  CreateTask: 'create_task', TaskDetails: 'task_details', Chat: 'chat', Notifications: 'notifications',
-  Abc: 'observation', Rewards: 'rewards', Paywall: 'paywall',
-};
-let lastScreen = '';
+// Açık ekran (adlar ve kural screenLog.ts)
 export function trackScreen(route?: string) {
   errorScreen(route);
-  const name = route && screenName[route];
-  if (!name || name === lastScreen) return;
-  lastScreen = name;
-  track(`screen.${name}`);
+  screens.show(route);
 }
