@@ -23,7 +23,7 @@ type Row = {
   enabled?: boolean | null; quiet_from?: string | null; quiet_to?: string | null; school_quiet?: boolean | null;
   reminder_cap?: number | null; reminders_paused_until?: string | null;
 };
-/** Tablo satırı (yoksa null) → ayar; satır yoksa varsayılan (kapalı) */
+/** Tablo satırı (yoksa null) → ayar; satır yoksa kapalı (sunucu da öyle sayar; her çocuğun satırı açık olarak sunucuda yazılır) */
 export function fromRow(r: Row | null, remindersReady = true): ChildPush {
   if (!r) return { ...CHILD_PUSH_DEFAULT, remindersReady };
   const cap = r.reminder_cap === 1 || r.reminder_cap === 2 || r.reminder_cap === 3 ? r.reminder_cap : CHILD_PUSH_DEFAULT.reminderCap;

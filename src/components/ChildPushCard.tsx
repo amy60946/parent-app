@@ -12,8 +12,8 @@ import { errorText } from '../lib/errors';
 import { track } from '../lib/track';
 import { ChildPush, isPaused, quietProblem, PAUSE_MAX_DAYS, SCHOOL_FROM, SCHOOL_TO } from '../lib/childPush';
 
-// Aile › çocuk: "Çocuğa bildirim" (K7 B; ortak akislar.md "Çocuğa push"). Varsayılan kapalı; açılınca Moyo Oyun
-// çocuğun cihazında BİR KEZ bildirim izni ister (kullanıcı 19 Aralık 2026: "bildirim izni ilk açılırsa gelsin").
+// Aile › çocuk: "Çocuğa bildirim" (K7 B; ortak akislar.md "Çocuğa push"). Varsayılan AÇIK (Oguz kararı 26 Aralık 2026; satırı sunucu
+// yazar, ortak 20261227100000_child_push_default_on.sql); ebeveyn buradan kapatır. Telefon iznini çocuk oyundaki kısa soruda verir.
 // Sessiz saatlerde (gece + isteğe bağlı hafta içi okul saati) bildirim gitmez. Kural src/lib/childPush.ts.
 // Hatırlatmalar (ortak akislar.md "Çocuğa hatırlatma", kullanıcı kararı 19 Aralık 2026): günlük sınır (Az / Dengeli / Daha çok = 1 / 2 / 3)
 // ve "Hatırlatmaları duraklat" (tarih dahil, en çok 90 gün). Ekran metninde sayı / sıklık yazılmaz (Koordinatör notu).
@@ -67,7 +67,7 @@ export function ChildPushCard({ childId, linked }: { childId: string; linked: bo
           <InfoTitle
             title="Çocuğa bildirim"
             style={styles.h}
-            info="Kapalıyken çocuğuna hiç bildirim gitmez. Açarsan Moyo Oyun, çocuğunun cihazında bir kez bildirim izni ister. Bildirimler kısa ve sakindir; görev adı ya da not içermez. Sessiz saatlerde bildirim gitmez, haber oyunu açınca görünür. İstediğin an kapatabilirsin; kapatınca o cihaz bildirim almaz."
+            info="Moyo Oyun çocuğuna kısa ve sakin haberler, seçtiğin saatte de hatırlatma gönderir; görev adı ya da not içermez. Bildirim gelmesi için çocuğunun telefonunda da izin verilmiş olmalı. Sessiz saatlerde bildirim gitmez, haber oyunu açınca görünür. Kapatırsan çocuğuna hiç bildirim gitmez."
           />
         </View>
         {data === undefined ? (
