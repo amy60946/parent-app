@@ -29,6 +29,7 @@ test('biten rutin: onay bekleyen yoksa yapılamayan adımlar, varsa İnceleme', 
     ['Tabs', { screen: 'Maceralar', params: { date, filter: 'declined' } }]);
   assert.equal(declinedTarget('routine_done', { date, declined: 1, pending: 4 }, today), null);
   assert.equal(declinedTarget('routine_done', { date, pending: 0 }, today), null);
+  assert.equal(declinedTarget('day_complete', { date, declined: 1, pending: 2, unanswered: 3 }, today), null); // akşam özeti: İnceleme ya da günün adımları
 });
 
 test('diğer bildirimlerin yönlendirmesine karışmaz', () => {

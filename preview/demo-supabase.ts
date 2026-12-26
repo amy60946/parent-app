@@ -687,13 +687,18 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
     return { data: { child_id: r.child_id, enabled: r.enabled, reminder_cap: cap, reminders_paused_until: until }, error: null };
   }
   // Bildirim ayarları (ortak akislar.md 25 "5a"): önizlemede bu sekmede localStorage'da
-  if (name === 'parent_notification_prefs' || name === 'parent_notification_prefs_set') {
+  if (name === 'parent_notification_prefs' || name === 'parent_notification_prefs_set' || name === 'parent_notification_mode_set') {
     const KEY = 'demo-notification-prefs';
-    let p: Row = { step_done: true, day_complete: true, tips: true, retry_done: true }; // retry_done: ortak öneri 20261201110000
+    let p: Row = { step_done: true, day_complete: true, tips: true, retry_done: true, routine_mode: 'each', step_mode: 'each' }; // retry_done: ortak öneri 20261201110000, seçimler: 20261226120000
     try { p = { ...p, ...(JSON.parse(localStorage.getItem(KEY) || 'null') ?? {}) }; } catch {}
     if (name === 'parent_notification_prefs_set') {
       if (!['step_done', 'day_complete', 'tips', 'retry_done'].includes(args.p_key)) return { data: null, error: { message: 'Geçersiz bildirim ayarı' } };
       p[args.p_key] = !!args.p_on;
+      try { localStorage.setItem(KEY, JSON.stringify(p)); } catch {}
+    }
+    if (name === 'parent_notification_mode_set') {
+      p[args.p_key] = args.p_mode;
+      p.step_done = p.routine_mode !== 'off' || p.step_mode !== 'off';
       try { localStorage.setItem(KEY, JSON.stringify(p)); } catch {}
     }
     return { data: p, error: null };

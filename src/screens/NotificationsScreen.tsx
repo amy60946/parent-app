@@ -33,6 +33,10 @@ export function notificationTarget(n: Pick<AppNotification, 'kind' | 'data'>): [
   const declined = declinedTarget(n.kind, n.data ?? {}, todayISO());
   if (declined) return declined;
   const childId = n.data?.child_id;
+  // Akşam gelen gün özeti (yanıtsız adım kalmış olabilir, akislar.md 25): onay bekleyen yoksa o günün adımları
+  if (n.kind === 'day_complete' && n.data?.unanswered !== undefined && !(Number(n.data?.pending) > 0)) {
+    return ['Tabs', { screen: 'Maceralar', params: n.data?.date ? { date: n.data.date } : undefined }];
+  }
   if (n.kind === 'task_done' || n.kind === 'day_complete' || n.kind === 'routine_done') return ['Review']; // günün ve rutinin özeti (akislar.md 25 "5a")
   // Yarım kalan rutin (akşam özeti): onay bekleyen varsa İnceleme, yoksa o günün adımları
   if (n.kind === 'routine_left') {
