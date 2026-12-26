@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Modal, Platform, ScrollView, View, Text, Pressable, StyleSheet, useWindowDimensions, ViewStyle, StyleProp } from 'react-native';
+import { Platform, ScrollView, View, Text, Pressable, StyleSheet, useWindowDimensions, ViewStyle, StyleProp } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -10,6 +10,7 @@ import { useParentTasks } from '../parentTasks';
 import { useModalOpen } from '../lib/modal';
 import { useStore } from '../store';
 import { dative } from '../lib/tr';
+import { Modal } from './KeyboardSpace';
 
 // İlk kullanım rehberi (kullanıcı onayı 26 Ekim 2026, tasarım G1 "numaralı dokunuş yolu"):
 // gerçek ekranın sade kopyası karartılır, dokunulacak yerler altın halka + 1 → 2 → 3 sırasıyla gösterilir.

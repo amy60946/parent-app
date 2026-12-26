@@ -88,6 +88,9 @@ export default function NotificationSettingsScreen({ navigation }: any) {
     } else if (Platform.OS === 'android' && on && r !== 'ok') {
       setPush(false);
       Alert.alert('Bildirimler bu cihazda açılamadı', 'Biraz sonra tekrar dene.');
+    } else if (r === 'ok') { // sistem penceresi kapanırken okunan eski izin anahtarı kapatmış olabilir
+      setPush(true);
+      setDenied(false);
     }
   };
 

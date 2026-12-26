@@ -1,10 +1,11 @@
 import React from 'react';
-import { View, Text, Pressable, Modal, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, Text, Pressable, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, shadow } from '../theme';
 import { IconButton } from './ui';
 import { useKeyboardHeight } from '../lib/useKeyboardHeight';
 import { useModalOpen } from '../lib/modal';
+import { Modal, useAndroidKeyboard } from './KeyboardSpace';
 
 // Alttan açılan sayfa. Klavye açılınca sayfa klavyenin üstüne çıkar ve içerik
 // kaydırılabilir kalır; yazılan alan her zaman görünür.
@@ -15,7 +16,8 @@ export default function Sheet({ visible, title, onClose, children, header, foote
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const kb = useKeyboardHeight();
-  const maxScroll = Math.max(160, height - kb - insets.top - (footer ? 270 : 190));
+  const android = useAndroidKeyboard();
+  const maxScroll = Math.max(160, height - (kb || android) - insets.top - (footer ? 270 : 190));
 
   useModalOpen(visible); // açıkken modal ekran açılamaz (lib/modal whenNoModal)
   return (

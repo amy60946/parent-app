@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { View, Text, Pressable, Modal, StyleSheet, ActivityIndicator, Alert, Platform } from 'react-native';
+import { View, Text, Pressable, StyleSheet, ActivityIndicator, Alert, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, shadow } from './theme';
@@ -9,6 +9,7 @@ import { track } from './lib/track';
 import { MODAL_GAP, useModalOpen } from './lib/modal';
 import { genitive } from './lib/tr';
 import { errorText } from './lib/errors';
+import { Modal } from './components/KeyboardSpace';
 
 // Veli onayı (hukuk/50 §1.3): Pofi Adası'nı bağlamadan önce (giriş kodu ya da QR gösterilmeden) GameApp koşulları
 // veli tarafından çocuk adına kabul edilir; aydınlatma kutusuz satır. Sunucuda işlev yoksa ya da onay güncelse hemen geçer.

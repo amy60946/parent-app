@@ -1,9 +1,10 @@
 import React, { useRef, useState } from 'react';
-import { Modal, Pressable, Text, View, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { Pressable, Text, View, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, shadow } from '../theme';
 import { useModalOpen } from '../lib/modal';
 import { BottomFade } from './Glass';
+import { Modal } from './KeyboardSpace';
 
 // "i" düğmesi: uzun açıklama ekranda yazılmaz, ilgili başlığın/eylemin yanındaki i'ye dokununca açılır.
 // Ekranda yalnız çok önemli bilgi kısa cümleyle kalır; ayrıntısı burada.

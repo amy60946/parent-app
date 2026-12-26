@@ -11,7 +11,7 @@ import SessionChangeSheet from './SessionChangeSheet';
 import { ClinicLink } from '../lib/clinic';
 import {
   Session, Slot, SESSIONS_KEY, readSessions, refreshSessions, respondSession, respondOffer, bookingSlots, bookSlot, sessionError, syncSessionReminders,
-  whenLabel, dayLabel, hhmm, placeLabel, STATUS_LABEL, sessionIcs, feeLabel, FEE_NOTE, withdrawSessionChange, optionLabel, ChangeRequest,
+  whenLabel, dayLabel, hhmm, placeLabel, STATUS_LABEL, sessionEvent, sessionIcs, feeLabel, FEE_NOTE, withdrawSessionChange, optionLabel, ChangeRequest,
 } from '../lib/sessions';
 import { shareCalendarFile } from '../lib/calendarFile';
 import { track } from '../lib/track';
@@ -119,7 +119,7 @@ export default function SessionsSection({ links, childName, highlight }: {
     else Alert.alert('Teklifi istemiyor musun?', 'Saat başka bir aileye açılabilir.', [{ text: 'Vazgeç', style: 'cancel' }, { text: 'İstemiyorum', onPress: go }]);
   };
   const ics = async (s: Session) => {
-    try { await shareCalendarFile('randevu.ics', sessionIcs(s)); track('session.ics'); }
+    try { await shareCalendarFile('randevu.ics', sessionIcs(s), sessionEvent(s)); track('session.ics'); }
     catch (e) {
       if (Platform.OS !== 'android') {
         Alert.alert('Takvime eklenemedi', errorText(e));

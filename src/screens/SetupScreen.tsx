@@ -27,6 +27,7 @@ import { clearPendingClinicInvite, getPendingClinicInvite } from '../lib/clinicI
 import { hintOf, errorText } from '../lib/errors';
 import { useSetup } from '../setupContext';
 import { useKeyboardHeight } from '../lib/useKeyboardHeight';
+import { useAndroidKeyboard } from '../components/KeyboardSpace';
 import ChildAvatarPicker, { LocalPhoto } from '../components/ChildAvatarPicker';
 import { uploadChildPhoto } from '../lib/avatarPhoto';
 import { tick, tap } from '../lib/haptics';
@@ -423,7 +424,8 @@ function ChildForm({ first, onSaved, onBack }: { first: boolean; onSaved: (id: s
   const pickGender = (g: 'kız' | 'erkek' | undefined) => { setGender(g); if (!touched.current && !photo) setAvatarState(defaultChildAvatar(g)); };
   const [busy, setBusy] = useState(false);
   const [picking, setPicking] = useState(false); // doğum günü seçicisi açıkken Kaydet gizli, seçici görünür kaydırılır
-  const kb = useKeyboardHeight(); // klavye açıkken de Kaydet gizli: klavyenin üstüne binip formu kapatmasın (geri bildirim 28 Ekim)
+  const ios = useKeyboardHeight(), android = useAndroidKeyboard();
+  const kb = ios || android; // klavye açıkken de Kaydet gizli: klavyenin üstüne binip formu kapatmasın (geri bildirim 28 Ekim)
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const save = async () => {
     const nm = name.trim();

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Modal, View, Text, Pressable, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, Pressable, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius } from '../theme';
@@ -9,6 +9,7 @@ import { track } from '../lib/track';
 import { useModalOpen } from '../lib/modal';
 import { useFlag } from '../clientConfig';
 import { PARENT_PAYWALL_FLAG } from '../lib/billing';
+import { Modal } from './KeyboardSpace';
 
 // Kayıttan hemen sonra tek ekran: "Kodun var mı?" (Life360 düzeni; kullanıcı kararı 26 Ekim 2026, "B").
 // Uzman kodu → davet ekranı, eşin kodu → aileye katılım, kod yok → ilk kullanım rehberi.
