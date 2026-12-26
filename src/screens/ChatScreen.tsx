@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, TextInput, Pressable, FlatList, Modal, Image, Alert, StyleSheet } from 'react-native';
+import { View, Text, TextInput, Pressable, FlatList, Image, Alert, StyleSheet } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import {
   useAudioRecorder, useAudioRecorderState, useAudioPlayer, useAudioPlayerStatus,
@@ -19,6 +19,7 @@ import { useNotifications } from '../notifications';
 import { useModalOpen } from '../lib/modal';
 import { errorText } from '../lib/errors';
 import { tap } from '../lib/haptics';
+import { Modal } from '../components/KeyboardSpace';
 
 export const mmss = (ms: number) => {
   const t = Math.max(0, Math.round(ms / 1000));

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, Pressable, ScrollView, TextInput, Modal, Alert, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, Pressable, ScrollView, TextInput, Alert, StyleSheet, ActivityIndicator } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import ReanimatedSwipeable, { SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
@@ -27,6 +27,7 @@ import { formatTR, toISO } from '../dates';
 import { afterModal, useModalOpen } from '../lib/modal';
 import { tick, tap } from '../lib/haptics';
 import { useOnce } from '../lib/once';
+import { Modal } from '../components/KeyboardSpace';
 
 // İlk açılışta 3 adımlık "kullanıyormuş gibi" tur (kullanıcı isteği 3 Kasım 2026: uzun açıklama yerine); ⓘ yeniden açar.
 // Coin / Güneş Taşı bilgi notu (hukuk/50 §8) turun son kartında.

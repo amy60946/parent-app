@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ASK_GAP_MS, canAskPushHere, pushAskDue } from '../src/lib/pushAsk.ts';
+import { ASK_GAP_MS, canAskPushHere, permissionState, pushAskDue } from '../src/lib/pushAsk.ts';
 
 const now = Date.UTC(2026, 11, 26);
 
@@ -21,4 +21,11 @@ test('yalnız ana sekmelerde, çocuk varken ve başka pencere yokken sorulur', (
   assert.equal(canAskPushHere({ ...ok, children: 0 }), false);
   assert.equal(canAskPushHere({ ...ok, busy: true }), false);
   assert.equal(canAskPushHere({ ...ok, active: false }), false);
+});
+
+test('Android 13+: hiç sorulmamış izin "denied" gelse de sorulabilir sayılır', () => {
+  assert.equal(permissionState('denied', true), 'undetermined');
+  assert.equal(permissionState('denied', false), 'denied');
+  assert.equal(permissionState('undetermined'), 'undetermined');
+  assert.equal(permissionState('granted', true), 'granted');
 });

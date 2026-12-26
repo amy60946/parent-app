@@ -1,9 +1,10 @@
 import React from 'react';
-import { View, Text, Pressable, Modal, StyleSheet } from 'react-native';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, shadow } from '../theme';
 import { useModalOpen } from '../lib/modal';
 import { tap } from '../lib/haptics';
+import { Modal } from './KeyboardSpace';
 
 // Ortada kısa bilgi kartı: simge, başlık, bir-iki cümle, ana eylem ve isteğe bağlı ikinci bağlantı.
 // Bildirim izni ön sorusu ve ilk onay kutlaması için (kullanıcı isteği 27 Ekim 2026).
