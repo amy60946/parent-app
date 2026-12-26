@@ -10,7 +10,7 @@ export type ChildPush = {
 };
 
 export const CHILD_PUSH_DEFAULT: ChildPush = {
-  enabled: false, quietFrom: '20:30', quietTo: '08:00', schoolQuiet: true, reminderCap: 2, pausedUntil: null, remindersReady: true,
+  enabled: false, quietFrom: '20:30', quietTo: '07:00', schoolQuiet: true, reminderCap: 2, pausedUntil: null, remindersReady: true,
 };
 export const PAUSE_MAX_DAYS = 90;
 export const SCHOOL_FROM = '08:00';
@@ -61,7 +61,7 @@ export function inQuiet(time: string, s: Pick<ChildPush, 'quietFrom' | 'quietTo'
   return night || school;
 }
 
-/** Kısa özet: "20:30–08:00 · hafta içi okul saatleri" */
+/** Kısa özet: "20:30–07:00 · hafta içi okul saatleri" */
 export function quietSummary(s: ChildPush): string {
   return `${s.quietFrom}–${s.quietTo}${s.schoolQuiet ? ` · hafta içi ${SCHOOL_FROM}–${SCHOOL_TO}` : ''}`;
 }

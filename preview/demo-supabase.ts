@@ -39,7 +39,7 @@ const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart
 const day = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
 const ago = (min: number) => new Date(Date.now() - min * 60e3).toISOString();
 // Çocuğa bildirim açık gelir (ortak öneri 20261227100000_child_push_default_on.sql): çocuk eklenince satırı yazılır
-const childPushOn = (c: Row): Row => ({ child_id: c.id, family_id: c.family_id, enabled: true, quiet_from: '20:30:00', quiet_to: '08:00:00',
+const childPushOn = (c: Row): Row => ({ child_id: c.id, family_id: c.family_id, enabled: true, quiet_from: '20:30:00', quiet_to: '07:00:00',
   school_quiet: true, reminder_cap: 2, reminders_paused_until: null, updated_by: null, updated_at: now() });
 
 /* ---------- Örnek ebeveyn dersleri (yalnız önizleme; gerçek içerik sonra, ortak akislar.md 22) ---------- */
@@ -664,7 +664,7 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
   if (name === 'parent_set_child_push') {
     const fam = me?.family_id;
     if (!db.children.some((c: Row) => c.id === args.p_child && c.family_id === fam)) return { data: null, error: { message: 'Çocuk bulunamadı' } };
-    const from = args.p_quiet_from ?? '20:30', to = args.p_quiet_to ?? '08:00';
+    const from = args.p_quiet_from ?? '20:30', to = args.p_quiet_to ?? '07:00';
     if (from === to) return { data: null, error: { message: 'Sessiz saat aralığı geçersiz' } };
     const rows: Row[] = (db.child_push_settings ??= []);
     const i = rows.findIndex((x) => x.child_id === args.p_child);
@@ -685,7 +685,7 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
     if (until && (until < today || until > max)) return { data: null, error: { message: 'Duraklatma bugünden en çok 90 gün sonrasına kadar olabilir' } };
     const rows: Row[] = (db.child_push_settings ??= []);
     const i = rows.findIndex((x) => x.child_id === args.p_child);
-    const r = { enabled: false, quiet_from: '20:30:00', quiet_to: '08:00:00', school_quiet: true, ...(rows[i] ?? {}),
+    const r = { enabled: false, quiet_from: '20:30:00', quiet_to: '07:00:00', school_quiet: true, ...(rows[i] ?? {}),
       child_id: args.p_child, family_id: fam, reminder_cap: cap, reminders_paused_until: until, updated_by: uid, updated_at: now() };
     if (i >= 0) rows[i] = r; else rows.push(r);
     save();

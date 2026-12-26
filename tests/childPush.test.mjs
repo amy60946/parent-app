@@ -38,8 +38,10 @@ test('sessiz saat kuralı sunucudaki child_push_quiet ile aynı', () => {
 });
 
 test('özet', () => {
-  assert.equal(quietSummary(CHILD_PUSH_DEFAULT), '20:30–08:00 · hafta içi 08:00–15:30');
-  assert.equal(quietSummary({ ...CHILD_PUSH_DEFAULT, schoolQuiet: false }), '20:30–08:00');
+  assert.equal(quietSummary(CHILD_PUSH_DEFAULT), '20:30–07:00 · hafta içi 08:00–15:30');
+  assert.equal(quietSummary({ ...CHILD_PUSH_DEFAULT, schoolQuiet: false }), '20:30–07:00');
+  assert.equal(inQuiet('07:00', CHILD_PUSH_DEFAULT, true), false); // hazır sabah rutini 07:00'de başlar
+  assert.equal(inQuiet('06:59', CHILD_PUSH_DEFAULT, true), true);
 });
 
 test('duraklatma tarihi dahil', () => {
