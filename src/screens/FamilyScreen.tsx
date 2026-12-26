@@ -140,7 +140,7 @@ function MyProfile() {
       <Text style={styles.h}>Profilim</Text>
       {edit ? (
         <Card style={{ gap: 14 }}>
-          <Text style={styles.cap}>Oyundaki yüzün: Okti</Text>
+          <Text style={styles.cap}>Oyundaki yüzün</Text>
           <ParentAvatarPicker value={draft.avatar} onChange={(a) => setDraft((d) => ({ ...d, avatar: a }))} size={60} />
           <Field label="Takma ad" value={draft.nickname} onChange={(v) => setDraft((d) => ({ ...d, nickname: v }))} placeholder="Çocuğunun sana seslendiği ad" />
           <Field label="İsim" value={draft.name} onChange={(v) => setDraft((d) => ({ ...d, name: v }))} />
@@ -254,7 +254,7 @@ function ChildInfo({ id }: { id: string }) {
         {edit ? (
           <View style={{ gap: 14 }}>
             <Text style={styles.cap}>Avatar: fotoğraflarından seç ya da bir simge</Text>
-            <ChildAvatarPicker avatar={draft.avatar} photo={draft.photo} gender={c.gender}
+            <ChildAvatarPicker avatar={draft.avatar} photo={draft.photo}
               onAvatar={(a) => setDraft((d) => ({ ...d, avatar: a }))} onPhoto={(p) => setDraft((d) => ({ ...d, photo: p }))} />
             <Field label="İsim" value={draft.name} onChange={(v) => setDraft((d) => ({ ...d, name: v }))} />
             <EditButtons onCancel={() => setEdit(false)} onSave={saveEdit} busy={saving} disabled={!draft.name.trim()} />
@@ -533,9 +533,10 @@ function AddSheet({ visible, onClose }: { visible: boolean; onClose: () => void 
   const [gender, setGender] = useState<'kız' | 'erkek'>('kız');
   const [birthday, setBirthday] = useState<string | undefined>();
   const [band, setBand] = useState<AgeBand | null>(null); // null: otomatik
-  const [avatar, setAvatarState] = useState(defaultChildAvatar('kız'));
-  const touched = useRef(false); // avatar elle seçilmediyse cinsiyet değişince o cinsiyetin ilk Okti'si gelir
+  const [avatar, setAvatarState] = useState(() => defaultChildAvatar(children));
+  const touched = useRef(false); // resim elle seçilmediyse kardeşlerde olmayan ilk karakter
   const setAvatar = (a: string) => { touched.current = true; setAvatarState(a); };
+  useEffect(() => { if (visible && !touched.current) setAvatarState(defaultChildAvatar(children)); }, [visible]);
   const [code, setCode] = useState<IssuedCode | undefined>();
   const [busy, setBusy] = useState(false);
   const once = useOnce();
@@ -547,7 +548,7 @@ function AddSheet({ visible, onClose }: { visible: boolean; onClose: () => void 
   };
 
   const close = () => { setName(''); setBirthday(undefined); setBand(null); setCode(undefined); setKind('child'); setPhoto(null);
-    setGender('kız'); setAvatarState(defaultChildAvatar('kız')); touched.current = false; onClose(); };
+    setGender('kız'); touched.current = false; onClose(); };
 
   // Aynı ad uyarısı (akislar.md 10 adım 6c): uzmanın bekleyen davetinde ya da ailede bu adda çocuk varsa önce sor
   const save = async () => {
@@ -602,12 +603,12 @@ function AddSheet({ visible, onClose }: { visible: boolean; onClose: () => void 
       {kind === 'child' ? (
         <>
           <Text style={styles.cap}>Avatar</Text>
-          <ChildAvatarPicker avatar={avatar} photo={photo} onAvatar={setAvatar} onPhoto={setPhoto} gender={gender} />
+          <ChildAvatarPicker avatar={avatar} photo={photo} onAvatar={setAvatar} onPhoto={setPhoto} />
           <Field label="İsim" value={name} onChange={setName} placeholder="Çocuğunun adı" />
           <View>
             <Text style={[styles.cap, { marginBottom: 6 }]}>Cinsiyet</Text>
             <Segmented options={[{ id: 'kız', label: 'Kız' }, { id: 'erkek', label: 'Erkek' }]} value={gender}
-              onChange={(g) => { setGender(g); if (!touched.current && !photo) setAvatarState(defaultChildAvatar(g)); }} />
+              onChange={(g) => { setGender(g); }} />
           </View>
           <View>
             <Text style={[styles.cap, { marginBottom: 6 }]}>Doğum günü (isteğe bağlı)</Text>

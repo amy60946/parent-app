@@ -175,7 +175,7 @@ function TabRing({ index }: { index: number }) {
   );
 }
 
-// Üst satırdaki kişi: gerçek avatar görseli (Okti) + ad
+// Üst satırdaki kişi: gerçek profil resmi + ad
 function Person({ x, id, label, labelColor = colors.text }: { x: number; id: string; label: string; labelColor?: string }) {
   return (
     <View style={{ position: 'absolute', left: x, top: 56, alignItems: 'center', gap: 4 }}>
@@ -185,7 +185,7 @@ function Person({ x, id, label, labelColor = colors.text }: { x: number; id: str
   );
 }
 
-// Örnek aile: ebeveyn Okti anne, çocuk Nazlı (görseller uygulamadakiyle aynı)
+// Örnek aile: ebeveyn Çiçekli Okti, çocuk Nazlı (görseller uygulamadakiyle aynı)
 const PARENT_FACE = 'okti_anne_1';
 const CHILD_FACE = 'okti_kiz_4';
 

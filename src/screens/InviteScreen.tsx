@@ -62,9 +62,10 @@ export default function InviteScreen({ navigation, route }: any) {
   const [more, setMore] = useState(false);
   const [birthday, setBirthday] = useState<string | undefined>();
   const [gender, setGender] = useState<'kız' | 'erkek' | undefined>();
-  const [avatar, setAvatarState] = useState(defaultChildAvatar());
-  const touched = useRef(false); // avatar elle seçilmediyse cinsiyet seçilince o cinsiyetin ilk Okti'si
+  const [avatar, setAvatarState] = useState(() => defaultChildAvatar(children));
+  const touched = useRef(false); // resim elle seçilmediyse kardeşlerde olmayan ilk karakter
   const setAvatar = (a: string) => { touched.current = true; setAvatarState(a); };
+  useEffect(() => { if (!touched.current) setAvatarState(defaultChildAvatar(children)); }, [children]);
   const [picked, setPicked] = useState<string[]>(first.picked);
   const [history, setHistory] = useState(false); // açık rıza önceden işaretli olamaz (ortak hukuk/README.md sorun 1)
   const [agreed, setAgreed] = useState(false);
@@ -296,14 +297,14 @@ export default function InviteScreen({ navigation, route }: any) {
                       </View>
                       <View style={{ flexDirection: 'row', gap: 8 }}>
                         {(['kız', 'erkek'] as const).map((g) => (
-                          <Pressable key={g} onPress={() => { tick(); const v = gender === g ? undefined : g; setGender(v); if (!touched.current) setAvatarState(defaultChildAvatar(v)); }}
+                          <Pressable key={g} onPress={() => { tick(); const v = gender === g ? undefined : g; setGender(v); }}
                             style={[styles.chip, gender === g && styles.chipOn]}>
                             <Text style={[styles.chipText, gender === g && { color: colors.onSel }]}>{g === 'kız' ? 'Kız' : 'Erkek'}</Text>
                           </Pressable>
                         ))}
                       </View>
                       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ gap: 10 }}>
-                        {(gender === 'erkek' ? [...childAvatars.slice(6), ...childAvatars.slice(0, 6)] : childAvatars).map((a) => (
+                        {childAvatars.map((a) => (
                           <Pressable key={a.id} onPress={() => { if (avatar !== a.id) tick(); setAvatar(a.id); }} accessibilityLabel={a.name} accessibilityState={{ selected: avatar === a.id }}>
                             <Avatar id={a.id} size={46} ring={avatar === a.id} />
                           </Pressable>
