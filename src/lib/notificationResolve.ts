@@ -14,7 +14,8 @@ export function resolvedIds(items: AppNotification[], event: Event): number[] {
     // (mesajları başka ebeveyn ya da başka cihaz okumuş olsa da).
     if (event.kind === 'thread') return kind === 'message';
     if (data.date !== event.date) return false;
-    if (kind === 'day_complete') return !event.pending;
+    // Rutin bildirimlerini (routine_done, routine_left) rutinin son kararı kapatır: onu sunucu yapar, burada en geç gün bitince
+    if (kind === 'day_complete' || kind === 'routine_done' || kind === 'routine_left') return !event.pending;
     return (kind === 'task_done' || kind === 'retry_done') && data.task_id === event.taskId;
   }).map(n => n.id);
 }

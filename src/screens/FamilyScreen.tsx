@@ -16,7 +16,7 @@ import { GameSetupCard } from '../components/GameSetupCard';
 import { ChildPushCard } from '../components/ChildPushCard';
 import Onboarding from '../components/Onboarding';
 import Info, { InfoTitle } from '../components/Info';
-import CodeEntry, { CodeResult } from '../components/CodeEntry';
+import CodeEntry, { CodeResult, codeSource } from '../components/CodeEntry';
 import { messagePreview } from './ChatScreen';
 import { defaultChildAvatar, parentAvatarId } from '../data/avatars';
 import ParentAvatarPicker from '../components/ParentAvatarPicker';
@@ -487,7 +487,7 @@ function CodeSheet({ visible, onClose }: { visible: boolean; onClose: () => void
     <Sheet visible={visible} title="Kod gir" onClose={onClose}>
       <View style={{ gap: 14 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Text style={{ flex: 1, fontSize: 13, color: colors.muted }}>Uzmanından, eşinden ya da bir aileden aldığın kod</Text>
+          <Text style={{ flex: 1, fontSize: 13, color: colors.muted }}>{codeSource(paywall)}</Text>
           <Info title="Hangi kod?" text={'Uygulama kodun kimden geldiğini kendisi anlar.\n\n• Uzman kodu (6 karakter): uzmanın davet ekranı açılır; onaylarsan çocuğunun rutinleri onunla paylaşılır.\n• Eşinin kodu (6 karakter): aynı aileye katılırsın. Eşin kodu Aile › + › Ebeveyn bölümünden üretir; kod 15 dakika geçerlidir.' + (paywall ? "\n• Aile davet kodu (8 karakter): seni davet eden aileden; deneme süresi 7 gün uzar. Moyo'ya yeni başlayan ailelerde (deneme süresi içinde) geçerlidir." : '')} />
         </View>
         <CodeEntry onResult={done} />

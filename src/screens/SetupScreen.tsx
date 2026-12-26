@@ -10,7 +10,7 @@ import { PARENT_PAYWALL_FLAG } from '../lib/billing';
 import { Avatar } from '../components/ui';
 import DateField from '../components/DateField';
 import Info from '../components/Info';
-import CodeEntry, { CodeResult } from '../components/CodeEntry';
+import CodeEntry, { CodeResult, codeSource } from '../components/CodeEntry';
 import { useStore } from '../store';
 import { useAuth } from '../lib/auth';
 import { track } from '../lib/track';
@@ -33,7 +33,7 @@ import { tick, tap } from '../lib/haptics';
 import { useReduceMotion } from '../lib/motion';
 
 // İlk kurulum (kullanıcı kararları 27 Ekim 2026; ortak/sozlesme/akislar.md 16):
-// aile soruları → sıradaki (çocuğunu ekle / kodum var) → çocuk (uzman daveti ya da form) → çocuk soruları → çocukların
+// aile soruları → sıradaki (çocuğunu ekle / davet kodum var) → çocuk (uzman daveti ya da form) → çocuk soruları → çocukların
 // → hazırlanıyor → seni nasıl görsün → tanıdık mı ×3 → uygulama. Eşinin koduyla katılan çocuk adımlarını görmez.
 // Uzman davetiyle (bağlantı ya da kayıttan önce yazılan kod) gelen aile önce "Uzman bağla"yı görür. Bağlanınca (kullanıcı kararı
 // 3 Kasım 2026; benchmark NN/g: kısa, atlanabilir, nedeni söylenen sorular) "Aileni tanıyalım" sorulur: Başlayalım → aile soruları →
@@ -154,7 +154,7 @@ export default function SetupScreen({ navigation, route }: any) {
     return (
       <Center icon="people-outline" title="Şimdi aileni ekleyelim" text="Sonra başka çocuk da ekleyebilirsin."
         primary={{ label: 'Çocuğunu ekle', onPress: addChild, busy }}
-        secondary={{ label: 'Kodum var', onPress: () => setPhase('join') }}
+        secondary={{ label: 'Davet kodum var', onPress: () => setPhase('join') }}
         onBack={() => setPhase('family')} />
     );
   }
@@ -166,7 +166,7 @@ export default function SetupScreen({ navigation, route }: any) {
             <Text style={styles.title}>Kodu yaz</Text>
             <Info title="Hangi kod?" text={'Eşin Moyo\'da Aile › + › Ebeveyn bölümünden 6 haneli bir kod üretir; bu kodla aynı aileye katılırsın, çocuklar ve rutinler ortak olur. Uzmanından kod aldıysan onu da buraya yazabilirsin.' + (referral ? '\n\nBir aile sana 8 karakterli davet kodu gönderdiyse onu yaz: ücretsiz deneme süresi 7 gün uzar.' : '')} />
           </View>
-          <Text style={[styles.text, { textAlign: 'center' }]}>Eşinden, uzmanından ya da bir aileden aldığın kod</Text>
+          <Text style={[styles.text, { textAlign: 'center' }]}>{codeSource(referral)}</Text>
           <CodeEntry onResult={onCode} autoFocus />
         </View>
       </Shell>

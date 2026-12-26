@@ -22,7 +22,7 @@ const icon: Record<string, keyof typeof Ionicons.glyphMap> = {
   lesson_assigned: 'school-outline', training_assigned: 'school-outline', training_mastered: 'ribbon-outline', training_reminder: 'alarm-outline',
   session_scheduled: 'calendar-outline', session_changed: 'calendar-outline', session_cancelled: 'calendar-outline', session_offer: 'calendar-outline',
   session_change_kept: 'calendar-outline', session_change_expired: 'calendar-outline', session_note: 'chatbox-ellipses-outline',
-  day_complete: 'checkmark-done-outline', nudge: 'bulb-outline', report_shared: 'document-text-outline',
+  day_complete: 'checkmark-done-outline', routine_done: 'checkmark-done-outline', routine_left: 'time-outline', nudge: 'bulb-outline', report_shared: 'document-text-outline',
   target_behavior_added: 'pulse-outline', task_undone: 'arrow-undo-outline', reward_canceled: 'gift-outline',
   child_reminder_quiet: 'alarm-outline',
 };
@@ -33,7 +33,16 @@ export function notificationTarget(n: Pick<AppNotification, 'kind' | 'data'>): [
   const declined = declinedTarget(n.kind, n.data ?? {}, todayISO());
   if (declined) return declined;
   const childId = n.data?.child_id;
-  if (n.kind === 'task_done' || n.kind === 'day_complete') return ['Review']; // day_complete: günün özeti (akislar.md 25 "5a")
+  // Akşam gelen gün özeti (yanıtsız adım kalmış olabilir, akislar.md 25): onay bekleyen yoksa o günün adımları
+  if (n.kind === 'day_complete' && n.data?.unanswered !== undefined && !(Number(n.data?.pending) > 0)) {
+    return ['Tabs', { screen: 'Maceralar', params: n.data?.date ? { date: n.data.date } : undefined }];
+  }
+  if (n.kind === 'task_done' || n.kind === 'day_complete' || n.kind === 'routine_done') return ['Review']; // günün ve rutinin özeti (akislar.md 25 "5a")
+  // Yarım kalan rutin (akşam özeti): onay bekleyen varsa İnceleme, yoksa o günün adımları
+  if (n.kind === 'routine_left') {
+    if (Number(n.data?.pending) > 0) return ['Review'];
+    return ['Tabs', { screen: 'Maceralar', params: n.data?.date ? { date: n.data.date } : undefined }];
+  }
   // Çocuk oyunda işaretini geri aldı (task_undone, ortak proposed/20261217100000): onay beklemez, o günün adımları
   if (n.kind === 'task_undone') return ['Tabs', { screen: 'Maceralar', params: n.data?.date ? { date: n.data.date } : undefined }];
   // "Bir daha denedi" (akislar.md 7.1, Moyo Ebeveyn 3): o adımın inceleme ayrıntısı; adım artık beklemiyorsa liste

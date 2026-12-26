@@ -1,7 +1,7 @@
 import 'react-native-gesture-handler';
 import { errorScreen } from './src/lib/appErrors'; // erken alınır: hata dinleyicileri erken kurulsun
 import React from 'react';
-import { Alert, AppState } from 'react-native';
+import { Alert, AppState, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import './src/lib/webAlert';
 import { NavigationContainer, DefaultTheme, createNavigationContainerRef } from '@react-navigation/native';
@@ -55,7 +55,7 @@ import TrainingScreen from './src/screens/TrainingScreen';
 import TrainingPlayerScreen from './src/screens/TrainingPlayerScreen';
 import TrainingTaskScreen, { TrainingTodoScreen } from './src/screens/TrainingTaskScreen';
 import IncidentScreen from './src/screens/IncidentScreen';
-import { whenNoModal } from './src/lib/modal';
+import { modalOpen, whenNoModal } from './src/lib/modal';
 import { SessionReminderSync } from './src/components/SessionsSection';
 import RewardsScreen from './src/screens/RewardsScreen';
 import InviteScreen from './src/screens/InviteScreen';
@@ -79,12 +79,14 @@ import { NotificationsProvider } from './src/notifications';
 import { ParentTasksProvider } from './src/parentTasks';
 import { onNotificationTap, shouldAskPush } from './src/lib/notifications';
 import PushAsk from './src/components/PushAsk';
+import { canAskPushHere } from './src/lib/pushAsk';
 import { clearPendingInvite } from './src/lib/pendingInvite';
 import {
   LoginScreen, SignUpScreen, ForgotPasswordScreen, NewPasswordScreen, LinkConfirmScreen, EmailConfirmedScreen, PasswordChangeScreen, ChildHomeScreen, WelcomeScreen, ExpertAskScreen, ExpertCodeScreen,
 } from './src/screens/AuthScreens';
 
 const Tab = createBottomTabNavigator();
+const PUSH_ASK_CALM = 2500; // ms; ekran açılır açılmaz araya girmesin
 const Stack = createNativeStackNavigator();
 const navRef = createNavigationContainerRef<any>();
 // Giriş ve kayıt tamamlama ekranları: hata kaydında ekran adı (kullanım kaydı oturum açılınca başlar)
@@ -218,6 +220,29 @@ function Main() {
   const afterInvite = React.useRef(false);
   const childCount = React.useRef(children.length);
   childCount.current = children.length;
+  // İzin bu telefonda hiç sorulmadıysa (yeniden kurulum, eski hesapla giriş: rehber açılmaz) ana sekmede kısa bir sakin
+  // andan sonra sorulur; açılışta, öne gelişte ve her ekran değişiminde yeniden bakılır. Sıklık: lib/pushAsk.
+  const askBusy = React.useRef(false);
+  askBusy.current = !!guide || codeStep || pushAsk;
+  const hasChild = children.length > 0;
+  React.useEffect(() => {
+    if (!ready || setup !== 'done' || !hasChild) return;
+    let live = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const here = () => live && canAskPushHere({
+      route: navRef.isReady() ? navRef.getCurrentRoute()?.name : undefined,
+      active: AppState.currentState === 'active', children: childCount.current,
+      busy: askBusy.current || modalOpen() || afterDevice.current || afterInvite.current,
+    });
+    const plan = () => {
+      clearTimeout(timer);
+      timer = setTimeout(async () => { if (here() && (await shouldAskPush()) && here()) setPushAsk(true); }, PUSH_ASK_CALM);
+    };
+    plan();
+    const nav = navRef.addListener('state', plan);
+    const app = AppState.addEventListener('change', (s) => { if (s === 'active') plan(); });
+    return () => { live = false; clearTimeout(timer); nav(); app.remove(); };
+  }, [ready, setup, hasChild]);
   React.useEffect(() => {
     if (!ready || setup !== 'done') return;
     let busy = false;
@@ -390,7 +415,7 @@ function Tracking({ userId }: { userId: string }) {
 }
 
 function Root() {
-  const { session, loading, recovery, passwordChange, childLinking, pendingLink, confirmedEmail } = useAuth();
+  const { session, loading, recovery, passwordChange, childLinking, pendingLink, socialOpening, confirmedEmail } = useAuth();
   if (loading) return <Loading />;
   // E-posta bağlantısı web'de "Devam et"le doğrulanır (ortak akislar.md 30); açık oturum olsa da önce bu ekran
   if (pendingLink) return <LinkConfirmScreen />;
@@ -399,7 +424,13 @@ function Root() {
   if ((recovery || passwordChange) && session) return <NewPasswordScreen />;
   // Bağlantıyla e-posta onaylandı: hesabın e-postası görünür (akislar.md 30, satır 3)
   if (confirmedEmail !== null && session) return <EmailConfirmedScreen />;
-  if (!session) return <AuthFlow />;
+  // Gösterge giriş ekranlarının yerine geçmez, üstünü örter: hata olursa kişi aynı ekranda, yazdıklarıyla kalır
+  if (!session) return (
+    <View style={{ flex: 1 }}>
+      <AuthFlow />
+      {socialOpening && <View style={StyleSheet.absoluteFill} accessibilityViewIsModal><Loading /></View>}
+    </View>
+  );
   return (
     <AccountGate finish={<FinishFlow />}>
     <ClientConfigProvider>

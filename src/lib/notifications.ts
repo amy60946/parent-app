@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from './supabase';
+import { pushAskDue } from './pushAsk';
 
 // Bildirimler: satırları sunucu yazar (ortak/supabase/proposed/20261019130000_notifications.sql);
 // burada yalnız telefonun Apple (APNs) cihaz anahtarı kaydedilir ve uygulama açıkken gelen bildirim gösterilir.
@@ -78,10 +79,7 @@ export async function registerForPush(ask = false): Promise<'ok' | 'denied' | 'u
 const ASK_KEY = 'push-ask';
 export async function shouldAskPush(): Promise<boolean> {
   if (Platform.OS === 'web' || !(await pushEnabled()) || (await pushPermission()) !== 'undetermined') return false;
-  const v = await AsyncStorage.getItem(ASK_KEY);
-  if (!v) return true;
-  const [n, at] = v.split(':').map(Number);
-  return n < 2 && Date.now() - at > 3 * 864e5;
+  return pushAskDue(await AsyncStorage.getItem(ASK_KEY), Date.now());
 }
 export async function notePushAsked() {
   const v = await AsyncStorage.getItem(ASK_KEY);
