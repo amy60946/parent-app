@@ -7,12 +7,17 @@ import { PendingInvite, inviteErrorTitle, openInvite } from '../lib/clinic';
 import { track } from '../lib/track';
 import { GUEST_CODE, redeemGuestPass } from '../lib/guestPass';
 import { tap } from '../lib/haptics';
+import { useFlag } from '../clientConfig';
+import { PARENT_PAYWALL_FLAG } from '../lib/billing';
 
 // Tek kod kutusu (kullanıcı kararı 26 Ekim 2026, "B"): ebeveyn kodun türünü bilmek zorunda değil.
 // 8 karakter: başka bir ailenin hediye ettiği 30 günlük misafir kartı (akislar.md 19). 6 karakter: önce uzman daveti
 // (ClinicApp) denenir; değilse eşin aile kodu (join_family).
 export type CodeResult = { kind: 'invite'; invite: PendingInvite } | { kind: 'accepted'; invite: PendingInvite } | { kind: 'family' }
   | { kind: 'guest'; trialEndsAt: string };
+
+// Kodun kimden geldiği (kod ekranlarının alt başlığı). Aile davet programı kapalıyken (`parent_paywall`) "bir aileden" yazılmaz.
+export const codeSource = (referral: boolean) => referral ? 'Eşinden, uzmanından ya da bir aileden aldığın kod' : 'Eşinden ya da uzmanından aldığın kod';
 
 const NOT_FOUND = 'Kod bulunamadı. Harfleri kontrol et ya da uzmanından/eşinden yeni kod iste.';
 const ask = (title: string, body: string, ok: string) => new Promise<boolean>((res) =>
@@ -48,11 +53,12 @@ export function useRedeemCode() {
 // Kod kutusu + Devam. Hata kutunun altında yazılır (ekran değişmez, ebeveyn aynı yerde düzeltir).
 export default function CodeEntry({ onResult, autoFocus }: { onResult: (r: CodeResult) => void; autoFocus?: boolean }) {
   const redeem = useRedeemCode();
+  const referral = useFlag(PARENT_PAYWALL_FLAG);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>();
   const submit = async () => {
-    if (code.length !== 6 && code.length !== 8) return setError('Kod 6 (aile davet kodunda 8) karakter olmalı.');
+    if (code.length !== 6 && code.length !== 8) return setError(referral ? 'Kod 6 (aile davet kodunda 8) karakter olmalı.' : 'Kod 6 karakter olmalı.');
     setBusy(true);
     setError(undefined);
     try {

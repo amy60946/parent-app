@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius } from '../theme';
 import Info from './Info';
-import CodeEntry, { CodeResult } from './CodeEntry';
+import CodeEntry, { CodeResult, codeSource } from './CodeEntry';
 import { track } from '../lib/track';
 import { useModalOpen } from '../lib/modal';
 import { useFlag } from '../clientConfig';
@@ -27,7 +27,7 @@ export default function CodeStep({ visible, onResult, onSkip }: {
               <Text style={styles.title} accessibilityRole="header">Kodun var mı?</Text>
               <Info title="Hangi kod?" text={'Uzmanın Moyo Uzman\'dan ya da eşin Moyo\'dan 6 haneli bir kod gönderdiyse buraya yaz. Uygulama kodun kimden geldiğini kendisi anlar:\n\n• Uzman kodu: uzmanın davet ekranı açılır, onaylarsan çocuğunun rutinleri onunla paylaşılır.\n• Eşinin kodu: aynı aileye katılırsın, çocuklar ve rutinler ortak olur.' + (referral ? '\n\nBir aile sana 8 karakterli davet kodu gönderdiyse onu da buraya yaz: ücretsiz deneme süresi 7 gün uzar.' : '') + '\n\nKodun yoksa devam et; sonra Aile › Hesap › Kod gir bölümünden de yazabilirsin.'} />
             </View>
-            <Text style={styles.sub}>Uzmanından, eşinden ya da bir aileden aldığın kod</Text>
+            <Text style={styles.sub}>{codeSource(referral)}</Text>
             <View style={{ alignSelf: 'stretch', marginTop: 8, gap: 10 }}>
               <CodeEntry onResult={onResult} />
               {/* Kodu olmayan çoğunluk: düğme Devam'ın hemen altında (kullanıcı geri bildirimi 27 Ekim 2026) */}
