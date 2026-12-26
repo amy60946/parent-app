@@ -1,5 +1,5 @@
 import { shareMessage } from '../lib/shareText';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, Pressable, Linking, StyleSheet, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius } from '../theme';
@@ -15,16 +15,20 @@ import { tap } from '../lib/haptics';
 // tek "App Store" düğmesi oyunu ebeveynin kendi telefonuna indirebiliyordu. Benchmark sözleşmede: Greenlight (tek bağlantı +
 // bilgisayarda QR), Life360 (paylaşım menüsü), Joon (aynı cihaz / başka cihaz).
 //   1 İndir: QR (çocuğun cihazının kamerasıyla) + "Bağlantıyı gönder" + küçük "Bu cihaza indir" — hepsi tek adres (GAME_LINK)
-//   2 Kodu yaz: kod büyük harflerle, kopyala; yanında oyunun giriş ekranının küçük çizimi. Oyundaki "QR okut" için kodun QR'ı
-//     isteğe bağlı açılır (ortak akislar.md 2.0; telefonun kamerasıyla okutulunca da oyun açılır, kod kutuya yazılır)
+//   2 Gir: kod ve oyundaki "QR okut" için kodun QR'ı (ortak akislar.md 2.0; cihazın kamerasıyla okutulunca da oyun açılır, kod
+//     kutuya yazılır). Kod üretilince QR'ı kendiliğinden görünür
+//   Ekranda aynı anda tek QR durur (26 Aralık 2026: tablette giriş yerine indirme karesi okutuluyordu): kod varken indirme QR'ı
+//     "İndirme karesini göster" yazısının arkasındadır; yeni kod gelince yine kodun QR'ı görünür. Süresi dolan kodun QR'ı kalkar (CodeBox)
 //   3 Bağlandı: çocuk bağlanınca kendiliğinden (store'daki bağlanma durumu); bağlı çocukta kart tek satır "<ad> bağlandı",
 //     ikinci cihaz için "Başka bir cihaza da kur" adımları açar
 // Kod üretmeden önce veli onayı çağıranın işidir (hukuk/50 §1.3): onIssue onu da yapar.
 export function GameSetupCard({ name, linked, code, busy, onIssue }: {
   name: string; linked: boolean; code?: IssuedCode; busy?: boolean; onIssue: () => void;
 }) {
-  const [codeQr, setCodeQr] = useState(false);
+  const [downloadQr, setDownloadQr] = useState(false); // kod varken indirme karesi istendi mi
   const [more, setMore] = useState(false);
+  const showDownload = !code || downloadQr;
+  useEffect(() => { setDownloadQr(false); }, [code?.code]);
   const send = () => {
     tap();
     track('device.link_share');
@@ -51,10 +55,18 @@ export function GameSetupCard({ name, linked, code, busy, onIssue }: {
   return (
     <View style={styles.wrap}>
       <Step n={1} title={`Moyo Oyun'u ${genitive(name)} cihazına indir`}>
-        <Text style={styles.text}>Tabletin ya da telefonun kamerasıyla bu kareyi okut.</Text>
-        <View style={styles.qr}>
-          <QrCode value={GAME_LINK} size={152} label="Moyo Oyun indirme bağlantısının QR'ı" />
-        </View>
+        {showDownload ? (
+          <>
+            <Text style={styles.text}>Tabletin ya da telefonun kamerasıyla bu kareyi okut. Bu kare yalnız indirmek içindir; oyuna giriş karesi 2. adımda çıkar.</Text>
+            <View style={styles.qr}>
+              <QrCode value={GAME_LINK} size={152} label="Moyo Oyun indirme bağlantısının QR'ı" />
+            </View>
+          </>
+        ) : (
+          <Pressable onPress={() => setDownloadQr(true)} hitSlop={8} style={{ alignSelf: 'flex-start' }} accessibilityRole="button">
+            <Text style={styles.link}>İndirme karesini göster</Text>
+          </Pressable>
+        )}
         <Pressable onPress={send} style={styles.second} accessibilityRole="button">
           <Ionicons name="share-outline" size={16} color={colors.text} />
           <Text style={styles.secondText}>Bağlantıyı gönder</Text>
@@ -64,15 +76,15 @@ export function GameSetupCard({ name, linked, code, busy, onIssue }: {
         </Pressable>
       </Step>
 
-      <Step n={2} title="Oyunu aç, kodu giriş ekranındaki kutuya yaz">
+      <Step n={2} title="Oyunu aç, giriş karesini okut ya da kodu yaz">
         {code ? (
           <>
             <GameLoginSketch code={code.code} />
-            <CodeBox code={code} busy={busy} onRenew={onIssue} qr={codeQr ? `pofiadasi://baglan?kod=${code.code}` : undefined}
+            <CodeBox code={code} busy={busy} onRenew={onIssue} qr={downloadQr ? undefined : `pofiadasi://baglan?kod=${code.code}`}
               shareText={`${name} için Moyo Oyun giriş kodu: ${code.code} (15 dakika geçerli)`} />
-            {!codeQr && (
-              <Pressable onPress={() => { setCodeQr(true); track('device.code_qr'); }} hitSlop={8} style={{ alignSelf: 'center' }} accessibilityRole="button">
-                <Text style={styles.link}>Oyunda "QR okut"u mu kullanacak? Kodun QR'ını göster</Text>
+            {downloadQr && (
+              <Pressable onPress={() => { setDownloadQr(false); track('device.code_qr'); }} hitSlop={8} style={{ alignSelf: 'center' }} accessibilityRole="button">
+                <Text style={styles.link}>Giriş karesini göster</Text>
               </Pressable>
             )}
           </>
