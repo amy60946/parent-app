@@ -15,7 +15,7 @@ import { TOPICS, TOPICS_LINK, TOPICS_TITLE, TopicsText } from '../data/behaviorT
 
 // ÖNİZLEME (26 Aralık 2026): davranış günlüğü yazılarından konu çıkarma izni. Sunucu işlevleri henüz yok; işlev yokken hiçbir yerde görünmez.
 type Topics = { text: TopicsText | null; on: boolean; answered: boolean };
-const read = (d: any): Topics => ({ text: d?.option === 'A' || d?.option === 'B' ? TOPICS[d.option as 'A' | 'B'] : null, on: d?.on === true, answered: d?.answered === true });
+const read = (d: any): Topics => ({ text: d?.available === true ? TOPICS : null, on: d?.on === true, answered: d?.answered === true });
 async function load(): Promise<Topics> {
   const { data, error } = await supabase.rpc('behavior_topic_consent');
   if (error) { if (isMissingRpc(error)) return read(null); throw error; }
