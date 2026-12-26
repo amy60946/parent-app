@@ -145,7 +145,7 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
   };
   const openPlan = (l: ClinicLink) => navigation.navigate('CarePlan', { linkId: l.linkId, childName: childName(l.childId), clinician: c.name });
 
-  // Başka çocuk: davet ekranıyla aynı bilgi ve onay (ortak hukuk/30, uzman-paylasim-v2), o çocuk seçili açılır
+  // Başka çocuk: davet ekranıyla aynı bilgi ve onay (ortak hukuk/30, uzman-paylasim-v3), o çocuk seçili açılır
   const add = (childId: string) => navigation.navigate('Invite', { add: { clinicId: c.clinicId, childId, clinician: c.name, clinic: c.clinic, title: c.title, verifiedAs: c.verifiedAs } });
 
   // Önceki uzman kayıtlarının bu uzmana aktarımı: açarken açık rıza (uzman-gecis-v1), kapatınca erişim hemen biter

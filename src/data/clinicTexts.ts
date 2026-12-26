@@ -5,7 +5,7 @@
 export const historyConsent = (children: string, clinician: string) =>
   `Çocuğum ${children} için daha önce çalıştığım uzman(lar)ın Moyo Uzman'a girdiği notların, hedeflerin, haftalık değerlendirmelerin, rutin ve adım önerilerinin, aile programının ve benim uygulama kayıtlarımın, takibin kesintisiz sürmesi amacıyla yeni uzmanım ${clinician} ile yalnız okunur olarak paylaşılmasına açık rıza veriyorum. Önceki uzmanın adı ve bilgileri yeni uzmana gösterilmez. Bu izni Uzmanım bölümünden istediğim an geri alabilirim; geri aldığımda erişim hemen sona erer.`;
 
-// Uzmanla paylaşımın onayı (ortak hukuk/30 §1.2, uzman-paylasim-v2 = shareConsent + shareDetails birlikte).
+// Uzmanla paylaşımın onayı (ortak hukuk/30 §1.2, uzman-paylasim-v3 = shareConsent + shareDetails birlikte).
 // Ekranda yalnız cümle durur: ne için, hangi bilgiler (tanımlı terim), kiminle (KVKK md. 3/1-a). Cümledeki altı çizili
 // "açık rıza"ya (SHARE_LINK) dokununca tanım açılır, onay kutusundan önce (Oguz, 24 Aralık 2026). Tanım KAPALI listedir:
 // "bunlarla sınırlı olmamak üzere" yazılmaz (Kurul 20.05.2020, 2020/404: kapsam muğlak kalır, açık rıza geçersiz). Yeni bir kayıt türü
@@ -43,7 +43,12 @@ export const shareDetails = (clinician: string, invited: boolean): ShareDetail[]
   { title: 'Uzman ne yapabilir', text: 'Bu kayıtları değiştiremez; sana öneri, takip planı, randevu ve rapor gönderebilir. Önerileri eklemek senin kararın.' },
   { title: 'Paylaşımı durdurma', text: 'İstediğin an Uzmanım bölümünden durdurabilirsin; erişim hemen biter, uzmanın kendi notları onda kalır.' },
   { title: 'Uzmanın kimliği', text: `Moyo uzmanın kimliğini ve mesleki yetkisini doğrulamaz${invited ? '; davet edenin uzmanın olduğundan emin ol' : ''}.` },
+  { title: 'Moyo ekibi', text: 'Uzmanının sana gönderdiği raporların senin kayıtlarından üretilen kısmını (sayılar, tablolar ve grafikler) en yetkili ekip üyemiz; senin ya da uzmanının destek talebini çözmek, hizmetin düzgün çalışması için bildirilen ya da sistemin bulduğu bir hatayı gidermek, güvenlik ya da kötüye kullanım incelemesi ve kanuni yükümlülük için, uzmanının talimatıyla ve gerekçe yazarak açabilir; her açılış silinemez bir kayda geçer. Uzmanının notları, seans kayıtları ve rapora yazdığı not ve yorum ekibimize gösterilmez. Bu bilgi rızanın parçası değildir; ayrıntısı Ebeveyn Aydınlatma Metni 5.9\'dadır.' },
 ];
+
+// Bilgi satırı (ortak hukuk/30 §1.2, Oguz 26 Aralık 2026): rıza cümlesinden ayrı ve küçük durur, onaya bağlı değildir. Amaçlar tam listedir:
+// "gibi", "vb.", "gerekli durumlarda" yazılmaz (Aydınlatma Tebliği md. 5/1-g).
+export const MOYO_ACCESS = 'Moyo ekibi destek, hata giderme, güvenlik ve kanuni yükümlülük için uzmanının sana gönderdiği raporları açabilir; her açılış kayda geçer.';
 
 // Uzman bağla › "Hayır, kodum yok": ebeveyn uzmanına ClinicApp'i anlatır (paylaşım metni; kişisel veri içermez)
 export const TELL_CLINICIAN = 'Merhaba, çocuğumun günlük rutinlerini ve sorumluluklarını Moyo ile takip ediyorum. Uzman uygulaması Moyo Mercek ile (yalnız benim onayımla) ilerlemesini görebilir, eve program ve rutin önerisi gönderebilirsiniz. Klinik hesabınızı açınca bana bir davet kodu gönderebilir misiniz?';

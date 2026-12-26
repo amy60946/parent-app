@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SHARE_LINK, SHARE_TERM, shareConsent, shareDetails } from '../src/data/clinicTexts.ts';
+import { MOYO_ACCESS, SHARE_LINK, SHARE_TERM, shareConsent, shareDetails } from '../src/data/clinicTexts.ts';
 import { genitive, joinNames } from '../src/lib/tr.ts';
 
 // Metin değişirse onay sürümü de değişir (src/lib/clinic.ts SHARE_CONSENT, ortak hukuk/30)
@@ -34,4 +34,13 @@ test('doğrulama cümlesi: davette ikinci yarısı da var, zaten bağlı uzmanda
   const id = (inv) => shareDetails('D', inv).find((x) => x.title === 'Uzmanın kimliği').text;
   assert.ok(id(true).endsWith('davet edenin uzmanın olduğundan emin ol.'));
   assert.ok(id(false).endsWith('doğrulamaz.'));
+});
+
+test('Moyo ekibi satırı: amaçlar tam liste, rıza cümlesinden ayrı', () => {
+  assert.ok(!/\bgibi\b|vb\.|gerekli durum|açık rıza/.test(MOYO_ACCESS));
+  assert.ok(!shareConsent("Nazlı'nın", 'D', 'K').includes('Moyo ekibi'));
+  for (const inv of [true, false]) {
+    const t = shareDetails('D', inv).find((x) => x.title === 'Moyo ekibi').text;
+    for (const w of ['gerekçe yazarak', 'silinemez bir kayda', 'ekibimize gösterilmez', 'rızanın parçası değildir']) assert.ok(t.includes(w), w);
+  }
 });
