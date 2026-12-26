@@ -91,7 +91,7 @@ export function ChildPushCard({ childId, linked }: { childId: string; linked: bo
             </View>
             <View style={{ flex: 1, gap: 4 }}>
               <Text style={styles.cap}>Bitiş</Text>
-              <DateField mode="time" value={data.quietTo} onChange={(v) => { if (v) save({ ...data, quietTo: v }); }} placeholder="08:00" bg={colors.inset} />
+              <DateField mode="time" value={data.quietTo} onChange={(v) => { if (v) save({ ...data, quietTo: v }); }} placeholder="07:00" bg={colors.inset} />
             </View>
           </View>
           <View style={styles.head}>
