@@ -148,7 +148,7 @@ type Row = Record<string, any>;
 const toChild = (r: Row): Child => ({
   id: r.id,
   name: r.name,
-  avatar: childAvatarId(r.avatar, r.gender), // eski hayvan kimliği → Okti çocuğu (cinsiyete göre; veri değişmez)
+  avatar: childAvatarId(r.avatar, r.gender), // eski hayvan kimliği → bugünkü karşılığı (veri değişmez)
   gender: r.gender ?? undefined,
   birthday: r.birthday ?? undefined,
   ageBand: toAgeBand(r.age_band),

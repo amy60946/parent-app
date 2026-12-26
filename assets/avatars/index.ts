@@ -4,7 +4,12 @@
 // Satır açılınca src/data/avatars.ts emoji yerine bu görseli kullanır.
 // Not: require yolu sabit yazılmalı; olmayan bir dosyayı açmak uygulama derlemesini bozar.
 export const avatarImages: Record<string, number | undefined> = {
-  // Çocuk: Okti'nin çocuk hâli, 6 kız + 6 erkek (kullanıcı isteği 28 Ekim 2026; game-app art/child_avatars)
+  // Oyunun beş arkadaşı, oyundaki modellerden (26 Aralık 2026; README.md)
+  seki: require('./seki.jpg'),
+  okti: require('./okti.jpg'),
+  cit: require('./cit.jpg'),
+  tini: require('./tini.jpg'),
+  komur: require('./komur.jpg'),
   okti_kiz_1: require('./okti_kiz_1.jpg'),
   okti_kiz_2: require('./okti_kiz_2.jpg'),
   okti_kiz_3: require('./okti_kiz_3.jpg'),
@@ -17,7 +22,7 @@ export const avatarImages: Record<string, number | undefined> = {
   okti_erkek_4: require('./okti_erkek_4.jpg'),
   okti_erkek_5: require('./okti_erkek_5.jpg'),
   okti_erkek_6: require('./okti_erkek_6.jpg'),
-  // Ebeveyn: Okti anne/baba (kullanıcı seçimi 27 Ekim 2026; game-app art/parent_avatars, oyundaki Okti modelinden).
+  // Ebeveyn: aynı arkadaşlar, yetişkin kıyafetleriyle (kimlikler 27 Ekim 2026'dan).
   // Kare, kendi pastel zeminli; yuvarlak kırpılır (avatars.ts full).
   okti_anne_1: require('./okti_anne_1.jpg'),
   okti_anne_2: require('./okti_anne_2.jpg'),
