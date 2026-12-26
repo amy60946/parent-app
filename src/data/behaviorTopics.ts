@@ -6,7 +6,7 @@ export const TOPICS_TITLE = 'İstatistik izni'; // Hesap satırı ve ayrıntı p
 export const TOPICS: TopicsText = {
   text: `Davranış kayıtlarımın istatistik için kimliksiz sayılmasına ${TOPICS_LINK} veriyorum.`,
   details: [
-    { title: 'Neye bakılır', text: 'Davranış kaydı bölümündeki "Davranış" alanına yazdıkların ("Öncesi" ve "Sonucu" okunmaz); yalnız konusunu bulmak için, otomatik olarak. Tanışma yanıtların, mesajlar ve uzmanının yazdıkları girmez. Ailede iki ebeveyn varsa ikinizin de izni gerekir.' },
+    { title: 'Neye bakılır', text: 'Davranış kaydında "Ne yaşandı?" altına yazdıkların (öncesi, sonrası ve sesli not okunmaz); yalnız konusunu bulmak için, otomatik olarak. Tanışma yanıtların, mesajlar ve uzmanının yazdıkları girmez. Ailede iki ebeveyn varsa ikinizin de izni gerekir.' },
     { title: 'Ne yapılmaz', text: 'Yazı hiçbir kişiye gösterilmez, kopyalanmaz, yapay zekâ servisine ya da başka bir şirkete gönderilmez; puan, tanı ya da reklam için kullanılmaz; kişiye bağlı sonuç saklanmaz.' },
     { title: 'Kim görür, ne için', text: "Ekibimiz yalnız konuların sayısını, tek bir aileyi belli etmeyen gruplar hâlinde görür. Bu sayılarla hangi konuların sık yaşandığını görüp Moyo'nun içerik ve önerilerini geliştiririz." },
     { title: 'Ne kadar', text: "Sen geri alana ya da hesabını silene kadar. İşaretlemesen de uygulama aynı çalışır. Aile › Hesap'tan istediğin an geri alırsın; geri alınca okunma durur ve kayıtların son 12 haftanın toplamlarından çıkarılır. Daha eski toplamlar kimseye bağlı olmadığı için değişmez." },
