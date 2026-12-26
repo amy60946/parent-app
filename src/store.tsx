@@ -209,7 +209,8 @@ const withoutRoutine = (r: Row) => { const { routine_id, routine_title, routine_
 
 // Ebeveyn atamaları görevle birlikte (ortak akislar.md 18). `parentsSaved(ids, true)`: sunucu tek işlemde yazdı, yalnız yerel
 // durum güncellenir; `false`: eski sunucu, atamalar ayrıca yazılmalı.
-export type TaskSaveOpt = { parents?: { userId: string; difficulty: Difficulty }[]; parentsSaved?: (ids: string[], server: boolean) => void };
+export type TaskSaveOpt = { parents?: { userId: string; difficulty: Difficulty }[]; parentsSaved?: (ids: string[], server: boolean) => void;
+  also?: { id: string; patch: Partial<Task> }[] }; // aynı kayıtta değişen öteki adımlar (rutinin saatlerini kaydırma)
 
 // Görev + çocuk + ebeveyn atamaları tek çağrıda, tek işlemde (family_tasks_save; çağrı başına en çok 50, daha uzun liste
 // 50'lik parçalarla). İşlev sunucuda yoksa (yalnız PGRST202) null: eski yol. Başka hata kullanıcıya gider.
@@ -623,16 +624,22 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
   const updateTask = useCallback((id: string, patch: Partial<Task>, opt: TaskSaveOpt = {}) => {
     const f = fid.current;
     if (!f) { noFamily(); return; }
-    setTasks((p) => p.map((t) => (t.id === id ? { ...t, ...patch } : t)));
+    const also = opt.also ?? [];
+    const patches: Record<string, Partial<Task>> = { ...Object.fromEntries(also.map((x) => [x.id, x.patch])), [id]: patch };
+    setTasks((p) => p.map((t) => (t.id in patches ? { ...t, ...patches[t.id] } : t)));
     run(async () => {
       const row = taskRow(patch);
-      const atomic = await saveTasksAtomic([{ id, task: row, children: patch.assignments, parents: opt.parents }]);
+      const atomic = await saveTasksAtomic([{ id, task: row, children: patch.assignments, parents: opt.parents }, ...also.map((x) => ({ id: x.id, task: taskRow(x.patch) }))]);
       if (atomic) {
         if (!atomic.error && opt.parents) opt.parentsSaved?.([id], true);
         return atomic;
       }
       if (Object.keys(row).length) {
         const up = await supabase.from('tasks').update(row).eq('id', id);
+        if (up.error) return up;
+      }
+      for (const x of also) {
+        const up = await supabase.from('tasks').update(taskRow(x.patch)).eq('id', x.id);
         if (up.error) return up;
       }
       if (patch.assignments) {
