@@ -1,3 +1,5 @@
+import { BehaviorTopicsBox, useBehaviorTopics } from '../components/BehaviorTopics';
+import { MOYO_ACCESS, TOPICS } from '../data/behaviorTopics';
 import { shareMessage } from '../lib/shareText';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, TextInput, Pressable, ScrollView, Alert, StyleSheet, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
@@ -68,6 +70,10 @@ export default function InviteScreen({ navigation, route }: any) {
   const [picked, setPicked] = useState<string[]>(first.picked);
   const [history, setHistory] = useState(false); // açık rıza önceden işaretli olamaz (ortak hukuk/README.md sorun 1)
   const [agreed, setAgreed] = useState(false);
+  const topics = useBehaviorTopics(); // önizleme: B seçeneği uzman kayıtlarını da kapsar; daha önce yanıtlanmadıysa burada bir kez sorulur
+  const [topicsOn, setTopicsOn] = useState(false);
+  const askB = topics.data?.text === TOPICS.B;
+  const askTopics = askB && !topics.data?.answered;
   // Önceki uzman seçeneği yalnız daha önce paylaşılmış çocukta; okunamazsa görünmez (sonra uzmanın sayfasından açılabilir)
   const [past, setPast] = useState<string[]>([]);
   useEffect(() => { childrenWithPastClinician().then(setPast, () => {}); }, []);
@@ -328,7 +334,7 @@ export default function InviteScreen({ navigation, route }: any) {
                   <Text style={styles.consent}>{before}<Text style={{ textDecorationLine: 'underline' }} onPress={open} suppressHighlighting accessibilityRole="link" accessibilityHint="Ayrıntısını açar">{SHARE_LINK}</Text>{after}</Text>
                 </View>
               );
-            }}><Details items={shareDetails(titled, !add)} /></Info>
+            }}><Details items={askB ? [...shareDetails(titled, !add), MOYO_ACCESS] : shareDetails(titled, !add)} /></Info>
             {/* Uzman değişimi: önceki uzmanın kayıtları (adı gizlenir), ayrı açık rıza (uzman-gecis-v1) */}
             {pastPicked.length > 0 && (
               <Pressable style={[styles.checkRow, styles.sep]} onPress={() => { tick(); setHistory(!history); }} accessibilityRole="checkbox" accessibilityState={{ checked: history }}>
@@ -343,7 +349,9 @@ export default function InviteScreen({ navigation, route }: any) {
             </Pressable>
           </Card>
 
-          <Pressable style={[styles.cta, { backgroundColor: colors.cta }, !canSend && { opacity: 0.45 }]} disabled={!canSend} onPress={() => { tap(); if (add) sendAdd(add); else send(child(), picked); }}
+          {askTopics && <BehaviorTopicsBox on={topicsOn} onChange={setTopicsOn} />}
+
+          <Pressable style={[styles.cta, { backgroundColor: colors.cta }, !canSend && { opacity: 0.45 }]} disabled={!canSend} onPress={() => { tap(); if (askTopics) topics.save(topicsOn); if (add) sendAdd(add); else send(child(), picked); }}
             accessibilityRole="button" accessibilityState={{ disabled: !canSend }}>
             {busy ? <ActivityIndicator color={colors.onCta} /> : <Text style={[styles.ctaText, { color: colors.onCta }]}>Onayla ve paylaş</Text>}
           </Pressable>

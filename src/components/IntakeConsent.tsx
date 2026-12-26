@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius } from '../theme';
-import { BehaviorTopicsBox } from './BehaviorTopics';
+import { BehaviorTopicsBox, useBehaviorTopics } from './BehaviorTopics';
 import Info from './Info';
 import Sheet from './Sheet';
 import { useStore } from '../store';
@@ -26,6 +26,10 @@ export function useIntakeConsents() {
 // Dokuz sorudan hemen önceki ekran. "Atla" ve "Onayla" aynı büyüklükte: biri ötekinden zor bulunmaz.
 export function AskIntakeConsent({ child, busy, onYes, onSkip }: { child: string; busy: boolean; onYes: () => void; onSkip: () => void }) {
   const [before, after] = INTAKE_CONSENT_TEXT.split(INTAKE_CONSENT_LINK);
+  const topics = useBehaviorTopics();
+  const asks = !!topics.data?.text && !topics.data.answered; // bir kez sorulur
+  const [topicsOn, setTopicsOn] = useState(false);
+  const leave = (go: () => void) => { if (asks) topics.save(topicsOn); go(); };
   return (
     <ScrollView contentContainerStyle={styles.ask} showsVerticalScrollIndicator={false}>
       <View style={styles.icon}><Ionicons name="sparkles-outline" size={38} color={colors.ink} /></View>
@@ -45,12 +49,12 @@ export function AskIntakeConsent({ child, busy, onYes, onSkip }: { child: string
           </View>
         ))}
       </Info>
-      <BehaviorTopicsBox />
+      {asks && <BehaviorTopicsBox on={topicsOn} onChange={setTopicsOn} />}
       <View style={styles.buttons}>
-        <Pressable onPress={onSkip} disabled={busy} accessibilityRole="button" style={[styles.button, { backgroundColor: colors.card }]}>
+        <Pressable onPress={() => leave(onSkip)} disabled={busy} accessibilityRole="button" style={[styles.button, { backgroundColor: colors.card }]}>
           <Text style={[styles.buttonText, { color: colors.text }]}>Atla</Text>
         </Pressable>
-        <Pressable onPress={() => { tap(); onYes(); }} disabled={busy} accessibilityRole="button" accessibilityState={{ busy }} style={[styles.button, { backgroundColor: colors.cta }]}>
+        <Pressable onPress={() => { tap(); leave(onYes); }} disabled={busy} accessibilityRole="button" accessibilityState={{ busy }} style={[styles.button, { backgroundColor: colors.cta }]}>
           {busy ? <ActivityIndicator color={colors.onCta} /> : <Text style={[styles.buttonText, { color: colors.onCta }]}>Onayla</Text>}
         </Pressable>
       </View>

@@ -433,9 +433,9 @@ function Account({ onLogout }: { onLogout?: () => void }) {
   const bar = useTabBarScroll();
   const { session } = useAuth();
   const consented = !!useIntakeConsents().data?.children.length;
-  const topics = !!useBehaviorTopics().data?.available;
+  const topics = useBehaviorTopics().data?.text;
   const passwordless = isPasswordless(session?.user); // yalnız Google / Apple: şifre yok
-  const rows = accountRows.filter((r) => (r.id !== 'password' || !passwordless) && (r.id !== 'consent' || consented) && (r.id !== 'topics' || topics));
+  const rows = accountRows.filter((r) => (r.id !== 'password' || !passwordless) && (r.id !== 'consent' || consented) && (r.id !== 'topics' || !!topics));
   const pick = (id: AccountRow) => (id === 'notifications' ? navigation.navigate('Notifications')
     : id === 'notifSettings' ? navigation.navigate('NotificationSettings')
     : id === 'clinic' ? navigation.navigate('Uzmanım')
@@ -450,7 +450,7 @@ function Account({ onLogout }: { onLogout?: () => void }) {
           <Pressable key={r.label} onPress={() => pick(r.id)} style={styles.accRow}>
             {i > 0 && <View style={[styles.rowSep, { left: 50 }]} />}
             <Ionicons name={r.icon} size={20} color={colors.ink} />
-            <Text style={{ flex: 1, fontSize: 15, color: colors.text }}>{r.label}</Text>
+            <Text style={{ flex: 1, fontSize: 15, color: colors.text }}>{r.id === 'topics' && topics ? topics.row : r.label}</Text>
             <Ionicons name="chevron-forward" size={16} color={colors.faint} />
           </Pressable>
         ))}
