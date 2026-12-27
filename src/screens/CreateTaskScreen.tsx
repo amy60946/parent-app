@@ -117,7 +117,7 @@ export default function CreateTaskScreen({ navigation, route }: any) {
         {menu && (
           <View style={styles.menu}>
             {options.map((o, i) => (
-              <Pressable key={o.id} onPress={() => { tick(); choose(o.id); }}
+              <Pressable accessibilityRole="button" key={o.id} onPress={() => { tick(); choose(o.id); }}
                 style={[styles.menuRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line }]}>
                 {o.icon ? <Ionicons name={o.icon} size={18} color={colors.ink} /> : null}
                 <Text style={{ flex: 1, fontSize: 15, color: colors.text, fontWeight: filter === o.id ? '700' : '400' }}>{o.label}</Text>
@@ -184,7 +184,7 @@ export default function CreateTaskScreen({ navigation, route }: any) {
           const on = picked.includes(t.id);
           const saved = savedIds.includes(t.id);
           return (
-            <Pressable onPress={() => { tick(); toggle(t.id); }} style={[styles.card, { marginHorizontal: 20 }, on && { backgroundColor: colors.selSoft }]}>
+            <Pressable accessibilityRole="button" {...stateProps({ selected: on })} onPress={() => { tick(); toggle(t.id); }} style={[styles.card, { marginHorizontal: 20 }, on && { backgroundColor: colors.selSoft }]}>
               <View style={[styles.radio, on && { backgroundColor: colors.sel, borderColor: colors.sel }]}>
                 {on && <Ionicons name="checkmark" size={14} color={colors.onSel} />}
               </View>
@@ -197,7 +197,7 @@ export default function CreateTaskScreen({ navigation, route }: any) {
                   </Text>
                 </View>
               </View>
-              <Pressable onPress={() => { tick(); toggleSaved(t.id); }} hitSlop={10} accessibilityLabel="Kaydet">
+              <Pressable accessibilityRole="button" onPress={() => { tick(); toggleSaved(t.id); }} hitSlop={10} accessibilityLabel="Kaydet">
                 <Ionicons name={saved ? 'bookmark' : 'bookmark-outline'} size={20} color={saved ? colors.gold : colors.faint} />
               </Pressable>
             </Pressable>
@@ -222,7 +222,7 @@ export default function CreateTaskScreen({ navigation, route }: any) {
 
       <View style={styles.bottom}>
         {picked.length > 0 && (
-          <Pressable
+          <Pressable accessibilityRole="button"
             style={[styles.cta, { marginBottom: 12 }]}
             onPress={() => navigation.navigate('TaskDetails', { templateIds: picked, date })}
           >
@@ -232,7 +232,7 @@ export default function CreateTaskScreen({ navigation, route }: any) {
         <Text style={{ fontSize: 12, color: colors.muted, textAlign: 'center', marginBottom: 8 }}>
           Aradığını bulamadın mı?
         </Text>
-        <Pressable
+        <Pressable accessibilityRole="button"
           style={[styles.cta, picked.length > 0 && { backgroundColor: colors.inset }]}
           onPress={() => navigation.navigate('TaskDetails', { custom: true, date })}
         >

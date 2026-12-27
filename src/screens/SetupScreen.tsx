@@ -497,7 +497,7 @@ function ChildrenList({ onContinue, onAdd }: { onContinue: () => void; onAdd: ()
             ) : (
               <Text style={[styles.optionText, { fontWeight: '700' }]}>{c.name}</Text>
             )}
-            <Pressable onPress={() => { setEdit(c.id); setDraft(c.name); }} hitSlop={10} accessibilityLabel={`${c.name} adını düzenle`}>
+            <Pressable accessibilityRole="button" onPress={() => { setEdit(c.id); setDraft(c.name); }} hitSlop={10} accessibilityLabel={`${c.name} adını düzenle`}>
               <Ionicons name="create-outline" size={20} color={colors.ink} />
             </Pressable>
           </View>

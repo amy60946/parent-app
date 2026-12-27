@@ -328,8 +328,8 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
 
         {pt.ready && pt.members.length > 0 && (
           <>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <View style={{ flex: 1 }}><Label>Ebeveynler (isteğe bağlı)</Label></View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 20, marginBottom: 8 }}>
+              <Text style={{ fontSize: 13, fontWeight: '600', color: colors.muted }}>Ebeveynler (isteğe bağlı)</Text>
               <Info title="Ebeveynler" text="Ailece ya da senin yapacağın adımlarda kendini ya da eşini de seç. Ebeveyn 'Yaptım' deyince zorluğa göre Güneş Taşı kazanır (Kolay 1, Orta 2, Zor 3). Güneş Taşlarınla Aile › Ben › Hediye dükkânından çocuğuna oyunda hediye gönderirsin." />
             </View>
             <View style={{ backgroundColor: colors.card, borderRadius: radius.md, ...glass.card }}>
@@ -461,14 +461,14 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
         )}
 
         {editing && (
-          <Pressable onPress={confirmDelete} style={{ marginTop: 32, alignItems: 'center', padding: 12 }}>
+          <Pressable accessibilityRole="button" onPress={confirmDelete} style={{ marginTop: 32, alignItems: 'center', padding: 12 }}>
             <Text style={{ color: colors.danger, fontWeight: '600' }}>Adımı sil</Text>
           </Pressable>
         )}
       </ScrollView>
 
       <View style={styles.bottom}>
-        <Pressable style={styles.cta} onPress={() => { tap(); submit(); }}>
+        <Pressable accessibilityRole="button" style={styles.cta} onPress={() => { tap(); submit(); }}>
           <Text style={styles.ctaText}>{editing ? 'Kaydet' : 'Adımı ekle'}</Text>
         </Pressable>
       </View>

@@ -37,9 +37,10 @@ export function useFirstTip() {
 
   const element = (
     <Modal visible={!!tip} transparent animationType="fade" onRequestClose={dismiss}>
-      <Pressable style={styles.backdrop} onPress={dismiss} accessibilityLabel="Kapat">
+      <View style={styles.backdrop}>
+        <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={dismiss} accessibilityLabel="Kapat" />
         {tip && (
-          <Pressable style={styles.card} onPress={() => {}} accessibilityRole="alert">
+          <View style={styles.card} accessibilityRole="alert">
             <View style={styles.icon}><Ionicons name={tip.icon} size={24} color={colors.amber} /></View>
             <Text style={styles.title}>{tip.title}</Text>
             <View style={{ gap: 8 }}>
@@ -50,10 +51,10 @@ export function useFirstTip() {
                 </View>
               ))}
             </View>
-            <Pressable style={styles.cta} onPress={accept}><Text style={styles.ctaText}>{tip.ok}</Text></Pressable>
-          </Pressable>
+            <Pressable accessibilityRole="button" style={styles.cta} onPress={accept}><Text style={styles.ctaText}>{tip.ok}</Text></Pressable>
+          </View>
         )}
-      </Pressable>
+      </View>
     </Modal>
   );
   return { gate, element };

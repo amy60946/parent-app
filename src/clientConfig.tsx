@@ -110,7 +110,7 @@ function Blocker({ icon, title, body, action, onAction }: { icon: keyof typeof I
       <View style={styles.blockIcon}><Ionicons name={icon} size={30} color={colors.ink} /></View>
       <Text style={styles.title}>{title}</Text>
       <Text style={styles.body}>{body}</Text>
-      <Pressable style={styles.cta} onPress={onAction}><Text style={styles.ctaText}>{action}</Text></Pressable>
+      <Pressable accessibilityRole="button" style={styles.cta} onPress={onAction}><Text style={styles.ctaText}>{action}</Text></Pressable>
     </View>
   );
 }
@@ -122,7 +122,7 @@ function Banner({ text, onClose }: { text: string; onClose: () => void }) {
     <View style={[styles.banner, { top: insets.top + 6 }]} accessibilityRole="alert">
       <Ionicons name="megaphone-outline" size={18} color={colors.ink} />
       <Text style={{ flex: 1, fontSize: 13, lineHeight: 18, color: colors.text }}>{text}</Text>
-      <Pressable onPress={onClose} hitSlop={10} accessibilityLabel="Duyuruyu kapat">
+      <Pressable accessibilityRole="button" onPress={onClose} hitSlop={10} accessibilityLabel="Duyuruyu kapat">
         <Ionicons name="close" size={18} color={colors.ink} />
       </Pressable>
     </View>

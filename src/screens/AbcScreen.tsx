@@ -68,7 +68,7 @@ export default function AbcScreen({ navigation, route }: any) {
         <AbcForm onDone={() => { setForm(false); load(); }} defaultChild={childFilter === 'all' ? undefined : childFilter} links={links} />
       ) : (
         <ScrollView contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 40 }}>
-          <Pressable style={styles.cta} onPress={() => { tap(); setForm(true); }}>
+          <Pressable accessibilityRole="button" style={styles.cta} onPress={() => { tap(); setForm(true); }}>
             <Ionicons name="add" size={20} color={colors.onCta} />
             <Text style={styles.ctaText}>Davranış kaydı ekle</Text>
           </Pressable>
@@ -90,7 +90,7 @@ export default function AbcScreen({ navigation, route }: any) {
           ) : shown.map((e) => {
             const to = sharedWith(e);
             return (
-              <Pressable key={e.key} onLongPress={() => remove(e)} accessibilityHint="Uzun basınca silinir">
+              <Pressable accessibilityRole="button" key={e.key} onLongPress={() => remove(e)} accessibilityHint="Uzun basınca silinir">
                 <Card style={{ gap: 6 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                     <Text style={styles.h}>{formatTR(toISO(new Date(e.occurredAt)))} · {dayPartLabel[e.dayPart]}</Text>
@@ -127,7 +127,7 @@ function Line({ k, v }: { k: string; v: string }) {
 
 function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={() => { if (!on) tick(); onPress(); }} style={[styles.chip, on && { backgroundColor: colors.sel }]}>
+    <Pressable accessibilityRole="button" {...stateProps({ selected: on })} onPress={() => { if (!on) tick(); onPress(); }} style={[styles.chip, on && { backgroundColor: colors.sel }]}>
       <Text style={{ fontSize: 13, fontWeight: '600', color: on ? colors.onSel : colors.text }}>{label}</Text>
     </Pressable>
   );
@@ -279,7 +279,7 @@ function AbcForm({ onDone, defaultChild, links }: { onDone: () => void; defaultC
             <>
               <View style={styles.recDot} />
               <Text style={{ flex: 1, color: colors.text, fontVariant: ['tabular-nums'] }}>Kaydediliyor · {mmss(recMs)}</Text>
-              <Pressable onPress={() => { stopRec(); }} style={styles.recBtn} accessibilityLabel="Kaydı bitir">
+              <Pressable accessibilityRole="button" onPress={() => { stopRec(); }} style={styles.recBtn} accessibilityLabel="Kaydı bitir">
                 <Ionicons name="stop" size={18} color={colors.onInk} />
               </Pressable>
             </>
@@ -291,7 +291,7 @@ function AbcForm({ onDone, defaultChild, links }: { onDone: () => void; defaultC
           ) : (
             <>
               <Text style={{ flex: 1, color: colors.muted, fontSize: 13 }}>Yazmak yerine konuşarak da anlatabilirsin. Uzmanın dinleyebilir.</Text>
-              <Pressable onPress={startRec} style={styles.recBtn} accessibilityLabel="Sesli kayda başla">
+              <Pressable accessibilityRole="button" onPress={startRec} style={styles.recBtn} accessibilityLabel="Sesli kayda başla">
                 <Ionicons name="mic" size={18} color={colors.onInk} />
               </Pressable>
             </>
@@ -303,7 +303,7 @@ function AbcForm({ onDone, defaultChild, links }: { onDone: () => void; defaultC
         <Text style={styles.section}>Ne kadar zordu?</Text>
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
           {[1, 2, 3, 4, 5].map((n) => (
-            <Pressable key={n} onPress={() => { if (intensity !== n) tick(); setIntensity(n); }} accessibilityLabel={`Şiddet ${n}`}
+            <Pressable accessibilityRole="button" {...stateProps({ selected: intensity === n })} key={n} onPress={() => { if (intensity !== n) tick(); setIntensity(n); }} accessibilityLabel={`Şiddet ${n}`}
               style={[styles.dot, intensity === n && { backgroundColor: colors.sel }]}>
               <Text style={{ fontWeight: '700', color: intensity === n ? colors.onSel : colors.text }}>{n}</Text>
             </Pressable>
@@ -312,7 +312,7 @@ function AbcForm({ onDone, defaultChild, links }: { onDone: () => void; defaultC
         <Text style={[styles.cap, { marginTop: 4 }]}>1 hafif · 5 çok zor</Text>
       </View>
 
-      <Pressable needsOffscreenAlphaCompositing style={[styles.cta, busy && { opacity: 0.6 }]} disabled={busy} onPress={() => { tap(); save(); }}>
+      <Pressable accessibilityRole="button" needsOffscreenAlphaCompositing style={[styles.cta, busy && { opacity: 0.6 }]} disabled={busy} onPress={() => { tap(); save(); }}>
         {busy ? <ActivityIndicator color={colors.onCta} /> : <Text style={styles.ctaText}>Kaydet</Text>}
       </Pressable>
       {/* Acil durum notu kullanıcı isteğiyle kalktı (24 Kasım 2026, hukuk/50 §9); kayıt onay satırı değişmedi */}

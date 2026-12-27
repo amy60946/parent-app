@@ -130,7 +130,7 @@ export default function ProgressScreen({ navigation, route }: any) {
       </View>
       <ScrollView {...bar.scrollProps} contentContainerStyle={{ padding: 20, paddingBottom: bar.contentInsetBottom, gap: 16 }}>
         {/* Davranış kayıtları arşivi (yeni kayıt: Görevler'de + düğmesine basılı tut) */}
-        <Pressable style={styles.abcList} onPress={() => navigation.navigate('Abc')} accessibilityLabel="Davranış kayıtları">
+        <Pressable accessibilityRole="button" style={styles.abcList} onPress={() => navigation.navigate('Abc')} accessibilityLabel="Davranış kayıtları">
           <Ionicons name="document-text-outline" size={18} color={colors.ink} />
           <Text style={{ flex: 1, color: colors.text, fontSize: 14, fontWeight: '600' }}>Davranış kayıtları</Text>
           <Ionicons name="chevron-forward" size={16} color={colors.faint} />

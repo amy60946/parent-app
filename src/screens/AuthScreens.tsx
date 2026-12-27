@@ -76,7 +76,7 @@ export function Input({ secure, ...props }: TextInputProps & { secure?: boolean 
         style={styles.input}
       />
       {secure && (
-        <Pressable onPress={() => setHidden((h) => !h)} hitSlop={10} accessibilityLabel={hidden ? 'Şifreyi göster' : 'Şifreyi gizle'}>
+        <Pressable accessibilityRole="button" onPress={() => setHidden((h) => !h)} hitSlop={10} accessibilityLabel={hidden ? 'Şifreyi göster' : 'Şifreyi gizle'}>
           <Ionicons name={hidden ? 'eye-outline' : 'eye-off-outline'} size={18} color={colors.muted} />
         </Pressable>
       )}
@@ -95,7 +95,7 @@ export function Cta({ label, onPress, busy, disabled }: { label: string; onPress
 
 export function LinkText({ children, onPress }: { children: string; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} hitSlop={8} style={{ alignSelf: 'center', paddingVertical: 6 }}>
+    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={8} style={{ alignSelf: 'center', paddingVertical: 6 }}>
       <Text style={styles.link}>{children}</Text>
     </Pressable>
   );
@@ -126,7 +126,7 @@ export function ChildHomeScreen() {
           <Text style={{ color: '#E9E3FF', fontSize: 15, textAlign: 'center', lineHeight: 21 }}>
             Çocuğunun giriş kodu Moyo Oyun'da kullanılır. Ebeveyn olarak devam etmek için giriş yap.
           </Text>
-          <Pressable onPress={signOutLocal} style={[fairy.cta, { alignSelf: 'stretch' }]}>
+          <Pressable accessibilityRole="button" onPress={signOutLocal} style={[fairy.cta, { alignSelf: 'stretch' }]}>
             <Text style={fairy.ctaText}>Ebeveyn girişine geç</Text>
           </Pressable>
         </View>
@@ -176,7 +176,7 @@ export function LoginScreen({ navigation }: any) {
         autoCapitalize="none" autoComplete="email" textContentType="emailAddress" />
       <Input value={password} onChangeText={setPassword} placeholder="Şifre" secure
         autoComplete="current-password" textContentType="password" onSubmitEditing={submit} />
-      <Pressable onPress={() => navigation.navigate('Forgot', { email })} hitSlop={8} style={{ alignSelf: 'flex-end' }}>
+      <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Forgot', { email })} hitSlop={8} style={{ alignSelf: 'flex-end' }}>
         <Text style={[styles.small, { color: colors.link, fontWeight: '600' }]}>Şifremi unuttum</Text>
       </Pressable>
       <Cta label="Giriş yap" onPress={submit} busy={busy} />

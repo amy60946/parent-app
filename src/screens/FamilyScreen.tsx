@@ -76,7 +76,7 @@ export default function FamilyScreen({ onLogout }: { onLogout?: () => void }) {
           <Person key={c.id} label={c.name} avatar={c.avatar} active={who === c.id} onPress={() => { if (who !== c.id) tick(); setWho(c.id); }} />
         ))}
         <View style={{ alignItems: 'center', gap: 4 }}>
-          <Pressable onPress={() => setSheet(true)} accessibilityLabel="Ekle" style={styles.plus}>
+          <Pressable accessibilityRole="button" onPress={() => setSheet(true)} accessibilityLabel="Ekle" style={styles.plus}>
             <Ionicons name="add" size={26} color={colors.onInk} />
           </Pressable>
           <Text style={{ fontSize: 11, opacity: 0 }} accessible={false}>.</Text>
@@ -85,7 +85,7 @@ export default function FamilyScreen({ onLogout }: { onLogout?: () => void }) {
 
       <View style={styles.tabs}>
         {([['general', 'Genel'], ['mail', 'Mesajlar'], ['account', 'Hesap']] as [Tab, string][]).map(([id, label]) => (
-          <Pressable key={id} onPress={() => { if (tab !== id) tick(); setTab(id); }} style={{ alignItems: 'center', gap: 6, paddingVertical: 10 }}>
+          <Pressable accessibilityRole="button" key={id} onPress={() => { if (tab !== id) tick(); setTab(id); }} style={{ alignItems: 'center', gap: 6, paddingVertical: 10 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
               <Text style={{ fontSize: 14, fontWeight: tab === id ? '700' : '500', color: tab === id ? colors.text : colors.muted }}>{label}</Text>
               {id === 'mail' && unread > 0 && <View style={styles.count}><Text style={styles.countText}>{unread}</Text></View>}
@@ -106,7 +106,7 @@ export default function FamilyScreen({ onLogout }: { onLogout?: () => void }) {
 
 function Person({ label, avatar, active, onPress }: { label: string; avatar: string; active: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={{ alignItems: 'center', gap: 4 }}>
+    <Pressable accessibilityRole="button" onPress={onPress} style={{ alignItems: 'center', gap: 4 }}>
       <View style={{ opacity: active ? 1 : 0.55 }}><Avatar id={avatar} size={52} ring={active} /></View>
       <Text style={{ fontSize: 11, fontWeight: '600', color: colors.text }}>{label}</Text>
     </Pressable>
@@ -161,7 +161,7 @@ function MyProfile() {
         <>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <View style={{ flex: 1 }}><InfoTitle title="Güneş Taşım" style={styles.h} info={'Sana atanan adımlarda "Yaptım" dedikçe Güneş Taşı kazanırsın (Kolay 1, Orta 2, Zor 3). Güneş Taşlarınla Hediye dükkânından çocuğuna oyunda hediye gönderirsin.'} /></View>
-            <Pressable onPress={() => navigation.navigate('Stones')} hitSlop={8}><Text style={styles.link}>Geçmiş ›</Text></Pressable>
+            <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Stones')} hitSlop={8}><Text style={styles.link}>Geçmiş ›</Text></Pressable>
           </View>
           <Card style={{ gap: 16 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -293,11 +293,11 @@ function ChildInfo({ id }: { id: string }) {
         <Text style={{ flex: 1, fontSize: 15, fontWeight: '600', color: colors.text }}>Rutin çizelgesi yazdır</Text>
         <Text style={{ fontSize: 13, color: colors.muted }}>Aç ›</Text>
       </Pressable>
-      <Pressable onPress={() => navigation.navigate('Abc', { new: true, childId: c.id })} style={styles.abcRow}
+      <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Abc', { new: true, childId: c.id })} style={styles.abcRow}
         accessibilityLabel={`${c.name} için davranış kaydı ekle`}>
         <Ionicons name="document-text-outline" size={20} color={colors.ink} />
         <Text style={{ flex: 1, fontSize: 15, fontWeight: '600', color: colors.text }}>Davranış kaydı ekle</Text>
-        <Pressable onPress={() => navigation.navigate('Abc', { childId: c.id })} hitSlop={8}>
+        <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Abc', { childId: c.id })} hitSlop={8}>
           <Text style={{ fontSize: 13, color: colors.muted }}>Geçmiş ›</Text>
         </Pressable>
       </Pressable>
@@ -310,7 +310,7 @@ function ChildInfo({ id }: { id: string }) {
         <InfoTitle title="Moyo Oyun" style={styles.h} info={`${c.name} Moyo Oyun'u kendi tabletinde ya da telefonunda oynar. Oyunu indirip açınca giriş ekranındaki kutuya kodu yazar ya da oyunda "QR okut"a dokunur. Kod 15 dakika geçerlidir; yeni kod üretince eskisi geçersiz olur.`} />
         <GameSetupCard name={c.name} linked={c.linked} code={code} busy={busy} onIssue={issue} />
         {c.linked && (
-          <Pressable onPress={unlink} style={styles.logout} accessibilityLabel="Cihaz bağlantısını kaldır">
+          <Pressable accessibilityRole="button" onPress={unlink} style={styles.logout} accessibilityLabel="Cihaz bağlantısını kaldır">
             <Text style={{ color: colors.danger, fontWeight: '700' }}>Cihaz bağlantısını kaldır</Text>
           </Pressable>
         )}
@@ -382,7 +382,7 @@ function Mail() {
           const last = thread[thread.length - 1];
           const n = thread.filter((m) => m.sender === 'child' && !m.readAt).length;
           return (
-            <Pressable
+            <Pressable accessibilityRole="button"
               key={c.id}
               onPress={() => navigation.navigate('Chat', { childId: c.id })}
               style={styles.convRow}
@@ -451,7 +451,7 @@ function Account({ onLogout }: { onLogout?: () => void }) {
     <ScrollView {...bar.scrollProps} contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: bar.contentInsetBottom }}>
       <Card style={{ padding: 0 }}>
         {rows.map((r, i) => (
-          <Pressable key={r.label} onPress={() => pick(r.id)} style={styles.accRow}>
+          <Pressable accessibilityRole="button" key={r.label} onPress={() => pick(r.id)} style={styles.accRow}>
             {i > 0 && <View style={[styles.rowSep, { left: 50 }]} />}
             <Ionicons name={r.icon} size={20} color={colors.ink} />
             <Text style={{ flex: 1, fontSize: 15, color: colors.text }}>{r.label}</Text>
@@ -459,7 +459,7 @@ function Account({ onLogout }: { onLogout?: () => void }) {
           </Pressable>
         ))}
       </Card>
-      <Pressable
+      <Pressable accessibilityRole="button"
         onPress={() => Alert.alert('Çıkış yapılsın mı?', '', [{ text: 'Vazgeç', style: 'cancel' }, { text: 'Çıkış yap', style: 'destructive', onPress: onLogout }])}
         style={styles.logout}
       >
@@ -516,7 +516,7 @@ function ManageSheet({ visible, onClose }: { visible: boolean; onClose: () => vo
           <Text style={styles.cap}>E-posta</Text>
           <Text style={{ fontSize: 15, color: colors.text, marginTop: 4 }}>{session?.user.email}</Text>
         </View>
-        <Pressable onPress={toDelete} style={styles.logout} accessibilityLabel="Hesabımı sil">
+        <Pressable accessibilityRole="button" onPress={toDelete} style={styles.logout} accessibilityLabel="Hesabımı sil">
           <Text style={{ color: colors.danger, fontWeight: '700' }}>Hesabımı sil</Text>
         </Pressable>
         <Text style={{ fontSize: 11, color: colors.muted, textAlign: 'center' }}>
@@ -629,7 +629,7 @@ function AddSheet({ visible, onClose }: { visible: boolean; onClose: () => void 
             <Text style={[styles.cap, { marginBottom: 6 }]}>Oyundaki yaş grubu</Text>
             <AgeBandPicker value={band ?? undefined} birthday={birthday} onChange={setBand} />
           </View>
-          <Pressable needsOffscreenAlphaCompositing style={[styles.cta, { backgroundColor: colors.cta }, busy && { opacity: 0.6 }]} disabled={busy} onPress={() => { tap(); once('save', save); }}><Text style={[styles.ctaText, { color: colors.onCta }]}>Çocuğu ekle</Text></Pressable>
+          <Pressable accessibilityRole="button" needsOffscreenAlphaCompositing style={[styles.cta, { backgroundColor: colors.cta }, busy && { opacity: 0.6 }]} disabled={busy} onPress={() => { tap(); once('save', save); }}><Text style={[styles.ctaText, { color: colors.onCta }]}>Çocuğu ekle</Text></Pressable>
           {/* Veli beyanı satırı kaldırıldı (kullanıcı kararı 3 Kasım 2026): beyan Kullanım Koşulları'nda (hukuk/50 §1.4) */}
         </>
       ) : (
@@ -641,7 +641,7 @@ function AddSheet({ visible, onClose }: { visible: boolean; onClose: () => void 
           {code ? (
             <CodeBox code={code} busy={busy} onRenew={invite} shareText={`Moyo'ya katılmak için davet kodun: ${code.code}\nKayıttan sonra açılan "Kodun var mı?" ekranına ya da Aile > Hesap > Kod gir bölümüne yaz. Kod 15 dakika geçerli.`} />
           ) : (
-            <Pressable needsOffscreenAlphaCompositing
+            <Pressable accessibilityRole="button" needsOffscreenAlphaCompositing
               style={[styles.cta, { backgroundColor: colors.cta }, busy && { opacity: 0.6 }]}
               disabled={busy}
               onPress={() => { tap(); invite(); }}

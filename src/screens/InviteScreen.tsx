@@ -272,7 +272,7 @@ export default function InviteScreen({ navigation, route }: any) {
                       ))}
                     </View>
                   </View>
-                  <Pressable onPress={() => setMore(!more)} hitSlop={6} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  <Pressable accessibilityRole="button" onPress={() => setMore(!more)} hitSlop={6} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                     <Text style={{ fontSize: 13, fontWeight: '600', color: colors.link }}>Doğum günü, cinsiyet, simge (isteğe bağlı)</Text>
                     <Ionicons name={more ? 'chevron-up' : 'chevron-down'} size={14} color={colors.link} />
                   </Pressable>
@@ -284,7 +284,7 @@ export default function InviteScreen({ navigation, route }: any) {
                       </View>
                       <View style={{ flexDirection: 'row', gap: 8 }}>
                         {(['kız', 'erkek'] as const).map((g) => (
-                          <Pressable key={g} onPress={() => { tick(); const v = gender === g ? undefined : g; setGender(v); if (!touched.current) setAvatarState(defaultChildAvatar(v)); }}
+                          <Pressable accessibilityRole="button" {...stateProps({ selected: gender === g })} key={g} onPress={() => { tick(); const v = gender === g ? undefined : g; setGender(v); if (!touched.current) setAvatarState(defaultChildAvatar(v)); }}
                             style={[styles.chip, gender === g && styles.chipOn]}>
                             <Text style={[styles.chipText, gender === g && { color: colors.onSel }]}>{g === 'kız' ? 'Kız' : 'Erkek'}</Text>
                           </Pressable>

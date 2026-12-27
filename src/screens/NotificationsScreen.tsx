@@ -129,7 +129,7 @@ export default function NotificationsScreen({ navigation }: any) {
       <View style={styles.header}>
         <IconButton name="chevron-back" onPress={() => navigation.goBack()} label="Geri" />
         <Text style={styles.title}>Bildirimler</Text>
-        <Pressable onPress={() => markRead()} disabled={!unread} hitSlop={8}>
+        <Pressable accessibilityRole="button" onPress={() => markRead()} disabled={!unread} hitSlop={8}>
           <Text style={[styles.link, !unread && { color: colors.faint }]}>Tümü okundu</Text>
         </Pressable>
         {/* Telefona gönderme anahtarı ve bildirim türleri ayar sayfasında (kullanıcı kararı 20 Kasım 2026) */}
@@ -142,7 +142,7 @@ export default function NotificationsScreen({ navigation }: any) {
         contentContainerStyle={{ padding: 20, gap: 10 }}
         ListEmptyComponent={<Text style={styles.empty}>Henüz bildirim yok.</Text>}
         renderItem={({ item: n }) => (
-          <Pressable onPress={() => open(n)} onLongPress={() => remove(n.id)} style={[styles.row, !n.readAt && styles.unread]}
+          <Pressable accessibilityRole="button" onPress={() => open(n)} onLongPress={() => remove(n.id)} style={[styles.row, !n.readAt && styles.unread]}
             accessibilityHint={notificationTarget(n) ? 'Açmak için dokun. Uzun basınca silinir' : 'Uzun basınca silinir'}>
             <Ionicons name={icon[n.kind] ?? 'notifications-outline'} size={20} color={colors.ink} />
             <View style={{ flex: 1 }}>

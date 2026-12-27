@@ -177,7 +177,7 @@ function Chat({ navigation, route }: any) {
       {picker && !recording && (
         <View style={styles.picker}>
           {stickers.map((st) => (
-            <Pressable key={st.key} accessibilityLabel={`${st.label} çıkartması gönder`} style={styles.pick}
+            <Pressable accessibilityRole="button" key={st.key} accessibilityLabel={`${st.label} çıkartması gönder`} style={styles.pick}
               onPress={() => { tap(); sendSticker(childId, st.key); setPicker(false); }}>
               <Ionicons name={st.icon} size={30} color={st.color} />
               <Text style={{ fontSize: 10, color: colors.muted }} numberOfLines={1}>{st.label}</Text>
@@ -194,7 +194,7 @@ function Chat({ navigation, route }: any) {
               <Text style={{ fontSize: 15, color: colors.text, fontVariant: ['tabular-nums'] }}>{mmss(recState.durationMillis)}</Text>
               <Text style={{ fontSize: 12, color: colors.muted }}>Kaydediliyor…</Text>
             </View>
-            <Pressable accessibilityLabel="Sesli mesajı gönder" onPress={() => { tap(); stopRecording(true); }} style={styles.send}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Sesli mesajı gönder" onPress={() => { tap(); stopRecording(true); }} style={styles.send}>
               <Ionicons name="send" size={18} color={colors.onInk} />
             </Pressable>
           </>
@@ -214,11 +214,11 @@ function Chat({ navigation, route }: any) {
               />
             </View>
             {hasText ? (
-              <Pressable accessibilityLabel="Gönder" onPress={send} style={styles.send}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Gönder" onPress={send} style={styles.send}>
                 <Ionicons name="send" size={18} color={colors.onInk} />
               </Pressable>
             ) : (
-              <Pressable accessibilityLabel="Sesli mesaj kaydet" onPress={startRecording} style={styles.send}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Sesli mesaj kaydet" onPress={startRecording} style={styles.send}>
                 <Ionicons name="mic" size={20} color={colors.onInk} />
               </Pressable>
             )}
@@ -262,7 +262,7 @@ function Bubble({ m, onImage }: { m: Message; onImage: (uri: string) => void }) 
     <View style={[styles.bubble, mine ? styles.bubbleOut : styles.bubbleIn, m.kind === 'image' && { padding: 4 }]}>
       {m.kind === 'image' ? (
         <>
-          <Pressable onPress={() => m.mediaUrl && onImage(m.mediaUrl)} accessibilityLabel="Fotoğrafı aç">
+          <Pressable accessibilityRole="button" onPress={() => m.mediaUrl && onImage(m.mediaUrl)} accessibilityLabel="Fotoğrafı aç">
             <Image source={m.mediaUrl ? { uri: m.mediaUrl } : undefined} style={styles.photo} resizeMode="cover" />
           </Pressable>
           <View style={{ paddingHorizontal: 8, paddingBottom: 2 }}>{time}</View>
@@ -304,7 +304,7 @@ export function Voice({ uri, durationMs, color }: { uri?: string; durationMs?: n
 
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, width: 190 }}>
-      <Pressable onPress={toggle} hitSlop={8} accessibilityLabel={status.playing ? 'Duraklat' : 'Oynat'}>
+      <Pressable accessibilityRole="button" onPress={toggle} hitSlop={8} accessibilityLabel={status.playing ? 'Duraklat' : 'Oynat'}>
         <Ionicons name={status.playing ? 'pause' : 'play'} size={22} color={color} />
       </Pressable>
       <View style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: color, opacity: 0.3 }}>

@@ -1,3 +1,4 @@
+import { stripPhotoMeta } from './lib/photoMeta';
 import { notificationResolver } from './lib/notificationResolve';
 import React, { createContext, useContext, useMemo, useState, useCallback, useEffect, useRef } from 'react';
 import { Alert, AppState } from 'react-native';
@@ -847,7 +848,7 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
     try {
       const { body, extension, contentType } = kind === 'audio'
         ? await readRecording(localUri)
-        : { body: await readFileBytes(localUri), extension: extFor(imageType ?? ''), contentType: imageType ?? 'image/jpeg' };
+        : { body: stripPhotoMeta(await readFileBytes(localUri)), extension: extFor(imageType ?? ''), contentType: imageType ?? 'image/jpeg' };
       let path = `${f}/${id}.${extension}`;
       setMessages((p) => p.map((x) => x.id === id ? { ...x, mediaPath: path } : x));
       const up = await supabase.storage.from(MAIL_BUCKET).upload(path, body, { contentType, upsert: false });

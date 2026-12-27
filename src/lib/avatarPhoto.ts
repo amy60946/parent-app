@@ -1,3 +1,4 @@
+import { stripPhotoMeta } from './photoMeta';
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { supabase, MAIL_BUCKET } from './supabase';
@@ -11,7 +12,7 @@ export const isPhoto = (id?: string) => !!id && id.startsWith(PHOTO_PREFIX);
 
 export async function uploadChildPhoto(familyId: string, localUri: string, mime = 'image/jpeg') {
   const path = `${familyId}/avatars/${uuid()}.${mime.includes('png') ? 'png' : 'jpg'}`;
-  const body = await readFileBytes(localUri);
+  const body = stripPhotoMeta(await readFileBytes(localUri));
   const { error } = await supabase.storage.from(MAIL_BUCKET).upload(path, body, { contentType: mime, upsert: false });
   if (error) throw new Error(error.message);
   return PHOTO_PREFIX + path;

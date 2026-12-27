@@ -99,7 +99,7 @@ function DeviceSheet({ child, onClose }: { child: Child; onClose: () => void }) 
         <View style={styles.sheet}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <Text style={[styles.h, { flex: 1, fontSize: 17 }]}>{child.name} için Moyo Oyun</Text>
-            <Pressable onPress={onClose} hitSlop={10} accessibilityLabel="Kapat"><Ionicons name="close" size={22} color={colors.ink} /></Pressable>
+            <Pressable accessibilityRole="button" onPress={onClose} hitSlop={10} accessibilityLabel="Kapat"><Ionicons name="close" size={22} color={colors.ink} /></Pressable>
           </View>
           <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ paddingBottom: 4 }}>
             <GameSetupCard name={child.name} linked={child.linked} code={code} busy={busy} onIssue={issue} />

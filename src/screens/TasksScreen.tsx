@@ -217,7 +217,7 @@ export default function TasksScreen({ navigation, route }: any) {
         <NotificationBell />
       </View>
       {!!suggestedText && (
-        <Pressable onPress={() => navigation.navigate('Uzmanım')} style={styles.suggest} accessibilityLabel="Uzman önerilerini gör">
+        <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Uzmanım')} style={styles.suggest} accessibilityLabel="Uzman önerilerini gör">
           <Ionicons name="briefcase-outline" size={16} color={colors.ink} />
           <Text style={{ flex: 1, fontSize: 13, color: colors.text, fontWeight: '600' }}>Uzmanından {suggestedText}</Text>
           <Ionicons name="chevron-forward" size={14} color={colors.link} />
@@ -249,7 +249,7 @@ export default function TasksScreen({ navigation, route }: any) {
               const isSel = iso === selected;
               const isToday = iso === today;
               return (
-                <Pressable key={iso} style={styles.dayCell} onPress={() => { if (selected !== iso) { tick(); setDeclinedOnly(false); setSelected(iso); } }}>
+                <Pressable accessibilityRole="button" key={iso} style={styles.dayCell} onPress={() => { if (selected !== iso) { tick(); setDeclinedOnly(false); setSelected(iso); } }}>
                   <Text style={styles.dayName}>{DAY_SHORT[i]}</Text>
                   <View
                     style={[
@@ -354,21 +354,21 @@ export default function TasksScreen({ navigation, route }: any) {
       />
       </View>
 
-      {dial && <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg, opacity: 0.7 }]} onPress={() => setDial(null)} accessibilityLabel="Kapat" />}
+      {dial && <Pressable accessibilityRole="button" style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg, opacity: 0.7 }]} onPress={() => setDial(null)} accessibilityLabel="Kapat" />}
       {dial === 'menu' && (
         <View style={[styles.dial, { bottom: bar.barSpace + 88 }]}>
           {newReward && (
-            <Pressable onPress={seenNewReward} style={styles.newTip} accessibilityLabel="İpucunu kapat">
+            <Pressable accessibilityRole="button" onPress={seenNewReward} style={styles.newTip} accessibilityLabel="İpucunu kapat">
               <Text style={{ fontSize: 12, fontWeight: '700', color: colors.onInk }}>Yeni: Ödüller</Text>
               <Text style={{ fontSize: 12, color: colors.onInk, opacity: 0.8 }}>Adımlardan Güneş Taşı kazanılır; ödülü sen belirlersin.</Text>
             </Pressable>
           )}
-          <Pressable style={styles.dialItem} accessibilityLabel="Ödüller ve Güneş Taşı"
+          <Pressable accessibilityRole="button" style={styles.dialItem} accessibilityLabel="Ödüller ve Güneş Taşı"
             onPress={() => { seenNewReward(); go('Rewards', childFilter !== 'all' ? { childId: childFilter } : undefined); }}>
             <Text style={styles.dialLabel}>Ödül</Text>
             <View style={styles.dialIcon}><Ionicons name="gift-outline" size={20} color={colors.ink} /></View>
           </Pressable>
-          <Pressable style={styles.dialItem} accessibilityLabel="Davranış kaydı ekle"
+          <Pressable accessibilityRole="button" style={styles.dialItem} accessibilityLabel="Davranış kaydı ekle"
             onPress={() => go('Abc', { new: true })}>
             <Text style={styles.dialLabel}>Davranış kaydı</Text>
             <View style={styles.dialIcon}><Ionicons name="document-text-outline" size={20} color={colors.ink} /></View>
@@ -376,11 +376,11 @@ export default function TasksScreen({ navigation, route }: any) {
         </View>
       )}
       {hint && !dial && (
-        <Pressable style={[styles.hintBubble, { bottom: bar.barSpace + 28 }]} onPress={seenHint} accessibilityLabel="İpucunu kapat">
+        <Pressable accessibilityRole="button" style={[styles.hintBubble, { bottom: bar.barSpace + 28 }]} onPress={seenHint} accessibilityLabel="İpucunu kapat">
           <Text style={{ fontSize: 12, color: colors.onInk }}>Ödül ve davranış kaydı için + düğmesini basılı tut</Text>
         </Pressable>
       )}
-      <Pressable
+      <Pressable accessibilityRole="button"
         style={[styles.fab, { bottom: bar.barSpace + 16 }]}
         accessibilityLabel="Rutin ekle. Ödül ve davranış kaydı için basılı tut."
         onPress={() => { if (dial) setDial(null); else { tap(); navigation.navigate('CreateTask', { date: selected }); } }}
@@ -439,7 +439,7 @@ function TaskRow({ item, date, kids, completions, reasons, members, me, done, on
         overshootRight={false}
         enabled={!active}
         renderRightActions={() => (
-          <Pressable
+          <Pressable accessibilityRole="button"
             onPress={() => onDelete(() => swipe.current?.close())}
             accessibilityLabel="Adımı sil"
             style={styles.deleteAction}
@@ -450,13 +450,13 @@ function TaskRow({ item, date, kids, completions, reasons, members, me, done, on
         )}
       >
         {/* Satıra dokunmak düzenleme açmaz (kaydırırken yanlışlıkla açılıyordu); yalnız düzenle tuşu açar */}
-        <Pressable
+        <Pressable accessibilityRole="button"
           onLongPress={onDrag}
           delayLongPress={250}
           disabled={active}
           style={[styles.row, active && styles.rowActive]}
         >
-          <Pressable onPressIn={onDrag} hitSlop={10} accessibilityLabel="Sırayı değiştirmek için sürükle" style={styles.handle}>
+          <Pressable accessibilityRole="button" onPressIn={onDrag} hitSlop={10} accessibilityLabel="Sırayı değiştirmek için sürükle" style={styles.handle}>
             <Ionicons name="reorder-three" size={24} color={colors.faint} />
           </Pressable>
           <View style={{ flex: 1 }}>
@@ -501,7 +501,7 @@ function TaskRow({ item, date, kids, completions, reasons, members, me, done, on
               <Ionicons name="checkmark" size={18} color={myDone ? colors.white : colors.faint} />
             </Pressable>
           )}
-          <Pressable onPress={onEdit} hitSlop={8} accessibilityLabel="Adımı düzenle" style={styles.editBtn}>
+          <Pressable accessibilityRole="button" onPress={onEdit} hitSlop={8} accessibilityLabel="Adımı düzenle" style={styles.editBtn}>
             <Ionicons name="create-outline" size={18} color={colors.ink} />
           </Pressable>
         </Pressable>
@@ -527,7 +527,7 @@ const addDaysISO = (iso: string, n: number) => toISO(addDays(fromISO(iso), n));
 
 function Chip({ label, active, onPress, avatar }: { label: string; active: boolean; onPress: () => void; avatar?: string }) {
   return (
-    <Pressable onPress={() => { if (!active) tick(); onPress(); }} style={[styles.chip, active && { backgroundColor: colors.sel }]}>
+    <Pressable accessibilityRole="button" {...stateProps({ selected: active })} onPress={() => { if (!active) tick(); onPress(); }} style={[styles.chip, active && { backgroundColor: colors.sel }]}>
       {avatar && <Avatar id={avatar} size={20} />}
       <Text style={{ fontSize: 13, fontWeight: '600', color: active ? colors.onSel : colors.text }}>{label}</Text>
     </Pressable>

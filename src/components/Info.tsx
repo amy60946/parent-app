@@ -28,8 +28,10 @@ export default function Info({ title, text, children, label, trigger, size = 18,
     <>
       {trigger ? trigger(() => setOpen(true)) : link}
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Pressable style={styles.backdrop} onPress={() => setOpen(false)} accessibilityLabel="Kapat">
-          <Pressable style={styles.card} onPress={() => {}}>
+        {/* Arka plan kartın kardeşi: içine alınırsa ekran okuyucu bütün pencereyi tek düğme sayar */}
+        <View style={styles.backdrop}>
+          <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={() => setOpen(false)} accessibilityLabel="Kapat" />
+          <View style={styles.card} accessibilityViewIsModal>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Ionicons name="information-circle" size={22} color={colors.ink} />
               <Text style={styles.title} accessibilityRole="header">{title}</Text>
@@ -46,8 +48,8 @@ export default function Info({ title, text, children, label, trigger, size = 18,
             <Pressable onPress={() => setOpen(false)} style={styles.ok} accessibilityRole="button">
               <Text style={{ color: colors.onInk, fontSize: 15, fontWeight: '700' }}>Tamam</Text>
             </Pressable>
-          </Pressable>
-        </Pressable>
+          </View>
+        </View>
       </Modal>
     </>
   );

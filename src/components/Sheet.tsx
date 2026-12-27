@@ -25,7 +25,7 @@ export default function Sheet({ visible, title, onClose, children, header, foote
       <View style={{ flex: 1 }}>
         {/* Karartma bütün ekranı kaplar: iPad'de sayfa en çok 640 nokta olduğundan iki yanı karartılmadan kalıyordu
             (21 Kasım 2026, mağaza görselleri denetiminde görüldü). Üstteki boşluk dokunuşu arkadaki karartmaya bırakır. */}
-        <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]} onPress={onClose} accessibilityLabel="Kapat" />
+        <Pressable accessibilityRole="button" style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]} onPress={onClose} accessibilityLabel="Kapat" />
         <View style={{ flex: 1 }} pointerEvents="none" />
         <View style={[styles.sheet, { paddingBottom: kb ? kb + 12 : Math.max(insets.bottom, 20) + 14 }]}>
           <View style={styles.head}>
