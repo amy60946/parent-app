@@ -22,6 +22,8 @@ import { tap } from '../lib/haptics';
 import { useCached } from '../lib/cached';
 import { cacheOwner } from '../lib/cacheCore';
 import { useAuth } from '../lib/auth';
+import { useTick } from '../lib/useTick';
+import LoadFailed from './LoadFailed';
 
 // Uzmanım › <uzman> › Randevular (ortak akislar.md 20, ParentApp 1–9). Sunucuda işlev yoksa ya da gösterilecek randevu
 // ve alınabilecek saat yoksa bölüm hiç görünmez. Not, gündem ve paket gelmez (aile görmez).
@@ -56,17 +58,19 @@ export function SessionReminderSync() {
 }
 
 // Önce eldeki liste, ekran her öne geldiğinde arkada yenileme ("Moyo Mercek: G2"). undefined: ilk okuma sürüyor, null: sunucuda yok
-// ya da ilk okuma başarısız (bölüm görünmez).
+// (bölüm görünmez). failed: ilk okuma başarısız, yeniden deneme gösterilir.
 export function useSessions() {
   const r = useCached(SESSIONS_KEY, readSessions);
-  const list = r.data === undefined && r.error && !r.refreshing ? null : r.data;
-  return { list, reload: r.reload };
+  const failed = r.data === undefined && !!r.error && !r.refreshing;
+  return { list: failed ? null : r.data, reload: r.reload, failed };
 }
+
+const FIRST = 5; // açılışta görünen yaklaşan randevu
 
 export default function SessionsSection({ links, childName, highlight }: {
   links: ClinicLink[]; childName: (id: string) => string; highlight?: string;
 }) {
-  const { list, reload } = useSessions();
+  const { list, reload, failed } = useSessions();
   const [busy, setBusy] = useState<string | null>(null);
   const [showPast, setShowPast] = useState(false);
   const [noteFor, setNoteFor] = useState<Session | null>(null);
@@ -81,9 +85,15 @@ export default function SessionsSection({ links, childName, highlight }: {
 
   const mine = useMemo(() => (list ?? []).filter((s) => links.some((l) => l.linkId === s.linkId)), [list, ids]); // eslint-disable-line react-hooks/exhaustive-deps
   const now = Date.now();
-  const offers = mine.filter((s) => s.status === 'offered');
-  const upcoming = mine.filter((s) => s.status !== 'offered' && new Date(s.startsAt).getTime() + s.durationMin * 60e3 > now).slice(0, 5);
-  const past = mine.filter((s) => s.status !== 'offered' && new Date(s.startsAt).getTime() + s.durationMin * 60e3 <= now).reverse();
+  const ends = (s: Session) => new Date(s.startsAt).getTime() + s.durationMin * 60e3;
+  // Yanıt süresi dolan teklif ekranda kalmaz; süre dolunca ve randevu başlayınca / bitince bölüm kendini yeniler
+  const offers = mine.filter((s) => s.status === 'offered' && !(s.offerExpiresAt && new Date(s.offerExpiresAt).getTime() <= now));
+  useTick(mine.flatMap((s) => [new Date(s.startsAt).getTime(), ends(s), s.offerExpiresAt ? new Date(s.offerExpiresAt).getTime() : 0]));
+  const coming = mine.filter((s) => s.status !== 'offered' && ends(s) > now);
+  // İlk beşi görünür, kalanı düğmeyle; bildirimden gelinen randevu gizli kalmaz
+  const [showAll, setShowAll] = useState(false);
+  const upcoming = showAll || coming.findIndex((s) => s.id === highlight) >= FIRST ? coming : coming.slice(0, FIRST);
+  const past = mine.filter((s) => s.status !== 'offered' && ends(s) <= now).reverse();
   const many = links.length > 1;
   const anyFee = [...offers, ...upcoming, ...(showPast ? past : [])].some((s) => !!feeLabel(s));
   const changeable = mine.some((s) => s.changeable);
@@ -91,15 +101,16 @@ export default function SessionsSection({ links, childName, highlight }: {
   const highlightPast = !!highlight && past.some((s) => s.id === highlight);
   useEffect(() => { if (highlightPast) setShowPast(true); }, [highlightPast]);
   useEffect(() => { if (highlight) setExpanded(true); }, [highlight]);
-  const listOpen = expanded ?? upcoming.length <= 2;
+  const listOpen = expanded ?? coming.length <= 2;
   const next = upcoming.find((s) => s.status === 'planned');
 
+  if (failed && links.length) return <LoadFailed text="Randevular yüklenemedi." onRetry={reload} />;
   if (!list || mine.length === 0) return null;
 
   const run = async (key: string, fn: () => Promise<unknown>, ok?: string) => {
     setBusy(key);
     try { await fn(); await reload(); if (ok) Alert.alert(ok); }
-    catch (e) { Alert.alert('Olmadı', sessionError(e)); }
+    catch (e) { Alert.alert('Olmadı', sessionError(e)); reload(); } // ör. teklifin süresi doldu: güncel liste gelsin
     setBusy(null);
   };
   const withdraw = (s: Session) => s.request && run(`${s.id}:withdraw`, async () => {
@@ -150,7 +161,7 @@ export default function SessionsSection({ links, childName, highlight }: {
           <Ionicons name="calendar-outline" size={20} color={colors.ink} />
           <View style={{ flex: 1 }}>
             <Text style={styles.rowTitle}>{next ? `Sıradaki: ${whenLabel(next.startsAt)}` : 'Yaklaşan randevu yok'}</Text>
-            <Text style={styles.cap}>{[upcoming.length > 1 ? `${upcoming.length} yaklaşan randevu` : '', past.length ? `${past.length} geçmiş` : ''].filter(Boolean).join(' · ') || 'Dokun, randevuları gör'}</Text>
+            <Text style={styles.cap}>{[coming.length > 1 ? `${coming.length} yaklaşan randevu` : '', past.length ? `${past.length} geçmiş` : ''].filter(Boolean).join(' · ') || 'Dokun, randevuları gör'}</Text>
           </View>
           <Ionicons name="chevron-down" size={16} color={colors.faint} />
         </Pressable>
@@ -266,6 +277,12 @@ export default function SessionsSection({ links, childName, highlight }: {
               </View>
             );
           })}
+      {listOpen && upcoming.length < coming.length && (
+        <Pressable onPress={() => setShowAll(true)} style={[styles.card, styles.row]} accessibilityRole="button">
+          <Text style={[styles.link, { flex: 1 }]}>{coming.length - upcoming.length} randevu daha göster</Text>
+          <Ionicons name="chevron-down" size={16} color={colors.muted} />
+        </Pressable>
+      )}
       {listOpen && past.length > 0 && (
         <View style={styles.card}>
           <Pressable onPress={() => setShowPast((v) => !v)} style={styles.row} accessibilityRole="button">

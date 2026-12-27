@@ -20,6 +20,7 @@ import { useModalOpen } from '../lib/modal';
 import { errorText } from '../lib/errors';
 import { tap } from '../lib/haptics';
 import { Modal } from '../components/KeyboardSpace';
+import { useToday } from '../lib/useToday';
 
 export const mmss = (ms: number) => {
   const t = Math.max(0, Math.round(ms / 1000));
@@ -67,6 +68,7 @@ function Chat({ navigation, route }: any) {
     if (recordingRef.current) setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
   }, []);
 
+  const today = useToday();
   // Ters çevrilmiş liste: en yeni mesaj en altta, klavye açılınca da görünür kalır
   const rows = useMemo<Row[]>(() => {
     const thread = messages.filter((m) => m.childId === childId);
@@ -77,7 +79,7 @@ function Chat({ navigation, route }: any) {
       out.push({ type: 'msg', m });
     });
     return out.reverse();
-  }, [messages, childId]);
+  }, [messages, childId, today]); // gece yarısı "Bugün" başlığı yenilenir
 
   useEffect(() => {
     if (!child) navigation.goBack();
@@ -102,9 +104,11 @@ function Chat({ navigation, route }: any) {
   };
 
   const pickPhoto = async () => {
-    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 });
-    if (r.canceled || !r.assets?.[0]) return;
-    sendPhoto(childId, r.assets[0].uri, r.assets[0].mimeType);
+    try {
+      const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 });
+      if (r.canceled || !r.assets?.[0]) return;
+      sendPhoto(childId, r.assets[0].uri, r.assets[0].mimeType);
+    } catch (e) { Alert.alert('Fotoğraf açılamadı', errorText(e)); }
   };
 
   const startRecording = async () => {
@@ -118,6 +122,7 @@ function Chat({ navigation, route }: any) {
       recorder.record();
       setRecording(true);
     } catch (e) {
+      setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
       Alert.alert('Kayıt başlatılamadı', errorText(e));
     }
   };
@@ -126,12 +131,15 @@ function Chat({ navigation, route }: any) {
     const duration = recorder.getStatus().durationMillis;
     setRecording(false);
     try {
-      await recorder.stop();
-    } finally {
-      await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
+      try { await recorder.stop(); } finally { await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }); }
+    } catch (e) {
+      if (keep) Alert.alert('Ses kaydedilemedi', errorText(e));
+      return;
     }
     const uri = recorder.uri;
-    if (keep && uri && duration >= 700) sendVoice(childId, uri, duration);
+    if (!keep) return;
+    if (!uri || duration < 700) return Alert.alert('Kayıt çok kısa', 'En az bir saniye konuşup yeniden dene.');
+    sendVoice(childId, uri, duration);
   };
 
   const hasText = !!text.trim();

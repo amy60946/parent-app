@@ -7,6 +7,7 @@ import { supabase } from './supabase';
 import { isMissingRpc } from './clinic';
 import { genitive } from './tr';
 import { refreshCached, currentOwner } from './cacheCore';
+import { fromIstanbul, toIstanbul } from './istanbul';
 
 // Seans planlama, ebeveyn tarafı (ortak/sozlesme/akislar.md 20 ParentApp 1–9; öneri 20261105100000_sessions.sql, durumlar.md P18).
 // Uzmanım › <uzman> › Randevular. Sunucuda işlev yoksa (öneri uygulanmadı) null: bölüm görünmez.
@@ -25,7 +26,7 @@ export type Session = {
 };
 
 const toRequest = (q: any): ChangeRequest | null => (!q || !q.id ? null : {
-  id: q.id, status: q.status, options: Array.isArray(q.options) ? q.options.map((o: any) => ({ date: o.date, part: o.part ?? undefined, time: o.time ?? undefined })) : [],
+  id: q.id, status: q.status, options: Array.isArray(q.options) ? q.options.map((o: any) => fromIstanbul({ date: o.date, part: o.part ?? undefined, time: o.time ?? undefined })) : [],
   note: q.note ?? null, createdAt: q.created_at, expiresAt: q.expires_at,
   answerNote: q.answer_note ?? null, answeredAt: q.answered_at ?? null, newStartsAt: q.new_starts_at ?? null,
 });
@@ -76,7 +77,7 @@ export async function respondSession(id: string, response: 'ok' | 'unavailable',
 
 // Yeni gün / saat önerisi: en çok 3 farklı gün, her birinde günün bölümü ya da tam saat (akislar.md 20.1 adım 1)
 export async function requestSessionChange(id: string, options: ChangeOption[], note?: string): Promise<{ id: string; expiresAt: string }> {
-  const { data, error } = await supabase.rpc('family_session_change_request', { p_id: id, p_options: options, p_note: note ?? null });
+  const { data, error } = await supabase.rpc('family_session_change_request', { p_id: id, p_options: options.map(toIstanbul), p_note: note ?? null });
   if (error) throw new Error(error.message);
   return { id: (data as any)?.id, expiresAt: (data as any)?.expires_at };
 }

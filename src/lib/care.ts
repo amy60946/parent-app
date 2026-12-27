@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import {
   ClinicLink, PendingInvite, Suggestion, listLinks, onSuggestionsChange, pendingInvites, pendingSuggestions,
 } from './clinic';
-import { useCached } from './cached';
+import { peekCached, useCached } from './cached';
 import { refreshCached, setCached } from './cacheCore';
 
 // Uzman ilişkisinin özeti (Ben ve Uzmanım sekmeleri; kullanıcı isteği 28 Ekim 2026, Joon "Me" / "Care"):
@@ -27,13 +27,15 @@ export function groupClinicians(links: ClinicLink[]): Clinician[] {
 export const LINKS_KEY = 'clinic-links';
 const baseKey = (familyId: string | null) => `care:${familyId ?? '-'}`;
 
-// Paylaşımlar, davetler ve öneriler tek turda (öneriler paylaşım listesini yeniden okumaz). Hata olursa ilgili parça boş.
+// Paylaşımlar, davetler ve öneriler tek turda (öneriler paylaşım listesini yeniden okumaz). Paylaşımlar okunamazsa bütün okuma
+// başarısız sayılır: eldeki özet durur, "uzmanın yok / kayıt yalnız ailede" denmez. Davet ve öneri okunamazsa eldeki parça kalır.
 async function loadBase(familyId: string | null): Promise<CareState> {
-  const linksP = refreshCached(LINKS_KEY, listLinks).catch(() => [] as ClinicLink[]);
+  const linksP = refreshCached(LINKS_KEY, listLinks);
+  const had = peekCached<CareState>(baseKey(familyId));
   const [links, invites, suggestions] = await Promise.all([
     linksP,
-    pendingInvites().catch(() => [] as PendingInvite[]),
-    familyId ? pendingSuggestions(familyId, linksP).catch(() => [] as Suggestion[]) : Promise.resolve([] as Suggestion[]),
+    pendingInvites().catch(() => had?.invites ?? ([] as PendingInvite[])),
+    familyId ? pendingSuggestions(familyId, linksP).catch(() => had?.suggestions ?? ([] as Suggestion[])) : Promise.resolve([] as Suggestion[]),
   ]);
   return { links, invites, suggestions };
 }
@@ -41,7 +43,7 @@ async function loadBase(familyId: string | null): Promise<CareState> {
 // Önce eldeki veri, ekran her öne geldiğinde arkada yenileme ("Moyo Mercek: G2"; paylaşım başka ekranda değişmiş olabilir).
 // Ben, Uzmanım, uzman sayfası ve Davranış kaydı aynı belleği paylaşır: aynı anda tek istek. `care` null = henüz hiç okunmadı.
 export function useCare(familyId: string | null) {
-  const { data, reload, set } = useCached(baseKey(familyId), () => loadBase(familyId));
+  const { data, reload, set, error, refreshing } = useCached(baseKey(familyId), () => loadBase(familyId));
   const care = data ?? null;
   // Ekran içi iyimser güncelleme (öneri karara bağlandı)
   const careRef = useRef(care);
@@ -55,5 +57,6 @@ export function useCare(familyId: string | null) {
   }, [set]);
   // Öneriler başka yerde değişince (uzman gönderdi, eş kabul etti) ekran açıkken de yenilenir
   useEffect(() => (familyId ? onSuggestionsChange(familyId, () => { reload(); }) : undefined), [familyId, reload]);
-  return { care, reload, setCare };
+  // İlk okuma başarısız: ekran bekleme göstergesinde kalmaz, "Tekrar dene" gösterir
+  return { care, reload, setCare, failed: data === undefined && !!error && !refreshing, refreshing };
 }

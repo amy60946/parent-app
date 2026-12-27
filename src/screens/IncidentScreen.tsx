@@ -12,6 +12,7 @@ import { OTHER_CHOICE, RESPONSES, incidentError, noneError, reportIncident, repo
 import { fromISO, todayISO } from '../dates';
 import { track } from '../lib/track';
 import { tick, tap } from '../lib/haptics';
+import LoadFailed from '../components/LoadFailed';
 
 // Davranış olayı bildir (ortak akislar.md 24 adım 2; rakibin aile uygulamasına sadık, ClinicApp behaviors/IncidentPreview.tsx ile aynı):
 // 1 "Hangi davranış oldu?" (uzmanın hedef davranışları + Hiçbiri) → 2 kayıt türüne göre ayrıntı (sıklık: tarih + kaç kez; ABC: tarih +
@@ -26,7 +27,7 @@ const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.g
 
 export default function IncidentScreen({ navigation, route }: any) {
   // Önce eldeki liste (ekran beklemeden açılır), arkada yenileme ("Moyo Mercek: G2")
-  const { list: all, refreshing } = useTargetBehaviorsState();
+  const { list: all, refreshing, failed, reload } = useTargetBehaviorsState();
   const links = useMemo(() => reportable(all).filter((l) => !route.params?.clinicId || l.clinicId === route.params.clinicId), [all, route.params?.clinicId]);
   const [linkId, setLinkId] = useState<string | null>(route.params?.linkId ?? null);
   const link = links.find((l) => l.linkId === linkId) ?? (links.length === 1 ? links[0] : undefined);
@@ -117,7 +118,7 @@ export default function IncidentScreen({ navigation, route }: any) {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
         <View style={styles.top}><View style={{ flex: 1 }} /><IconButton name="close" label="Kapat" onPress={close} /></View>
-        <Text style={[p.p, { textAlign: 'center', padding: 24 }]}>Uzmanın henüz bildirilecek bir davranış eklemedi.</Text>
+        {failed ? <LoadFailed onRetry={reload} /> : <Text style={[p.p, { textAlign: 'center', padding: 24 }]}>Uzmanın henüz bildirilecek bir davranış eklemedi.</Text>}
       </SafeAreaView>
     );
   }
@@ -151,7 +152,7 @@ export default function IncidentScreen({ navigation, route }: any) {
               {links.map((l) => {
                 const on = link?.linkId === l.linkId;
                 return (
-                  <Pressable key={l.linkId} onPress={() => { if (!on) tick(); setLinkId(l.linkId); setPick(null); }} style={[styles.chip, on && styles.chipOn]}
+                  <Pressable key={l.linkId} onPress={() => { if (on) return; tick(); reset(); setLinkId(l.linkId); }} style={[styles.chip, on && styles.chipOn]}
                     accessibilityRole="radio" {...stateProps({ selected: on }, 'radio')}>
                     <Text style={[styles.chipText, on && { color: colors.onSel }]}>{l.childName || 'Çocuk'}</Text>
                   </Pressable>
@@ -164,7 +165,7 @@ export default function IncidentScreen({ navigation, route }: any) {
           <>
             <Text style={p.h}>Hangi davranış oldu?</Text>
             {[...link.behaviors.map((x) => ({ id: x.id, title: x.title })), { id: NONE, title: 'Hiçbiri' }].map((o) => (
-              <Radio key={o.id} label={o.title} on={pick === o.id} onPress={() => { setPick(o.id); setStrategy(null); setAc(null); setCc(null); }} />
+              <Radio key={o.id} label={o.title} on={pick === o.id} onPress={() => { if (pick === o.id) return; reset(); setPick(o.id); }} />
             ))}
             {!!b && !!none.days && !none.days[b.id]?.[todayISO()] && (
               <View style={styles.noneRow}>

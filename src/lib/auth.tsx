@@ -79,7 +79,7 @@ type Auth = {
   cancelSignUp: () => Promise<void>; // yarım kaydı sil, oturumu kapat
   resendConfirmation: (email: string) => Promise<void>;
   sendPasswordReset: (email: string) => Promise<void>;
-  updatePassword: (password: string) => Promise<void>;
+  updatePassword: (password: string) => Promise<boolean>; // false: şifre değişti ama öteki cihazlar kapatılamadı
   signOut: () => Promise<void>;
   signOutLocal: () => Promise<void>; // hesap silindikten sonra (sunucuda oturum kalmadı)
   childSignIn: (code: string) => Promise<ChildProfile>; // çocuk: giriş koduyla (anonim oturum)
@@ -431,9 +431,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const updatePassword = useCallback(async (password: string) => {
     const { error } = await supabase.auth.updateUser({ password });
     if (error) throw error;
-    await supabase.auth.signOut({ scope: 'others' }).catch(() => {}); // şifre sıfırlanınca öteki cihazlar kapanır (Mercek ile aynı)
+    const others = await supabase.auth.signOut({ scope: 'others' }).catch((e) => ({ error: e })); // şifre sıfırlanınca öteki cihazlar kapanır (Mercek ile aynı)
     setRecovery(false);
     setPasswordChange(false);
+    return !others.error;
   }, []);
 
   // Şifre değiştir (akislar.md 31): mevcut şifre önce aynı hesaba girişle denetlenir (Supabase'deki "Require current

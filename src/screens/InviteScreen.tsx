@@ -93,6 +93,7 @@ export default function InviteScreen({ navigation, route }: any) {
     setCodeError(undefined);
     try {
       const r = await openInvite(value);
+      if (codeNow() !== value) return; // bu sırada kod düzeltildi: eski kodun sonucu gösterilmez, yenisi aşağıda denetlenir
       if (r.kind === 'old') return setCodeError('Bu sürüm sunucuyla eşleşmiyor. Uygulamayı güncelle.');
       if (r.kind === 'done') {
         Alert.alert('Bu daveti zaten kabul ettin', `${r.invite.clinician || r.invite.clinic} ile paylaşım Uzmanım sekmesinde.`, [{ text: 'Tamam', onPress: close }]);
@@ -106,10 +107,13 @@ export default function InviteScreen({ navigation, route }: any) {
       setName(r.invite.childName ?? '');
       setGroup(r.invite.childAgeGroup);
     } catch (e) {
+      if (codeNow() !== value) return;
       const hint = hintOf(e);
       setCodeError(hint === 'accepted' ? `${inviteErrorTitle(hint)}.` : errorText(e));
     } finally {
       setChecking(false);
+      const now = codeNow();
+      if (now !== value && now.length === 6) check(now);
     }
   };
 
@@ -147,7 +151,7 @@ export default function InviteScreen({ navigation, route }: any) {
           { text: 'Vazgeç', style: 'cancel' },
           { text: 'Yine de yeni ekle', onPress: () => send(child(true), ids) },
           // Mevcut çocuk seçilir, gönderilmez: önceki uzman kayıtları seçeneği ve rıza metni ekranda görünsün, ebeveyn yeniden onaylasın
-          { text: 'Kayıtlı olanı seç', onPress: () => { setNewOn(false); setPicked((p) => [...new Set([...p, d.childId])]); } },
+          { text: 'Kayıtlı olanı seç', onPress: () => { setNewOn(false); setHistory(false); setAgreed(false); setPicked((p) => [...new Set([...p, d.childId])]); } },
         ]);
         return;
       }
@@ -173,8 +177,11 @@ export default function InviteScreen({ navigation, route }: any) {
       {
         text: 'Daveti kapat', style: 'destructive',
         onPress: async () => {
+          if (busy) return;
+          setBusy(true); // kabul ile ret aynı anda gitmesin
           try { await declineInvite(invite.code); track('invite.decline'); close(); }
           catch (e) { Alert.alert('Kapatılamadı', errorText(e)); }
+          finally { setBusy(false); }
         },
       },
     ],
@@ -339,7 +346,7 @@ export default function InviteScreen({ navigation, route }: any) {
             accessibilityRole="button" {...stateProps({ disabled: !canSend })}>
             {busy ? <ActivityIndicator color={colors.onCta} /> : <Text style={[styles.ctaText, { color: colors.onCta }]}>Onayla ve paylaş</Text>}
           </Pressable>
-          <Pressable onPress={add ? close : decline} hitSlop={8} style={{ alignSelf: 'center', paddingVertical: 6 }} accessibilityRole="button">
+          <Pressable onPress={add ? close : decline} disabled={busy} {...stateProps({ disabled: busy })} hitSlop={8} style={[{ alignSelf: 'center', paddingVertical: 6 }, busy && { opacity: 0.45 }]} accessibilityRole="button">
             <Text style={{ fontSize: 14, fontWeight: '600', color: add ? colors.muted : colors.danger }}>{add ? 'Vazgeç' : 'Bu davet bana ait değil'}</Text>
           </Pressable>
           <Text style={[styles.cap, { textAlign: 'center' }]}>Reddetmen uygulamayı kullanmanı engellemez.</Text>
@@ -375,14 +382,17 @@ function Done({ invite, who, done, fromSetup, onClose, createChildCode }: {
   const shared = children.filter((c) => done.childIds.includes(c.id));
   // Tablet bağlama: yeni eklenen çocuk, yoksa oyuna henüz bağlanmamış ilk paylaşılan çocuk. Kurulumda tablet sonra (cihaz kurulumu).
   const target = useMemo(() => (fromSetup ? undefined : shared.find((c) => c.id === done.newId) ?? shared.find((c) => !c.linked)), [shared, done.newId, fromSetup]);
-  const [code, setCode] = useState<IssuedCode | undefined>();
+  // Kod üretildiği çocuğa bağlı durur: o çocuk oyuna bağlanınca kart sıradaki çocuğa geçer, eski kod onun adıyla görünmez
+  const [issued, setIssued] = useState<{ childId: string; code: IssuedCode } | undefined>();
+  const code = issued && issued.childId === target?.id ? issued.code : undefined;
   const [busy, setBusy] = useState(false);
   const { ensureChildConsent, consentUi } = useChildConsent();
   const issue = async () => {
     if (!target) return;
     if (!(await ensureChildConsent(target.name))) return; // veli onayı: kod/QR'dan önce (hukuk/50 §1.3)
     setBusy(true);
-    try { setCode(await createChildCode(target.id)); }
+    const childId = target.id;
+    try { setIssued({ childId, code: await createChildCode(childId) }); }
     catch (e) { Alert.alert('Kod üretilemedi', errorText(e)); }
     finally { setBusy(false); }
   };

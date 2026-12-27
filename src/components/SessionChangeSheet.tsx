@@ -12,6 +12,7 @@ import {
 import { addDays, toISO } from '../dates';
 import { track } from '../lib/track';
 import { tick, tap } from '../lib/haptics';
+import { useTick } from '../lib/useTick';
 
 // "İptal / değiştir" (kullanıcının 30 Kasım listesi, Moyo Ebeveyn 5.a ve 5.a.i; ortak akislar.md 20.1).
 // İki yol: yeni gün ya da saat önermek (uzmanın onayına gider, yanıt gelene kadar eski randevu geçerli) ya da doğrudan iptal
@@ -31,7 +32,7 @@ type Alt = { date?: string; time?: string };
 export default function SessionChangeSheet({ session, onClose, onDone }: {
   session: Session | null; onClose: () => void; onDone: (message: string) => void;
 }) {
-  const [mode, setMode] = useState<'change' | 'cancel'>('change');
+  const [picked, setMode] = useState<'change' | 'cancel'>('change');
   const [alts, setAlts] = useState<Alt[]>([{}]);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
@@ -40,6 +41,9 @@ export default function SessionChangeSheet({ session, onClose, onDone }: {
   const tooLate = left < 3 * HOUR;
   const pending = session?.request?.status === 'pending';
   const canChange = !tooLate && !pending;
+  useTick(session ? [new Date(session.startsAt).getTime() - 3 * HOUR] : []); // pencere açıkken 3 saat sınırı geçilirse öneri kapanır
+
+  const mode = canChange ? picked : 'cancel';
 
   // Pencere her açılışta temiz başlar; öneri yapılamıyorsa doğrudan iptal seçili
   useEffect(() => {
@@ -61,6 +65,10 @@ export default function SessionChangeSheet({ session, onClose, onDone }: {
 
   const send = async () => {
     if (!session || !ready) return;
+    if (new Date(session.startsAt).getTime() - Date.now() < 3 * HOUR) {
+      setMode('cancel');
+      return Alert.alert('Artık yeni saat önerilemez', 'Seansa 3 saatten az kaldı. İstersen randevuyu iptal edebilir ya da uzmanını arayabilirsin.');
+    }
     if (new Set(options.map((o) => o.date)).size !== options.length) {
       return Alert.alert('Her seçenek ayrı bir gün olmalı', 'Aynı günü iki kez seçtin. Birini başka bir güne çevir.');
     }

@@ -65,7 +65,7 @@ export default function AbcScreen({ navigation, route }: any) {
       </View>
 
       {form ? (
-        <AbcForm onDone={() => { setForm(false); load(); }} defaultChild={childFilter === 'all' ? undefined : childFilter} links={links} />
+        <AbcForm onDone={() => { setForm(false); load(); }} defaultChild={childFilter === 'all' ? undefined : childFilter} links={care ? links : null} />
       ) : (
         <ScrollView contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 40 }}>
           <Pressable accessibilityRole="button" style={styles.cta} onPress={() => { tap(); setForm(true); }}>
@@ -90,7 +90,7 @@ export default function AbcScreen({ navigation, route }: any) {
           ) : shown.map((e) => {
             const to = sharedWith(e);
             return (
-              <Pressable accessibilityRole="button" key={e.key} onLongPress={() => remove(e)} accessibilityHint="Uzun basınca silinir">
+              <Pressable accessible={false} key={e.key} onLongPress={() => remove(e)}>
                 <Card style={{ gap: 6 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                     <Text style={styles.h}>{formatTR(toISO(new Date(e.occurredAt)))} · {dayPartLabel[e.dayPart]}</Text>
@@ -108,9 +108,14 @@ export default function AbcScreen({ navigation, route }: any) {
                   <Line k="Ne oldu" v={e.behavior} />
                   {!!e.consequence && <Line k="Sonrasında" v={e.consequence} />}
                   {!!e.audioPath && <Voice uri={e.audioUrl} durationMs={e.durationMs} color={colors.ink} />}
-                  <Text style={[styles.cap, { marginTop: 2 }]}>
-                    {to.length ? `🩺 Uzmana iletildi: ${to.join(', ')}` : 'Yalnız ailede (uzmanla paylaşım yok)'}
-                  </Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 }}>
+                    <Text style={[styles.cap, { flex: 1 }]}>
+                      {to.length ? `🩺 Uzmana iletildi: ${to.join(', ')}` : care ? 'Yalnız ailede (uzmanla paylaşım yok)' : ''}
+                    </Text>
+                    <Pressable onPress={() => remove(e)} hitSlop={12} accessibilityRole="button" accessibilityLabel={`Kaydı sil: ${formatTR(toISO(new Date(e.occurredAt)))}, ${e.behavior}`}>
+                      <Ionicons name="trash-outline" size={18} color={colors.muted} />
+                    </Pressable>
+                  </View>
                 </Card>
               </Pressable>
             );
@@ -137,7 +142,7 @@ function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () 
 
 const PARTS: DayPart[] = ['morning', 'noon', 'evening', 'night'];
 
-function AbcForm({ onDone, defaultChild, links }: { onDone: () => void; defaultChild?: string; links: ClinicLink[] }) {
+function AbcForm({ onDone, defaultChild, links }: { onDone: () => void; defaultChild?: string; links: ClinicLink[] | null }) {
   const { children, familyId } = useStore();
   const { session } = useAuth();
   const today = todayISO();
@@ -173,11 +178,14 @@ function AbcForm({ onDone, defaultChild, links }: { onDone: () => void; defaultC
       recorder.record();
       setRecording(true);
     } catch (e) {
+      setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
       Alert.alert('Kayıt başlatılamadı', errorText(e));
     }
   };
   // Kaydı bitirir ve kaydı döndürür: Kaydet, kayıt sürerken basılınca durumu beklemeden bu değeri kullanır
-  const stopRec = async (): Promise<{ uri: string; durationMs: number } | null> => {
+  const stopping = useRef<Promise<{ uri: string; durationMs: number } | null> | null>(null);
+  const stopRec = () => (stopping.current ??= finishRec().finally(() => { stopping.current = null; }));
+  const finishRec = async (): Promise<{ uri: string; durationMs: number } | null> => {
     const durationMs = recorder.getStatus().durationMillis;
     setRecording(false);
     try { await recorder.stop(); } finally { await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }); }
@@ -196,9 +204,9 @@ function AbcForm({ onDone, defaultChild, links }: { onDone: () => void; defaultC
     setBusy(true);
     try {
       let voice = audio;
-      if (recording) {
+      if (recording || stopping.current) { // "Kaydı bitir" henüz tamamlanmadıysa da beklenir: ses sessizce düşmesin
         try { voice = (await stopRec()) ?? audio; }
-        catch { voice = audio; }
+        catch { Alert.alert('Ses kaydı alınamadı', 'Yazdıkların duruyor. Sesi yeniden kaydedebilir ya da Kaydet\'e basıp yalnız yazıyı kaydedebilirsin.'); return; }
       }
       if (!b.trim() && !voice) { Alert.alert('Ne olduğunu kısaca yaz ya da sesli anlat'); return; }
       await addAbc(familyId, session?.user.id, {
@@ -207,6 +215,10 @@ function AbcForm({ onDone, defaultChild, links }: { onDone: () => void; defaultC
       });
       // Asıl amaç uzmana iletmek: kime gittiğini açıkça söyle
       const nm = (id: string) => children.find((x) => x.id === id)?.name ?? '';
+      if (!links) { // paylaşım okunamadı: uzmana gitti / gitmedi diye kesin konuşulmaz
+        Alert.alert('Kaydedildi', 'Uzmanla paylaşım durumu şu an okunamadı; Uzmanım bölümünden bakabilirsin.');
+        return onDone();
+      }
       const shared = childIds.filter((id) => links.some((l) => l.childId === id));
       const experts = [...new Set(links.filter((l) => childIds.includes(l.childId)).map((l) => l.clinician || l.clinic))];
       const notShared = childIds.filter((id) => !shared.includes(id)).map(nm);
@@ -279,7 +291,7 @@ function AbcForm({ onDone, defaultChild, links }: { onDone: () => void; defaultC
             <>
               <View style={styles.recDot} />
               <Text style={{ flex: 1, color: colors.text, fontVariant: ['tabular-nums'] }}>Kaydediliyor · {mmss(recMs)}</Text>
-              <Pressable accessibilityRole="button" onPress={() => { stopRec(); }} style={styles.recBtn} accessibilityLabel="Kaydı bitir">
+              <Pressable accessibilityRole="button" onPress={() => { stopRec().catch((e) => Alert.alert('Ses kaydı alınamadı', errorText(e))); }} style={styles.recBtn} accessibilityLabel="Kaydı bitir">
                 <Ionicons name="stop" size={18} color={colors.onInk} />
               </Pressable>
             </>

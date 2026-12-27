@@ -365,7 +365,7 @@ export function ForgotPasswordScreen({ navigation, route }: any) {
   const { sendPasswordReset } = useAuth();
   const [email, setEmail, emailNow] = useLive<string>(route.params?.email ?? '');
   const [busy, setBusy, busyNow] = useLive(false);
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState<string | null>(null); // gönderilen adres (alan bu sırada değişebilir)
 
   const submit = async () => {
     const email = emailNow();
@@ -374,7 +374,7 @@ export function ForgotPasswordScreen({ navigation, route }: any) {
     setBusy(true);
     try {
       await sendPasswordReset(email);
-      setSent(true);
+      setSent(email.trim());
     } catch (e) {
       Alert.alert('Gönderilemedi', authErrorText(e));
     } finally {
@@ -385,7 +385,7 @@ export function ForgotPasswordScreen({ navigation, route }: any) {
   return (
     <Layout title="Şifremi unuttum" subtitle="E-posta adresine şifre yenileme bağlantısı gönderelim." onBack={() => navigation.goBack()}>
       {sent ? (
-        <Sent icon="mail-open-outline" text={`${email.trim()} adresine bir bağlantı gönderdik. E-postadaki bağlantıya dokun ve yeni şifreni belirle. Bağlantı telefonda Moyo'yu, bilgisayarda Moyo'nun web sayfasını açar.`} />
+        <Sent icon="mail-open-outline" text={`${sent} adresine bir bağlantı gönderdik. E-postadaki bağlantıya dokun ve yeni şifreni belirle. Bağlantı telefonda Moyo'yu, bilgisayarda Moyo'nun web sayfasını açar.`} />
       ) : (
         <>
           <Input value={email} onChangeText={setEmail} placeholder="E-posta" keyboardType="email-address"
@@ -414,8 +414,8 @@ export function NewPasswordScreen() {
     if (password !== again) return Alert.alert('Şifreler aynı değil.');
     setBusy(true);
     try {
-      await updatePassword(password);
-      Alert.alert('Şifren güncellendi');
+      const others = await updatePassword(password);
+      Alert.alert(others ? 'Şifren güncellendi' : PASSWORD_CHANGED_ONLY, others ? undefined : OTHERS_LATER);
     } catch (e) {
       Alert.alert('Şifre güncellenemedi', authErrorText(e));
     } finally {
@@ -436,6 +436,8 @@ export function NewPasswordScreen() {
 
 /* ---------- E-posta bağlantısı (web; ortak akislar.md 30) ---------- */
 
+const OTHERS_LATER = 'Bağlantın düzelince şifreni bir kez daha değiştir; öteki cihazlar o zaman kapanır.';
+
 // Bağlantı açılınca hemen doğrulanmaz: "Devam et" (e-posta tarayıcıları tek kullanımlık anahtarı önceden tüketmesin).
 // Telefonun / tabletin tarayıcısında bağlantıyı uygulamaya aktarma seçeneği de var (Moyo yüklüyse açılır).
 export function LinkConfirmScreen() {
@@ -451,7 +453,7 @@ export function LinkConfirmScreen() {
     <Layout title={copy.title} subtitle={copy.text}>
       <Cta label="Devam et" onPress={go} busy={busy} />
       {mobileBrowser() && (
-        <LinkText onPress={() => { Linking.openURL(appLinkFor(pendingLink)).catch(() => {}); dismissLink(); }}>Moyo yüklüyse uygulamada aç</LinkText>
+        <LinkText onPress={() => { Linking.openURL(appLinkFor(pendingLink)).catch(() => {}); /* uygulama yoksa hiçbir şey açılmaz: Devam et burada kalır */ }}>Moyo yüklüyse uygulamada aç</LinkText>
       )}
       <LinkText onPress={dismissLink}>Vazgeç</LinkText>
     </Layout>
@@ -502,7 +504,7 @@ export function PasswordChangeScreen({ navigation }: any) {
     try {
       const others = await changePassword(current, password);
       track('settings.password');
-      Alert.alert(others ? PASSWORD_CHANGED : PASSWORD_CHANGED_ONLY, others ? undefined : 'Bağlantın düzelince şifreni bir kez daha değiştir; öteki cihazlar o zaman kapanır.', [{ text: 'Tamam', onPress: () => navigation.goBack() }]);
+      Alert.alert(others ? PASSWORD_CHANGED : PASSWORD_CHANGED_ONLY, others ? undefined : OTHERS_LATER, [{ text: 'Tamam', onPress: () => navigation.goBack() }]);
     } catch (e) {
       const text = authErrorText(e);
       setError(text === CURRENT_PASSWORD_WRONG ? 'current' : 'new', text);

@@ -1,5 +1,5 @@
 import { shareMessage } from '../lib/shareText';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
 import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -13,6 +13,7 @@ import { ClinicianView } from './ClinicianScreen';
 import { ClinicianAvatar } from '../components/ClinicianAvatar';
 import { useTabBarScroll } from '../lib/tabBarScroll';
 import { tick } from '../lib/haptics';
+import LoadFailed from '../components/LoadFailed';
 
 // Uzmanım sekmesi (kullanıcı isteği 28 Ekim 2026, Joon "Care" örneğinden; yapay zekâ asistanı şimdilik yok).
 // 3 Kasım 2026 (kullanıcı isteği): uzman bağlıysa sekme doğrudan uzmanın sayfasıyla açılır (program, öneriler, bugün
@@ -35,23 +36,34 @@ export default function CareScreen({ navigation, route }: any) {
   // Toplu öneri bildiriminden (clinic_suggestion data.routine_group; ortak akislar.md 7.1): paketin uzmanı seçilir, paket öne alınıp vurgulanır
   const askedGroup: string | undefined = route?.params?.routineGroup;
   const [focusGroup, setFocusGroup] = useState<string | undefined>();
+  // Bildirimdeki öneri eldeki (eski) özette yoksa önce bir kez yeniden okunur; hedef ancak ondan sonra bırakılır
+  const looked = useRef<string | undefined>(undefined);
+  const [tries, again] = useState(0);
+  const fresh = (id: string) => {
+    if (looked.current === id) return false;
+    looked.current = id;
+    state.reload().finally(() => again((n) => n + 1));
+    return true;
+  };
   useEffect(() => {
     if (!askedGroup || !care) return;
     const s = care.suggestions.find((x) => x.routine?.group === askedGroup);
+    if (!s && fresh(askedGroup)) return;
     const c = s && groupClinicians(care.links).find((g) => g.links.some((l) => l.linkId === s.linkId));
     if (c) setSel(c.clinicId);
     setFocusGroup(askedGroup);
     navigation.setParams({ routineGroup: undefined });
-  }, [askedGroup, care]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [askedGroup, care, tries]); // eslint-disable-line react-hooks/exhaustive-deps
   // Tek öneri bildirimi (clinic_suggestion data.suggestion_id, link_id yok): önerinin uzmanı seçilir
   const askedSuggestion: string | undefined = route?.params?.suggestionId;
   useEffect(() => {
     if (!askedSuggestion || !care) return;
     const s = care.suggestions.find((x) => x.id === askedSuggestion);
+    if (!s && fresh(askedSuggestion)) return;
     const c = s && groupClinicians(care.links).find((g) => g.links.some((l) => l.linkId === s.linkId));
     if (c) setSel(c.clinicId);
     navigation.setParams({ suggestionId: undefined });
-  }, [askedSuggestion, care]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [askedSuggestion, care, tries]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const invites = (care?.invites ?? []).map((inv) => (
     <Pressable key={inv.code} onPress={() => navigation.navigate('Invite', { invite: inv })} style={styles.invite} accessibilityRole="button"
@@ -101,7 +113,7 @@ export default function CareScreen({ navigation, route }: any) {
           <Info title="Uzmanım" text={'Çocuğunla çalışan bir uzman (psikolog, ergoterapist, özel eğitim öğretmeni…) varsa rutin ilerlemesini ve davranış kayıtlarını onunla paylaşabilirsin. Uzmanın sana bir davet bağlantısı ya da kod gönderir.\n\nPaylaşım yalnız senin onayınla başlar, çocuk çocuk seçilir ve istediğin an durur. Uzmanın verdiği program ve rutin önerileri burada görünür.'} />
         </View>
 
-        {care === null ? <ActivityIndicator color={colors.ink} style={{ marginTop: 30 }} /> : (
+        {state.failed ? <LoadFailed onRetry={state.reload} /> : care === null ? <ActivityIndicator color={colors.ink} style={{ marginTop: 30 }} /> : (
           <>
             {/* Uzmanın daveti bağlandı ama çocuk henüz paylaşılmadı (akislar.md 10 adım 6) */}
             {invites}

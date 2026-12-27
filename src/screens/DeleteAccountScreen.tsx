@@ -1,5 +1,5 @@
 import { trUpper } from '../lib/trCase';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, TextInput, Pressable, ScrollView, StyleSheet, ActivityIndicator, Alert, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -27,11 +27,14 @@ export default function DeleteAccountScreen({ navigation }: any) {
   const [pwErr, setPwErr] = useState('');
   const pt = useParentTasks();
   const [only, setOnly] = useState<boolean | null>(null);
+  const [unknown, setUnknown] = useState(false);
   const [typed, setTyped] = useState('');
   const [busy, setBusy, busyNow] = useLive(false);
-  useEffect(() => { isOnlyParent().then(setOnly).catch(() => setOnly(true)); }, [isOnlyParent]);
+  // Neyin silineceği bilinmeden silme açılmaz; okunamadıysa "ailen de silinir" diye kesin konuşulmaz
+  const readFamily = useCallback(() => { setUnknown(false); isOnlyParent().then(setOnly).catch(() => setUnknown(true)); }, [isOnlyParent]);
+  useEffect(() => { readFamily(); }, [readFamily]);
   const other = pt.members.find((m) => m.id !== pt.me);
-  const ok = trUpper(typed.trim()) === 'SİL' && !busy;
+  const ok = trUpper(typed.trim()) === 'SİL' && only !== null && !busy;
 
   const openPw = () => { setPw(''); setPwErr(''); setAskPw(true); };
   // Google / Apple hesabı (ortak akislar.md 33): şifre yerine aynı hesapla yeniden giriş. Başka hesap seçilirse auth.tsx oturumu
@@ -108,7 +111,12 @@ export default function DeleteAccountScreen({ navigation }: any) {
         <View style={{ width: 40 }} />
       </View>
       <ScrollView contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 40 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
-        {only === null ? <ActivityIndicator color={colors.ink} /> : only ? (
+        {unknown ? (
+          <View style={styles.card}>
+            <Text style={styles.text}>Nelerin silineceğini şu an okuyamadık. İnternet bağlantını kontrol edip yeniden dene.</Text>
+            <Text style={styles.link} onPress={readFamily} accessibilityRole="button">Tekrar dene</Text>
+          </View>
+        ) : only === null ? <ActivityIndicator color={colors.ink} /> : only ? (
           <View style={styles.card}>
             <Text style={styles.h}>Hesabını silersen ailen de silinir.</Text>
             <Text style={styles.text}>Ailende başka ebeveyn olmadığı için şunlar kalıcı olarak silinir:</Text>

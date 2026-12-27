@@ -86,7 +86,7 @@ export default function FamilyScreen({ onLogout }: { onLogout?: () => void }) {
 
       <View style={styles.tabs}>
         {([['general', 'Genel'], ['mail', 'Mesajlar'], ['account', 'Hesap']] as [Tab, string][]).map(([id, label]) => (
-          <Pressable accessibilityRole="button" key={id} onPress={() => { if (tab !== id) tick(); setTab(id); }} style={{ alignItems: 'center', gap: 6, paddingVertical: 10 }}>
+          <Pressable accessibilityRole="button" {...stateProps({ selected: tab === id })} key={id} onPress={() => { if (tab !== id) tick(); setTab(id); }} style={{ alignItems: 'center', gap: 6, paddingVertical: 10 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
               <Text style={{ fontSize: 14, fontWeight: tab === id ? '700' : '500', color: tab === id ? colors.text : colors.muted }}>{label}</Text>
               {id === 'mail' && unread > 0 && <View style={styles.count}><Text style={styles.countText}>{unread}</Text></View>}
@@ -107,7 +107,7 @@ export default function FamilyScreen({ onLogout }: { onLogout?: () => void }) {
 
 function Person({ label, avatar, active, onPress }: { label: string; avatar: string; active: boolean; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={{ alignItems: 'center', gap: 4 }}>
+    <Pressable accessibilityRole="button" {...stateProps({ selected: active })} onPress={onPress} style={{ alignItems: 'center', gap: 4 }}>
       <View style={{ opacity: active ? 1 : 0.55 }}><Avatar id={avatar} size={52} ring={active} /></View>
       <Text style={{ fontSize: 11, fontWeight: '600', color: colors.text }}>{label}</Text>
     </Pressable>
@@ -345,7 +345,8 @@ function EditPencil({ label, onPress }: { label: string; onPress: () => void }) 
 function EditButtons({ onCancel, onSave, busy, disabled }: { onCancel: () => void; onSave: () => void; busy?: boolean; disabled?: boolean }) {
   return (
     <View style={{ flexDirection: 'row', gap: 10 }}>
-      <Pressable onPress={onCancel} style={[styles.editBtn, { backgroundColor: colors.inset }]} accessibilityRole="button">
+      {/* Fotoğraf yüklenirken vazgeçmek kaydı durdurmaz: o sırada kapalı */}
+      <Pressable needsOffscreenAlphaCompositing onPress={onCancel} disabled={busy} {...stateProps({ disabled: !!busy })} style={[styles.editBtn, { backgroundColor: colors.inset }, busy && { opacity: 0.45 }]} accessibilityRole="button">
         <Text style={{ fontSize: 15, fontWeight: '600', color: colors.text }}>Vazgeç</Text>
       </Pressable>
       <Pressable needsOffscreenAlphaCompositing onPress={() => { tap(); onSave(); }} disabled={busy || disabled} style={[styles.editBtn, { backgroundColor: colors.ink }, (busy || disabled) && { opacity: 0.45 }]} accessibilityRole="button">

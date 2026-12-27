@@ -24,6 +24,7 @@ import { SESSIONS_KEY, Session, refreshSessions } from '../lib/sessions';
 import { peekCached } from '../lib/cached';
 import { reportable, useTargetBehaviors } from '../lib/incidents';
 import { errorText } from '../lib/errors';
+import LoadFailed from '../components/LoadFailed';
 
 // Uzmanım › uzman (kullanıcı isteği 28 Ekim 2026, Joon "Care › therapist" örneğinden): bugün yapılacaklar (davranış
 // kaydı ve olayı), görev önerileri, paylaşılan çocuklar.
@@ -48,11 +49,18 @@ export default function ClinicianScreen({ navigation, route }: any) {
   }, [sessionId]); // eslint-disable-line react-hooks/exhaustive-deps
   const linkId = route.params?.linkId ?? sessionLink ?? undefined;
   const clinicians = groupClinicians(state.care?.links ?? []);
-  // Randevu bulunamazsa "paylaşım yok" yerine ilk uzmanın sayfası (bildirim verisinde paylaşım kimliği yok; tek uzmanlı ailede doğru yer)
+  // Randevu bulunamazsa "paylaşım yok" yerine uzmanın sayfası (bildirim verisinde paylaşım kimliği yok). Birden çok uzman varsa
+  // hangisi olduğu bilinmez: ilk uzman açılmaz, söylenir ve uzmanın seçildiği Uzmanım sekmesine gidilir
+  const lost = lookup && sessionLink === null && clinicians.length > 1;
+  useEffect(() => {
+    if (!lost) return;
+    Alert.alert('Randevu bulunamadı', 'Randevu kaldırılmış ya da bağlantı kesik olabilir. Uzmanını seçerek güncel randevulara bakabilirsin.');
+    navigation.popTo('Tabs', { screen: 'Uzmanım' });
+  }, [lost, navigation]);
   const clinicId: string | undefined = route.params?.clinicId ?? state.care?.links.find((l) => l.linkId === linkId)?.clinicId
-    ?? (lookup && sessionLink === null ? clinicians[0]?.clinicId : undefined);
+    ?? (lookup && sessionLink === null && !lost ? clinicians[0]?.clinicId : undefined);
   // Randevu aranırken "Bu uzmanla paylaşım yok." bir an görünmesin
-  if (lookup && sessionLink === undefined) {
+  if ((lookup && sessionLink === undefined) || lost) {
     return <SafeAreaView style={styles.safe}><ActivityIndicator color={colors.ink} style={{ marginTop: 60 }} /></SafeAreaView>;
   }
   // Toplu öneri bildiriminden (clinic_suggestion data.routine_group; akislar.md 7.1) gelince o rutin paketi
@@ -60,7 +68,7 @@ export default function ClinicianScreen({ navigation, route }: any) {
 }
 
 type CareHook = ReturnType<typeof useCare>;
-export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab, sessionId, routineGroup }: CareHook & {
+export function ClinicianView({ navigation, clinicId, care, reload, setCare, failed, tab, sessionId, routineGroup }: CareHook & {
   navigation: any; clinicId?: string; sessionId?: string; routineGroup?: string;
   // Uzmanım sekmesinde: kaydırılan içeriğin başı (uzman seçici, bekleyen davetler) ve "Uzman bağla"
   tab?: { top?: React.ReactNode; onConnect: () => void };
@@ -82,6 +90,7 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
   const scrolled = useRef(false);
   useEffect(() => { scrolled.current = false; }, [routineGroup]);
 
+  if (failed) return <SafeAreaView style={styles.safe}><View style={{ marginTop: 40 }}><LoadFailed onRetry={reload} /></View></SafeAreaView>;
   if (!care) return <SafeAreaView style={styles.safe}><ActivityIndicator color={colors.ink} style={{ marginTop: 60 }} /></SafeAreaView>;
   if (!c) {
     return (
@@ -143,13 +152,21 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
     { text: 'Vazgeç', style: 'cancel' },
     { text: 'Uzmanı kaldır', style: 'destructive', onPress: async () => {
       setBusy('all');
+      const stopped: string[] = [];
       try {
-        for (const l of links) await stopSharing(l.linkId);
-        refreshSessions().catch(() => {}); // paylaşım bitince randevular kalkar; hatırlatmalar da
+        for (const l of links) { await stopSharing(l.linkId); stopped.push(childName(l.childId)); }
         track('clinic.remove', { n: links.length });
         setManage(false);
         afterModal(leave);
-      } catch (e) { reload(); Alert.alert('Kaldırılamadı', errorText(e)); } finally { setBusy(null); }
+      } catch (e) {
+        reload();
+        // Yarıda kaldı: hangi çocuğun paylaşımının durduğu açıkça söylenir
+        Alert.alert(stopped.length ? 'Uzman tam kaldırılamadı' : 'Kaldırılamadı', stopped.length
+          ? `${stopped.join(', ')} için paylaşım durdu; kalan çocuklar için sürüyor. Bağlantını kontrol edip yeniden dene.` : errorText(e));
+      } finally {
+        if (stopped.length) refreshSessions().catch(() => {}); // paylaşım bitince randevular kalkar; hatırlatmalar da
+        setBusy(null);
+      }
     } },
   ]);
 

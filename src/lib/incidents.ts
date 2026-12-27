@@ -81,8 +81,9 @@ export function incidentError(e: unknown): string {
 const BEHAVIORS_KEY = 'incidents:behaviors';
 const DAYS_KEY = 'incidents:days';
 export function useTargetBehaviorsState() {
-  const { data, error, refreshing } = useCached<BehaviorLink[] | null>(BEHAVIORS_KEY, familyTargetBehaviors);
-  return { list: data === undefined && error ? [] : data, refreshing };
+  const { data, error, refreshing, reload } = useCached<BehaviorLink[] | null>(BEHAVIORS_KEY, familyTargetBehaviors);
+  const failed = data === undefined && !!error; // okunamadı: "uzmanın davranış eklemedi" denmez
+  return { list: failed ? [] : data, refreshing, failed, reload };
 }
 export const useTargetBehaviors = () => useTargetBehaviorsState().list;
 // Olay bildirilebilecek paylaşımlar: uzmanın ebeveyn kaydını açtığı en az bir hedef davranış (yoksa giriş satırı görünmez)

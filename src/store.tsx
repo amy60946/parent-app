@@ -966,8 +966,11 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
   const joinFamily = useCallback(async (code: string) => {
     track('family.join');
     // Kod hatası (süresi doldu / kullanıldı / çok deneme) açık metinle gelir: ortak/sozlesme/durumlar.md 11
-    const { error } = await supabase.rpc('join_family', { p_code: code.trim().toUpperCase() });
+    const { data, error } = await supabase.rpc('join_family', { p_code: code.trim().toUpperCase() });
     if (error) throw toAppError(error);
+    // Ret yanıtı 400 ile gelir; gövdeyle dönerse de başarı sayılmaz
+    const r = data as { family_id?: string; message?: string; hint?: string } | null;
+    if (!r?.family_id) throw toAppError({ message: r?.message ?? 'Aileye katılamadın. Yeni kod iste ve yeniden dene.', hint: r?.hint });
     await refresh();
   }, [refresh]);
 
