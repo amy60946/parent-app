@@ -65,10 +65,10 @@ export default function ProgressScreen({ navigation, route }: any) {
   };
 
   const stat = (iso: string) => {
-    if (!child) return { total: 0, done: 0 };
+    if (!child) return { total: 0, done: 0, waiting: 0 };
     const scheduled = tasks.filter((t) => taskOccursOn(t, iso) && t.assignments.some((a) => a.childId === child.id));
-    const done = scheduled.filter((t) => completions[completionKey(t.id, child.id, iso)] === 'approved').length;
-    return { total: scheduled.length, done };
+    const st = (s: string) => scheduled.filter((t) => completions[completionKey(t.id, child.id, iso)] === s).length;
+    return { total: scheduled.length, done: st('approved'), waiting: st('pending') };
   };
 
   const data = useMemo(() => {
@@ -114,6 +114,7 @@ export default function ProgressScreen({ navigation, route }: any) {
   }, [tasks, completions, child?.id, week, todayIso]);
 
   const weekName = week === 0 ? 'bu hafta' : week === -1 ? 'geçen hafta' : `${formatTR(toISO(data.base))} haftası`;
+  const waiting = data.days.reduce((n, x) => n + (x.future ? 0 : x.waiting), 0);
   const compare = weekCompare(week, data.now, data.prev);
   const next = !child || week !== 0 ? null
     : data.pending > 0 ? { text: `${data.pending} adım onayını bekliyor.`, cta: 'İncele', go: () => navigation.navigate('Review', { childId: child.id }) }
@@ -140,7 +141,7 @@ export default function ProgressScreen({ navigation, route }: any) {
           {children.map((c) => (
             <Pressable key={c.id} onPress={() => { if (c.id !== child?.id) tick(); setChildId(c.id); }} style={{ alignItems: 'center', gap: 4 }}
               accessibilityRole="button" accessibilityLabel={`${c.name} gelişimi`}>
-              <View style={{ opacity: c.id === child?.id ? 1 : 0.55 }}><Avatar id={c.avatar} size={48} ring={c.id === child?.id} /></View>
+              <View style={{ opacity: c.id === child?.id ? 1 : 0.8 }}><Avatar id={c.avatar} size={48} ring={c.id === child?.id} /></View>
               <Text style={{ fontSize: 11, color: colors.text, fontWeight: '600' }}>{c.name}</Text>
             </Pressable>
           ))}
@@ -182,6 +183,13 @@ export default function ProgressScreen({ navigation, route }: any) {
             ))}
           </View>
           {data.now.total > 0 && <Text style={styles.dayKey}>Günlerin altında: tamamlanan / planlanan adım</Text>}
+          {/* Bugün sekmesi onay bekleyen adımı da sayar, burası yalnız onaylananı: farkın nedeni açıkça yazılır */}
+          {waiting > 0 && (
+            <Pressable onPress={() => navigation.navigate('Review')} hitSlop={8} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <Text style={[styles.dayKey, { color: colors.text, fontWeight: '600' }]}>{waiting} adım onayını bekliyor; onaylayınca burada sayılır.</Text>
+              <Ionicons name="chevron-forward" size={12} color={colors.text} />
+            </Pressable>
+          )}
         </Card>
 
         {data.good.length > 0 && (

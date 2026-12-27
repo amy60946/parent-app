@@ -20,6 +20,7 @@ type Props = {
   days: BehaviorDays;
   mark: (linkId: string, behaviorId: string, day: string, on: boolean) => Promise<void>;
   onReport: (linkId: string, behaviorId: string) => void;
+  naming?: boolean; // ailede birden çok çocuk var: kartın kimin için olduğu başlıkta yazar
 };
 type Mark = DayMark | undefined;
 type Row = { l: BehaviorLink; b: BehaviorLink['behaviors'][number] };
@@ -39,7 +40,7 @@ const previous = (row: Record<string, DayMark>, prev: string[]) => {
   return `Önceki ${prev.length} gün: ${none} gün olmadı, ${inc} gün olay bildirildi, ${prev.length - none - inc} gün kayıt yok`;
 };
 
-export default function BehaviorDaysCard({ links, days, mark, onReport }: Props) {
+export default function BehaviorDaysCard({ links, days, mark, onReport, naming }: Props) {
   const strip = stripDays();
   const today = strip[strip.length - 1];
   const [busy, setBusy] = useState<string | null>(null); // "davranış:gün"
@@ -56,7 +57,7 @@ export default function BehaviorDaysCard({ links, days, mark, onReport }: Props)
   return (
     <View style={{ gap: 12 }}>
       <View style={styles.head}>
-        <Text style={styles.section}>Hedef davranışlar</Text>
+        <Text style={styles.section}>Hedef davranışlar{naming && links.length === 1 && links[0].childName ? ` · ${links[0].childName}` : ''}</Text>
         <Info title="İşaretler">
           <Legend column />
           <Text style={styles.infoText}>Bugünün dairesine dokunarak "olmadı" diye işaretlersin; yeniden dokununca geri alınır. Önceki günler küçük işaretlerle görünür; satıra dokununca son 7 gün açılır.</Text>

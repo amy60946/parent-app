@@ -52,7 +52,7 @@ module.exports = ({ akis, yerel, git, bas, yaz, yazGonder, bekle, esit, dogru, g
     const c = (await db(p)).children.find((x) => x.id === once.id); esit(c.name, 'Nazlım', 'ad'); dogru(c.avatar !== once.avatar, 'resim değişmedi');
   });
   akis('bildirim listesi: tümü okundu', async (p) => {
-    await git(p, 'Notifications'); await bekle(p, 900); dogru((await db(p)).notifications.some((n) => !n.read_at), 'okunmamış yok'); await bas(p, 'Tümü okundu', { ms: 1000 }); esit((await db(p)).notifications.filter((n) => n.user_id === 'demo-user' && !n.read_at).length, 0, 'okunmamış');
+    await git(p, 'Notifications'); await bekle(p, 900); dogru((await db(p)).notifications.some((n) => !n.read_at), 'okunmamış yok'); await bas(p, 'Hepsini okundu yap', { ms: 1000 }); esit((await db(p)).notifications.filter((n) => n.user_id === 'demo-user' && !n.read_at).length, 0, 'okunmamış');
   });
 
   akis('bildirim listesi: basılı tutunca silinir', async (p) => {

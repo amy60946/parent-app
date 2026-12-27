@@ -418,7 +418,8 @@ class Query implements PromiseLike<{ data: any; error: Err; count?: number }> {
 
   constructor(private table: string) {}
 
-  select(cols = '*', opts?: { head?: boolean }) { this.cols = cols; if (opts?.head) this.head = true; return this; }
+  private yazilan: Row[] | null = null; // yazmadan sonra .select(): sunucu gibi etkilenen satırlar döner (sıfır satır = boş dizi)
+  select(cols = '*', opts?: { head?: boolean }) { this.cols = cols; if (this.op !== 'select') this.yazilan = []; if (opts?.head) this.head = true; return this; }
   eq(k: string, v: any) { this.filters.push((r) => r[k] === v); return this; }
   match(m: Row) { Object.entries(m).forEach(([k, v]) => this.eq(k, v)); return this; }
   lt(k: string, v: any) { this.filters.push((r) => r[k] < v); return this; }
@@ -480,14 +481,14 @@ class Query implements PromiseLike<{ data: any; error: Err; count?: number }> {
         if (this.table === 'children' && i < 0) (db.child_push_settings ??= []).push(childPushOn(r));
       }
     }
-    if (this.op === 'update') rows.filter(hit).forEach((r) => Object.assign(r, this.payload));
+    if (this.op === 'update') { const l = rows.filter(hit); l.forEach((r) => Object.assign(r, this.payload)); if (this.yazilan) this.yazilan = l; }
     if (this.op === 'delete') {
       const removed = rows.filter(hit);
       db[this.table] = rows.filter((r) => !hit(r));
       cascade(this.table, removed);
     }
     save();
-    return { data: null, error: null };
+    return { data: this.yazilan && (this.one ? this.yazilan[0] ?? null : this.yazilan.map((r) => ({ ...r }))), error: null };
   }
 
   then<A = any, B = never>(ok?: ((v: any) => A | PromiseLike<A>) | null, fail?: ((e: any) => B | PromiseLike<B>) | null) {

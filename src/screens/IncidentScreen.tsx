@@ -241,7 +241,7 @@ export default function IncidentScreen({ navigation, route }: any) {
           <IconButton name="close" label="Kapat" onPress={close} />
         </View>
         <Bar pct={(n / 3) * 100} tone={colors.progress} />
-        {!!link?.childName && <Text style={p.tiny}>{link.childName}</Text>}
+        {!!link?.childName && <Text style={[p.tiny, { fontSize: 13, fontWeight: '600', color: colors.text }]}>{link.childName} için</Text>}
       </View>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={{ padding: 20, gap: 12, flexGrow: 1 }} keyboardShouldPersistTaps="handled">{content}</ScrollView>

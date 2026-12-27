@@ -130,7 +130,7 @@ export default function NotificationsScreen({ navigation }: any) {
         <IconButton name="chevron-back" onPress={() => navigation.goBack()} label="Geri" />
         <Text style={styles.title}>Bildirimler</Text>
         <Pressable accessibilityRole="button" onPress={() => markRead()} disabled={!unread} hitSlop={8}>
-          <Text style={[styles.link, !unread && { color: colors.faint }]}>Tümü okundu</Text>
+          <Text style={[styles.link, !unread && { color: colors.faint }]}>Hepsini okundu yap</Text>
         </Pressable>
         {/* Telefona gönderme anahtarı ve bildirim türleri ayar sayfasında (kullanıcı kararı 20 Kasım 2026) */}
         <IconButton name="settings-outline" onPress={() => navigation.navigate('NotificationSettings')} label="Bildirim ayarları" />

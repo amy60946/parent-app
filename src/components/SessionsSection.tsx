@@ -222,7 +222,7 @@ export default function SessionsSection({ links, childName, highlight }: {
                   ) : s.familyResponse === 'ok' ? (
                     <View style={[styles.btnRow, { alignItems: 'center' }]}>
                       <Ionicons name="checkmark-circle" size={18} color={colors.easy.fg} />
-                      <Text style={[styles.resp, { flex: 1 }]}>Geleceğiz</Text>
+                      <Text style={[styles.resp, { flex: 1 }]}>Geleceğini bildirdin</Text>
                       <Pressable onPress={() => setChangeFor(s)} style={styles.smallInline} disabled={!!busy} accessibilityRole="button">
                         <Text style={styles.smallText}>İptal / değiştir</Text>
                       </Pressable>
@@ -251,7 +251,7 @@ export default function SessionsSection({ links, childName, highlight }: {
                       <Ionicons name={s.familyResponse === 'ok' ? 'checkmark-circle' : 'close-circle'} size={18}
                         color={s.familyResponse === 'ok' ? colors.easy.fg : colors.danger} />
                       <Text style={[styles.resp, { flex: 1 }]} numberOfLines={2}>
-                        {s.familyResponse === 'ok' ? 'Geleceğiz' : `Uygun değil${s.familyNote ? ` · ${s.familyNote}` : ''}`}
+                        {s.familyResponse === 'ok' ? 'Geleceğini bildirdin' : `Uygun değil dedin${s.familyNote ? ` · ${s.familyNote}` : ''}`}
                       </Text>
                       <Pressable onPress={() => (s.familyResponse === 'ok' ? (setNote(''), setNoteFor(s)) : respond(s, 'ok'))} hitSlop={12} style={styles.tap} disabled={!!busy} accessibilityRole="button">
                         <Text style={styles.link}>{s.familyResponse === 'ok' ? 'Uygun değil' : 'Geleceğiz'}</Text>
@@ -367,7 +367,7 @@ const styles = StyleSheet.create({
   link: { fontSize: 13, fontWeight: '700', color: colors.link },
   ics: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingVertical: 10 },
   tap: { paddingVertical: 6 },
-  btnRow: { flexDirection: 'row', gap: 8, marginTop: 4 },
+  btnRow: { flexDirection: 'row', gap: 8, marginTop: 4, width: '100%', maxWidth: 420 }, // iPad'de iki düğme kart boyunca yayılmasın
   btn: { height: 46, borderRadius: radius.pill, backgroundColor: colors.cta, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   btnText: { color: colors.onCta, fontSize: 15, fontWeight: '700' },
   small: { flex: 1, height: 46, borderRadius: radius.pill, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },

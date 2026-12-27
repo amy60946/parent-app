@@ -286,7 +286,7 @@ export default function TasksScreen({ navigation, route }: any) {
       <View style={styles.parts}>
         {(['all', 'morning', 'noon', 'evening', 'any'] as PartFilter[]).filter((p) => p !== 'any' || hasAnyPart).map((p) => {
           const on = part === p;
-          const label = p === 'all' ? 'Tümü' : p === 'any' ? 'Serbest' : dayPartLabel[p];
+          const label = p === 'all' ? 'Tüm gün' : p === 'any' ? 'Serbest' : dayPartLabel[p];
           return (
             <Pressable key={p} onPress={() => { if (!on) tick(); setPart(p); }} style={[styles.part, on && styles.partOn]}
               accessibilityRole="button" {...stateProps({ selected: on })}>
@@ -298,7 +298,7 @@ export default function TasksScreen({ navigation, route }: any) {
 
       <View style={{ height: 50, justifyContent: 'center', marginTop: 4 }}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, gap: 8, alignItems: 'center' }}>
-          <Chip label="Tümü" active={childFilter === 'all'} onPress={() => setChildFilter('all')} />
+          <Chip label="Herkes" active={childFilter === 'all'} onPress={() => setChildFilter('all')} />
           {/* Aile üyesi (ben) önce, çocuklar ardından (geri bildirim 28 Ekim) */}
           {showMe && <Chip label="Ben" avatar={parent.avatar} active={childFilter === 'me'} onPress={() => setChildFilter('me')} />}
           {children.map((c) => (
@@ -308,7 +308,7 @@ export default function TasksScreen({ navigation, route }: any) {
       </View>
       {declined > 0 && (
         <View style={{ flexDirection: 'row', paddingHorizontal: 20, gap: 8, paddingVertical: 4 }}>
-          <Chip label="Tümü" active={!showDeclined} onPress={() => setDeclinedOnly(false)} />
+          <Chip label="Tüm adımlar" active={!showDeclined} onPress={() => setDeclinedOnly(false)} />
           <Chip label={`Yapılamayan (${declined})`} active={showDeclined} onPress={() => setDeclinedOnly(true)} />
         </View>
       )}
@@ -326,11 +326,20 @@ export default function TasksScreen({ navigation, route }: any) {
         scrollEventThrottle={16}
         ListHeaderComponent={
           dayTasks.length > 0 ? (
+            <View>
             <View style={styles.hint}>
               <Ionicons name="reorder-three" size={16} color={colors.muted} />
               <Text style={styles.hintText}>Sıralamak için basılı tut ve sürükle</Text>
               <Ionicons name="arrow-back" size={13} color={colors.muted} style={{ marginLeft: 8 }} />
               <Text style={styles.hintText}>Silmek için sola kaydır</Text>
+            </View>
+            {/* İlk seferde: listenin içinde durur, adım kartlarının üstünü örtmez */}
+            {hint && !dial && (
+              <Pressable accessibilityRole="button" style={styles.hintBubble} onPress={seenHint} accessibilityLabel="Ödül ve davranış kaydı için artı düğmesini basılı tut. İpucunu kapat">
+                <Text style={{ flex: 1, fontSize: 12, color: colors.text }}>Ödül ve davranış kaydı için + düğmesini basılı tut</Text>
+                <Ionicons name="close" size={14} color={colors.muted} />
+              </Pressable>
+            )}
             </View>
           ) : undefined
         }
@@ -387,11 +396,6 @@ export default function TasksScreen({ navigation, route }: any) {
             <View style={styles.dialIcon}><Ionicons name="document-text-outline" size={20} color={colors.ink} /></View>
           </Pressable>
         </View>
-      )}
-      {hint && !dial && (
-        <Pressable accessibilityRole="button" style={[styles.hintBubble, { bottom: bar.barSpace + 28 }]} onPress={seenHint} accessibilityLabel="İpucunu kapat">
-          <Text style={{ fontSize: 12, color: colors.onInk }}>Ödül ve davranış kaydı için + düğmesini basılı tut</Text>
-        </Pressable>
       )}
       <Pressable accessibilityRole="button"
         style={[styles.fab, { bottom: bar.barSpace + 16 }]}
@@ -599,7 +603,7 @@ forYou: { fontSize: 11, fontWeight: '700', color: colors.text, backgroundColor: 
     ...shadow.float, elevation: 5,
   },
   newTip: { maxWidth: 250, gap: 2, padding: 12, borderRadius: radius.md, backgroundColor: colors.ink, marginRight: 6 },
-  hintBubble: { position: 'absolute', right: 90, bottom: 36, maxWidth: 220, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.md, backgroundColor: colors.ink },
+  hintBubble: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.md, backgroundColor: colors.inset },
   fab: {
     position: 'absolute', right: 20, bottom: 24, width: 60, height: 60, borderRadius: 30,
     backgroundColor: colors.cta, alignItems: 'center', justifyContent: 'center',

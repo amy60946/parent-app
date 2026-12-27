@@ -75,7 +75,7 @@ module.exports = ({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, yerel,
   });
   akis('rutin: Yapılamayan sayısı kişi süzgecine uyar', async (p) => {
     await git(p, 'Tabs', { screen: 'Maceralar', params: { date: yerel(), reset: true } }); await bekle(p, 900); await gorunur(p, /Yapılamayan \(1\)/, 'sayı'); const d = await db(p); const [a, b] = d.children.filter((x) => x.family_id === 'demo-family');
-    await bas(p, b.name, { ms: 700 }); dogru(!/Yapılamayan/.test(await metin(p)), 'öteki çocukta sayılmamalı'); await bas(p, a.name, { ms: 700 }); await gorunur(p, /Yapılamayan \(1\)/, 'kendi çocuğunda');
+    await bas(p, b.name, { ms: 700 }); dogru(!(await dugmeler(p)).some((x) => /^Yapılamayan \(/.test(x.yazi || x.ad)), 'öteki çocukta sayılmamalı'); await bas(p, a.name, { ms: 700 }); await gorunur(p, /Yapılamayan \(1\)/, 'kendi çocuğunda');
   }, { veri: `const iso = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Istanbul' }).format(new Date()); d.completions = d.completions.filter((c) => c.date !== iso); const c = d.children.filter((x) => x.family_id === 'demo-family')[0];
     const t = d.tasks.find((t) => t.recurring && t.repeat_kind === 'daily' && d.task_assignments.some((x) => x.task_id === t.id && x.child_id === c.id)); d.completions.push({ id: 'dec-1', family_id: 'demo-family', task_id: t.id, child_id: c.id, date: iso, status: 'declined', created_at: new Date().toISOString() });` });
   if (!process.env.CIHAZ) akis('rutinler: tutamaçta ok tuşuyla sıra değişir', async (p) => {

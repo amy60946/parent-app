@@ -171,7 +171,7 @@ export default function MeScreen({ navigation }: any) {
         </Section>}
 
         {canReport && !!noneDays.days && (
-          <BehaviorDaysCard links={reportable(behaviors)} days={noneDays.days} mark={noneDays.mark}
+          <BehaviorDaysCard naming={children.length > 1} links={reportable(behaviors)} days={noneDays.days} mark={noneDays.mark}
             onReport={(linkId, behaviorId) => navigation.navigate('Incident', { linkId, behaviorId })} />
         )}
 

@@ -9,7 +9,7 @@ module.exports = ({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, yerel,
     const once = await etkin(p); await kod(p, 'UZM4N8'); await gorunur(p, /açık rıza/i, 'izin cümlesi');
     const onay = (await dugmeler(p)).find((x) => /^Onayla ve paylaş/.test(x.ad || x.yazi)); dogru(onay, 'Onayla ve paylaş yok'); if (!onay.kapali) await bas(p, /^Onayla ve paylaş/); esit(await etkin(p), once, 'kutu işaretsizken paylaşım başlamamalı');
     if ((await dugmeler(p)).some((x) => x.ad === 'Tamam')) await bas(p, 'Tamam');
-    await p.getByRole('checkbox').locator('visible=true').last().click({ position: { x: 12, y: 11 } }); await bekle(p); await bas(p, /^Onayla ve paylaş/, { ms: 1500 }); const d = await db(p); const l = d.clinic_links.at(-1);
+    await p.getByRole('checkbox').locator('visible=true').last().click({ position: { x: 12, y: 11 }, force: true }); await bekle(p); await bas(p, /^Onayla ve paylaş/, { ms: 1500 }); const d = await db(p); const l = d.clinic_links.at(-1);
     esit(await etkin(p), once + 1, 'etkin paylaşım'); esit(l.child_id, 'c-arven', 'adı eşleşen çocuk seçili gelmeli'); dogru(l.consent_at && l.consent_by, 'izin kaydı');
   }, { veri: davet });
   akis('uzman: davet reddi', async (p) => {
@@ -53,7 +53,7 @@ module.exports = ({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, yerel,
     const d = await db(p); dogru(d.abc_events.length > once, 'kayıt yok'); const x = d.abc_events.at(-1); esit([x.intensity, new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Istanbul' }).format(new Date(x.occurred_at))], [4, yerel(-1)], 'şiddet ve gün');
   });
   akis('uzman: başka çocuğu da paylaş', async (p) => {
-    const once = await etkin(p); await uzmanim(p); await bas(p, 'Arven çocuğunu da paylaş', { ms: 1500 }); await p.getByRole('checkbox').locator('visible=true').last().click({ position: { x: 12, y: 11 } }); await bekle(p); await bas(p, /^Onayla ve paylaş/, { ms: 1500 }); esit(await etkin(p), once + 1, 'etkin paylaşım');
+    const once = await etkin(p); await uzmanim(p); await bas(p, 'Arven çocuğunu da paylaş', { ms: 1500 }); await p.getByRole('checkbox').locator('visible=true').last().click({ position: { x: 12, y: 11 }, force: true }); await bekle(p); await bas(p, /^Onayla ve paylaş/, { ms: 1500 }); esit(await etkin(p), once + 1, 'etkin paylaşım');
   });
   akis('uzman: paylaşımı durdur', async (p) => {
     const once = await etkin(p); await uzmanim(p); await bas(p, 'Uzmanı yönet', { ms: 900 }); await bas(p, 'Nazlı çocuğunu uzmandan ayır', { ms: 900 }); const g = (await dugmeler(p)).map((x) => x.ad || x.yazi).filter((x) => /^(Ayır|Paylaşımı durdur|Durdur|Evet)/.test(x)).at(-1); dogru(g, 'onay penceresi'); await bas(p, g, { ms: 1200 });

@@ -336,7 +336,7 @@ const styles = StyleSheet.create({
   bubble: { maxWidth: '80%', borderRadius: 18, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 6, marginVertical: 2 },
   bubbleOut: { alignSelf: 'flex-end', backgroundColor: colors.ink, borderBottomRightRadius: 6 },
   bubbleIn: { alignSelf: 'flex-start', backgroundColor: colors.inset, borderBottomLeftRadius: 6 },
-  time: { fontSize: 10 },
+  time: { fontSize: 11 },
   sticker: { alignItems: 'center', gap: 2, paddingHorizontal: 14, paddingVertical: 10, marginVertical: 4, borderRadius: 18, backgroundColor: colors.inset },
   picker: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 8, paddingVertical: 8, backgroundColor: colors.card, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   pick: { width: '16.66%', alignItems: 'center', gap: 2, paddingVertical: 8 },
