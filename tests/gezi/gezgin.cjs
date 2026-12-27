@@ -1,5 +1,5 @@
 // Her ekrandaki her düğmeye, temiz hâlden başlayarak bir kez basar; hatayı, yanıtsız kalan düğmeyi ve tetiklenen sunucu
-// işlemlerini yazar. Kullanım: node tests/gezi/gezgin.cjs [ekran adı] [--kes] (--kes: basmadan önce bağlantı koparılır)
+// işlemlerini yazar. Kullanım: node tests/gezi/gezgin.cjs [ekran adı | cikis] [--kes] (--kes: basmadan önce bağlantı koparılır)
 const fs = require('fs'); const path = require('path');
 const { git, tarayici, temizHal, ac, cagrilar } = require('./ortak.cjs');
 const EKRANLAR = require('./ekranlar.cjs');
@@ -19,8 +19,12 @@ const liste = (p) => p.evaluate(() => {
 const ornekle = (l, en) => { const say = {}; return l.map((x, i) => [x, i]).filter(([x]) => !x.kapali && (say[x.tur] = (say[x.tur] || 0) + 1) <= en); };
 const iz = (p) => p.evaluate(() => { const h = document.body.innerHTML.replace(/ data-gezi="\d+"/g, ''); return h.length + ':' + [...h].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7); });
 
+const satirlar = (p) => p.evaluate(() => document.body.innerText.split('\n').map((x) => x.trim()).filter(Boolean));
+const YAZMA = /insert|update|upsert|delete|_save|respond|review_|_set\b|create_|cancel|request|decide|approve|remove|buy|gift/;
+const UYARI = /tekrar dene|kaydedilemedi|gönderilemedi|yüklenemedi|bağlantı|yapılamadı|açılamadı/i;
+
 (async () => {
-  let b = await tarayici(); const depo = await temizHal(b);
+  let b = await tarayici(); const depo = await temizHal(b); const disari = await temizHal(b, { veri: 'd.sessions.parent = null' }); // oturum kapalı hâl
   const is = []; const sonuc = []; const rpc = new Map();
   const say = (l) => l.forEach((c) => rpc.set(`${c.tur} ${c.ad}`, (rpc.get(`${c.tur} ${c.ad}`) || 0) + 1));
   const git2 = async (p, e) => {
@@ -28,7 +32,7 @@ const iz = (p) => p.evaluate(() => { const h = document.body.innerHTML.replace(/
     if (e.kapat) { await p.getByText(e.kapat, { exact: true }).last().click({ timeout: 1500 }).catch(() => {}); await p.waitForTimeout(500); }
   };
   const dene = async (e, yol) => {
-    const p = await ac(b, depo);
+    const p = await ac(b, e.cikis ? disari : depo);
     try {
       await git2(p, e);
       let l = await liste(p); let ad = '';
@@ -36,14 +40,16 @@ const iz = (p) => p.evaluate(() => { const h = document.body.innerHTML.replace(/
         const son = n === yol.length - 1;
         if (!l[i]) return;
         ad += (ad ? ' › ' : '') + l[i].ad;
-        const once = await iz(p); const cOnce = (await cagrilar(p)).length; const onceki = new Set(l.map((x) => x.ad));
+        const once = await iz(p); const cOnce = (await cagrilar(p)).length; const onceki = new Set(l.map((x) => x.ad)); const oncekiYazi = kes ? new Set(await satirlar(p)) : null;
         if (son && kes) await p.evaluate(() => { window.__kes = true; });
         await p.locator(`[data-gezi="${i}"]`).click({ timeout: 2500, force: true }).catch((x) => p.hatalar.push('TIKLANAMADI ' + x.message.slice(0, 60)));
         await p.waitForTimeout(son ? 900 : 700);
         const yeni = (await cagrilar(p)).slice(cOnce);
         if (son) {
           const degisti = (await iz(p)) !== once || !!p.sonPencere;
-          sonuc.push({ ekran: e.ad || e.ekran, dugme: ad, kapali: l[i].kapali, degisti, cagri: yeni.map((c) => c.ad + (c.hata ? ' ✖' + c.hata.slice(0, 80) : '')), hata: p.hatalar, uyari: p.sonPencere });
+          // Bağlantı kopukken yazma işlemi: ekranda yeni bir uyarı çıkmalı; hata uyarıdan geç gelebilir
+          let yazi; if (kes && yeni.some((c) => c.hata && YAZMA.test(c.ad))) { await p.waitForTimeout(1500); yazi = (await satirlar(p)).filter((x) => !oncekiYazi.has(x)).join(' / ').slice(0, 200); }
+          sonuc.push({ ekran: e.ad || e.ekran, dugme: ad, kapali: l[i].kapali, degisti, cagri: yeni.map((c) => c.ad + (c.hata ? ' ✖' + c.hata.slice(0, 80) : '')), hata: p.hatalar, uyari: p.sonPencere, ...(yazi !== undefined && { yazi }) });
           say(await cagrilar(p));
           if (yol.length < DERIN) { const l2 = await liste(p); ornekle(l2.map((x) => (onceki.has(x.ad) ? { ...x, kapali: true } : x)), 3).forEach(([, j]) => is.push([e, [...yol, j]])); }
         }
@@ -51,8 +57,8 @@ const iz = (p) => p.evaluate(() => { const h = document.body.innerHTML.replace(/
       }
     } finally { await p.context().close(); }
   };
-  for (const e of EKRANLAR.filter((x) => !yalniz || (x.ad || x.ekran) === yalniz)) {
-    const p = await ac(b, depo); await git2(p, e); const l = await liste(p); say(await cagrilar(p));
+  for (const e of [...EKRANLAR, ...EKRANLAR.cikis.map((x) => ({ ...x, cikis: true }))].filter((x) => !yalniz || (x.ad || x.ekran) === yalniz || (yalniz === 'cikis' && x.cikis))) {
+    const p = await ac(b, e.cikis ? disari : depo); await git2(p, e); const l = await liste(p); say(await cagrilar(p));
     if (p.hatalar.length) sonuc.push({ ekran: e.ad || e.ekran, dugme: '(açılış)', hata: p.hatalar, cagri: [], degisti: true });
     ornekle(l, 6).forEach(([, i]) => is.push([e, [i]]));
     l.forEach((x) => { if (x.kapali) sonuc.push({ ekran: e.ad || e.ekran, dugme: x.ad, kapali: true, degisti: true, cagri: [], hata: [] }); });
@@ -71,5 +77,8 @@ const iz = (p) => p.evaluate(() => { const h = document.body.innerHTML.replace(/
   await b.close();
   yaz();
   const h = sonuc.filter((s) => s.hata?.length); const y = sonuc.filter((s) => !s.degisti && !s.cagri.length && !s.hata?.length);
+  if (kes) { const u = sonuc.filter((x) => x.yazi !== undefined); const sessiz = u.filter((x) => !UYARI.test(x.yazi)); console.log(`bağlantı kopukken yazma: ${u.length} · uyarısız: ${sessiz.length}`); sessiz.forEach((x) => console.log(`  ${x.ekran} › ${x.dugme}: ${x.yazi || '(yeni yazı yok)'}`)); if (sessiz.length) process.exitCode = 1; }
+  // Uygulama hatası (yavaş makinede basılamayan düğme sayılmaz)
+  const gercek = h.filter((x) => x.hata.some((t) => !/^(TIKLANAMADI|DENEME)/.test(t))); gercek.slice(0, 20).forEach((x) => console.log(`HATA ${x.ekran} › ${x.dugme}: ${x.hata.join(' · ').slice(0, 200)}`)); if (gercek.length) process.exitCode = 1;
   console.log(`${n} dokunuş · hata ${h.length} · yanıtsız ${y.length} · ${[...rpc.keys()].filter((k) => k.startsWith('rpc')).length} sunucu işlevi · ${out}`);
 })();

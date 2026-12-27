@@ -9,5 +9,9 @@ module.exports = [
   { ekran: 'LegalDocs' }, { ekran: 'Kvkk' }, { ekran: 'DeleteAccount' }, { ekran: 'PasswordChange' }, { ekran: 'Chat', params: N },
   { ekran: 'Notifications' }, { ekran: 'NotificationSettings' }, { ekran: 'Report', params: { reportId: 'demo-report-2' }, bekle: 1500 }, { ekran: 'Abc' }, { ekran: 'Incident', bekle: 1200 },
   { ekran: 'Invite' }, { ekran: 'Clinician', params: { linkId: 'demo-link' }, bekle: 1500 }, { ekran: 'Intake', bekle: 1500 },
-  { ekran: 'ExpertAsk' }, { ekran: 'ExpertCode' }, { ekran: 'DeviceSetup', params: N },
+  { ekran: 'DeviceSetup', params: N }, { ekran: 'Setup', bekle: 1200 }, { ekran: 'LegalText', params: { key: 'gizlilik' }, bekle: 1200 },
 ];
+// Oturum kapalıyken açılan ekranlar (yalnız gezgin.cjs dolaşır)
+module.exports.cikis = [{ ekran: 'Welcome' }, { ekran: 'ExpertAsk' }, { ekran: 'ExpertCode' }, { ekran: 'Login' }, { ekran: 'SignUp' }, { ekran: 'Forgot' }];
+// Kendi koşulu olmadan açılamayan ekranlar: hangi akışta denendiği yazılır
+module.exports.akista = { FinishSignUp: ['hesap', 'Kaydını tamamla'], LegalUpdate: ['hesap', 'Koşullarımızı onayla'] };

@@ -32,7 +32,6 @@ jobs:
     # App Store Connect gizli değerleri iş düzeyinde değil, yalnız denetim ve imza adımlarında (güvenlik denetimi 22 Kasım 2026)
     env:
       SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
-      # İsteğe bağlı: RevenueCat herkese açık iOS anahtarı (appl_…). Yoksa ödeme "henüz açık değil" kalır.
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
