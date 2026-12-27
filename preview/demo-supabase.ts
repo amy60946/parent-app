@@ -1241,16 +1241,6 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
     const KIND: Row = { individual: 'Bireysel seans', family: 'Aile görüşmesi', parent: 'Ebeveyn görüşmesi', group: 'Grup seansı', intake: 'İlk görüşme' };
     const visible = (db.clinic_sessions as Row[]).filter((x) => db.clinic_links.some((l: Row) => l.id === x.link_id && l.status === 'active' && l.family_id === fam)
       && (x.status !== 'offered' || x.offer_expires_at > now()));
-    const slotsFor = () => {
-      const out: Row[] = [];
-      for (let d = 2; d <= 9; d++) for (const h of [10, 11, 16]) {
-        const t = new Date(); t.setDate(t.getDate() + d); t.setHours(h, 0, 0, 0);
-        if (t.getDay() === 0 || t.getDay() === 6) continue;
-        const iso2 = t.toISOString();
-        if (!(db.clinic_sessions as Row[]).some((x) => x.starts_at === iso2 && x.status === 'planned')) out.push({ starts_at: iso2, duration_min: 45 });
-      }
-      return out;
-    };
     const find = () => visible.find((x) => x.id === args.p_id);
     // Seans değişikliği (ortak öneri 20261201100000_session_changes.sql, akislar.md 20.1): önizlemede uzman yanıt vermez
     const reqs: Row[] = (db.session_requests ??= []);
@@ -1299,17 +1289,6 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
       const x = find(); if (!x || x.status !== 'offered') return err('offer_not_found');
       x.status = args.p_accept ? 'planned' : 'cancelled'; x.family_response = args.p_accept ? 'ok' : null; x.offer_expires_at = null; save();
       return { data: x.status, error: null };
-    }
-    if (name === 'family_booking_slots') return { data: db.clinic_links.some((l: Row) => l.id === args.p_link_id && l.family_id === fam && l.status === 'active') ? slotsFor() : [], error: null };
-    if (name === 'family_book_slot') {
-      if (!slotsFor().some((x) => x.starts_at === args.p_starts_at)) return err('slot_not_available');
-      if ((db.clinic_sessions as Row[]).filter((x) => x.link_id === args.p_link_id && x.booked_by === 'family' && x.status === 'planned' && x.starts_at > now()).length >= 2) return err('too_many_bookings');
-      const l = db.clinic_links.find((k: Row) => k.id === args.p_link_id);
-      const id = uuid();
-      db.clinic_sessions.push({ id, link_id: l.id, clinic_id: l.clinic_id, clinician_id: l.clinician_id, starts_at: args.p_starts_at, duration_min: 45,
-        kind: 'individual', mode: 'in_person', room: 'Oda 2', location: 'Kadıköy', status: 'planned', family_response: 'ok', family_note: null,
-        booked_by: 'family', offer_expires_at: null, series: false });
-      save(); return { data: id, error: null };
     }
   }
   // Ebeveyn eğitimi (öneri 20261110100000_parent_trainings.sql, akislar.md 23): aile yalnız işlevlerle; taslak görünmez

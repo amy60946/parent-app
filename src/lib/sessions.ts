@@ -28,7 +28,6 @@ const toRequest = (q: any): ChangeRequest | null => (!q || !q.id ? null : {
   note: q.note ?? null, createdAt: q.created_at, expiresAt: q.expires_at,
   answerNote: q.answer_note ?? null, answeredAt: q.answered_at ?? null, newStartsAt: q.new_starts_at ?? null,
 });
-export type Slot = { startsAt: string; durationMin: number };
 
 // Seans değişikliği (ortak akislar.md 20.1; öneri 20261201100000_session_changes.sql; kullanıcının 30 Kasım listesi Moyo Ebeveyn 5, 5.a, 5.a.i).
 // Sunucuda işlevler yoksa family_sessions eski biçimde döner (changeable false) ve eski "Uygun değil" akışı kalır.
@@ -98,23 +97,9 @@ export async function respondOffer(id: string, accept: boolean): Promise<string>
   return data as string;
 }
 
-export async function bookingSlots(linkId: string): Promise<Slot[]> {
-  const { data, error } = await supabase.rpc('family_booking_slots', { p_link_id: linkId });
-  if (error) { if (isMissingRpc(error)) return []; throw new Error(error.message); }
-  return ((data as any[]) ?? []).map((s) => ({ startsAt: s.starts_at, durationMin: s.duration_min ?? 45 }));
-}
-
-export async function bookSlot(linkId: string, startsAt: string): Promise<string> {
-  const { data, error } = await supabase.rpc('family_book_slot', { p_link_id: linkId, p_starts_at: startsAt });
-  if (error) throw new Error(error.message);
-  return data as string;
-}
-
 // Sunucu hata kodu iletide (durumlar.md P18 "Hatalar")
 export function sessionError(e: unknown): string {
   const m = (e as Error | undefined)?.message ?? '';
-  if (m.includes('slot_not_available')) return 'Bu saat az önce doldu. Başka bir saat seç.';
-  if (m.includes('too_many_bookings')) return 'En çok 2 randevu alabilirsin. Önce yaklaşan randevunu bekle ya da uzmanınla konuş.';
   if (m.includes('offer_expired')) return 'Bu teklifin süresi doldu.';
   if (m.includes('offer_not_found') || m.includes('session_not_found')) return 'Bu randevu artık yok.';
   if (m.includes('session_closed')) return 'Bu randevu için artık yanıt verilemiyor.';

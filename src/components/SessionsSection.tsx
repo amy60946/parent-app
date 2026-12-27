@@ -11,7 +11,7 @@ import Sheet from './Sheet';
 import SessionChangeSheet from './SessionChangeSheet';
 import { ClinicLink } from '../lib/clinic';
 import {
-  Session, Slot, SESSIONS_KEY, readSessions, refreshSessions, respondSession, respondOffer, bookingSlots, bookSlot, sessionError, syncSessionReminders,
+  Session, SESSIONS_KEY, readSessions, refreshSessions, respondSession, respondOffer, sessionError, syncSessionReminders,
   whenLabel, dayLabel, hhmm, placeLabel, STATUS_LABEL, sessionEvent, sessionIcs, feeLabel, FEE_NOTE, withdrawSessionChange, optionLabel, ChangeRequest,
 } from '../lib/sessions';
 import { shareCalendarFile } from '../lib/calendarFile';
@@ -70,7 +70,6 @@ export default function SessionsSection({ links, childName, highlight }: {
   const [showPast, setShowPast] = useState(false);
   const [noteFor, setNoteFor] = useState<Session | null>(null);
   const [note, setNote] = useState('');
-  const [booking, setBooking] = useState<string | null>(null); // link
   const [changeFor, setChangeFor] = useState<Session | null>(null); // "İptal / değiştir" penceresi
   // Bölüm açılıp kapanır (kullanıcının 30112026 listesi, Moyo Ebeveyn 1: çok sayıda ileri tarihli seansta liste uzuyordu).
   // Seçim cihazda kalır; seçim yoksa 2'den çok yaklaşan randevuda kapalı başlar. Bildirimden gelinince açılır.
@@ -78,18 +77,12 @@ export default function SessionsSection({ links, childName, highlight }: {
   useEffect(() => { AsyncStorage.getItem(OPEN_KEY).then((v) => { if (v === '1' || v === '0') setExpanded((x) => x ?? v === '1'); }).catch(() => {}); }, []);
   const toggle = (v: boolean) => { setExpanded(v); AsyncStorage.setItem(OPEN_KEY, v ? '1' : '0').catch(() => {}); };
   const ids = links.map((l) => l.linkId).join(',');
-  // Alınabilecek saatler de önce eldeki, öne gelişte arkada yenilenir (paylaşım listesi kimlikleriyle)
-  const slotsCache = useCached(ids ? `booking-slots:${ids}` : null, () =>
-    Promise.all(links.map(async (l) => [l.linkId, await bookingSlots(l.linkId).catch(() => [] as Slot[])] as const)).then((r) => Object.fromEntries(r) as Record<string, Slot[]>));
-  const slots = slotsCache.data ?? {};
-  const setSlots = slotsCache.set;
 
   const mine = useMemo(() => (list ?? []).filter((s) => links.some((l) => l.linkId === s.linkId)), [list, ids]); // eslint-disable-line react-hooks/exhaustive-deps
   const now = Date.now();
   const offers = mine.filter((s) => s.status === 'offered');
   const upcoming = mine.filter((s) => s.status !== 'offered' && new Date(s.startsAt).getTime() + s.durationMin * 60e3 > now).slice(0, 5);
   const past = mine.filter((s) => s.status !== 'offered' && new Date(s.startsAt).getTime() + s.durationMin * 60e3 <= now).reverse();
-  const bookable = links.filter((l) => (slots[l.linkId]?.length ?? 0) > 0);
   const many = links.length > 1;
   const anyFee = [...offers, ...upcoming, ...(showPast ? past : [])].some((s) => !!feeLabel(s));
   const changeable = mine.some((s) => s.changeable);
@@ -100,7 +93,7 @@ export default function SessionsSection({ links, childName, highlight }: {
   const listOpen = expanded ?? upcoming.length <= 2;
   const next = upcoming.find((s) => s.status === 'planned');
 
-  if (!list || (mine.length === 0 && bookable.length === 0)) return null;
+  if (!list || mine.length === 0) return null;
 
   const run = async (key: string, fn: () => Promise<unknown>, ok?: string) => {
     setBusy(key);
@@ -180,7 +173,7 @@ export default function SessionsSection({ links, childName, highlight }: {
         </View>
       ))}
 
-      {listOpen && upcoming.length === 0 && (bookable.length > 0 || past.length > 0) && (
+      {listOpen && upcoming.length === 0 && past.length > 0 && (
         <View style={styles.card}><Text style={[styles.cap, { paddingVertical: 16 }]}>Yaklaşan randevu yok.</Text></View>
       )}
       {listOpen && upcoming.map((s) => {
@@ -272,21 +265,12 @@ export default function SessionsSection({ links, childName, highlight }: {
               </View>
             );
           })}
-      {listOpen && (bookable.length > 0 || past.length > 0) && (
+      {listOpen && past.length > 0 && (
         <View style={styles.card}>
-          {bookable.map((l, i) => (
-            <Pressable key={l.linkId} onPress={() => { setBooking(l.linkId); track('session.list'); }} style={[styles.row, i > 0 && styles.sep]} accessibilityRole="button">
-              <Ionicons name="add-circle-outline" size={20} color={colors.ink} />
-              <Text style={[styles.rowTitle, { flex: 1 }]}>Randevu al{many ? ` · ${childName(l.childId)}` : ''}</Text>
-              <Ionicons name="chevron-forward" size={16} color={colors.faint} />
-            </Pressable>
-          ))}
-          {past.length > 0 && (
-            <Pressable onPress={() => setShowPast((v) => !v)} style={[styles.row, bookable.length > 0 && styles.sep]} accessibilityRole="button">
-              <Text style={[styles.cap, { flex: 1 }]}>Geçmiş randevular · {past.length}</Text>
-              <Ionicons name={showPast ? 'chevron-up' : 'chevron-down'} size={16} color={colors.muted} />
-            </Pressable>
-          )}
+          <Pressable onPress={() => setShowPast((v) => !v)} style={styles.row} accessibilityRole="button">
+            <Text style={[styles.cap, { flex: 1 }]}>Geçmiş randevular · {past.length}</Text>
+            <Ionicons name={showPast ? 'chevron-up' : 'chevron-down'} size={16} color={colors.muted} />
+          </Pressable>
           {showPast && past.map((s) => (
             <View key={s.id} style={[styles.sep, { paddingVertical: 13, gap: 8 }, highlight === s.id && styles.hlRow]}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -326,9 +310,6 @@ export default function SessionsSection({ links, childName, highlight }: {
 
       <SessionChangeSheet session={changeFor} onClose={() => setChangeFor(null)}
         onDone={(msg) => { setChangeFor(null); reload(); afterModal(() => Alert.alert(msg)); }} />
-
-      <BookingSheet linkId={booking} slots={booking ? slots[booking] ?? [] : []} onClose={() => setBooking(null)}
-        onBooked={() => { setBooking(null); reload(); bookingSlots(booking!).then((s) => setSlots((x) => ({ ...(x ?? {}), [booking!]: s }))).catch(() => {}); }} />
     </View>
   );
 }
@@ -347,58 +328,6 @@ function StatusChip({ s }: { s: Session }) {
   const tone = s.status === 'done' ? colors.easy : s.status === 'planned' ? { bg: colors.inset, fg: colors.text }
     : s.status === 'postponed' ? colors.medium : colors.hard;
   return <View style={[styles.chip, { backgroundColor: tone.bg }]}><Text style={[styles.chipText, { color: tone.fg }]}>{STATUS_LABEL[s.status]}</Text></View>;
-}
-
-// Randevu al: gün → saat → onay (akislar.md 20 ParentApp 7)
-function BookingSheet({ linkId, slots, onClose, onBooked }: { linkId: string | null; slots: Slot[]; onClose: () => void; onBooked: () => void }) {
-  const days = useMemo(() => [...new Set(slots.map((s) => new Date(s.startsAt).toDateString()))], [slots]);
-  const [day, setDay] = useState<string | null>(null);
-  const [pick, setPick] = useState<Slot | null>(null);
-  const [busy, setBusy] = useState(false);
-  const d = day && days.includes(day) ? day : days[0];
-  const times = slots.filter((s) => new Date(s.startsAt).toDateString() === d);
-  const close = () => { setPick(null); setDay(null); onClose(); };
-  const book = async () => {
-    if (!linkId || !pick) return;
-    setBusy(true);
-    try {
-      await bookSlot(linkId, pick.startsAt);
-      track('session.book');
-      setPick(null); setDay(null);
-      onBooked();
-      afterModal(() => Alert.alert('Randevun alındı', `${whenLabel(pick.startsAt)}. Uzmanına haber verildi.`));
-    } catch (e) { Alert.alert('Olmadı', sessionError(e)); }
-    setBusy(false);
-  };
-  return (
-    <Sheet visible={!!linkId} title="Randevu al" onClose={close}
-      footer={(
-        <View style={{ paddingTop: 12, gap: 8 }}>
-          {pick && <Text style={[styles.cap, { textAlign: 'center' }]}>{whenLabel(pick.startsAt)} · {pick.durationMin} dk</Text>}
-          <Pressable style={[styles.btn, !pick && styles.btnOff]} disabled={!pick || busy} onPress={() => { tap(); book(); }} accessibilityRole="button">
-            {busy ? <ActivityIndicator color={colors.onCta} /> : <Text style={styles.btnText}>{pick ? 'Randevuyu al' : 'Bir saat seç'}</Text>}
-          </Pressable>
-        </View>
-      )}>
-      <Text style={styles.h}>Gün</Text>
-      <View style={styles.chips}>
-        {days.map((x) => (
-          <Pressable key={x} onPress={() => { if (x !== d) tick(); setDay(x); setPick(null); }} style={[styles.pick, x === d && styles.pickOn]} accessibilityRole="button">
-            <Text style={[styles.pickText, x === d && { color: colors.onSel }]}>{dayLabel(new Date(x).toISOString())}</Text>
-          </Pressable>
-        ))}
-      </View>
-      <Text style={[styles.h, { marginTop: 12 }]}>Saat</Text>
-      <View style={styles.chips}>
-        {times.map((s) => (
-          <Pressable key={s.startsAt} onPress={() => { if (pick?.startsAt !== s.startsAt) tick(); setPick(s); }} style={[styles.pick, pick?.startsAt === s.startsAt && styles.pickOn]} accessibilityRole="button">
-            <Text style={[styles.pickText, pick?.startsAt === s.startsAt && { color: colors.onSel }]}>{hhmm(s.startsAt)}</Text>
-          </Pressable>
-        ))}
-      </View>
-      <Text style={[styles.cap, { marginTop: 10 }]}>{times[0] ? `Seans ${times[0].durationMin} dakika.` : ''}</Text>
-    </Sheet>
-  );
 }
 
 const styles = StyleSheet.create({
@@ -420,7 +349,6 @@ const styles = StyleSheet.create({
   link: { fontSize: 13, fontWeight: '700', color: colors.link },
   ics: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingVertical: 10 },
   tap: { paddingVertical: 6 },
-  btnOff: { opacity: 0.45 },
   btnRow: { flexDirection: 'row', gap: 8, marginTop: 4 },
   btn: { height: 46, borderRadius: radius.pill, backgroundColor: colors.cta, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   btnText: { color: colors.onCta, fontSize: 15, fontWeight: '700' },
@@ -432,11 +360,6 @@ const styles = StyleSheet.create({
   chip: { borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
   chipText: { fontSize: 11, fontWeight: '700' },
   input: { minHeight: 80, borderRadius: radius.sm, borderWidth: 1, borderColor: 'transparent', backgroundColor: colors.inset, padding: 12, fontSize: 15, color: colors.text, textAlignVertical: 'top', marginVertical: 10 },
-  h: { fontSize: 13, fontWeight: '600', color: colors.text, marginBottom: 6 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  pick: { minWidth: 64, height: 38, paddingHorizontal: 12, borderRadius: radius.pill, borderWidth: 1, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.inset },
-  pickOn: { backgroundColor: colors.sel },
-  pickText: { fontSize: 14, fontWeight: '600', color: colors.text },
   toggle: { marginLeft: 'auto', width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card },
   req: { gap: 6, backgroundColor: colors.inset, borderRadius: radius.sm, padding: 10 },
   reqTag: { alignSelf: 'flex-start', fontSize: 11, fontWeight: '700', color: colors.amber, backgroundColor: colors.amberBg, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
