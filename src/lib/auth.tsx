@@ -187,7 +187,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       else if (link.type !== 'magiclink') setConfirmedEmail(data.user?.email ?? '');
       else if (!had && data.user?.email) {
         Alert.alert('Giriş yapıldı', `${data.user.email} hesabıyla giriş yapıldı.`, [
-          { text: 'Bu ben değilim', style: 'destructive', onPress: () => { supabase.auth.signOut(); } },
+          { text: 'Bu ben değilim', style: 'destructive', onPress: () => { signOut(); } },
           { text: 'Tamam' },
         ]);
       }
@@ -352,7 +352,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const email = (await supabase.auth.getSession()).data.session?.user.email;
         if (email) {
           Alert.alert('Giriş yapıldı', `${email} hesabıyla giriş yapıldı.`, [
-            { text: 'Bu ben değilim', style: 'destructive', onPress: () => { supabase.auth.signOut(); } },
+            { text: 'Bu ben değilim', style: 'destructive', onPress: () => { signOut(); } },
             { text: 'Tamam' },
           ]);
         }
@@ -381,7 +381,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (event === 'PASSWORD_RECOVERY') setRecovery(true);
       // Çıkışta mağaza (RevenueCat) kimliği de bırakılır; girişte BillingProvider logIn yapar
       // Bekleyen davet kodları da silinir: aynı cihazda sonra giren hesap öncekinin kodunu kullanmasın (güvenlik denetimi 22 Kasım 2026)
-      if (event === 'SIGNED_OUT') { setRecovery(false); setConfirmedEmail(null); storeLogOut(); clearPendingInvite().catch(() => {}); clearPendingClinicInvite(); clearPendingGuestCode(); }
+      if (event === 'SIGNED_OUT') { setRecovery(false); setPasswordChange(false); setConfirmedEmail(null); storeLogOut(); clearPendingInvite().catch(() => {}); clearPendingClinicInvite(); clearPendingGuestCode(); }
     });
     Linking.getInitialURL().then((url) => handleUrl(url, 'initial'));
     const sub = Linking.addEventListener('url', ({ url }) => handleUrl(url, 'event'));
@@ -472,6 +472,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOutLocal = useCallback(async () => {
     setRecovery(false);
+    setPasswordChange(false);
     leaveAccount();
     await supabase.auth.signOut({ scope: 'local' });
     leaveAccount();

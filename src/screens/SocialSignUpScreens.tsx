@@ -26,7 +26,7 @@ export function FinishSignUpScreen({ navigation, onDone }: any) {
     setBusy(true);
     try {
       await completeSignUp(name, (await getPendingClinicInvite()) ?? undefined);
-      await markSignupConsent(); // sunucuya yazılamazsa açılışta yeniden denenir (App.tsx)
+      await markSignupConsent(email); // sunucuya yazılamazsa açılışta yeniden denenir (App.tsx)
       await acceptSignupConsent();
       onDone?.();
     } catch (e) {

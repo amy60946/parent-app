@@ -72,7 +72,8 @@ export default function IncidentScreen({ navigation, route }: any) {
   const has = (t: 'frequency' | 'abc' | 'duration') => !!b?.logTypes.includes(t);
   const aList = b?.antecedentOptions ?? [], cList = b?.consequenceOptions ?? [];
   // Sunucu kuralı: her biri için "Diğer" dışında bir seçim ya da serbest metin yeter (abc_required)
-  const abOk = (list: string[], choice: string | null, text: string) => (list.length && choice && choice !== OTHER_CHOICE) || !!text.trim();
+  const abOk = (list: string[], choice: string | null, text: string) =>
+    (list.length && choice !== OTHER_CHOICE ? !!choice : !!text.trim()); // liste varken yazı alanı yalnız "Diğer"de görünür: gizli eski yazı sayılmaz
   const detailsOk = !dateErr && (other ? !!f.name.trim()
     : !!b && (!has('frequency') || Number(f.count) >= 1)
       && (!has('abc') || (abOk(aList, ac, f.before) && abOk(cList, cc, f.after)))
@@ -85,7 +86,7 @@ export default function IncidentScreen({ navigation, route }: any) {
     try {
       const num = (v: string) => (v === '' ? undefined : Number(v));
       // Listeden seçimde serbest metin gitmez; "Diğer"de yazılan metin gider
-      const textOf = (list: string[], choice: string | null, text: string) => (list.length && choice && choice !== OTHER_CHOICE ? '' : text.trim());
+      const textOf = (list: string[], choice: string | null, text: string) => (list.length && choice !== OTHER_CHOICE ? '' : text.trim());
       await reportIncident(other ? {
         linkId: link.linkId, occurredAt: at.toISOString(), otherBehavior: f.name.trim(), count: num(f.count), durationMin: num(f.minutes),
         antecedent: f.before.trim(), consequence: f.after.trim(), strategy: f.tried.trim(), response: response ?? undefined,
@@ -98,6 +99,7 @@ export default function IncidentScreen({ navigation, route }: any) {
       });
       track('incident.report', { type: other ? 'other' : b!.logTypes.join('+'), strategy: other ? !!f.tried.trim() : strategy !== NONE,
         ...(!other && has('abc') && (aList.length || cList.length) ? { choice: true } : {}) });
+      if (!other) none.reload(); // "Başka bir olay bildir"de "Bugün olmadı" kısa yolu güncel olsun
       setStep('thanks');
     } catch (e) { Alert.alert('Gönderilemedi', incidentError(e)); } finally { setBusy(false); }
   };

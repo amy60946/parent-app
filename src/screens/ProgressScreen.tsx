@@ -54,6 +54,7 @@ export default function ProgressScreen({ navigation, route }: any) {
   // Uzmandan gelen raporlar, yalnız bu çocuğun (arşiv Gelişim'de; kullanıcı kararı 23 Kasım 2026). İşlev yoksa bölüm görünmez.
   const [reports, setReports] = useState<ReportRow[] | null>(null);
   const childKey = child?.id;
+  useEffect(() => setReports(null), [childKey]); // çocuk değişince önceki çocuğun raporları görünmesin
   useFocusEffect(useCallback(() => {
     if (!childKey) { setReports(null); return; }
     let live = true;

@@ -18,9 +18,9 @@ import { useAuth, authErrorText, mobileBrowser, PASSWORD_CHANGED, CURRENT_PASSWO
 import { APP_AUTH_URL, appLinkFor, linkCopy } from '../lib/authLink';
 import { track } from '../lib/track';
 import { clearPendingClinicInvite, getPendingClinicInvite, isInviteToken, setPendingClinicInvite } from '../lib/clinicInvite';
-import { GUEST_CODE, setPendingGuestCode } from '../lib/guestPass';
+import { GUEST_CODE, clearPendingGuestCode, setPendingGuestCode } from '../lib/guestPass';
 import { InviteInfo, inviteInfo } from '../lib/clinic';
-import { markSignupConsent } from '../lib/legal';
+import { clearSignupConsent, markSignupConsent } from '../lib/legal';
 import { tap } from '../lib/haptics';
 
 const MIN_PASSWORD = 8;
@@ -225,11 +225,18 @@ export function WelcomeScreen({ navigation }: any) {
 
 // Davet kodun var mı? Hayır → kayıt · Evet → kod ekranı → kayıt · Hesabım var → giriş
 // 3 Kasım 2026: yalnız uzman kodu değil, aile davet kodu da (8 karakter; akislar.md 19). Kodun türünü sistem anlar.
+// Kodsuz devam: önceki denemede yazılan kod kayda gitmesin. Uzmanın bağlantısından gelen anahtar kalır.
+const withoutCode = async (navigation: any) => {
+  const k = await getPendingClinicInvite();
+  if (k && !isInviteToken(k)) await clearPendingClinicInvite();
+  await clearPendingGuestCode();
+  navigation.navigate('SignUp');
+};
 export function ExpertAskScreen({ navigation }: any) {
   const referral = useFlag(PARENT_PAYWALL_FLAG); // kapalıyken aile davet kodu yok (Moyo ücretsiz, 30 Kasım 2026)
   return (
     <Layout title="Davet kodun var mı?" subtitle={referral ? 'Uzmanından ya da seni davet eden bir aileden aldığın kod.' : 'Uzmanından aldığın kod.'} onBack={() => navigation.goBack()}>
-      <Cta label="Hayır" onPress={() => navigation.navigate('SignUp')} />
+      <Cta label="Hayır" onPress={() => withoutCode(navigation)} />
       <Pressable onPress={() => navigation.navigate('ExpertCode')} style={styles.ghost} accessibilityRole="button">
         <Text style={styles.ghostText}>Evet</Text>
       </Pressable>
@@ -260,7 +267,7 @@ export function ExpertCodeScreen({ navigation }: any) {
       <TextInput value={code} onChangeText={(v) => setCode(v.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 8))} placeholder="KOD" placeholderTextColor={colors.faint}
         autoCapitalize="characters" autoCorrect={false} autoFocus onSubmitEditing={next} accessibilityLabel="Davet kodu" style={styles.bigCode} />
       <Cta label="Devam" onPress={next} />
-      <LinkText onPress={() => navigation.navigate('SignUp')}>Kodsuz devam et</LinkText>
+      <LinkText onPress={() => withoutCode(navigation)}>Kodsuz devam et</LinkText>
     </Layout>
   );
 }
@@ -298,10 +305,11 @@ export function SignUpScreen({ navigation, route }: any) {
       // Kayıttan sonra uygulama daveti yeniden bağlamayı dener (aynı aile için zararsız), sonra davet ekranını açar
       if (key) await setPendingClinicInvite(key);
       else if (clinicKey) await clearPendingClinicInvite();
-      await markSignupConsent(); // oturum açılınca legal_accept('parent', …) ile yazılır (koşullar + aydınlatma gösterildi)
+      await markSignupConsent(email); // oturum açılınca legal_accept('parent', …) ile yazılır (koşullar + aydınlatma gösterildi)
       const { needsConfirmation } = await signUp(email, password, name, key);
       if (needsConfirmation) setSentTo(email.trim());
     } catch (e) {
+      await clearSignupConsent(); // kayıt olmadı: onay kimsenin hesabına yazılmasın
       Alert.alert('Kayıt olunamadı', authErrorText(e));
     } finally {
       setBusy(false);

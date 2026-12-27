@@ -18,7 +18,7 @@ import { useCare, groupClinicians, CareTodo, CARE_PLAN_FLAG } from '../lib/care'
 import { useFlag } from '../clientConfig';
 import { ClinicLink, saveLog, setHistoryShared, stopSharing } from '../lib/clinic';
 import { historyConsent, removeText, unlinkText } from '../data/clinicTexts';
-import { formatTR, todayISO } from '../dates';
+import { formatTR, toISO, todayISO } from '../dates';
 import { genitive } from '../lib/tr';
 import { track } from '../lib/track';
 import { afterModal } from '../lib/modal';
@@ -312,7 +312,7 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
                   {k && <Avatar id={k.avatar} size={36} />}
                   <View style={{ flex: 1 }}>
                     <Text style={styles.rowTitle}>{childName(l.childId)}</Text>
-                    <Text style={styles.cap}>Paylaşılıyor · {formatTR(l.consentAt.slice(0, 10))}</Text>
+                    <Text style={styles.cap}>Paylaşılıyor · {formatTR(toISO(new Date(l.consentAt)))}</Text>
                   </View>
                 </View>
                 {l.historyAvailable && (

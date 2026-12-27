@@ -10,6 +10,7 @@ import { pushEnabled, pushPermission, setPushEnabled } from '../lib/notification
 import { NotifMode, NotifModeKey, NotifPrefKey, NotifPrefs, loadNotifPrefs, saveNotifMode, saveNotifPref } from '../lib/notificationPrefs';
 import { MarketingConsent, loadMarketingConsent, saveMarketingConsent } from '../lib/marketingConsent';
 import { track } from '../lib/track';
+import { createSaveLine } from '../lib/saveLine';
 import { errorText } from '../lib/errors';
 import { tick } from '../lib/haptics';
 
@@ -47,7 +48,13 @@ export default function NotificationSettingsScreen({ navigation }: any) {
   const [denied, setDenied] = useState(false);
   const [promo, setPromo] = useState<MarketingConsent | null>(null); // null: gösterilmez
   const [promoBusy, setPromoBusy] = useState(false);
-  const modeSeq = useRef(0);
+  // Kayıtlar sırayla gider (src/lib/saveLine.ts)
+  const line = useRef<ReturnType<typeof createSaveLine<NotifPrefs>>>(undefined);
+  line.current ??= createSaveLine<NotifPrefs>(setPrefs, () => Alert.alert('Kaydedilemedi', 'Ayar şu an kaydedilemedi. İnternet bağlantını kontrol edip tekrar dene.'));
+  const savePref = (change: Partial<NotifPrefs>, send: () => Promise<NotifPrefs>, done: () => void) => {
+    setPrefs((p) => (p ? { ...p, ...change } : p));
+    line.current!.save(send, done);
+  };
   const promoSeq = useRef(0); // geciken eski yanıt yeni durumun üstüne yazmasın
   const loadPromo = useCallback(() => {
     const n = ++promoSeq.current;
@@ -61,13 +68,13 @@ export default function NotificationSettingsScreen({ navigation }: any) {
     // gelmemesin; açınca sistem izni sorulur.
     Promise.all([pushEnabled(), pushPermission()]).then(([on, p]) => {
       setDenied(p === 'denied');
-      setPush(on && p !== 'undetermined');
+      setPush(on && p !== 'undetermined' && p !== 'denied'); // izin kapalıyken de açık görünmesin
     });
   }, []);
 
   useFocusEffect(useCallback(() => {
     checkPermission();
-    loadNotifPrefs().then((p) => { setPrefs(p); setFailed(p === null); }).catch(() => { setPrefs(null); setFailed(true); });
+    loadNotifPrefs().then((p) => { line.current!.loaded(p); setPrefs(p); setFailed(p === null); }).catch(() => { setPrefs(null); setFailed(true); });
     loadPromo();
     // iPhone Ayarları'ndan dönünce izin bandı güncellensin
     const sub = AppState.addEventListener('change', (s) => { if (s === 'active') checkPermission(); });
@@ -94,32 +101,13 @@ export default function NotificationSettingsScreen({ navigation }: any) {
     }
   };
 
-  const toggle = async (key: NotifPrefKey, on: boolean) => {
-    if (!prefs) return;
-    const before = prefs;
-    setPrefs({ ...prefs, [key]: on });
-    try {
-      setPrefs(await saveNotifPref(key, on));
-      track('notification.pref', { key, on });
-    } catch {
-      setPrefs(before);
-      Alert.alert('Kaydedilemedi', 'Ayar şu an kaydedilemedi. İnternet bağlantını kontrol edip tekrar dene.');
-    }
+  const toggle = (key: NotifPrefKey, on: boolean) => {
+    if (prefs) savePref({ [key]: on }, () => saveNotifPref(key, on), () => track('notification.pref', { key, on }));
   };
 
-  const choose = async (key: NotifModeKey, mode: NotifMode) => {
+  const choose = (key: NotifModeKey, mode: NotifMode) => {
     if (!prefs || prefs[key] === mode) return;
-    const before = prefs;
-    const n = ++modeSeq.current;
-    setPrefs({ ...prefs, [key]: mode });
-    try {
-      const next = await saveNotifMode(key, mode);
-      if (n === modeSeq.current) setPrefs(next); // arka arkaya seçimde yalnız son yanıt yazılır
-      track('notification.pref', { key, mode });
-    } catch {
-      if (n === modeSeq.current) setPrefs(before);
-      Alert.alert('Kaydedilemedi', 'Ayar şu an kaydedilemedi. İnternet bağlantını kontrol edip tekrar dene.');
-    }
+    savePref({ [key]: mode }, () => saveNotifMode(key, mode), () => track('notification.pref', { key, mode }));
   };
 
   // Açma iyimser gösterilmez: izin ancak sunucuya yazılınca açık görünür

@@ -35,6 +35,7 @@ import { useParentTasks } from '../parentTasks';
 import { useChildConsent } from '../legal';
 import { balances } from '../lib/rewards';
 import { startOfWeek } from '../dates';
+import { stoneWeek } from '../lib/stoneWeek';
 import { afterModal } from '../lib/modal';
 import { useTabBarScroll } from '../lib/tabBarScroll';
 import { errorText } from '../lib/errors';
@@ -94,7 +95,7 @@ export default function FamilyScreen({ onLogout }: { onLogout?: () => void }) {
         ))}
       </View>
 
-      {tab === 'general' && (who === 'me' ? <MyProfile /> : <ChildInfo id={who} />)}
+      {tab === 'general' && (who === 'me' ? <MyProfile /> : <ChildInfo key={who} id={who} />)}
       {tab === 'mail' && <Mail />}
       {tab === 'account' && <Account onLogout={onLogout} />}
 
@@ -126,10 +127,7 @@ function MyProfile() {
   };
   const pt = useParentTasks();
   const navigation = useNavigation<any>();
-  const week = toISO(startOfWeek(new Date()));
-  const mine = pt.ledger.filter((r) => r.userId === pt.me && r.createdAt.slice(0, 10) >= week);
-  const earned = mine.filter((r) => r.amount > 0).reduce((s, r) => s + r.amount, 0);
-  const spent = -mine.filter((r) => r.amount < 0).reduce((s, r) => s + r.amount, 0);
+  const { earned, spent } = stoneWeek(pt.ledger.filter((r) => r.userId === pt.me), startOfWeek(new Date()));
   const bar = useTabBarScroll(); // yüzen sekme çubuğu (Genel, Mesajlar, Hesap: her biri kendi kaydırması)
   return (
     <ScrollView
@@ -198,6 +196,7 @@ function ChildInfo({ id }: { id: string }) {
   const bar = useTabBarScroll();
   const [code, setCode] = useState<IssuedCode | undefined>();
   const [busy, setBusy] = useState(false);
+  const issuing = React.useRef(false);
   const [balance, setBalance] = useState<number | undefined>();
   const [stones, setStones] = useState<number | undefined>();
   const c = children.find((x) => x.id === id);
@@ -243,11 +242,14 @@ function ChildInfo({ id }: { id: string }) {
   };
 
   const issue = async () => {
-    if (!(await ensureChildConsent(c.name))) return; // veli onayı: kod/QR'dan önce (hukuk/50 §1.3)
-    setBusy(true);
-    try { setCode(await createChildCode(c.id)); }
-    catch (e) { Alert.alert('Kod üretilemedi', errorText(e)); }
-    finally { setBusy(false); }
+    if (issuing.current) return; // ikinci dokunuş ilk kodu geçersiz kılmasın
+    issuing.current = true;
+    try {
+      if (!(await ensureChildConsent(c.name))) return; // veli onayı: kod/QR'dan önce (hukuk/50 §1.3)
+      setBusy(true);
+      setCode(await createChildCode(c.id));
+    } catch (e) { Alert.alert('Kod üretilemedi', errorText(e)); }
+    finally { issuing.current = false; setBusy(false); }
   };
 
   return (
