@@ -9,13 +9,10 @@ import { Avatar, Card, IconButton, Segmented } from '../components/ui';
 import DateField from '../components/DateField';
 import { GameSetupCard } from '../components/GameSetupCard';
 import Info from '../components/Info';
-import PhoneStep from '../components/PhoneStep';
 import { ClinicianAvatar } from '../components/ClinicianAvatar';
 import { SHARE_LINK, ShareDetail, TELL_CLINICIAN, historyConsent, shareConsent, shareDetails } from '../data/clinicTexts';
 import { useChildConsent } from '../legal';
 import { useStore, IssuedCode } from '../store';
-import { useAuth } from '../lib/auth';
-import { useFlag } from '../clientConfig';
 import { childAvatars, defaultChildAvatar } from '../data/avatars';
 import { ageBands, AgeBand } from '../data/ageBands';
 import { hintOf, errorText } from '../lib/errors';
@@ -28,10 +25,10 @@ import { tick, tap } from '../lib/haptics';
 
 // Uzman bağla (kullanıcı isteği 28 Ekim 2026, Joon "Link a therapist" örneğinden; ortak/sozlesme/akislar.md 10 adım 6–6d, 19):
 // "Uzmanından kod aldın mı?" Evet → kod → aynı ekranda "Bu kimin uzmanı?" (ailedeki çocuklar + uzmanın önerdiği yeni çocuk),
-// paylaşılanlar, uyarı + veli beyanı → bağlan → (bayrak açıksa) telefon numarası → "Hesaplar başarıyla bağlandı".
+// paylaşılanlar, uyarı + veli beyanı → bağlan → "Hesaplar başarıyla bağlandı".
 // Hayır → uzmanına ParentApp'i anlatan paylaşım metni. Davet bağlantısıyla gelindiyse kod hazır gelir.
 // Paylaşım yalnız ebeveynin onayıyla; onay metinlerinin sürümü sunucuda kaydedilir (hukuk_notlari.md 3B, 3F).
-type Stage = 'form' | 'phone' | 'done';
+type Stage = 'form' | 'done';
 
 // Aynı uzmana başka çocuk (Uzmanım › uzman › Paylaşılan çocuklar › Ekle): kod yok, aynı bilgi ve onay, o çocuk seçili
 type AddChild = { clinicId: string; childId: string; clinician: string; clinic: string; title: string };
@@ -40,8 +37,6 @@ export default function InviteScreen({ navigation, route }: any) {
   const add: AddChild | undefined = route.params?.add;
   const fromSetup = !!route.params?.fromSetup;
   const { children, refresh, createChildCode } = useStore();
-  const { session } = useAuth();
-  const smsOn = useFlag('parent_sms_verify');
   const [invite, setInvite] = useState<PendingInvite | undefined>(add
     ? { code: '', clinic: add.clinic, clinician: add.clinician, title: add.title, hasPlan: false } : route.params?.invite);
   const [stage, setStage] = useState<Stage>('form');
@@ -157,7 +152,7 @@ export default function InviteScreen({ navigation, route }: any) {
       track('invite.accept', { n: r.childIds.length, new: !!newChild, history: shareHistory && ids.length > 0 });
       await refresh();
       setDone({ childIds: r.childIds, newId: r.childIds.find((x) => !ids.includes(x)) });
-      setStage(smsOn && !session?.user.phone ? 'phone' : 'done');
+      setStage('done');
     } catch (e) {
       const hint = hintOf(e);
       if (hint === 'premium_required' && requestPremium((e as Error).message)) { /* üyelik ekranı açıldı */ }
@@ -187,13 +182,6 @@ export default function InviteScreen({ navigation, route }: any) {
   // Kurulumdan gelindiyse: kurulum kaldığı yerden sürer (tanışma soruları davetle gelen ailede sonra; Ben'de hatırlatılır)
   const finish = () => (fromSetup && done ? navigation.navigate('Setup', { linked: true }) : close());
 
-  if (stage === 'phone') {
-    return (
-      <Screen title="Uzman bağla" onClose={() => setStage('done')}>
-        <PhoneStep onDone={() => setStage('done')} />
-      </Screen>
-    );
-  }
   if (stage === 'done' && done && invite) {
     return <Done invite={invite} who={who} done={done} fromSetup={fromSetup} onClose={finish} createChildCode={createChildCode} />;
   }
