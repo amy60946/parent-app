@@ -75,7 +75,10 @@ export default function InviteScreen({ navigation, route }: any) {
 
   const who = invite?.clinician || invite?.clinic || 'Uzmanın';
   const suggested = !!invite?.childName;
-  const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+  const toggle = (id: string) => {
+    if (past.includes(id)) setHistory(false); // önceki uzman izni adı yazan çocuk için verilir: çocuk değişince yeniden sorulur
+    setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+  };
   const pickedNames = children.filter((c) => picked.includes(c.id)).map((c) => c.name);
   const pastPicked = children.filter((c) => picked.includes(c.id) && past.includes(c.id));
   const shareHistory = history && pastPicked.length > 0;

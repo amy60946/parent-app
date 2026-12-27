@@ -14,7 +14,7 @@ import { IconButton } from '../components/ui';
 import TermsCheck from '../components/TermsCheck';
 import SocialSignIn from '../components/SocialSignIn';
 import * as Linking from 'expo-linking';
-import { useAuth, authErrorText, mobileBrowser, PASSWORD_CHANGED, CURRENT_PASSWORD_WRONG } from '../lib/auth';
+import { useAuth, authErrorText, mobileBrowser, PASSWORD_CHANGED, PASSWORD_CHANGED_ONLY, CURRENT_PASSWORD_WRONG } from '../lib/auth';
 import { APP_AUTH_URL, appLinkFor, linkCopy } from '../lib/authLink';
 import { track } from '../lib/track';
 import { clearPendingClinicInvite, getPendingClinicInvite, isInviteToken, setPendingClinicInvite } from '../lib/clinicInvite';
@@ -351,7 +351,7 @@ export function SignUpScreen({ navigation, route }: any) {
       )}
       {/* Koşullar Google / Apple'dan dönünce "Kaydını tamamla" ekranında sorulur (akislar.md 33) */}
       <SocialSignIn />
-      <Input value={name} onChangeText={setName} placeholder="Adın" autoComplete="name" textContentType="name" />
+      <Input value={name} onChangeText={setName} placeholder="Adın" maxLength={80} autoComplete="name" textContentType="name" />
       <Input value={email} onChangeText={setEmail} placeholder="E-posta" keyboardType="email-address"
         autoCapitalize="none" autoComplete="email" textContentType="emailAddress" />
       <Input value={password} onChangeText={setPassword} placeholder={`Şifre (en az ${MIN_PASSWORD} karakter)`} secure
@@ -500,9 +500,9 @@ export function PasswordChangeScreen({ navigation }: any) {
     if (password !== again) return setError('again', 'Şifreler aynı değil.');
     setBusy(true);
     try {
-      await changePassword(current, password);
+      const others = await changePassword(current, password);
       track('settings.password');
-      Alert.alert(PASSWORD_CHANGED, undefined, [{ text: 'Tamam', onPress: () => navigation.goBack() }]);
+      Alert.alert(others ? PASSWORD_CHANGED : PASSWORD_CHANGED_ONLY, others ? undefined : 'Bağlantın düzelince şifreni bir kez daha değiştir; öteki cihazlar o zaman kapanır.', [{ text: 'Tamam', onPress: () => navigation.goBack() }]);
     } catch (e) {
       const text = authErrorText(e);
       setError(text === CURRENT_PASSWORD_WRONG ? 'current' : 'new', text);

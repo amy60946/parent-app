@@ -132,7 +132,7 @@ type Store = {
   joinFamily: (code: string) => Promise<void>;
   refresh: () => Promise<void>;
   isOnlyParent: () => Promise<boolean>;
-  deleteAccount: () => Promise<void>;
+  deleteAccount: (uid: string) => Promise<void>;
 };
 
 const Ctx = createContext<Store | null>(null);
@@ -945,24 +945,31 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
     }
   };
 
-  const deleteAccount = useCallback(async () => {
+  const deleteAccount = useCallback(async (uid: string) => {
     const f = fid.current;
+    // Silme isteğinden hemen önce: beklerken hesap değiştiyse yeni hesap silinmez
+    const same = async () => {
+      if ((await supabase.auth.getSession()).data.session?.user.id !== uid) throw new AppError('Bu arada başka bir hesapla giriş yapılmış. Hesabın silinmedi.');
+    };
     // Sunucu medyayı kendisi temizliyorsa (bayrak account_media_purge): önce hesap silinir, uygulama dosya silmez; silme
     // reddedilirse hiçbir dosya gitmez. Bayrak kapalıyken (eski sunucu) dosyalar önce silinir, yoksa temizlenmeden kalırdı.
     let purge: boolean;
     try { purge = await flagFresh('account_media_purge'); }
     catch { throw new AppError('Bağlantı kurulamadı. Hesabın silinmedi; biraz sonra yeniden dene.'); }
+    await same();
     if (purge) {
       const { error } = await supabase.rpc('delete_account');
       if (error) throw toAppError(error);
       return;
     }
     if (f && (await isOnlyParent())) {
+      await same();
       // Storage dosyaları veritabanından silinemez; önce Storage API ile silinir:
       // mesaj medyası ve çocuk fotoğrafları ('mail', alt klasör avatars/ dahil), zor an sesleri ('abc')
       await removeFolder(MAIL_BUCKET, f);
       await removeFolder('abc', f);
     }
+    await same();
     const { error } = await supabase.rpc('delete_account');
     if (error) throw toAppError(error); // ipucu (ör. recent_login_required) ekranda kullanılır
   }, [isOnlyParent]);

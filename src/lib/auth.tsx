@@ -71,7 +71,7 @@ type Auth = {
   confirmedEmail: string | null;
   clearConfirmed: () => void;
   // Aile › Hesap › Şifre değiştir (akislar.md 31): mevcut şifre sorulur, öteki cihazların oturumu kapanır
-  changePassword: (current: string, password: string) => Promise<void>;
+  changePassword: (current: string, password: string) => Promise<boolean>;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string, name: string, clinicInvite?: string) => Promise<{ needsConfirmation: boolean }>;
   // Google ile kayıt ve giriş (akislar.md 33). 'redirect': web'de sayfa Google'a gidiyor. Hata uyarısını kendisi gösterir.
@@ -97,6 +97,7 @@ const Ctx = createContext<Auth | null>(null);
 
 export const CURRENT_PASSWORD_WRONG = 'Mevcut şifren yanlış.';
 export const PASSWORD_CHANGED = 'Şifren değişti. Öteki cihazlardaki oturumların kapatıldı.';
+export const PASSWORD_CHANGED_ONLY = 'Şifren değişti, ama öteki cihazlardaki oturumların kapatılamadı.'; // bağlantı koptu
 
 // Supabase hata kodlarını sade Türkçe mesajlara çevir
 export function authErrorText(e: unknown): string {
@@ -454,7 +455,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     const { error } = await supabase.auth.updateUser({ password, current_password: current });
     if (error) throw error;
-    await supabase.auth.signOut({ scope: 'others' }).catch(() => {});
+    const others = await supabase.auth.signOut({ scope: 'others' }).catch((e) => ({ error: e }));
+    return !others.error;
   }, []);
 
   const signOut = useCallback(async () => {

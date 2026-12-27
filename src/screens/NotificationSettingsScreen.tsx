@@ -87,6 +87,7 @@ export default function NotificationSettingsScreen({ navigation }: any) {
     let r: Awaited<ReturnType<typeof setPushEnabled>>;
     try { r = await setPushEnabled(on); }
     catch (e) { setPush(!on); return Alert.alert('Kaydedilemedi', errorText(e)); }
+    if (on && r === 'off') return; // açılırken yeniden kapatıldı
     if (on && r === 'denied') {
       setPush(false);
       setDenied(true);

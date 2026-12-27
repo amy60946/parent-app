@@ -28,7 +28,11 @@ export default function KvkkScreen({ navigation, route }: any) {
   const [busy, setBusy] = useState(false);
   const [list, setList] = useState<KvkkRequest[] | null | undefined>();
 
-  const load = useCallback(() => { myKvkk().then(setList).catch(() => setList([])); }, []);
+  const [failed, setFailed] = useState(false);
+  const load = useCallback(() => {
+    setFailed(false);
+    myKvkk().then(setList).catch(() => setFailed(true)); // okunamadı: "başvurun yok" denmez
+  }, []);
   useEffect(() => { load(); }, [load]);
   const meta = kvkkKinds.find((k) => k.kind === kind);
   const can = !!kind && (!meta?.needsDetail || detail.trim().length >= 5) && !busy;
@@ -99,7 +103,12 @@ export default function KvkkScreen({ navigation, route }: any) {
         </ScrollView>
       ) : (
         <ScrollView contentContainerStyle={{ padding: 20, gap: 10 }}>
-          {list === undefined ? <ActivityIndicator color={colors.ink} /> : list === null ? (
+          {failed && (
+            <Pressable onPress={load} accessibilityRole="button" hitSlop={8}>
+              <Text style={[styles.cap, { textAlign: 'center', marginTop: 20 }]}>Başvuruların yüklenemedi. Yeniden denemek için dokun.</Text>
+            </Pressable>
+          )}
+          {failed && !list ? null : list === undefined ? <ActivityIndicator color={colors.ink} /> : list === null ? (
             <Text style={styles.cap}>Başvurular sunucu güncellenince burada görünecek.</Text>
           ) : list.length === 0 ? (
             <Text style={[styles.cap, { textAlign: 'center', marginTop: 20 }]}>Henüz başvurun yok.</Text>
@@ -129,7 +138,7 @@ function Chip({ label, on, onPress, avatar }: { label: string; on: boolean; onPr
   return (
     <Pressable onPress={() => { if (!on) tick(); onPress(); }} style={[styles.chip, on && styles.chipOn]} accessibilityRole="radio" accessibilityState={{ selected: on }}>
       {avatar && <Avatar id={avatar} size={22} />}
-      <Text style={{ fontSize: 14, fontWeight: '600', color: on ? colors.onSel : colors.text }}>{label}</Text>
+      <Text numberOfLines={1} style={{ flexShrink: 1, fontSize: 14, fontWeight: '600', color: on ? colors.onSel : colors.text }}>{label}</Text>
     </Pressable>
   );
 }
@@ -152,6 +161,6 @@ const styles = StyleSheet.create({
   card: { backgroundColor: colors.card, borderRadius: radius.md, padding: 16, gap: 8, ...glass.card },
   badge: { backgroundColor: colors.medium.bg, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
   badgeText: { fontSize: 12, fontWeight: '700', color: colors.text },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 36, borderRadius: radius.pill, backgroundColor: colors.card, borderWidth: 1, borderColor: 'transparent' },
+  chip: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 36, borderRadius: radius.pill, backgroundColor: colors.card, borderWidth: 1, borderColor: 'transparent' },
   chipOn: { backgroundColor: colors.sel, borderColor: colors.sel },
 });

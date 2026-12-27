@@ -76,6 +76,7 @@ export async function registerForPush(ask = false): Promise<'ok' | 'denied' | 'u
     const { error } = await supabase.rpc('register_push_token', { p_token: token, p_app: 'parent', p_platform: Platform.OS });
     if (error) throw error;
     await AsyncStorage.setItem(TOKEN_KEY, token);
+    if (!(await pushEnabled())) { await unregisterPush(); return 'off'; } // kayıt sürerken kapatıldı: son karar geçerli
     return 'ok';
   } catch (e) {
     console.warn('Push kaydı yapılamadı', e);
@@ -111,7 +112,7 @@ export async function setPushEnabled(on: boolean) {
     await AsyncStorage.removeItem(OFF_KEY);
     const result = await registerForPush(true);
     // iOS'ta izin reddi ayarlardan düzelince kendiliğinden açılsın diye yalnız kayıt yapılamadıysa geri kapatılır
-    if (result !== 'ok' && (Platform.OS === 'android' || result === 'unavailable')) await AsyncStorage.setItem(OFF_KEY, '1');
+    if (result !== 'ok' && result !== 'off' && (Platform.OS === 'android' || result === 'unavailable')) await AsyncStorage.setItem(OFF_KEY, '1');
     return result;
   }
   await AsyncStorage.setItem(OFF_KEY, '1');

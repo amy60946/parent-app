@@ -238,7 +238,7 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
         <View style={styles.banner}>
           <Ionicons name="information-circle" size={18} color={colors.medium.fg} />
           <Text style={{ flex: 1, fontSize: 13, color: colors.medium.fg }}>
-            Geçmiş bir güne göre atama yapıyorsunuz.
+            Geçmiş bir güne göre atama yapıyorsun.
           </Text>
         </View>
       )}
@@ -252,7 +252,7 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
         {canTitle ? (
           <>
             <Label>Adım adı</Label>
-            <TextInput value={title} onChangeText={setTitle} placeholder="Örn. Çantanı hazırla" placeholderTextColor={colors.muted} style={styles.input} />
+            <TextInput value={title} onChangeText={setTitle} maxLength={120} placeholder="Örn. Çantanı hazırla" placeholderTextColor={colors.muted} style={styles.input} />
             {isCustom && !editing && (
               <>
                 <Label>{`Kategori · ${skillLabels[categorySkill[category]]} becerisini geliştirir`}</Label>
@@ -282,8 +282,8 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
 
         <Label>Açıklama (isteğe bağlı)</Label>
         <TextInput
-          value={description} onChangeText={setDescription} multiline
-          placeholder="Çocuğunuza kısa bir ipucu yazın" placeholderTextColor={colors.muted}
+          value={description} onChangeText={setDescription} multiline maxLength={2000}
+          placeholder="Çocuğuna kısa bir ipucu yaz" placeholderTextColor={colors.muted}
           style={[styles.input, { minHeight: 76, textAlignVertical: 'top' }]}
         />
 

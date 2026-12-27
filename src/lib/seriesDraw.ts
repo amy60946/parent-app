@@ -1,4 +1,4 @@
-import type { ReportSection, SeriesLine } from './reports';
+import type { ReportSection, SeriesLine } from './reportContent';
 import { isColumns, labelWeeks, phaseLabels, textWidth } from './seriesLayout.ts';
 
 // Haftalık grafiğin çizimi, saf: genişlikten çizim parçaları (Mark) üretir. Aynı parçaları ekranda ReportCharts.tsx (react-native-svg),
@@ -26,6 +26,7 @@ export const fmtUnit = (n: number, unit: string) => (unit === '%' ? `%${fmtNum(n
 // Y ekseninin üst sınırı: üç ızgara çizgisi (0, yarı, üst) okunur sayılara düşsün
 export function niceMax(max: number) {
   if (!(max > 0)) return 2;
+  if (max <= 10) return [2, 4, 6, 8, 10].find((m) => m >= max) as number; // orta çizgi tam sayı kalsın ("2,5 olay" olmaz)
   const p = 10 ** Math.floor(Math.log10(max));
   for (const m of [1, 2, 4, 5, 10]) if (m * p >= max) return m * p;
   return 10 * p;
@@ -155,6 +156,7 @@ export function seriesDraw(sec: Series, w: number, ph = 152): { height: number; 
 
   const hollow = sec.lines.some((l) => l.hollow.some((i) => l.values[i] !== null));
   const key = [
+    sec.lines.some((l) => l.kind === 'duration') ? 'sütun: o hafta bir olayın tipik süresi' : '',
     sec.sessions.length ? '▲ seans yapılan hafta' : '',
     hollow ? (columns ? 'çizgili sütun: o hafta kayıt eksik' : '○ içi boş: o hafta kayıt eksik') : '',
     columns && all.length < n * sec.lines.length ? `kısa çizgi: ${sec.lines.some((l) => l.kind === 'duration') ? 'kayıt yok ya da süre yazılmamış' : 'kayıt yok'}` : '',

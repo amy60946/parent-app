@@ -79,7 +79,7 @@ export default function CreateTaskScreen({ navigation, route }: any) {
 
   const header = (
     <View style={{ paddingBottom: 12 }}>
-      <Text style={styles.hint}>Eklediğiniz her rutin oyunda çocuğunuz için bir macera olur.</Text>
+      <Text style={styles.hint}>Eklediğin her rutin oyunda çocuğun için bir macera olur.</Text>
       {/* Hazır rutinler: birkaç görevi tek seferde ekler (kullanıcı isteği 27 Ekim 2026). Aramada ve menü açıkken gizli.
           Sıra ve "Sana önerilen" tanışma yanıtlarından (lib/plan.ts). */}
       {showRoutines && (

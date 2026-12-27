@@ -321,13 +321,13 @@ function ChildInfo({ id }: { id: string }) {
   );
 }
 
-function Field({ label, value, onChange, placeholder }: {
-  label: string; value: string; onChange: (v: string) => void; placeholder?: string;
+function Field({ label, value, onChange, placeholder, max = 40 }: {
+  label: string; value: string; onChange: (v: string) => void; placeholder?: string; max?: number; // sunucudaki sınırın altında
 }) {
   return (
     <View>
       <Text style={styles.cap}>{label}</Text>
-      <TextInput value={value} onChangeText={onChange} placeholder={placeholder} style={styles.input} placeholderTextColor={colors.muted} />
+      <TextInput value={value} onChangeText={onChange} placeholder={placeholder} maxLength={max} style={styles.input} placeholderTextColor={colors.muted} />
     </View>
   );
 }
