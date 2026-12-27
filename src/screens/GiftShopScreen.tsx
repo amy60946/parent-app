@@ -36,12 +36,13 @@ export default function GiftShopScreen({ navigation }: any) {
   const [sent, setSent] = useState<string | null>(null);
   const bal = pt.me ? pt.balance(pt.me) : 0;
 
+  const read = async (): Promise<Item[] | null> => {
+    const { data, error } = await supabase.from('gift_items').select('item_id, stones, sort').order('sort');
+    return error ? null : (data as any[]).map((r) => ({ id: r.item_id, stones: r.stones }));
+  };
   const load = useCallback(() => {
     setFailed(false); setItems(null);
-    supabase.from('gift_items').select('item_id, stones, sort').order('sort').then(({ data, error }) => {
-      if (error) { setFailed(true); setItems([]); return; }
-      setItems((data as any[]).map((r) => ({ id: r.item_id, stones: r.stones })));
-    });
+    read().then((l) => { setFailed(!l); setItems(l ?? []); });
   }, []);
   useEffect(load, [load]);
 
@@ -51,7 +52,15 @@ export default function GiftShopScreen({ navigation }: any) {
 
   const send = async () => {
     if (!chosen || !child) return;
-    setBusy(true);
+    setBusy(true); // yanıt gelene kadar çocuk, eşya ve not kilitli: ikinci hediyenin seçimi silinmesin
+    // Fiyat bu arada değiştiyse gösterilen fiyatla onay alınmış sayılmaz
+    const now = await read();
+    const price = now?.find((i) => i.id === chosen.id)?.stones;
+    if (now && price !== chosen.stones) {
+      setBusy(false); setItems(now);
+      if (price === undefined) { setPick(null); return Alert.alert('Gönderilemedi', 'Bu eşya artık dükkânda yok.'); }
+      return Alert.alert('Fiyat değişti', `${giftName(chosen.id)} artık ${price} Güneş Taşı. Göndermek istersen yeniden dokun.`);
+    }
     const { data, error } = await supabase.rpc('send_gift', { p_child_id: child.id, p_item_id: chosen.id, p_note: note.trim() || null });
     setBusy(false);
     if (error) return Alert.alert('Gönderilemedi', errorText(error));
@@ -82,7 +91,7 @@ export default function GiftShopScreen({ navigation }: any) {
             renderItem={({ item: c }) => {
               const on = kid === c.id;
               return (
-                <Pressable onPress={() => { if (!on) tick(); setKid(c.id); }} disabled={children.length < 2} style={[styles.kid, on && styles.kidOn]}
+                <Pressable onPress={() => { if (!on) tick(); setKid(c.id); }} disabled={busy || children.length < 2} style={[styles.kid, on && styles.kidOn]}
                   accessibilityRole="radio" {...stateProps({ selected: on }, 'radio')} accessibilityLabel={`${c.name} için`}>
                   <Avatar id={c.avatar} size={28} />
                   <Text style={{ fontSize: 14, fontWeight: on ? '800' : '600', color: on ? colors.onSel : colors.text }}>{c.name}</Text>

@@ -6,7 +6,7 @@ import { InfoTitle } from './Info';
 import DateField from './DateField';
 import FieldPair from './FieldPair';
 import { supabase } from '../lib/supabase';
-import { useCached } from '../lib/cached';
+import { peekCached, useCached } from '../lib/cached';
 import { childPushKey, loadChildPush } from '../lib/childPushData';
 import { addDays, fromISO, toISO, todayISO } from '../dates';
 import { errorText } from '../lib/errors';
@@ -25,8 +25,11 @@ const CAP_OPTIONS: { id: '1' | '2' | '3'; label: string }[] = [
 ];
 
 export function ChildPushCard({ childId, linked }: { childId: string; linked: boolean }) {
-  const { data, error, set } = useCached(childPushKey(childId), () => loadChildPush(childId));
+  const { data, error, set, reload } = useCached(childPushKey(childId), () => loadChildPush(childId));
   const [saving, setSaving] = React.useState(false);
+
+  // Geri alma yalnız ekranda hâlâ bu değişiklik duruyorsa: geciken hata, sonradan okunan güncel ayarın üstüne yazmasın
+  const undo = (next: ChildPush, prev: ChildPush) => { if (peekCached(childPushKey(childId)) === next) set(prev); reload(); };
 
   const save = async (next: ChildPush) => {
     const prev = data;
@@ -39,12 +42,14 @@ export function ChildPushCard({ childId, linked }: { childId: string; linked: bo
       p_child: childId, p_enabled: next.enabled, p_quiet_from: next.quietFrom, p_quiet_to: next.quietTo, p_school_quiet: next.schoolQuiet,
     });
     setSaving(false);
-    if (e) { set(prev); Alert.alert('Kaydedilemedi', errorText(e)); return; }
+    if (e) { undo(next, prev); Alert.alert('Kaydedilemedi', errorText(e)); return; }
     if (next.enabled !== prev.enabled) track('child.push', { enabled: next.enabled });
   };
 
   // Hatırlatma sınırı ve duraklatma (ayrı sunucu işlevi)
-  const saveReminders = async (next: ChildPush) => {
+  const saveReminders = async (asked: ChildPush) => {
+    // Süresi dolmuş duraklatma tarihi yeniden gönderilmez: sunucu geçmiş tarihi reddeder, sınır değiştirilemezdi
+    const next = isPaused(asked.pausedUntil, todayISO()) ? asked : { ...asked, pausedUntil: null };
     const prev = data;
     if (!prev || saving) return;
     set(next);
@@ -53,7 +58,7 @@ export function ChildPushCard({ childId, linked }: { childId: string; linked: bo
       p_child: childId, p_cap: next.reminderCap, p_paused_until: next.pausedUntil,
     });
     setSaving(false);
-    if (e) { set(prev); Alert.alert('Kaydedilemedi', errorText(e)); return; }
+    if (e) { undo(next, prev); Alert.alert('Kaydedilemedi', errorText(e)); return; }
     if (next.pausedUntil !== prev.pausedUntil) track('child.reminders_pause', { paused: !!next.pausedUntil });
     else track('child.reminders_cap', { cap: next.reminderCap });
   };

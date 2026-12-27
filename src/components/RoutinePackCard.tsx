@@ -38,10 +38,11 @@ export default function RoutinePackCard({ items, childName, onDecided, highlight
   const [on, setOn] = useState<Record<string, boolean>>(() => Object.fromEntries(list.map((s) => [s.id, true])));
   const [repeat, setRepeat] = useState<Repeat>('as');
   const [busy, setBusy] = useState(false);
-  const added = useRef(false);
+  // Adımlar yazıldıktan sonra seçim sabittir: tekrar denemede yalnız kalan bağlantı ve kararlar gönderilir (eklenen adım "eklenmedi" sayılmaz)
+  const [added, setAdded] = useState<Record<string, string> | null>(null); // öneri → görev
   const times = list.map((s) => s.reminder).filter(Boolean).sort() as string[];
   const span = times.length ? (times[0] === times[times.length - 1] ? times[0] : `${times[0]}–${times[times.length - 1]}`) : '';
-  const kept = edit ? list.filter((s) => on[s.id]) : list;
+  const kept = added ? list.filter((s) => s.id in added) : edit ? list.filter((s) => on[s.id]) : list;
   const override = !edit || repeat === 'as' ? undefined
     : repeat === 'daily' ? { recurring: true, repeatKind: 'daily' as const, repeatDays: [] }
     : { recurring: true, repeatKind: 'weekly' as const, repeatDays: WEEKDAYS };
@@ -53,12 +54,14 @@ export default function RoutinePackCard({ items, childName, onDecided, highlight
     try {
       const dropped = list.filter((s) => !kept.includes(s));
       // Önce adımlar yazılır, sonra öneriler kapanır (SuggestionCard ile aynı sıra)
-      if (!added.current) {
+      let made = added;
+      if (!made) {
         let ids: string[] = [];
         if (!(await addTasks(kept.map((s) => suggestionTask(s, override)), (x) => { ids = x; }))) return;
-        added.current = true;
-        await Promise.all(ids.map((taskId, i) => (taskId && kept[i] ? linkSuggestionTask(kept[i].id, taskId).catch(() => {}) : undefined)));
+        made = Object.fromEntries(kept.map((s, i) => [s.id, ids[i] ?? '']));
+        setAdded(made); setEdit(false);
       }
+      await Promise.all(Object.entries(made).map(([id, taskId]) => (taskId ? linkSuggestionTask(id, taskId) : undefined)));
       await Promise.all([...kept.map((s) => decideSuggestion(s.id, true)), ...dropped.map((s) => decideSuggestion(s.id, false))]);
       suggestionsDecided(); // paketin bütün kararları bitti: uzmana tek bildirim
       track('routine.pack_accept', { n: kept.length, dropped: dropped.length, repeat });
@@ -126,6 +129,11 @@ export default function RoutinePackCard({ items, childName, onDecided, highlight
           <Pressable needsOffscreenAlphaCompositing style={[styles.cta, { flex: 1.4 }, !kept.length && { opacity: 0.45 }]} onPress={add} accessibilityRole="button">
             <Text style={styles.ctaText}>{kept.length} adımı ekle</Text>
           </Pressable>
+        </View>
+      ) : added ? (
+        <View style={{ gap: 8 }}>
+          <Text style={styles.cap}>Adımlar Rutinler'e eklendi ama uzmanına henüz iletilemedi.</Text>
+          <Pressable style={styles.cta} onPress={add} accessibilityRole="button"><Text style={styles.ctaText}>Yeniden ilet</Text></Pressable>
         </View>
       ) : (
         <View style={{ gap: 8 }}>

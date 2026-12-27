@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -11,6 +11,7 @@ import { history, balances } from '../lib/rewards';
 import { byTime, moveDay, moveTotals, runningBalance } from '../lib/stoneMoves';
 import { giftName } from '../data/giftItems';
 import { startOfWeek, toISO } from '../dates';
+import LoadFailed from '../components/LoadFailed';
 
 // Güneş Taşı hesabı (kullanıcı isteği 27 Ekim 2026): Aile › seçili kişi › Genel'den. Ebeveynin kendi taşı (parent_stone_ledger)
 // ya da çocuğun taşı (sun_stone_ledger). Dönem: bu hafta / bu ay / tümü; her satırda tarih, açıklama, miktar, kalan.
@@ -31,13 +32,16 @@ export default function StonesScreen({ navigation, route }: any) {
   const [childMoves, setChildMoves] = useState<Move[] | null>(null);
   const [childBal, setChildBal] = useState<number | null>(null);
 
-  useEffect(() => {
+  const [failed, setFailed] = useState(false);
+  const load = useCallback(() => {
     if (!childId || !familyId) return;
+    setFailed(false);
     history(familyId, childId).then((rows) => setChildMoves(rows.map((r) => ({
       id: String(r.id), at: r.at, amount: r.amount, reason: r.reason, text: [childReason[r.reason] ?? r.reason, r.note].filter(Boolean).join(' · '),
-    })))).catch(() => setChildMoves([]));
-    balances([childId]).then((b) => setChildBal(b[childId] ?? 0)).catch(() => setChildBal(null));
+    })))).catch(() => setFailed(true)); // okunamayan geçmiş "hareket yok" diye gösterilmez
+    balances([childId]).then((b) => setChildBal(b[childId] ?? null)).catch(() => setChildBal(null));
   }, [childId, familyId]);
+  useEffect(load, [load]);
 
   const myMoves = useMemo<Move[]>(() => (childId ? [] : pt.ledger.filter((r) => r.userId === pt.me).map((r) => {
     const task = tasks.find((t) => t.id === r.ref.split('|')[0])?.title ?? 'Adım';
@@ -79,11 +83,11 @@ export default function StonesScreen({ navigation, route }: any) {
         </View>
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={[styles.box, { backgroundColor: colors.easy.bg }]}>
-            <Text style={[styles.big, { color: colors.easy.fg }]}>+{earned}</Text>
+            <Text style={[styles.big, { color: colors.easy.fg }]}>{moves === null ? '–' : `+${earned}`}</Text>
             <Text style={styles.cap}>Kazanılan</Text>
           </View>
           <View style={[styles.box, { backgroundColor: colors.hard.bg }]}>
-            <Text style={[styles.big, { color: colors.hard.fg }]}>{spent ? `−${spent}` : '0'}</Text>
+            <Text style={[styles.big, { color: colors.hard.fg }]}>{moves === null ? '–' : spent ? `−${spent}` : '0'}</Text>
             <Text style={styles.cap}>{child ? 'Harcanan ve düşülen' : 'Hediyeler'}</Text>
           </View>
         </View>
@@ -101,7 +105,7 @@ export default function StonesScreen({ navigation, route }: any) {
             <Text style={[styles.th, { width: 44, textAlign: 'right' }]}>Taş</Text>
             <Text style={[styles.th, { width: 44, textAlign: 'right' }]}>Kalan</Text>
           </View>
-          {moves === null ? (
+          {failed ? <LoadFailed text="Güneş Taşı geçmişi yüklenemedi." onRetry={load} /> : moves === null ? (
             <ActivityIndicator color={colors.ink} style={{ padding: 16 }} />
           ) : shown.length === 0 ? (
             <Text style={[styles.cap, { padding: 14, textAlign: 'center' }]}>Bu dönemde hareket yok.</Text>

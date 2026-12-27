@@ -37,6 +37,14 @@ export const rewardIcons: RewardIcon[] = [
   'cart-outline', 'color-palette-outline', 'bed-outline', 'sparkles-outline', 'restaurant-outline', 'happy-outline',
 ];
 
+// Ekran okuyucu için simgelerin adı
+export const rewardIconName: Record<string, string> = {
+  gift: 'Hediye', film: 'Film', 'ice-cream': 'Dondurma', pizza: 'Pizza', 'game-controller': 'Oyun', 'phone-portrait': 'Telefon',
+  wallet: 'Cüzdan', bicycle: 'Bisiklet', football: 'Futbol', basketball: 'Basketbol', balloon: 'Balon', moon: 'Ay',
+  book: 'Kitap', 'musical-notes': 'Müzik', airplane: 'Uçak', paw: 'Pati', people: 'Arkadaşlar', star: 'Yıldız',
+  cart: 'Alışveriş', 'color-palette': 'Boya', bed: 'Yatak', sparkles: 'Parıltı', restaurant: 'Yemek', happy: 'Gülen yüz',
+};
+
 // Sunucuda simge anahtarı "-outline" olmadan saklanır (ör. "film"); gösterirken eklenir.
 export const iconKey = (i: RewardIcon) => String(i).replace(/-outline$/, '');
 export const iconOf = (key?: string): RewardIcon => {

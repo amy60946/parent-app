@@ -127,7 +127,8 @@ export function suggestionsDecided() {
 
 export async function decideSuggestion(id: string, accepted: boolean) {
   const { error } = await supabase
-    .from('clinic_task_suggestions').update({ status: accepted ? 'accepted' : 'declined', decided_at: new Date().toISOString() }).eq('id', id);
+    .from('clinic_task_suggestions').update({ status: accepted ? 'accepted' : 'declined', decided_at: new Date().toISOString() })
+    .eq('id', id).eq('status', 'pending'); // verilmiş kararın (öteki ebeveyn) üstüne yazılmaz
   fail(error);
 }
 

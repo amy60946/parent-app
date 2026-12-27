@@ -44,9 +44,8 @@ export default function RoutineScreen({ navigation, route }: any) {
   const [push, setPush] = useState<Record<string, ChildPush>>({});
   useEffect(() => {
     let live = true;
-    Promise.all(children.map(async (c) => [c.id, await fetchChildPush(c.id)] as const))
-      .then((l) => { if (live) setPush(Object.fromEntries(l)); })
-      .catch(() => { /* okunamazsa uyarı yok */ });
+    // Çocuk çocuk: birinin ayarı okunamazsa ötekilerin uyarısı yine görünür
+    children.forEach((c) => fetchChildPush(c.id).then((v) => { if (live) setPush((p) => ({ ...p, [c.id]: v })); }).catch(() => {}));
     return () => { live = false; };
   }, [children]);
   if (!r) return null;
