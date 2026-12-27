@@ -166,7 +166,7 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
         coins: Math.min(MAX_TASK_COINS, Math.max(0, parseInt(rowOf(c.id).coins || '0', 10) || 0)),
       }));
     const parentList = pt.members.filter((m) => prows[m.id]?.on).map((m) => ({ userId: m.id, difficulty: prows[m.id].difficulty }));
-    if (assignments.length === 0 && parentList.length === 0) return Alert.alert('En az bir kişi seçin');
+    if (assignments.length === 0 && parentList.length === 0) return Alert.alert('En az bir kişi seç');
     if (canTitle && !title.trim()) return Alert.alert('Adım adı gerekli');
     // Tarih ve tekrar denetimi (lib/taskSchedule.ts, testli): son tarih başlangıçtan önce (iOS çarkında yıl ilerlemez),
     // gün seçilmemiş ya da seçilen günler tarih aralığına hiç düşmüyor

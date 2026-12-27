@@ -7,17 +7,20 @@ const kes = process.argv.includes('--kes'); const yalniz = process.argv.slice(2)
 const DERIN = Number(process.env.DERIN || 1); const KOL = Number(process.env.KOL || 8);
 
 const liste = (p) => p.evaluate(() => {
+  document.querySelectorAll('[data-gezi]').forEach((e) => e.removeAttribute('data-gezi'));
   const gorunur = (e) => { const r = e.getBoundingClientRect(); return r.width > 4 && r.height > 4 && e.checkVisibility({ opacityProperty: false }); };
   // En üstteki pencere / ekran: arkada kalan sekmenin düğmeleri sayılmaz
-  const hepsi = [...document.querySelectorAll('[role=button],[role=radio],[role=checkbox],[role=switch],[role=tab],[role=link],[tabindex="0"],a[href]')].filter(gorunur);
+  const hepsi = [...document.querySelectorAll('button,[role=button],[role=radio],[role=checkbox],[role=switch],[role=tab],[role=link],[tabindex="0"],a[href]')].filter(gorunur);
   const ust = hepsi.filter((e) => { e.scrollIntoView({ block: 'center', inline: 'center' }); const r = e.getBoundingClientRect(); const t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return t && (e.contains(t) || t.contains(e)); });
   ust.forEach((e, i) => e.setAttribute('data-gezi', String(i)));
-  return ust.map((e) => ({ ad: (e.getAttribute('aria-label') || e.innerText || e.getAttribute('role') || '?').replace(/\s+/g, ' ').trim().slice(0, 60), kapali: e.getAttribute('aria-disabled') === 'true', x: e.tagName }));
+  return ust.map((e) => ({ ad: (e.getAttribute('aria-label') || e.innerText || e.getAttribute('role') || '?').replace(/\s+/g, ' ').trim().slice(0, 60), kapali: e.getAttribute('aria-disabled') === 'true', x: e.tagName, tur: (e.getAttribute('role') || '') + e.className }));
 });
+// Aynı görünen satırlar (şablon listesi, avatarlar) aynı işi yapar: her türden ilk `en` tanesi denenir
+const ornekle = (l, en) => { const say = {}; return l.map((x, i) => [x, i]).filter(([x]) => !x.kapali && (say[x.tur] = (say[x.tur] || 0) + 1) <= en); };
 const iz = (p) => p.evaluate(() => { const h = document.body.innerHTML.replace(/ data-gezi="\d+"/g, ''); return h.length + ':' + [...h].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7); });
 
 (async () => {
-  const b = await tarayici(); const depo = await temizHal(b);
+  let b = await tarayici(); const depo = await temizHal(b);
   const is = []; const sonuc = []; const rpc = new Map();
   const say = (l) => l.forEach((c) => rpc.set(`${c.tur} ${c.ad}`, (rpc.get(`${c.tur} ${c.ad}`) || 0) + 1));
   const git2 = async (p, e) => {
@@ -42,7 +45,7 @@ const iz = (p) => p.evaluate(() => { const h = document.body.innerHTML.replace(/
           const degisti = (await iz(p)) !== once || !!p.sonPencere;
           sonuc.push({ ekran: e.ad || e.ekran, dugme: ad, kapali: l[i].kapali, degisti, cagri: yeni.map((c) => c.ad + (c.hata ? ' ✖' + c.hata.slice(0, 80) : '')), hata: p.hatalar, uyari: p.sonPencere });
           say(await cagrilar(p));
-          if (yol.length < DERIN) { const l2 = await liste(p); l2.forEach((x, j) => { if (!x.kapali && !onceki.has(x.ad)) is.push([e, [...yol, j]]); }); }
+          if (yol.length < DERIN) { const l2 = await liste(p); ornekle(l2.map((x) => (onceki.has(x.ad) ? { ...x, kapali: true } : x)), 3).forEach(([, j]) => is.push([e, [...yol, j]])); }
         }
         l = await liste(p);
       }
@@ -51,16 +54,22 @@ const iz = (p) => p.evaluate(() => { const h = document.body.innerHTML.replace(/
   for (const e of EKRANLAR.filter((x) => !yalniz || (x.ad || x.ekran) === yalniz)) {
     const p = await ac(b, depo); await git2(p, e); const l = await liste(p); say(await cagrilar(p));
     if (p.hatalar.length) sonuc.push({ ekran: e.ad || e.ekran, dugme: '(açılış)', hata: p.hatalar, cagri: [], degisti: true });
-    l.forEach((x, i) => { if (!x.kapali) is.push([e, [i]]); else sonuc.push({ ekran: e.ad || e.ekran, dugme: x.ad, kapali: true, degisti: true, cagri: [], hata: [] }); });
+    ornekle(l, 6).forEach(([, i]) => is.push([e, [i]]));
+    l.forEach((x) => { if (x.kapali) sonuc.push({ ekran: e.ad || e.ekran, dugme: x.ad, kapali: true, degisti: true, cagri: [], hata: [] }); });
     await p.context().close();
   }
-  let n = 0;
-  const kol = async () => { while (is.length) { const [e, y] = is.shift(); n++; await dene(e, y).catch((x) => sonuc.push({ ekran: e.ad || e.ekran, dugme: y.join('>'), hata: ['DENEME ' + x.message.slice(0, 120)], cagri: [], degisti: true })); } };
+  let acan = null; const tazele = () => (acan ||= (async () => { if (!b.isConnected()) b = await tarayici(); acan = null; })());
+  let n = 0; const out = process.env.GEZI_CIKTI || path.join(require('os').tmpdir(), 'moyo-gezi.json');
+  const yaz = () => fs.writeFileSync(out, JSON.stringify({ n, kalan: is.length, sonuc, rpc: Object.fromEntries(rpc) }, null, 1));
+  const kol = async () => { while (is.length) { const [e, y] = is.shift(); if (++n % 100 === 0) yaz(); await dene(e, y).catch(async (x) => {
+    // Tarayıcı kapandıysa (bellek) yenisi açılır, deneme bir kez daha yapılır
+    if (/has been closed|crash/i.test(x.message)) { await tazele(); return dene(e, y); }
+    throw x;
+  }).catch((x) => sonuc.push({ ekran: e.ad || e.ekran, dugme: y.join('>'), hata: ['DENEME ' + x.message.slice(0, 120)], cagri: [], degisti: true })); } };
   // Derinleşen denemeler sıraya sonradan girer: kollar sıra boşalana dek döner
   await Promise.all(Array.from({ length: KOL }, async (_, i) => { await new Promise((r) => setTimeout(r, i * 150)); await kol(); await new Promise((r) => setTimeout(r, 6000)); await kol(); }));
   await b.close();
-  const out = process.env.GEZI_CIKTI || path.join(require('os').tmpdir(), 'moyo-gezi.json');
-  fs.writeFileSync(out, JSON.stringify({ sonuc, rpc: Object.fromEntries(rpc) }, null, 1));
+  yaz();
   const h = sonuc.filter((s) => s.hata?.length); const y = sonuc.filter((s) => !s.degisti && !s.cagri.length && !s.hata?.length);
   console.log(`${n} dokunuş · hata ${h.length} · yanıtsız ${y.length} · ${[...rpc.keys()].filter((k) => k.startsWith('rpc')).length} sunucu işlevi · ${out}`);
 })();
