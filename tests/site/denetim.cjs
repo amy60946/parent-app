@@ -60,6 +60,16 @@ const sunucu = http.createServer((q, r) => {
     const [yol, id] = u.split('#'); const q = await fetch(kok + yol, { redirect: 'manual' }); if (q.status >= 400) yaz(s, 'kırık bağlantı', u);
     else if (id && q.status === 200 && !new RegExp(`(id|data-kat)=["']?${id}["' >]`).test(await q.text()) && !yol.startsWith('/rutin-kartlari/')) yaz(s, 'olmayan hedef', u);
   }
+  // Rutin çizelgesi: resim dosyası inmezse ya da tuval açılmazsa boş çıktı değil açık söz görünür
+  if (!SUZ || '/rutin-kartlari/'.includes(SUZ)) {
+    const dene = async (hazirla, ad, re) => {
+      const p = await b.newPage(); let yazdir = 0; await p.exposeFunction('__yazdir', () => { yazdir++; }); await p.addInitScript(() => { window.print = () => window.__yazdir(); });
+      await hazirla(p); await p.goto(kok + '/rutin-kartlari/'); await p.waitForTimeout(900); await p.locator('#r-yazdir').click().catch(() => {}); await p.waitForTimeout(300);
+      const t = await p.locator('#r-cikis-durum').innerText(); if (!re.test(t) || yazdir) yaz('/rutin-kartlari/', 'çizelge hatası', `${ad}: "${t}" yazdır ${yazdir}`); await p.close();
+    };
+    await dene((p) => p.route('**/resimler.js', (r) => r.abort()), 'resim dosyası yok', /Düzenleyici açılamadı/);
+    await dene((p) => p.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; }), 'tuval yok', /hazırlanamadı/);
+  }
   await b.close(); sunucu.close();
   if (process.env.SITE_CIKTI) fs.writeFileSync(process.env.SITE_CIKTI, JSON.stringify(sorun, null, 1));
   const say = {}; sorun.forEach((x) => { (say[x.tur] ||= new Set()).add(x.sayfa); });
