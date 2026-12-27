@@ -8,7 +8,6 @@ import Sheet from '../components/Sheet';
 import SuggestionCard from '../components/SuggestionCard';
 import RoutinePackCard from '../components/RoutinePackCard';
 import ChangeSuggestionCard from '../components/ChangeSuggestionCard';
-import VerifiedBadge from '../components/VerifiedBadge';
 import { Avatar, IconButton, Toggle } from '../components/ui';
 import { ClinicianAvatar } from '../components/ClinicianAvatar';
 import { colors, radius, glass } from '../theme';
@@ -147,7 +146,7 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
   const openPlan = (l: ClinicLink) => navigation.navigate('CarePlan', { linkId: l.linkId, childName: childName(l.childId), clinician: c.name });
 
   // Başka çocuk: davet ekranıyla aynı bilgi ve onay (ortak hukuk/30, uzman-paylasim-v2), o çocuk seçili açılır
-  const add = (childId: string) => navigation.navigate('Invite', { add: { clinicId: c.clinicId, childId, clinician: c.name, clinic: c.clinic, title: c.title, verifiedAs: c.verifiedAs } });
+  const add = (childId: string) => navigation.navigate('Invite', { add: { clinicId: c.clinicId, childId, clinician: c.name, clinic: c.clinic, title: c.title } });
 
   // Önceki uzman kayıtlarının bu uzmana aktarımı: açarken açık rıza (uzman-gecis-v1), kapatınca erişim hemen biter
   const history = (l: ClinicLink, on: boolean) => {
@@ -211,7 +210,6 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
 
       <ScrollView ref={scrollRef} {...bar.scrollProps} contentContainerStyle={{ padding: 20, paddingBottom: tab ? bar.contentInsetBottom : 48, gap: 18 }}>
         {tab?.top}
-        <VerifiedBadge verifiedAs={c.verifiedAs} />
 
         {changes.map((g) => (
           <ChangeSuggestionCard key={g[0].routine?.group ?? g[0].id} items={g} childName={childName(g[0].childId)} onDecided={dropSuggestions} />

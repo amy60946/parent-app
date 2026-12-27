@@ -1037,7 +1037,7 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
     const rows = db.clinic_links.filter((l: Row) => l.family_id === me?.family_id && l.status === 'active').map((l: Row) => {
       const m = db.clinicians.find((x: Row) => x.id === l.clinician_id);
       return { link_id: l.id, clinic_id: l.clinic_id, child_id: l.child_id, clinic: db.clinics.find((x: Row) => x.id === l.clinic_id)?.name ?? '', clinician: m?.name ?? '', title: m?.title ?? '', consent_at: l.consent_at,
-        history_shared: db.clinic_link_history.some((h: Row) => h.link_id === l.id), history_available: hasHistory(l), verified_as: m?.id === 'demo-clinician' ? 'Klinik psikolog' : null };
+        history_shared: db.clinic_link_history.some((h: Row) => h.link_id === l.id), history_available: hasHistory(l) };
     });
     return { data: rows, error: null };
   }
@@ -1049,7 +1049,7 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
   const inviteRow = (i: Row) => {
     const m = db.clinicians.find((x: Row) => x.id === i.clinician_id);
     return { code: i.code, clinic_id: i.clinic_id, clinic: db.clinics.find((x: Row) => x.id === i.clinic_id)?.name ?? '', clinician: m?.name ?? '', title: m?.title ?? '',
-      verified_as: null, child_name: i.child_name, child_age_group: i.child_age_group, claimed_at: i.claimed_at,
+      child_name: i.child_name, child_age_group: i.child_age_group, claimed_at: i.claimed_at,
       has_plan: db.care_modules.some((x: Row) => x.invite_code === i.code) };
   };
   if (name === 'parent_setup_complete') {

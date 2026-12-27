@@ -7,7 +7,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, glass } from '../theme';
 import { Avatar, Card, IconButton, Segmented } from '../components/ui';
 import DateField from '../components/DateField';
-import VerifiedBadge from '../components/VerifiedBadge';
 import { GameSetupCard } from '../components/GameSetupCard';
 import Info from '../components/Info';
 import PhoneStep from '../components/PhoneStep';
@@ -35,7 +34,7 @@ import { tick, tap } from '../lib/haptics';
 type Stage = 'form' | 'phone' | 'done';
 
 // Aynı uzmana başka çocuk (Uzmanım › uzman › Paylaşılan çocuklar › Ekle): kod yok, aynı bilgi ve onay, o çocuk seçili
-type AddChild = { clinicId: string; childId: string; clinician: string; clinic: string; title: string; verifiedAs?: string };
+type AddChild = { clinicId: string; childId: string; clinician: string; clinic: string; title: string };
 
 export default function InviteScreen({ navigation, route }: any) {
   const add: AddChild | undefined = route.params?.add;
@@ -44,7 +43,7 @@ export default function InviteScreen({ navigation, route }: any) {
   const { session } = useAuth();
   const smsOn = useFlag('parent_sms_verify');
   const [invite, setInvite] = useState<PendingInvite | undefined>(add
-    ? { code: '', clinic: add.clinic, clinician: add.clinician, title: add.title, hasPlan: false, verifiedAs: add.verifiedAs } : route.params?.invite);
+    ? { code: '', clinic: add.clinic, clinician: add.clinician, title: add.title, hasPlan: false } : route.params?.invite);
   const [stage, setStage] = useState<Stage>('form');
   const [done, setDone] = useState<{ childIds: string[]; newId?: string } | null>(null);
 
@@ -246,7 +245,6 @@ export default function InviteScreen({ navigation, route }: any) {
               <Text style={styles.h}>{who}</Text>
               {!!(invite.title || invite.clinic) && <Text style={styles.cap}>{[invite.title, invite.clinic !== who ? invite.clinic : ''].filter(Boolean).join(' · ')}</Text>}
               {!add && <Text style={styles.cap}>Kod {invite.code}</Text>}
-              <VerifiedBadge verifiedAs={invite.verifiedAs} />
             </View>
           </Card>
 

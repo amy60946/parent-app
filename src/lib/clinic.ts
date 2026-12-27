@@ -10,7 +10,7 @@ import { categorySkill, skillLabels, toCategory } from '../data/templates';
 export type ClinicLink = {
   linkId: string; clinicId: string; childId: string; clinic: string; clinician: string; title: string; consentAt: string;
   // uzman değişimi (akislar.md 11): önceki uzman kayıtları bu uzmana açık mı / açılabilecek kayıt var mı; belge rozeti (14)
-  historyShared: boolean; historyAvailable: boolean; verifiedAs?: string;
+  historyShared: boolean; historyAvailable: boolean;
   planReady: boolean; // sunucuda takip planı var (yeni sürüm); eski sunucuda Takip planı satırı gösterilmez
 };
 import type { RepeatKind } from '../store';
@@ -43,7 +43,7 @@ export async function listLinks(): Promise<ClinicLink[]> {
   return (data ?? []).map((r: any) => ({
     // Kendi bireysel alanındaki uzman (independent, öneri 20261105090000_workspaces): klinik adı yok, yalnız unvan ve ad (kullanıcı kararı 5 Kasım 2026: ek etiket yok)
     linkId: r.link_id, clinicId: r.clinic_id, childId: r.child_id, clinic: r.independent ? '' : r.clinic, clinician: r.clinician, title: r.title, consentAt: r.consent_at,
-    historyShared: !!r.history_shared, historyAvailable: !!r.history_available, verifiedAs: r.verified_as ?? undefined,
+    historyShared: !!r.history_shared, historyAvailable: !!r.history_available,
     planReady: 'history_available' in r,
   }));
 }
@@ -143,13 +143,13 @@ export const HISTORY_CONSENT = 'uzman-gecis-v1';
 export type InviteAgeGroup = 'K' | 'A' | 'B' | 'C';
 export type PendingInvite = {
   code: string; clinic: string; clinician: string; title: string;
-  childName?: string; childAgeGroup?: InviteAgeGroup; hasPlan: boolean; verifiedAs?: string;
+  childName?: string; childAgeGroup?: InviteAgeGroup; hasPlan: boolean;
 };
 
 const toInvite = (r: any): PendingInvite => ({
   code: r.code, clinic: r.independent ? '' : r.clinic ?? '', clinician: r.clinician ?? '', title: r.title ?? '', // bireysel alan: yalnız unvan ve ad
   childName: r.child_name ?? undefined, childAgeGroup: ['K', 'A', 'B', 'C'].includes(r.child_age_group) ? r.child_age_group : undefined,
-  hasPlan: !!r.has_plan, verifiedAs: r.verified_as ?? undefined,
+  hasPlan: !!r.has_plan,
 });
 
 // Davet artık kullanılamaz (sunucu reason → hint; 20261026300000 ile accepted / declined / revoked da gelir): bekleyen bağlantı silinir
@@ -225,7 +225,7 @@ export async function setHistoryShared(linkId: string, on: boolean) {
 }
 
 // Kayıttan önce (oturum yok) davet bilgisi: Edge Function invite-info (herkese açık, yalnız bağlantı anahtarıyla)
-export type InviteInfo = { status: 'open' | 'used' | 'expired' | 'revoked' | 'not_found' | 'error'; clinic?: string; clinician?: string; title?: string; code?: string; verifiedAs?: string };
+export type InviteInfo = { status: 'open' | 'used' | 'expired' | 'revoked' | 'not_found' | 'error'; clinic?: string; clinician?: string; title?: string; code?: string };
 export async function inviteInfo(token: string): Promise<InviteInfo | null> {
   const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
   const key = process.env.EXPO_PUBLIC_SUPABASE_KEY;
@@ -234,7 +234,7 @@ export async function inviteInfo(token: string): Promise<InviteInfo | null> {
     const r = await errorFetch(`${url}/functions/v1/invite-info?t=${token.toLowerCase()}`, { headers: key ? { apikey: key } : {} });
     if (!r.ok) return null;
     const j = await r.json();
-    return { status: j.status, clinic: j.independent ? undefined : j.clinic, clinician: j.clinician, title: j.title, code: j.code, verifiedAs: j.verified_as ?? undefined };
+    return { status: j.status, clinic: j.independent ? undefined : j.clinic, clinician: j.clinician, title: j.title, code: j.code };
   } catch {
     return null;
   }

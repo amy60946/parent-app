@@ -11,7 +11,7 @@ import { fetchCached, refreshCached, setCached, snapshot } from './cacheCore';
 // bağlı uzmanlar (çocuk başına paylaşım), bekleyen davetler, bekleyen görev önerileri, aile programının etkin modülleri ve
 // bugün uygulandı mı. Hepsi mevcut ortak işlevlerle (akislar.md 10–12, 5.4); sunucuda işlev yoksa boş döner.
 export type CareTodo = { linkId: string; childId: string; clinician: string; module: CareModule; doneToday: boolean };
-export type Clinician = { clinicId: string; name: string; clinic: string; title: string; verifiedAs?: string; links: ClinicLink[] };
+export type Clinician = { clinicId: string; name: string; clinic: string; title: string; links: ClinicLink[] };
 export type CarePlanData = { goals: CareGoal[]; modules: CareModule[]; routines: CareRoutine[] };
 export type CareState = { links: ClinicLink[]; invites: PendingInvite[]; suggestions: Suggestion[]; todos: CareTodo[]; plans: Record<string, CarePlanData> };
 
@@ -21,7 +21,7 @@ export const clinicianName = (l: Pick<ClinicLink, 'clinician' | 'clinic'>) => l.
 export function groupClinicians(links: ClinicLink[]): Clinician[] {
   const map = new Map<string, Clinician>();
   for (const l of links) {
-    const c = map.get(l.clinicId) ?? { clinicId: l.clinicId, name: clinicianName(l), clinic: l.clinic, title: l.title, verifiedAs: l.verifiedAs, links: [] };
+    const c = map.get(l.clinicId) ?? { clinicId: l.clinicId, name: clinicianName(l), clinic: l.clinic, title: l.title, links: [] };
     c.links.push(l);
     map.set(l.clinicId, c);
   }
