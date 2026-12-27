@@ -752,8 +752,8 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
     }
     setCompletions((p) => { const n = { ...p }; if (prev) n[key] = prev; else delete n[key]; return n; });
     const old = decision === 'retry' && (error.code === 'PGRST202' || /Geçersiz durum|completions_status_check/.test(error.message));
-    Alert.alert(old ? 'Sunucu güncellemesi bekleniyor' : 'Kaydedilemedi',
-      old ? '"Tekrar dene", ortak SQL dosyası Supabase\'de çalıştırılınca açılır. Şimdilik onaylayabilir ya da reddedebilirsin.' : errorText(error));
+    Alert.alert('Kaydedilemedi',
+      old ? '"Tekrar dene" şu an kullanılamıyor. Şimdilik onaylayabilir ya da reddedebilirsin.' : errorText(error));
     return false;
   }, []);
 

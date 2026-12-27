@@ -100,7 +100,7 @@ export const PASSWORD_CHANGED_ONLY = 'Şifren değişti, ama öteki cihazlardaki
 export function authErrorText(e: unknown): string {
   const err = e as { code?: string; message?: string; status?: number };
   // Derlemede sunucu adresi/anahtarı uygulamaya girmediyse her istek ağ hatası gibi görünür
-  if (!isSupabaseConfigured) return 'Uygulama sunucuya bağlanacak şekilde derlenmemiş (Supabase anahtarı eksik). Yeni bir TestFlight derlemesi gerekiyor.';
+  if (!isSupabaseConfigured) return 'Uygulama sunucuya bağlanamıyor. Uygulamayı güncelleyip tekrar dene.';
   switch (err?.code) {
     case 'invalid_credentials': return 'E-posta ya da şifre hatalı.';
     case 'email_not_confirmed': return 'E-posta adresin henüz doğrulanmadı. Gelen kutunu kontrol et.';
@@ -126,12 +126,12 @@ export function authErrorText(e: unknown): string {
     case 'pkce_code_verifier_not_found': return 'Bu bağlantı isteği yaptığın cihazda açılır. Orada aç ya da yeni bağlantı iste.';
     case 'link_invalid':
     case 'access_denied': return 'Bağlantı açılamadı. Uygulamadan yeniden iste.';
-    case 'anonymous_provider_disabled': return 'Çocuk girişi henüz açık değil. Ebeveyninden Supabase ayarlarında "Anonymous Sign-Ins" seçeneğini açmasını iste.';
+    case 'anonymous_provider_disabled': return 'Çocuk girişi şu an kapalı. Biraz sonra tekrar dene.';
   }
   if (err?.code === 'unexpected_failure' || err?.message?.includes('Database error')) {
     return 'Sunucu hesabı oluşturamadı. Biraz sonra tekrar dene; sürerse bize bildir.';
   }
-  if (err?.message?.includes('Invalid API key')) return 'Uygulamanın sunucu anahtarı geçersiz. Yeni bir TestFlight derlemesi gerekiyor.';
+  if (err?.message?.includes('Invalid API key')) return 'Uygulama sunucuya bağlanamıyor. Uygulamayı güncelleyip tekrar dene.';
   if (err?.status === 429) return 'Çok fazla deneme yapıldı. Biraz sonra tekrar dene.';
   if (err?.message?.toLowerCase().includes('network')) return 'İnternet bağlantını kontrol et.';
   return errorText(err); // bilinmeyen hata: ham sunucu metni gösterilmez (güvenlik denetimi 22 Kasım 2026)

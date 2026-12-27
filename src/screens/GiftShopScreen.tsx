@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, TextInput, Pressable, FlatList, StyleSheet, Alert, ActivityIndicator } from 'react-native';
 import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -36,12 +36,14 @@ export default function GiftShopScreen({ navigation }: any) {
   const [sent, setSent] = useState<string | null>(null);
   const bal = pt.me ? pt.balance(pt.me) : 0;
 
-  useEffect(() => {
+  const load = useCallback(() => {
+    setFailed(false); setItems(null);
     supabase.from('gift_items').select('item_id, stones, sort').order('sort').then(({ data, error }) => {
       if (error) { setFailed(true); setItems([]); return; }
       setItems((data as any[]).map((r) => ({ id: r.item_id, stones: r.stones })));
     });
   }, []);
+  useEffect(load, [load]);
 
   const list = useMemo(() => (items ?? []).filter((i) => kind === 'all' || giftItems[i.id]?.kind === kind), [items, kind]);
   const chosen = items?.find((i) => i.id === pick);
@@ -103,7 +105,12 @@ export default function GiftShopScreen({ navigation }: any) {
             </View>
             <Segmented options={giftKinds} value={kind} onChange={setKind} />
             {items === null && <ActivityIndicator color={colors.ink} />}
-            {failed && <Text style={styles.cap}>Dükkân, ortak SQL dosyası Supabase'de çalıştırılınca açılır.</Text>}
+            {failed && (
+              <Pressable onPress={load} style={styles.warn} accessibilityRole="button">
+                <Ionicons name="cloud-offline-outline" size={18} color={colors.amber} />
+                <Text style={{ flex: 1, fontSize: 13, lineHeight: 18, color: colors.amber }}>Hediyeler yüklenemedi. Yenilemek için dokun.</Text>
+              </Pressable>
+            )}
           </View>
         }
         renderItem={({ item }) => {
@@ -143,6 +150,7 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6 },
   topTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
   cap: { fontSize: 12, color: colors.muted },
+  warn: { flexDirection: 'row', gap: 8, padding: 12, borderRadius: radius.sm, backgroundColor: colors.amberBg },
   bal: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.card, borderRadius: radius.pill, paddingHorizontal: 12, height: 36, ...glass.card },
   stone: { width: 14, height: 14, borderRadius: 7, backgroundColor: colors.gold, borderWidth: 2, borderColor: colors.amberEdge },
   stoneSm: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.gold, borderWidth: 2, borderColor: colors.amberEdge },

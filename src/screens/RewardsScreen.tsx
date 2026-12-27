@@ -123,7 +123,7 @@ export default function RewardsScreen({ navigation }: any) {
   // Sunucu güncellemesi uygulanmadan işlem yapılamaz; ekran yine görünür
   const ready = () => {
     if (!missing) return true;
-    Alert.alert('Sunucu güncellemesi bekleniyor', 'Ödül vermek, eklemek ve Güneş Taşı düşürmek, ortak SQL dosyaları Supabase\'de çalıştırılınca açılır.');
+    Alert.alert('Sunucu güncellemesi bekleniyor', 'Ödül vermek, eklemek ve Güneş Taşı düşürmek şu an kapalı. Biraz sonra tekrar dene.');
     return false;
   };
   const act = async (op: () => Promise<void>, title: string) => {
