@@ -118,7 +118,6 @@ type Store = {
   reorderTasks: (orderedIds: string[]) => void; // verilen görevleri bu sırayla diz
   updateTask: (id: string, patch: Partial<Task>, opt?: TaskSaveOpt) => Promise<boolean>; // tekrarlayan görevde tek kayıt => tüm günlere yansır
   deleteTask: (id: string) => Promise<boolean>;
-  toggleCompletion: (task: Task, childId: string, date: string) => void;
   review: (key: string, decision: ReviewStatus, extra?: ReviewExtra) => Promise<boolean>; // not çocuğa oyunda görünür
   toggleSaved: (templateId: string) => void;
   addCustomTemplate: (t: CustomTemplateInput) => string;
@@ -751,30 +750,6 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
     } });
   }, [run]);
 
-  const toggleCompletion = useCallback((task: Task, childId: string, date: string) => {
-    const f = fid.current;
-    if (!f) { noFamily(); return; }
-    const key = completionKey(task.id, childId, date);
-    const was = completionsRef.current[key];
-    const exists = !!was;
-    const undo = () => setCompletions((p) => { const n = { ...p }; if (was) n[key] = was; else delete n[key]; return n; });
-    const status: CompletionStatus = task.requiresReview ? 'pending' : 'approved';
-    setCompletions((p) => {
-      const n = { ...p };
-      if (exists) delete n[key];
-      else n[key] = status;
-      return n;
-    });
-    if (exists) {
-      run(() => supabase.from('completions').delete().match({ task_id: task.id, child_id: childId, date }), { gate: 'completions', undo });
-    } else {
-      run(() => supabase.from('completions').upsert(
-        { family_id: f, task_id: task.id, child_id: childId, date, status },
-        { onConflict: 'task_id,child_id,date' },
-      ), { gate: 'completions', undo });
-    }
-  }, [run]);
-
   const review = useCallback(async (key: string, decision: ReviewStatus, extra: ReviewExtra = {}) => {
     if (decision === 'pending') track('task.review_undo');
     else track('task.review', { approve: decision === 'approved', decision, ...(extra.motivation ? { motivation: extra.motivation } : {}) });
@@ -1052,7 +1027,7 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
   const value: Store = {
     ready, familyId, setupCompleted,
     parent, children, tasks, completions, messages, savedIds, customTemplates, inviteCodes,
-    addChild, renameChild, setChildAvatar, setChildAgeBand, childBalance, unlinkChildDevice, updateParent, addTasks, reorderTasks, updateTask, deleteTask, toggleCompletion, review,
+    addChild, renameChild, setChildAvatar, setChildAgeBand, childBalance, unlinkChildDevice, updateParent, addTasks, reorderTasks, updateTask, deleteTask, review,
     toggleSaved, addCustomTemplate, allTemplates, sendMessage, sendSticker, markThreadRead, sendPhoto, sendVoice, createInviteCode, createChildCode, joinFamily, refresh,
     isOnlyParent, deleteAccount,
   };

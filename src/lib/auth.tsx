@@ -82,13 +82,10 @@ type Auth = {
   updatePassword: (password: string) => Promise<boolean>; // false: şifre değişti ama öteki cihazlar kapatılamadı
   signOut: () => Promise<void>;
   signOutLocal: () => Promise<void>; // hesap silindikten sonra (sunucuda oturum kalmadı)
-  childSignIn: (code: string) => Promise<ChildProfile>; // çocuk: giriş koduyla (anonim oturum)
-  childLinking: boolean; // çocuk kodu bağlanırken true
 };
 
 export type SocialOutcome = 'ok' | 'cancelled' | 'failed' | 'redirect';
 
-export type ChildProfile = { child_id: string; family_id: string; name: string; avatar: string };
 
 const Ctx = createContext<Auth | null>(null);
 
@@ -148,7 +145,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [recovery, setRecovery] = useState(false);
   const [passwordChange, setPasswordChange] = useState(false);
-  const [childLinking, setChildLinking] = useState(false);
 
   const [pendingLink, setPendingLink] = useState<OtpLink | null>(null);
   // Google / Apple onayından sonra oturum açılana kadar giriş ekranlarının üstünü dönen gösterge örter (App.tsx): altta e-posta ve şifre
@@ -477,29 +473,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     leaveAccount();
   }, []);
 
-  // Çocuk girişi: anonim oturum aç, sonra kodu bu oturuma bağla. Kod geçersizse
-  // oturum kapatılır; ebeveyn uygulaması hiçbir zaman anonim oturumla açılmaz.
-  const childSignIn = useCallback(async (code: string) => {
-    setChildLinking(true);
-    try {
-      const { data: current } = await supabase.auth.getSession();
-      if (!current.session) {
-        const { error } = await supabase.auth.signInAnonymously();
-        if (error) throw error;
-      }
-      const { data, error } = await supabase.rpc('redeem_child_code', { p_code: code.trim().toUpperCase() });
-      if (error) {
-        await supabase.auth.signOut({ scope: 'local' });
-        throw new Error(error.message.includes('geçersiz') ? 'Bu kod geçersiz ya da süresi dolmuş. Ebeveyninden yeni kod iste.' : error.message);
-      }
-      return data as ChildProfile;
-    } finally {
-      setChildLinking(false);
-    }
-  }, []);
-
   return (
-    <Ctx.Provider value={{ session, loading, recovery, passwordChange, cancelPasswordChange: () => setPasswordChange(false), signIn, signUp, signInWithGoogle, signInWithApple, completeSignUp, cancelSignUp, resendConfirmation, sendPasswordReset, updatePassword, signOut, signOutLocal, childSignIn, childLinking,
+    <Ctx.Provider value={{ session, loading, recovery, passwordChange, cancelPasswordChange: () => setPasswordChange(false), signIn, signUp, signInWithGoogle, signInWithApple, completeSignUp, cancelSignUp, resendConfirmation, sendPasswordReset, updatePassword, signOut, signOutLocal, 
       pendingLink, socialOpening, confirmLink, dismissLink, confirmedEmail, clearConfirmed, changePassword }}>
       {children}
     </Ctx.Provider>

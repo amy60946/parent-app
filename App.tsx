@@ -393,12 +393,12 @@ function Tracking({ userId }: { userId: string }) {
 }
 
 function Root() {
-  const { session, loading, recovery, passwordChange, childLinking, pendingLink, socialOpening, confirmedEmail } = useAuth();
+  const { session, loading, recovery, passwordChange, pendingLink, socialOpening, confirmedEmail } = useAuth();
   if (loading) return <Loading />;
   // E-posta bağlantısı web'de "Devam et"le doğrulanır (ortak akislar.md 30); açık oturum olsa da önce bu ekran
   if (pendingLink) return <LinkConfirmScreen />;
   // Eski sürümden kalan çocuk (anonim) oturumu ebeveyn paneline giremez; bilgi ekranı + ebeveyn girişine geçiş
-  if (session?.user.is_anonymous) return childLinking ? <Loading /> : <ChildHomeScreen />;
+  if (session?.user.is_anonymous) return <ChildHomeScreen />;
   if ((recovery || passwordChange) && session) return <NewPasswordScreen />;
   // Bağlantıyla e-posta onaylandı: hesabın e-postası görünür (akislar.md 30, satır 3)
   if (confirmedEmail !== null && session) return <EmailConfirmedScreen />;

@@ -8,7 +8,8 @@ module.exports = ({ akis, yerel, git, bas, yaz, yazGonder, bekle, esit, dogru, g
       const ilk = (re) => l.find((x) => !x.kapali && re.test(x.ad || x.yazi));
       const karar = ad.some((x) => /^Onayla/.test(x)) && ad.some((x) => /^Atla/.test(x));
       const secenek = l.find((x) => !x.kapali && !/^(Geri|Bu soruyu geç|İleri|Kapat|Bilgi:)/.test(x.ad || x.yazi)); const ileri = ilk(/^(İleri|Devam|Başlayalım|Başla|Kurdum)$/);
-      const s = karar ? (izin ? ilk(/^Onayla/) : ilk(/^Atla/)) : ileri || secenek; dogru(s, `ilerlenemiyor: ${ad.join(' · ')}`);
+      const sonra = iz.includes('Kurdum') && ilk(/^Sonra yaparım$/); // cihaz kurulumu bir kez denenir
+      const s = karar ? (izin ? ilk(/^Onayla/) : ilk(/^Atla/)) : sonra || ileri || secenek; dogru(s, `ilerlenemiyor: ${ad.join(' · ')}`);
       iz.push(karar ? `izin:${izin}` : s.ad || s.yazi); await bas(p, s.ad || s.yazi, { sira: 0, ms: 450 });
     }
     throw new Error(`soru akışı bitmedi: ${iz.slice(-5).join(' > ')}`);
