@@ -98,8 +98,8 @@ export default function Onboarding({ visible, onClose, mode = 'full', ask = fals
       <View style={{ flex: 1, backgroundColor: colors.bg, justifyContent: roomy ? 'center' : 'flex-end', alignItems: 'center' }}>
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: DIM }]} />
         {keepSize && (height < H || width < W) ? (
-          <ScrollView style={{ width: '100%' }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end', alignItems: 'center' }}>
-            {width < W ? <ScrollView horizontal style={{ width }}>{board}</ScrollView> : board}
+          <ScrollView keyboardShouldPersistTaps="handled" style={{ width: '100%' }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end', alignItems: 'center' }}>
+            {width < W ? <ScrollView keyboardShouldPersistTaps="handled" horizontal style={{ width }}>{board}</ScrollView> : board}
           </ScrollView>
         ) : board}
       </View>

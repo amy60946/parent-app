@@ -182,7 +182,7 @@ export default function ReviewScreen({ navigation, route }: any) {
         <Text style={styles.title} accessibilityRole="header">İnceleme</Text>
         <Info title="İnceleme" text="Adıma dokun: motive etmek ne kadar zordu, Güneş Taşı, not; ardından Onayla, Tekrar dene ya da Reddet. Sağdaki ✓ hızlı onaydır (Güneş Taşı zorluğa göre); onaylanan adım yerinde kalır, Geri al ile geri alınır." />
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 16, gap: 16 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 16, gap: 16 }}>
         <Pressable accessibilityRole="button" onPress={() => { if (filter !== 'all') tick(); setFilter('all'); }} style={{ alignItems: 'center', gap: 4 }}>
           <View style={[styles.all, filter === 'all' && { borderWidth: 2, borderColor: colors.sel }]}>
             <Text style={{ color: colors.onInk, fontWeight: '700', fontSize: 12 }}>Tümü</Text>
@@ -209,7 +209,7 @@ export default function ReviewScreen({ navigation, route }: any) {
         </View>
       )}
 
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40, gap: 14 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40, gap: 14 }}>
         {rows.length === 0 ? (
           <View style={styles.empty}>
             <Text style={{ color: colors.muted, textAlign: 'center', fontSize: 13 }}>

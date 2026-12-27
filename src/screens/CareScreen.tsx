@@ -84,7 +84,7 @@ export default function CareScreen({ navigation, route }: any) {
     const top = (
       <>
         {clinicians.length > 1 && (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+          <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
             {clinicians.map((c) => {
               const on = c.clinicId === cur.clinicId;
               const n = count(c);
@@ -107,7 +107,7 @@ export default function CareScreen({ navigation, route }: any) {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScrollView {...bar.scrollProps} contentContainerStyle={{ padding: 20, paddingBottom: bar.contentInsetBottom, gap: 18 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" {...bar.scrollProps} contentContainerStyle={{ padding: 20, paddingBottom: bar.contentInsetBottom, gap: 18 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <Text style={styles.title} accessibilityRole="header">Uzmanım</Text>
           <Info title="Uzmanım" text={'Çocuğunla çalışan bir uzman (psikolog, ergoterapist, özel eğitim öğretmeni…) varsa rutin ilerlemesini ve davranış kayıtlarını onunla paylaşabilirsin. Uzmanın sana bir davet bağlantısı ya da kod gönderir.\n\nPaylaşım yalnız senin onayınla başlar, çocuk çocuk seçilir ve istediğin an durur. Uzmanın verdiği program ve rutin önerileri burada görünür.'} />

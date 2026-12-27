@@ -3,7 +3,7 @@ import {
   ClinicLink, PendingInvite, Suggestion, listLinks, onSuggestionsChange, pendingInvites, pendingSuggestions,
 } from './clinic';
 import { peekCached, useCached } from './cached';
-import { refreshCached, setCached } from './cacheCore';
+import { reloadCached, setCached } from './cacheCore';
 
 // Uzman ilişkisinin özeti (Ben ve Uzmanım sekmeleri; kullanıcı isteği 28 Ekim 2026, Joon "Me" / "Care"):
 // bağlı uzmanlar (çocuk başına paylaşım), bekleyen davetler, bekleyen görev önerileri. Hepsi mevcut ortak işlevlerle (akislar.md 10–12, 5.4); sunucuda işlev yoksa boş döner.
@@ -30,7 +30,7 @@ const baseKey = (familyId: string | null) => `care:${familyId ?? '-'}`;
 // Paylaşımlar, davetler ve öneriler tek turda (öneriler paylaşım listesini yeniden okumaz). Paylaşımlar okunamazsa bütün okuma
 // başarısız sayılır: eldeki özet durur, "uzmanın yok / kayıt yalnız ailede" denmez. Davet ve öneri okunamazsa eldeki parça kalır.
 async function loadBase(familyId: string | null): Promise<CareState> {
-  const linksP = refreshCached(LINKS_KEY, listLinks);
+  const linksP = reloadCached(LINKS_KEY, listLinks);
   const had = peekCached<CareState>(baseKey(familyId));
   const [links, invites, suggestions] = await Promise.all([
     linksP,

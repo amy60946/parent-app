@@ -67,7 +67,7 @@ export default function StonesScreen({ navigation, route }: any) {
         <Text style={styles.topTitle}>Güneş Taşı hesabı</Text>
         <View style={{ width: 40 }} />
       </View>
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 20 + insets.bottom }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 20 + insets.bottom }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           {child && <Avatar id={child.avatar} size={36} />}
           <Text style={{ flex: 1, fontSize: 16, fontWeight: '700', color: colors.text }}>{child ? child.name : 'Benim Güneş Taşlarım'}</Text>

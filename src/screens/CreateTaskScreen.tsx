@@ -88,7 +88,7 @@ export default function CreateTaskScreen({ navigation, route }: any) {
       {showRoutines && (
         <View style={{ marginTop: 14 }} onLayout={(e) => setCardsEnd(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}>
           <Text style={styles.section}>Hazır rutinler</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0, overflow: 'visible' }}
+          <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0, overflow: 'visible' }}
             contentContainerStyle={{ gap: 10, paddingHorizontal: 20, paddingTop: 8 }}>
             {plan.routines.map((r) => (
               <Pressable key={r.id} onPress={() => navigation.navigate('Routine', { id: r.id, date })} style={[styles.routine, { backgroundColor: colors.card }]}
@@ -131,7 +131,7 @@ export default function CreateTaskScreen({ navigation, route }: any) {
 
       {/* Yaş grubu (Tüm görevler ve kategorilerde); başlangıçta çocukların yaş grubu (hepsi aynıysa) */}
       {showAges && !menu && (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0, height: 44, marginTop: 12 }}
+        <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0, height: 44, marginTop: 12 }}
           contentContainerStyle={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 20 }}>
           <Chip label="Tüm yaşlar" active={age === 'all'} onPress={() => setAge('all')} />
           {templateAges.map((b) => (
@@ -209,7 +209,7 @@ export default function CreateTaskScreen({ navigation, route }: any) {
       {/* Rutin şeridi: kartlar yukarı kayıp gidince belirir (opaklık ve kayma kaydırmaya bağlı, yerel) */}
       {showRoutines && (
         <Animated.View pointerEvents={stripOn ? 'auto' : 'none'} style={[styles.strip, { opacity: stripOpacity, transform: [{ translateY: stripShift }] }]}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 20, alignItems: 'center' }}>
+          <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 20, alignItems: 'center' }}>
             {plan.routines.map((r) => (
               <Pressable key={r.id} onPress={() => navigation.navigate('Routine', { id: r.id, date })} style={[styles.routineMini, { backgroundColor: colors.card }]}
                 accessibilityRole="button" accessibilityLabel={`Hazır rutin: ${r.title}`}>

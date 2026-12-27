@@ -143,7 +143,7 @@ export default function NotificationSettingsScreen({ navigation }: any) {
         <IconButton name="chevron-back" onPress={() => navigation.goBack()} label="Geri" />
         <Text style={styles.title} accessibilityRole="header">Bildirim ayarları</Text>
       </View>
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
         {denied && (
           <View style={styles.banner}>
             <Ionicons name="notifications-off-outline" size={20} color={colors.ink} />

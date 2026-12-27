@@ -244,7 +244,7 @@ export default function TasksScreen({ navigation, route }: any) {
         style={[styles.filters, {
           transform: [{ translateY: shift.interpolate({ inputRange: [0, 1], outputRange: [0, -Math.max(filtersH, 1)] }) }],
         }]}>
-      <FlatList
+      <FlatList keyboardShouldPersistTaps="handled"
         ref={listRef}
         data={weeks}
         horizontal
@@ -297,7 +297,7 @@ export default function TasksScreen({ navigation, route }: any) {
       </View>
 
       <View style={{ height: 50, justifyContent: 'center', marginTop: 4 }}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, gap: 8, alignItems: 'center' }}>
+        <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, gap: 8, alignItems: 'center' }}>
           <Chip label="Herkes" active={childFilter === 'all'} onPress={() => setChildFilter('all')} />
           {/* Aile üyesi (ben) önce, çocuklar ardından (geri bildirim 28 Ekim) */}
           {showMe && <Chip label="Ben" avatar={parent.avatar} active={childFilter === 'me'} onPress={() => setChildFilter('me')} />}

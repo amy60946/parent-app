@@ -114,7 +114,7 @@ export default function MeScreen({ navigation }: any) {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScrollView {...bar.scrollProps} contentContainerStyle={{ padding: 20, paddingBottom: bar.contentInsetBottom, gap: 18, width: '100%', maxWidth: wide ? undefined : COLUMN, alignSelf: 'center' }}>
+      <ScrollView keyboardShouldPersistTaps="handled" {...bar.scrollProps} contentContainerStyle={{ padding: 20, paddingBottom: bar.contentInsetBottom, gap: 18, width: '100%', maxWidth: wide ? undefined : COLUMN, alignSelf: 'center' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <View style={{ flex: 1 }}>
             <Text style={styles.hello} accessibilityRole="header">{hello}</Text>

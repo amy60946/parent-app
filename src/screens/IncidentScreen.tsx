@@ -126,7 +126,7 @@ export default function IncidentScreen({ navigation, route }: any) {
   if (step === 'thanks') {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-        <ScrollView contentContainerStyle={{ padding: 20, gap: 12, flexGrow: 1, justifyContent: 'center' }}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, gap: 12, flexGrow: 1, justifyContent: 'center' }}>
           <View style={p.intro}>
             <Ionicons name="checkmark-circle-outline" size={36} color={colors.easy.fg} />
             <Text style={[p.h, { textAlign: 'center' }]}>Bu olayı kaydettiğin için teşekkürler</Text>

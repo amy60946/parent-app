@@ -71,7 +71,7 @@ export default function FamilyScreen({ onLogout }: { onLogout?: () => void }) {
       </View>
 
       {/* Avatar satırı ve sekmeler ezilmez (flexShrink 0): Hesap'taki uzun liste iOS'ta satırı küçültüp üstüne çıkıyordu (geri bildirim 28 Ekim) */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ paddingHorizontal: 20, paddingVertical: 14, gap: 16, alignItems: 'flex-start' }}>
+      <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ paddingHorizontal: 20, paddingVertical: 14, gap: 16, alignItems: 'flex-start' }}>
         <Person label={parent.nickname || 'Ben'} avatar={parent.avatar} active={who === 'me'} onPress={() => { if (who !== 'me') tick(); setWho('me'); }} />
         {children.map((c) => (
           <Person key={c.id} label={c.name} avatar={c.avatar} active={who === c.id} onPress={() => { if (who !== c.id) tick(); setWho(c.id); }} />
@@ -254,7 +254,7 @@ function ChildInfo({ id }: { id: string }) {
   };
 
   return (
-    <ScrollView {...bar.scrollProps} contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: bar.contentInsetBottom }}>
+    <ScrollView keyboardShouldPersistTaps="handled" {...bar.scrollProps} contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: bar.contentInsetBottom }}>
       <Card style={{ gap: 12 }}>
         {edit ? (
           <View style={{ gap: 14 }}>
@@ -377,7 +377,7 @@ function Mail() {
     );
   }
   return (
-    <ScrollView {...bar.scrollProps} contentContainerStyle={{ padding: 20, paddingBottom: bar.contentInsetBottom }}>
+    <ScrollView keyboardShouldPersistTaps="handled" {...bar.scrollProps} contentContainerStyle={{ padding: 20, paddingBottom: bar.contentInsetBottom }}>
       <Card style={{ padding: 0 }}>
         {children.map((c, i) => {
           const thread = messages.filter((m) => m.childId === c.id);
@@ -450,7 +450,7 @@ function Account({ onLogout }: { onLogout?: () => void }) {
     : id === 'feedback' ? (track('settings.feedback'), Linking.openURL(SUPPORT_URL).catch(() => Alert.alert('Açılamadı', SUPPORT_URL)))
     : setOpen(id));
   return (
-    <ScrollView {...bar.scrollProps} contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: bar.contentInsetBottom }}>
+    <ScrollView keyboardShouldPersistTaps="handled" {...bar.scrollProps} contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: bar.contentInsetBottom }}>
       <Card style={{ padding: 0 }}>
         {rows.map((r, i) => (
           <Pressable accessibilityRole="button" key={r.label} onPress={() => pick(r.id)} style={styles.accRow}>

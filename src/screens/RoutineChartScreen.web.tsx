@@ -56,7 +56,7 @@ export default function RoutineChartScreen(props: any) {
   return (
     <ChartFrame {...props}>
       {(data: ChartData) => (
-        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 48 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: 48 }}>
           <style>{STYLE + PRINT}</style>
           <Editor data={data} />
         </ScrollView>

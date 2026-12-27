@@ -37,7 +37,7 @@ export default function Info({ title, text, children, label, trigger, size = 18,
               <Text style={styles.title} accessibilityRole="header">{title}</Text>
             </View>
             <View>
-              <ScrollView style={{ maxHeight: Math.max(240, height - 230) }} contentContainerStyle={{ gap: 8, paddingRight: 10 }} scrollEventThrottle={32}
+              <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: Math.max(240, height - 230) }} contentContainerStyle={{ gap: 8, paddingRight: 10 }} scrollEventThrottle={32}
                 onLayout={(e) => measure({ view: e.nativeEvent.layout.height, y: 0 })} onContentSizeChange={(_, h) => measure({ content: h })}
                 onScroll={(e) => measure({ y: e.nativeEvent.contentOffset.y })}>
                 {!!text && <Text style={styles.text}>{text}</Text>}

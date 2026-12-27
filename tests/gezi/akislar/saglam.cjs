@@ -45,7 +45,7 @@ module.exports = ({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, yerel,
   akis('saglam: çocuk değişince olay taslağı sıfırlanır', async (p) => {
     await git(p, 'Incident'); await bekle(p, 1200); await bas(p, 'Nazlı'); await bas(p, /^Kardeşine vurma/, { ms: 500 }); await bas(p, 'İleri', { ms: 700 }); await yaz(p, /Kaç kez oldu/, '7'); await bas(p, /^Geri/, { ms: 600 });
     await bas(p, 'Arven', { ms: 600 }); await bas(p, /^Sofradan kalkma/, { ms: 500 }); await bas(p, 'İleri', { ms: 700 });
-    const deger = await p.evaluate(() => [...document.querySelectorAll('input,textarea')].map((x) => x.value)); dogru(!deger.includes('7'), `Nazlı için yazılan sayı Arven'e taşındı: ${JSON.stringify(deger)}`);
+    esit(await p.getByLabel(/Kaç kez oldu/).locator('visible=true').last().inputValue(), '', 'Nazlı için yazılan sayı Arven\'e taşınmamalı');
   }, { veri: `const l = d.clinic_links.find((x) => x.id === 'demo-link'); d.clinic_links.push({ ...l, id: 'demo-link-a', child_id: 'c-arven' }); const b = d.clinic_target_behaviors.find((x) => x.log_type === 'frequency'); d.clinic_target_behaviors.push({ ...b, id: 'b-arven', link_id: 'demo-link-a', title: 'Sofradan kalkma' });` });
   akis('saglam: beşten çok randevu düğmeyle açılır', async (p) => {
     await uzmanim(p); await varsa(p, /^Randevuları göster/); await bekle(p, 500); const once = (await metin(p)).match(/İptal \/ değiştir|Geleceğiz/g)?.length ?? 0; await bas(p, /randevu daha göster/, { ms: 700 });

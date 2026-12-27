@@ -136,7 +136,7 @@ export default function NotificationsScreen({ navigation }: any) {
         <IconButton name="settings-outline" onPress={() => navigation.navigate('NotificationSettings')} label="Bildirim ayarları" />
       </View>
 
-      <FlatList
+      <FlatList keyboardShouldPersistTaps="handled"
         data={items}
         keyExtractor={(n) => String(n.id)}
         contentContainerStyle={{ padding: 20, gap: 10 }}

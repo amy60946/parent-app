@@ -27,7 +27,7 @@ export function useIntakeConsents() {
 export function AskIntakeConsent({ child, busy, onYes, onSkip }: { child: string; busy: boolean; onYes: () => void; onSkip: () => void }) {
   const [before, after] = INTAKE_CONSENT_TEXT.split(INTAKE_CONSENT_LINK);
   return (
-    <ScrollView contentContainerStyle={styles.ask} showsVerticalScrollIndicator={false}>
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.ask} showsVerticalScrollIndicator={false}>
       <View style={styles.icon}><Ionicons name="sparkles-outline" size={38} color={colors.ink} /></View>
       <Text style={styles.title} accessibilityRole="header">{intakeConsentTitle(child)}</Text>
       <Text style={styles.why}>{INTAKE_CONSENT_WHY}</Text>

@@ -107,7 +107,7 @@ export default function KvkkScreen({ navigation, route }: any) {
           </Pressable>
         </ScrollView>
       ) : (
-        <ScrollView contentContainerStyle={{ padding: 20, gap: 10, paddingBottom: 20 + insets.bottom }}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, gap: 10, paddingBottom: 20 + insets.bottom }}>
           {failed && (
             <Pressable onPress={load} accessibilityRole="button" hitSlop={8}>
               <Text style={[styles.cap, { textAlign: 'center', marginTop: 20 }]}>Başvuruların yüklenemedi. Yeniden denemek için dokun.</Text>

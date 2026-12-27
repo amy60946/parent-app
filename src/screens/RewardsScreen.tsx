@@ -232,7 +232,7 @@ export default function RewardsScreen({ navigation }: any) {
       {!children.length ? (
         <Text style={styles.empty}>Ödül vermek için önce Aile sekmesinden bir çocuk ekle.</Text>
       ) : (
-        <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 4, gap: 16, paddingBottom: 140 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingTop: 4, gap: 16, paddingBottom: 140 }}>
           {missing && !loading && (
             <View style={styles.warn}>
               <Ionicons name="cloud-offline-outline" size={18} color={colors.amber} />
@@ -246,7 +246,7 @@ export default function RewardsScreen({ navigation }: any) {
               <Text style={{ flex: 1, fontSize: 13, lineHeight: 18, color: colors.amber }}>Bilgiler tam yüklenemedi. Yenilemek için dokun.</Text>
             </Pressable>
           )}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ overflow: 'visible' }} contentContainerStyle={{ gap: 8, flexGrow: 1 }}>
+          <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} style={{ overflow: 'visible' }} contentContainerStyle={{ gap: 8, flexGrow: 1 }}>
             {children.map((c) => {
               const [bg, fg] = tintOf(c.id);
               return (
@@ -296,7 +296,7 @@ export default function RewardsScreen({ navigation }: any) {
                   <Text style={{ fontSize: 14, fontWeight: '700', color: colors.link }}>Tümü ›</Text>
                 </Pressable>
               </View>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ overflow: 'visible' }} contentContainerStyle={{ gap: 8 }}>
+              <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} style={{ overflow: 'visible' }} contentContainerStyle={{ gap: 8 }}>
                 {fresh.slice(0, 6).map((t) => (
                   <Pressable accessibilityRole="button" key={t.title} onPress={() => { tap(); addTemplate(t); }} style={styles.suggest} accessibilityLabel={`${t.title} ekle, ${priceText(t)}`}>
                     <Ionicons name="add" size={16} color={colors.ink} />
@@ -529,7 +529,7 @@ function SuggestionsModal({ visible, rewards, onClose, onAdd, onCustom, tip }: {
             <TextInput value={q} onChangeText={setQ} placeholder="Ara: dondurma, harçlık…" placeholderTextColor={colors.faint}
               style={{ flex: 1, fontSize: 15, color: colors.text, paddingVertical: 10 }} accessibilityLabel="Önerilerde ara" />
           </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ overflow: 'visible' }} contentContainerStyle={{ gap: 6 }}>
+          <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} style={{ overflow: 'visible' }} contentContainerStyle={{ gap: 6 }}>
             {(['all', ...Object.keys(groupLabel)] as (RewardGroup | 'all')[]).map((g) => (
               <Pressable key={g} onPress={() => { if (group !== g) tick(); setGroup(g); }} style={[styles.chip, styles.chipLine, { backgroundColor: colors.card }, group === g && styles.chipOn]}
                 accessibilityRole="tab" {...stateProps({ selected: group === g }, 'tab')}>

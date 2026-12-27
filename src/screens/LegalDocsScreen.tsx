@@ -32,7 +32,7 @@ export default function LegalDocsScreen({ navigation }: any) {
         <Text style={styles.topTitle}>Yasal ve gizlilik</Text>
         <View style={{ width: 40 }} />
       </View>
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, gap: 14 }}>
         {docs === undefined ? <ActivityIndicator color={colors.ink} /> : docs === null ? (
           <Text style={styles.cap}>Metinler sunucu güncellenince burada listelenecek.</Text>
         ) : (

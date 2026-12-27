@@ -70,7 +70,7 @@ export default function ReportScreen({ navigation, route }: any) {
           </Pressable>
         )}
       </View>
-      <ScrollView contentContainerStyle={styles.pad}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.pad}>
         {report === undefined && <ActivityIndicator color={colors.ink} style={{ marginTop: 40 }} />}
         {!!error && (
           <View style={{ gap: 12, alignItems: 'flex-start' }}>

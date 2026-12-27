@@ -6,7 +6,7 @@ import { ANDROID_CHANNEL, ensureAndroidChannel } from './notifications';
 import { supabase } from './supabase';
 import { isMissingRpc } from './clinic';
 import { genitive } from './tr';
-import { refreshCached, currentOwner } from './cacheCore';
+import { reloadCached, currentOwner } from './cacheCore';
 import { fromIstanbul, toIstanbul } from './istanbul';
 
 // Seans planlama, ebeveyn tarafı (ortak/sozlesme/akislar.md 20 ParentApp 1–9; öneri 20261105100000_sessions.sql, durumlar.md P18).
@@ -68,7 +68,7 @@ export const readSessions = () => {
   const who = currentOwner();
   return familySessions().then((l) => { if (currentOwner() === who) syncSessionReminders(l); return l; });
 };
-export const refreshSessions = () => refreshCached(SESSIONS_KEY, readSessions);
+export const refreshSessions = () => reloadCached(SESSIONS_KEY, readSessions);
 
 export async function respondSession(id: string, response: 'ok' | 'unavailable', note?: string) {
   const { error } = await supabase.rpc('family_session_respond', { p_id: id, p_response: response, p_note: note ?? null });

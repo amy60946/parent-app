@@ -39,6 +39,7 @@ class Yer {
   async liste() { if (this.tur === 'alan') return (await de('alan')).map((x, i) => ({ ...x, i })).filter(this.v); return (await dugmeler()).map((x, i) => ({ ...x, i })).filter(this.v); }
   async bul() { const x = (await this.liste()).at(this.k); if (!x) { if (this.oteki) return this.oteki.bul(); throw new Error('aranan öğe yok'); } return x; }
   async count() { return (await this.liste()).length; } async click() { await de('bas', (await this.bul()).i); await uyu(150); }
+  async inputValue() { return (await this.bul()).deger; }
   async fill(v) { const x = await this.bul(); await de('yaz', [x.i, v]); await uyu(100); } async getAttribute(n) { return n === 'aria-checked' ? String(!!(await this.bul()).secili) : null; } async isChecked() { return !!(await this.bul()).secili; }
 }
 class Sayfa {

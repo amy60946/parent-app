@@ -88,7 +88,7 @@ export default function GiftShopScreen({ navigation }: any) {
       {children.length > 0 && (
         <View style={styles.kids}>
           <Text style={styles.kidsLabel}>Kime?</Text>
-          <FlatList horizontal data={children} keyExtractor={(c) => c.id} showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}
+          <FlatList keyboardShouldPersistTaps="handled" horizontal data={children} keyExtractor={(c) => c.id} showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}
             renderItem={({ item: c }) => {
               const on = kid === c.id;
               return (

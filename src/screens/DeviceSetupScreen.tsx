@@ -42,7 +42,7 @@ export default function DeviceSetupScreen({ navigation }: any) {
   };
   return (
     <SafeAreaView style={styles.safe}>
-      <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 40, gap: 14, flexGrow: 1 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingTop: 40, gap: 14, flexGrow: 1 }}>
         <View style={{ alignItems: 'center', gap: 8 }}>
           <View style={styles.icon}><Ionicons name="tablet-portrait-outline" size={40} color={colors.ink} /></View>
           <Text style={styles.title} accessibilityRole="header">{title}</Text>
@@ -101,7 +101,7 @@ function DeviceSheet({ child, onClose }: { child: Child; onClose: () => void }) 
             <Text style={[styles.h, { flex: 1, fontSize: 17 }]}>{child.name} için Moyo Oyun</Text>
             <Pressable accessibilityRole="button" onPress={onClose} hitSlop={10} accessibilityLabel="Kapat"><Ionicons name="close" size={22} color={colors.ink} /></Pressable>
           </View>
-          <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ paddingBottom: 4 }}>
+          <ScrollView keyboardShouldPersistTaps="handled" style={{ flexShrink: 1 }} contentContainerStyle={{ paddingBottom: 4 }}>
             <GameSetupCard name={child.name} linked={child.linked} code={code} busy={busy} onIssue={issue} />
           </ScrollView>
           <Pressable onPress={onClose} style={styles.cta} accessibilityRole="button">

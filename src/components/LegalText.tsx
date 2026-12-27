@@ -46,7 +46,7 @@ export function LegalTextView({ docKey, version, onClose }: { docKey: string; ve
       ) : !doc ? (
         <ActivityIndicator color={colors.ink} style={{ marginTop: 40 }} />
       ) : (
-        <ScrollView key={`${cur.key}@${cur.version ?? ''}#${stack.length}`} contentContainerStyle={{ padding: 20, paddingBottom: 48, gap: 8 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" key={`${cur.key}@${cur.version ?? ''}#${stack.length}`} contentContainerStyle={{ padding: 20, paddingBottom: 48, gap: 8 }}>
           {doc.draft && <View style={styles.draft}><Text style={styles.draftText}>TASLAK: avukat onayından önceki metin</Text></View>}
           <Markdown text={doc.body} title={doc.title} />
         </ScrollView>

@@ -67,7 +67,7 @@ export default function AbcScreen({ navigation, route }: any) {
       {form ? (
         <AbcForm onDone={() => { setForm(false); load(); }} defaultChild={childFilter === 'all' ? undefined : childFilter} links={care ? links : null} />
       ) : (
-        <ScrollView contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 40 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 40 }}>
           <Pressable accessibilityRole="button" style={styles.cta} onPress={() => { tap(); setForm(true); }}>
             <Ionicons name="add" size={20} color={colors.onCta} />
             <Text style={styles.ctaText}>Davranış kaydı ekle</Text>
@@ -78,7 +78,7 @@ export default function AbcScreen({ navigation, route }: any) {
           </View>
 
           {children.length > 1 && (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 4 }}>
+            <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 4 }}>
               <Chip label="Tümü" on={childFilter === 'all'} onPress={() => setChildFilter('all')} />
               {children.map((c) => <Chip key={c.id} label={c.name} on={childFilter === c.id} onPress={() => setChildFilter(c.id)} />)}
             </ScrollView>

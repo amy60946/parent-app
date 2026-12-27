@@ -192,7 +192,7 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, fai
         </View>
       </SafeAreaView>
 
-      <ScrollView ref={scrollRef} {...bar.scrollProps} contentContainerStyle={{ padding: 20, paddingBottom: tab ? bar.contentInsetBottom : 48, gap: 18 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" ref={scrollRef} {...bar.scrollProps} contentContainerStyle={{ padding: 20, paddingBottom: tab ? bar.contentInsetBottom : 48, gap: 18 }}>
         {tab?.top}
 
         {changes.map((g) => (

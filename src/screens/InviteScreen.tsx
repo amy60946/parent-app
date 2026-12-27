@@ -300,7 +300,7 @@ export default function InviteScreen({ navigation, route }: any) {
                           </Pressable>
                         ))}
                       </View>
-                      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ gap: 10 }}>
+                      <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ gap: 10 }}>
                         {(gender === 'erkek' ? [...childAvatars.slice(6), ...childAvatars.slice(0, 6)] : childAvatars).map((a) => (
                           <Pressable key={a.id} onPress={() => { if (avatar !== a.id) tick(); setAvatar(a.id); }} accessibilityLabel={a.name} accessibilityRole="button" {...stateProps({ selected: avatar === a.id })}>
                             <Avatar id={a.id} size={46} ring={avatar === a.id} />
@@ -403,7 +403,7 @@ function Done({ invite, who, done, fromSetup, onClose, createChildCode }: {
         <Text style={styles.headerTitle}>Uzman bağla</Text>
         <IconButton name="close" label="Kapat" onPress={onClose} />
       </View>
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: 48 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: 48 }}>
         <View style={styles.doneCard}>
           <View style={styles.doneIcon}><Ionicons name="checkmark" size={34} color={colors.white} /></View>
           <Text style={[styles.lead, { textAlign: 'center' }]} accessibilityRole="header">Hesaplar başarıyla bağlandı</Text>
