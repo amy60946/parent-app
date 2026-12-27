@@ -4,6 +4,7 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, glass, PALETTE } from '../theme';
 import { formatTR, fromISO, toISO } from '../dates';
+import { pickerStart } from '../lib/pickerDate';
 
 type Props = {
   mode: 'date' | 'time';
@@ -54,7 +55,7 @@ export default function DateField({ mode, value, onChange, placeholder, clearabl
   const label = value ? (mode === 'date' ? formatTR(value) : value) : placeholder;
 
   const show = () => {
-    setDraft(toDate(mode, value));
+    setDraft(pickerStart(toDate(mode, value), { min: minimumDate, max: maximumDate, minuteStep: mode === 'time' ? minuteInterval : undefined }));
     setOpen(true);
   };
 

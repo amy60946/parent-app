@@ -13,6 +13,7 @@ import { giftItems, giftKinds, giftName, GiftKind } from '../data/giftItems';
 import { track } from '../lib/track';
 import { errorText } from '../lib/errors';
 import { tick, tap } from '../lib/haptics';
+import { useKeyboardHeight } from '../lib/useKeyboardHeight';
 
 // Hediye dükkânı (kullanıcı isteği 27 Ekim 2026; ortak akislar.md 18): ebeveyn görevlerinden kazanılan taşla çocuğa oyunda eşya.
 // Liste ve fiyat sunucudan (gift_items), ad ve simge uygulamada (data/giftItems). Gönderilen hediye oyunda posta kutusuna düşer.
@@ -24,7 +25,9 @@ export default function GiftShopScreen({ navigation }: any) {
   const pt = useParentTasks();
   const [items, setItems] = useState<Item[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const [kid, setKid] = useState(children[0]?.id);
+  const [picked, setKid] = useState(children[0]?.id);
+  const kid = children.some((c) => c.id === picked) ? picked : children[0]?.id; // çocuk sonradan geldiyse ya da silindiyse ilk çocuk
+  const kb = useKeyboardHeight();
   const [kind, setKind] = useState<GiftKind | 'all'>('all');
   const [pick, setPick] = useState<string | null>(null);
   const [note, setNote] = useState('');
@@ -120,7 +123,7 @@ export default function GiftShopScreen({ navigation }: any) {
         }}
       />
       {chosen && child && (
-        <View style={styles.bottom}>
+        <View style={[styles.bottom, kb > 0 && { bottom: kb, paddingBottom: 12 }]}>
           <TextInput value={note} onChangeText={(v) => setNote(v.slice(0, NOTE_MAX))} placeholder={`${child.name} için kısa bir not (isteğe bağlı)`}
             placeholderTextColor={colors.muted} style={styles.input} />
           <Pressable onPress={() => { tap(); send(); }} disabled={busy || chosen.stones > bal} style={[styles.cta, (busy || chosen.stones > bal) && { opacity: 0.5 }]} accessibilityRole="button">

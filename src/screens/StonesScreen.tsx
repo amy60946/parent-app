@@ -8,6 +8,7 @@ import Info from '../components/Info';
 import { useStore } from '../store';
 import { useParentTasks } from '../parentTasks';
 import { history, balances } from '../lib/rewards';
+import { byTime, moveDay, moveTotals, runningBalance } from '../lib/stoneMoves';
 import { giftName } from '../data/giftItems';
 import { startOfWeek, toISO } from '../dates';
 import { useFlag } from '../clientConfig';
@@ -15,7 +16,7 @@ import { PARENT_TRAINING_FLAG } from '../lib/trainings';
 
 // Güneş Taşı hesabı (kullanıcı isteği 27 Ekim 2026): Aile › seçili kişi › Genel'den. Ebeveynin kendi taşı (parent_stone_ledger)
 // ya da çocuğun taşı (sun_stone_ledger). Dönem: bu hafta / bu ay / tümü; her satırda tarih, açıklama, miktar, kalan.
-type Move = { id: string; at: string; text: string; amount: number };
+type Move = { id: string; at: string; text: string; amount: number; reason: string };
 type Period = 'week' | 'month' | 'all';
 
 const childReason: Record<string, string> = {
@@ -34,8 +35,8 @@ export default function StonesScreen({ navigation, route }: any) {
 
   useEffect(() => {
     if (!childId || !familyId) return;
-    history(familyId).then((rows) => setChildMoves(rows.filter((r) => r.childId === childId).map((r) => ({
-      id: String(r.id), at: r.at, amount: r.amount, text: [childReason[r.reason] ?? r.reason, r.note].filter(Boolean).join(' · '),
+    history(familyId, childId).then((rows) => setChildMoves(rows.map((r) => ({
+      id: String(r.id), at: r.at, amount: r.amount, reason: r.reason, text: [childReason[r.reason] ?? r.reason, r.note].filter(Boolean).join(' · '),
     })))).catch(() => setChildMoves([]));
     balances([childId]).then((b) => setChildBal(b[childId] ?? 0)).catch(() => setChildBal(null));
   }, [childId, familyId]);
@@ -46,24 +47,16 @@ export default function StonesScreen({ navigation, route }: any) {
     // Ders uygulaması (akislar.md 22, ekonomi.md 5C): haftalık hesap satırı
     const text = r.reason === 'lesson' ? (lessonsOn ? 'Ders uygulaması' : 'Güneş Taşı') : r.reason === 'lesson_undo' ? (lessonsOn ? 'Ders uygulaması geri alındı' : 'Güneş Taşı geri alındı')
       : r.reason === 'task' ? task : r.reason === 'task_undo' ? `Geri alındı · ${task}` : `Hediye: ${giftName(r.itemId)}${kid ? ` → ${kid}` : ''}`;
-    return { id: String(r.id), at: r.createdAt, amount: r.amount, text };
+    return { id: String(r.id), at: r.createdAt, amount: r.amount, reason: r.reason, text };
   })), [childId, pt.ledger, pt.me, tasks, children, lessonsOn]);
 
   const moves = childId ? childMoves : myMoves;
   const total = childId ? childBal : pt.me ? pt.balance(pt.me) : 0;
   const from = period === 'week' ? toISO(startOfWeek(new Date())) : period === 'month' ? toISO(new Date(new Date().getFullYear(), new Date().getMonth(), 1)) : '';
-  // Aynı anda yazılan hareketlerde sıra kimliğe göre (defter kimliği artan sayı)
-  const order = (a: Move, b: Move) => a.at.localeCompare(b.at) || Number(a.id) - Number(b.id);
-  const shown = (moves ?? []).filter((m) => m.at.slice(0, 10) >= from).sort((a, b) => order(b, a));
-  const earned = shown.filter((m) => m.amount > 0).reduce((s, m) => s + m.amount, 0);
-  const spent = -shown.filter((m) => m.amount < 0).reduce((s, m) => s + m.amount, 0);
-  // Satırdaki "kalan": o hareketten sonraki toplam (eskiden yeniye birikir)
-  const running = useMemo(() => {
-    const out: Record<string, number> = {};
-    let sum = 0;
-    [...(moves ?? [])].sort(order).forEach((m) => { sum = Math.max(0, sum + m.amount); out[m.id] = sum; });
-    return out;
-  }, [moves]);
+  const shown = (moves ?? []).filter((m) => moveDay(m) >= from).sort((a, b) => byTime(b, a));
+  const { earned, spent } = moveTotals(shown);
+  // Satırdaki "kalan": o hareketten sonraki toplam
+  const running = useMemo(() => runningBalance(moves ?? [], total), [moves, total]);
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -116,7 +109,7 @@ export default function StonesScreen({ navigation, route }: any) {
             <Text style={[styles.cap, { padding: 14, textAlign: 'center' }]}>Bu dönemde hareket yok.</Text>
           ) : shown.map((m) => (
             <View key={m.id} style={styles.line}>
-              <Text style={[styles.td, { width: 52 }]}>{m.at.slice(8, 10)}.{m.at.slice(5, 7)}</Text>
+              <Text style={[styles.td, { width: 52 }]}>{moveDay(m).slice(8, 10)}.{moveDay(m).slice(5, 7)}</Text>
               <Text style={[styles.td, { flex: 1 }]} numberOfLines={2}>{m.text}</Text>
               <Text style={[styles.td, { width: 44, textAlign: 'right', fontWeight: '700', color: m.amount > 0 ? colors.easy.fg : colors.hard.fg }]}>
                 {m.amount > 0 ? `+${m.amount}` : `−${-m.amount}`}

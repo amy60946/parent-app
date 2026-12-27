@@ -4,6 +4,7 @@ import { colors } from '../theme';
 import { Card, Toggle, Segmented } from './ui';
 import { InfoTitle } from './Info';
 import DateField from './DateField';
+import FieldPair from './FieldPair';
 import { supabase } from '../lib/supabase';
 import { useCached } from '../lib/cached';
 import { childPushKey, loadChildPush } from '../lib/childPushData';
@@ -84,16 +85,19 @@ export function ChildPushCard({ childId, linked }: { childId: string; linked: bo
         <View style={{ gap: 12 }}>
           {!linked && <Text style={styles.cap}>Oyun bu çocuğun cihazına bağlanınca izin istenir.</Text>}
           <Text style={styles.sub}>Sessiz saatler</Text>
-          <View style={styles.timeRow}>
-            <View style={{ flex: 1, gap: 4 }}>
-              <Text style={styles.cap}>Başlangıç</Text>
-              <DateField mode="time" value={data.quietFrom} onChange={(v) => { if (v) save({ ...data, quietFrom: v }); }} placeholder="20:30" bg={colors.inset} />
-            </View>
-            <View style={{ flex: 1, gap: 4 }}>
-              <Text style={styles.cap}>Bitiş</Text>
-              <DateField mode="time" value={data.quietTo} onChange={(v) => { if (v) save({ ...data, quietTo: v }); }} placeholder="07:00" bg={colors.inset} />
-            </View>
-          </View>
+          <FieldPair gap={12}
+            first={(open) => (
+              <View style={{ gap: 4 }}>
+                <Text style={styles.cap}>Başlangıç</Text>
+                <DateField mode="time" value={data.quietFrom} onChange={(v) => { if (v) save({ ...data, quietFrom: v }); }} placeholder="20:30" bg={colors.inset} onOpenChange={open} />
+              </View>
+            )}
+            second={(open) => (
+              <View style={{ gap: 4 }}>
+                <Text style={styles.cap}>Bitiş</Text>
+                <DateField mode="time" value={data.quietTo} onChange={(v) => { if (v) save({ ...data, quietTo: v }); }} placeholder="07:00" bg={colors.inset} onOpenChange={open} />
+              </View>
+            )} />
           <View style={styles.head}>
             <View style={{ flex: 1 }}>
               <Text style={styles.label}>Okul saatlerinde gönderme</Text>
@@ -142,6 +146,5 @@ const styles = StyleSheet.create({
   sub: { fontSize: 13, fontWeight: '700', color: colors.text },
   label: { fontSize: 15, fontWeight: '600', color: colors.text },
   cap: { fontSize: 13, color: colors.muted, lineHeight: 18 },
-  timeRow: { flexDirection: 'row', gap: 12 },
   section: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, paddingTop: 12 },
 });

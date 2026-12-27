@@ -20,6 +20,7 @@ export function useChildConsent() {
   const [shown, setShown] = useState(false);
   const resolver = useRef<((ok: boolean) => void) | null>(null);
   const result = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const ensureChildConsent = useCallback(async (childName: string) => {
     if (resolver.current) return false; // pencere zaten açık (çift dokunuş)
@@ -32,6 +33,7 @@ export function useChildConsent() {
   // Sonuç pencere tamamen kapanınca verilir: ardından açılan pencere (cihaz kurulumu sayfası) kapanışla çakışırsa iOS'ta
   // açılmaz ya da dokunuşlar kilitlenir. onDismiss gelmezse (Android, eski sürüm) süre dolunca.
   const settle = () => {
+    clearTimeout(timer.current); // önceki pencerenin süresi yeniden açılan pencereyi kapatmasın
     const r = resolver.current;
     if (!r) return;
     resolver.current = null;
@@ -41,7 +43,8 @@ export function useChildConsent() {
   const finish = (ok: boolean) => {
     result.current = ok;
     setShown(false);
-    setTimeout(settle, Platform.OS === 'ios' ? MODAL_GAP + 300 : 0);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(settle, Platform.OS === 'ios' ? MODAL_GAP + 300 : 0);
   };
   const consentUi = ask ? <ChildConsent visible={shown} name={ask.name} docs={ask.docs} onDone={finish} onDismiss={settle} /> : null;
   return { ensureChildConsent, consentUi };

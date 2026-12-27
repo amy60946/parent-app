@@ -40,7 +40,7 @@ export default function RoutinePackCard({ items, childName, goal, onDecided, hig
   const times = list.map((s) => s.reminder).filter(Boolean).sort() as string[];
   const span = times.length ? (times[0] === times[times.length - 1] ? times[0] : `${times[0]}–${times[times.length - 1]}`) : '';
   const kept = edit ? list.filter((s) => on[s.id]) : list;
-  const override = repeat === 'as' ? undefined
+  const override = !edit || repeat === 'as' ? undefined
     : repeat === 'daily' ? { recurring: true, repeatKind: 'daily' as const, repeatDays: [] }
     : { recurring: true, repeatKind: 'weekly' as const, repeatDays: WEEKDAYS };
 
@@ -120,7 +120,7 @@ export default function RoutinePackCard({ items, childName, goal, onDecided, hig
 
       {busy ? <ActivityIndicator color={colors.ink} style={{ marginVertical: 8 }} /> : edit ? (
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Pressable style={[styles.ghost, { flex: 1 }]} onPress={() => setEdit(false)} accessibilityRole="button">
+          <Pressable style={[styles.ghost, { flex: 1 }]} onPress={() => { setEdit(false); setRepeat('as'); setOn(Object.fromEntries(list.map((s) => [s.id, true]))); }} accessibilityRole="button">
             <Text style={styles.ghostText}>Vazgeç</Text>
           </Pressable>
           <Pressable style={[styles.cta, { flex: 1.4 }, !kept.length && { opacity: 0.45 }]} onPress={add} accessibilityRole="button">

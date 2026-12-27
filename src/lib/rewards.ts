@@ -57,9 +57,10 @@ export async function balances(childIds: string[]): Promise<Record<string, numbe
   return out;
 }
 
-export async function history(familyId: string): Promise<StoneMove[]> {
-  const { data, error } = await supabase.from('sun_stone_ledger').select('*').eq('family_id', familyId)
-    .order('created_at', { ascending: false }).limit(200);
+export async function history(familyId: string, childId?: string): Promise<StoneMove[]> {
+  let q = supabase.from('sun_stone_ledger').select('*').eq('family_id', familyId);
+  if (childId) q = q.eq('child_id', childId); // sınır kardeşlerin hareketleriyle dolmasın
+  const { data, error } = await q.order('created_at', { ascending: false }).limit(200);
   fail(error);
   return (data ?? []).map((r: any) => ({ id: r.id, childId: r.child_id, amount: r.amount, reason: r.reason, note: r.note ?? undefined, at: r.created_at }))
     .sort((a, b) => b.at.localeCompare(a.at));

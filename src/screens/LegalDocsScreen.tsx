@@ -13,6 +13,7 @@ import { formatTR, toISO } from '../dates';
 // yok (14 Kasım 2026, ortak hukuk_notlari M).
 export default function LegalDocsScreen({ navigation }: any) {
   const [docs, setDocs] = useState<LegalDoc[] | null | undefined>();
+  const updating = !!navigation.getState()?.routes.some((r: { name: string }) => r.name === 'LegalUpdate');
 
   const load = useCallback(async () => {
     try {
@@ -54,13 +55,14 @@ export default function LegalDocsScreen({ navigation }: any) {
         <Text style={[styles.h, { marginTop: 6 }]}>Verdiğin izinler</Text>
         <Text style={styles.cap}>Bu izinler isteğe bağlıdır. Geri aldığında uygulamayı kullanmaya devam edersin; ilgili paylaşım hemen durur.</Text>
         <View style={styles.list}>
-          <Pressable onPress={() => navigation.popTo('Tabs', { screen: 'Uzmanım' })} style={styles.row} accessibilityRole="button">
+          {/* Zorunlu metin onayı bekliyorsa bu satır onu atlatıp sekmelere götürürdü */}
+          {!updating && <Pressable onPress={() => navigation.popTo('Tabs', { screen: 'Uzmanım' })} style={styles.row} accessibilityRole="button">
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={styles.h}>Uzman paylaşımı ve önceki uzman kayıtları</Text>
               <Text style={styles.cap}>Uzmanım sekmesinde görür, durdurur ya da kapatırsın</Text>
             </View>
             <Ionicons name="chevron-forward" size={16} color={colors.muted} />
-          </Pressable>
+          </Pressable>}
         </View>
         <Pressable onPress={() => navigation.navigate('Kvkk')} style={styles.kvkk} accessibilityRole="button">
           <Ionicons name="shield-outline" size={18} color={colors.ink} />

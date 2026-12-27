@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, TextInput, Pressable, FlatList, Image, Alert, StyleSheet } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import {
@@ -42,7 +42,12 @@ export const messagePreview = (m: Message) =>
 
 type Row = { type: 'msg'; m: Message } | { type: 'day'; id: string; label: string };
 
-export default function ChatScreen({ navigation, route }: any) {
+// Başka çocuğun bildirimine dokununca aynı ekran yeniden kullanılır: taslak ve ses kaydı öteki çocuğa geçmesin diye sıfırlanır
+export default function ChatScreen(props: any) {
+  return <Chat key={props.route.params.childId} {...props} />;
+}
+
+function Chat({ navigation, route }: any) {
   const childId: string = route.params.childId;
   const { children, messages, sendMessage, sendSticker, sendPhoto, sendVoice, markThreadRead } = useStore();
   const { allow } = useBilling();
@@ -56,6 +61,12 @@ export default function ChatScreen({ navigation, route }: any) {
   const [recording, setRecording] = useState(false);
   const recorder = useAudioRecorder(VOICE_PRESET);
   const recState = useAudioRecorderState(recorder, 250);
+  const recordingRef = useRef(false);
+  recordingRef.current = recording;
+  // Kayıt sürerken ekran kapanırsa kayıt atılır; telefonun ses düzeni kayıtta kalmasın
+  useEffect(() => () => {
+    if (recordingRef.current) setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
+  }, []);
 
   // Ters çevrilmiş liste: en yeni mesaj en altta, klavye açılınca da görünür kalır
   const rows = useMemo<Row[]>(() => {

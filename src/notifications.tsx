@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { AppState } from 'react-native';
 import { supabase } from './lib/supabase';
 import { AppNotification, dismissRead, registerForPush, setBadge, toNotification } from './lib/notifications';
+import { mergeReload } from './lib/mergeReload';
 import { listenForResolution, resolvedIds } from './lib/notificationResolve';
 
 // Uygulama içi bildirim kutusu: sunucunun yazdığı satırlar (notifications) + Realtime ile anında yenileri
@@ -49,12 +50,7 @@ export function NotificationsProvider({ userId, children }: { userId: string; ch
     // Sorgu sürerken gelen canlı değişiklikleri eski yanıtla ezme.
     setItems(current => {
       if (current === initial) return rows;
-      const before = new Map(initial.map(n => [n.id, n]));
-      const after = new Map(current.map(n => [n.id, n]));
-      const merged = new Map(rows.map(n => [n.id, n]));
-      for (const n of initial) if (!after.has(n.id)) merged.delete(n.id);
-      for (const n of current) if (before.get(n.id) !== n) merged.set(n.id, n);
-      return [...merged.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      return mergeReload(rows, initial, current).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     });
     setLoaded(true);
   }, [userId]);

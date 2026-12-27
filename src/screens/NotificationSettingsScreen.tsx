@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, glass } from '../theme';
 import { IconButton } from '../components/ui';
 import { pushEnabled, pushPermission, setPushEnabled } from '../lib/notifications';
+import { refreshSessions, syncSessionReminders } from '../lib/sessions';
 import { NotifMode, NotifModeKey, NotifPrefKey, NotifPrefs, loadNotifPrefs, saveNotifMode, saveNotifPref } from '../lib/notificationPrefs';
 import { MarketingConsent, loadMarketingConsent, saveMarketingConsent } from '../lib/marketingConsent';
 import { track } from '../lib/track';
@@ -92,13 +93,16 @@ export default function NotificationSettingsScreen({ navigation }: any) {
       Alert.alert('İzin gerekli', Platform.OS === 'android'
         ? `${ANDROID_SETTINGS} bölümünden izin ver, sonra tekrar aç.`
         : 'Telefonun Ayarlar › Moyo › Bildirimler bölümünden izin ver, sonra tekrar aç.');
-    } else if (Platform.OS === 'android' && on && r !== 'ok') {
+    } else if (Platform.OS !== 'web' && on && r !== 'ok') {
       setPush(false);
       Alert.alert('Bildirimler bu cihazda açılamadı', 'Biraz sonra tekrar dene.');
     } else if (r === 'ok') { // sistem penceresi kapanırken okunan eski izin anahtarı kapatmış olabilir
       setPush(true);
       setDenied(false);
     }
+    // Telefonda kurulu randevu hatırlatmaları da anahtara uyar
+    if (!on) syncSessionReminders(null);
+    else if (r === 'ok') refreshSessions().catch(() => {});
   };
 
   const toggle = (key: NotifPrefKey, on: boolean) => {

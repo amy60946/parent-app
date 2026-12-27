@@ -8,6 +8,8 @@ import { fromISO, toISO, todayISO } from './dates';
 import { supabase, MAIL_BUCKET } from './lib/supabase';
 import { uuid } from './lib/uuid';
 import { fetchAll } from './lib/fetchAll';
+import { isoStamp } from './lib/isoStamp';
+import { mergeReload } from './lib/mergeReload';
 import { createCompletionSync, patchCompletions, type SyncEvent, type SyncRow } from './lib/completionSync';
 import { createUrlCache } from './lib/urlCache';
 import { track } from './lib/track';
@@ -252,7 +254,7 @@ const toMessage = (r: Row): Message => ({
   id: r.id,
   childId: r.child_id,
   text: r.body ?? '',
-  at: r.created_at,
+  at: isoStamp(r.created_at),
   sender: r.sender,
   kind: r.kind,
   mediaPath: r.media_path ?? undefined,
@@ -338,18 +340,22 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
     if (next) setCompletions(next as Completions);
   }, []);
 
+  const messagesTicket = useRef(0);
   const loadMessages = useCallback(async (f: string) => {
+    const ticket = ++messagesTicket.current;
+    const initial = messagesRef.current;
     // Posta (oyundan çocuğun mesajları dahil) sayfa sayfa: tek istek 1000 satırda kesiliyor, eskiden yeniye sırada en yeni
     // mesajlar düşüyordu (fetchAll.ts). Sıra eskiden yeniye kalır; kimlik eşit zamanlı satırları ayırır.
     const { data, error } = await fetchAll<any>((from, to) =>
       supabase.from('messages').select('*').eq('family_id', f).order('created_at').order('id').range(from, to));
     if (!error && data) {
       const loaded = await withMediaUrls(data.map(toMessage));
-      if (fid.current !== f) return; // bu arada hesap değişti
-      setMessages((prev) => [
-        ...loaded,
-        ...prev.filter((m) => sendingIds.current.has(m.id) && !loaded.some((x) => x.id === m.id)),
-      ]);
+      if (fid.current !== f || ticket !== messagesTicket.current) return; // bu arada hesap değişti ya da yeni okuma başladı
+      // Okuma sürerken gelen ya da yazılan mesaj eski yanıtla silinmez
+      setMessages((prev) => {
+        const next = mergeReload(loaded, initial, prev);
+        return [...next, ...prev.filter((m) => sendingIds.current.has(m.id) && !next.some((x) => x.id === m.id))];
+      });
     }
   }, []);
 

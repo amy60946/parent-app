@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, radius } from '../theme';
 import { IconButton } from '../components/ui';
 import DateField from '../components/DateField';
+import FieldPair from '../components/FieldPair';
 import { Bar, Field, Footer, Radio, Scale, s as p } from '../components/TrainingParts';
 import { OTHER_CHOICE, RESPONSES, incidentError, noneError, reportIncident, reportable, useBehaviorDays, useTargetBehaviorsState } from '../lib/incidents';
 import { fromISO, todayISO } from '../dates';
@@ -182,10 +183,9 @@ export default function IncidentScreen({ navigation, route }: any) {
     const when = (
       <View style={{ gap: 6 }}>
         <Text style={p.label}>Olay tarihi</Text>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <View style={{ flex: 3 }}><DateField mode="date" value={date} onChange={(v) => v && setDate(v)} placeholder="Gün seç" maximumDate={new Date()} /></View>
-          <View style={{ flex: 2 }}><DateField mode="time" value={time} onChange={(v) => v && setTime(v)} placeholder="Saat" /></View>
-        </View>
+        <FieldPair firstStyle={{ flex: 3 }} secondStyle={{ flex: 2 }}
+          first={(open) => <DateField mode="date" value={date} onChange={(v) => v && setDate(v)} placeholder="Gün seç" maximumDate={new Date()} onOpenChange={open} />}
+          second={(open) => <DateField mode="time" value={time} onChange={(v) => v && setTime(v)} placeholder="Saat" onOpenChange={open} />} />
         {!!dateErr && <Text style={[p.tiny, { color: colors.danger }]}>{dateErr}</Text>}
       </View>
     );
