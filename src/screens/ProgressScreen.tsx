@@ -256,7 +256,6 @@ export default function ProgressScreen({ navigation, route }: any) {
 }
 
 const styles = StyleSheet.create({
-  abcMain: { flex: 1, flexDirection: 'row', gap: 8, height: 50, borderRadius: radius.pill, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   abcList: { flexDirection: 'row', gap: 10, height: 48, paddingHorizontal: 16, borderRadius: radius.md, backgroundColor: colors.card, alignItems: 'center', ...glass.card },
   safe: { flex: 1 },
   title: { fontSize: 17, fontWeight: '700', color: colors.text },
@@ -277,7 +276,6 @@ const styles = StyleSheet.create({
   nextText: { fontSize: 15, lineHeight: 21, color: colors.text },
   nextBtn: { alignSelf: 'flex-start', height: 44, paddingHorizontal: 18, borderRadius: radius.pill, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   nextBtnText: { fontSize: 15, fontWeight: '700', color: colors.onInk },
-  big: { fontSize: 18, fontWeight: '700', color: colors.text },
   dayKey: { fontSize: 12, color: colors.muted, textAlign: 'center' },
   cap: { fontSize: 11, color: colors.muted, marginTop: 2 },
   h: { fontSize: 13, fontWeight: '600', color: colors.text },

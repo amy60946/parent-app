@@ -449,7 +449,6 @@ const styles = StyleSheet.create({
   input: { letterSpacing: 0, backgroundColor: colors.inset, borderRadius: radius.sm, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: colors.text, minHeight: 64, textAlignVertical: 'top' },
   actions: { flexDirection: 'row', gap: 8, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, marginTop: 10 },
   action: { flex: 1, height: 56, borderRadius: radius.pill, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center', gap: 2 },
-  rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
   rowMainIn: { flexDirection: 'row', alignItems: 'center', gap: 12 }, // FadeTo (flex: 1) içinde
   undoBtn: { minWidth: 38, height: 38, paddingHorizontal: 12, borderRadius: 19, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
   undoText: { fontSize: 13, fontWeight: '700', color: colors.text },

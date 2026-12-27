@@ -64,7 +64,7 @@ async function fetchConfig(): Promise<Config | null> {
 const Ctx = createContext<Config>(empty);
 // Özellik bayrağı: sunucuda tanımlı değilse kapalı
 export const useFlag = (key: string) => useContext(Ctx).flags[key] === true;
-// Kanca dışında (ör. telefon bildirimine dokununca yönlendirme): son okunan ayar
+// Kanca dışında (mağaza bağlantısı): son okunan ayar
 let current: Config = empty;
 
 // Geri alınamayan işlemden önce bayrağı sunucudan taze okur; okunamazsa hata fırlatır (bilinmiyor ≠ kapalı).
@@ -75,16 +75,10 @@ export async function flagFresh(key: string): Promise<boolean> {
   if (error || !data) throw new Error('config');
   return (data as any).flags?.[key] === true;
 }
-export const flagOn = (key: string) => current.flags[key] === true;
-// İlk okuma bitti mi (başarılı ya da değil): soğuk açılışta bildirime dokunulunca bayraklar okunmadan yönlendirme yapılmasın
-let markLoaded: () => void = () => {};
-const loaded = new Promise<void>((r) => { markLoaded = r; });
-export const configLoaded = (ms = 3000) => Promise.race([loaded, new Promise<void>((r) => setTimeout(r, ms))]);
-
 export function ClientConfigProvider({ children }: { children: React.ReactNode }) {
   const [cfg, setCfg] = useState<Config>(empty);
   const [dismissed, setDismissed] = useState<string | null>(null);
-  const load = useCallback(() => { fetchConfig().then((c) => { if (c) { current = c; setCfg(c); } }).catch(() => {}).finally(() => markLoaded()); }, []);
+  const load = useCallback(() => { fetchConfig().then((c) => { if (c) { current = c; setCfg(c); } }).catch(() => {}); }, []);
   useEffect(() => {
     load();
     AsyncStorage.getItem(DISMISS_KEY).then(setDismissed).catch(() => {});

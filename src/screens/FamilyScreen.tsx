@@ -688,7 +688,6 @@ const styles = StyleSheet.create({
   mini: { fontSize: 17, fontWeight: '800' },
   abcRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: radius.md, backgroundColor: colors.card, ...glass.card },
   safe: { flex: 1 },
-  dot: { position: 'absolute', right: 1, top: 0, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.gold },
   plus: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   tabs: { flexDirection: 'row', justifyContent: 'center', gap: 36, paddingVertical: 4, flexShrink: 0 },
   h: { fontSize: 16, fontWeight: '700', color: colors.text },

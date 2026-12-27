@@ -119,7 +119,6 @@ const styles = StyleSheet.create({
   icon: { width: 84, height: 84, borderRadius: 42, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 22, fontWeight: '800', color: colors.text, textAlign: 'center' },
   text: { fontSize: 14, color: colors.muted },
-  cap: { fontSize: 12, color: colors.muted },
   h: { fontSize: 15, fontWeight: '700', color: colors.text },
   section: { fontSize: 13, fontWeight: '600', color: colors.muted, marginTop: 12 },
   link: { fontSize: 14, fontWeight: '600', color: colors.link },

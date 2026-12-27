@@ -524,31 +524,16 @@ export function PasswordChangeScreen({ navigation }: any) {
 
 const fairy = StyleSheet.create({
   content: { flex: 1, paddingHorizontal: 24, width: '100%', maxWidth: 560, alignSelf: 'center' },
-  brand: {
-    fontSize: 54, fontWeight: '800', color: '#FFE6A3', letterSpacing: 1,
-    textShadowColor: 'rgba(255,214,120,0.6)', textShadowRadius: 18, textShadowOffset: { width: 0, height: 0 },
-  },
-  tagline: { fontSize: 15, color: '#EDE6FF', marginTop: 6, opacity: 0.9 },
   card: {
     backgroundColor: PALETTE.scrim[0], borderRadius: 28, padding: 22,
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)',
   },
   cardTitle: { fontSize: 20, fontWeight: '800', color: colors.white, textAlign: 'center' },
-  boxes: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginTop: 18 },
-  box: {
-    width: 44, height: 56, borderRadius: 14, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.25)',
-  },
-  boxFilled: { backgroundColor: 'rgba(255,255,255,0.18)', borderColor: 'rgba(255,230,163,0.7)' },
-  boxFocus: { borderColor: PALETTE.amberEdge[0], borderWidth: 2 },
-  boxText: { fontSize: 26, fontWeight: '800', color: colors.white },
-  hidden: { position: 'absolute', width: 1, height: 1, opacity: 0 },
   cta: {
     height: 56, borderRadius: 18, backgroundColor: '#FFD36E', alignItems: 'center', justifyContent: 'center', marginTop: 20,
     shadowColor: '#FFD36E', shadowOpacity: 0.5, shadowRadius: 14, shadowOffset: { width: 0, height: 4 },
   },
   ctaText: { fontSize: 17, fontWeight: '800', color: '#3B2300' },
-  parent: { fontSize: 12, color: '#EDE6FF', opacity: 0.85, textAlign: 'center' },
 });
 
 export const styles = StyleSheet.create({

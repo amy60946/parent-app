@@ -6,7 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import './src/lib/webAlert';
 import { NavigationContainer, DefaultTheme, createNavigationContainerRef } from '@react-navigation/native';
 import { startTracking, trackScreen } from './src/lib/track';
-import { ClientConfigProvider, configLoaded } from './src/clientConfig';
+import { ClientConfigProvider } from './src/clientConfig';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -73,7 +73,6 @@ import { ParentTasksProvider } from './src/parentTasks';
 import { onNotificationTap, shouldAskPush } from './src/lib/notifications';
 import PushAsk from './src/components/PushAsk';
 import { canAskPushHere } from './src/lib/pushAsk';
-import { clearPendingInvite } from './src/lib/pendingInvite';
 import {
   LoginScreen, SignUpScreen, ForgotPasswordScreen, NewPasswordScreen, LinkConfirmScreen, EmailConfirmedScreen, PasswordChangeScreen, ChildHomeScreen, WelcomeScreen, ExpertAskScreen, ExpertCodeScreen,
 } from './src/screens/AuthScreens';
@@ -264,7 +263,6 @@ function Main() {
     };
     let fresh = false;
     (async () => {
-      clearPendingInvite(); // eski sürümün giriş ekranındaki kod kutusu kalktı; kod artık "Kodun var mı?" ekranında
       const [signedUp, show] = await Promise.all([takeJustSignedUp(), shouldShowOnboarding()]);
       fresh = (signedUp || show) && childCount.current === 0;
       if (show && childCount.current > 0) markOnboardingSeen();
@@ -305,14 +303,13 @@ function Main() {
     }
   };
   // Telefon bildirimine dokununca ilgili ekranı aç (uygulama kapalıyken açıldıysa da). Dokunuş hemen dinlenir, ekran ancak
-  // kurulum bitip gezinme kurulunca ve uzaktan ayar okununca açılır: önceden soğuk açılışta gezinme henüz yokken (açılış ekranı)
+  // kurulum bitip gezinme kurulunca açılır: önceden soğuk açılışta gezinme henüz yokken (açılış ekranı)
   // dokunuş düşüyor, uygulama yalnız ana ekranla açılıyordu (geri bildirim 7 Aralık 2026). Açık bir pencere varsa kapanınca açılır.
   const pendingTap = React.useRef<Record<string, any> | null>(null);
   const flushTap = React.useCallback(async () => {
     const data = pendingTap.current;
     if (!data || !ready || setupRef.current !== 'done') return;
     pendingTap.current = null;
-    await configLoaded();
     for (let i = 0; i < 20 && !navRef.isReady(); i++) await new Promise((res) => setTimeout(res, 150));
     if (!navRef.isReady()) return;
     // Yeri olmayan tür (ör. clinic_revoked, kaldırılan özellikler) bildirim listesini açar; dokunuş boşa gitmesin

@@ -14,7 +14,6 @@ import { cancelSessionReminderSync } from './sessions';
 // Çıkışta: bellekteki veri boşalır, yoldaki yanıtlar ve hatırlatma eşitlemesi eski hesaba yazılmaz
 const leaveAccount = () => { cacheOwner(null); cancelSessionReminderSync(); };
 import { errorText } from './errors';
-import { clearPendingInvite } from './pendingInvite';
 import { clearPendingClinicInvite } from './clinicInvite';
 import { socialText } from './socialAccount';
 import { noResponse } from './oneTimeFetch';
@@ -379,7 +378,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setSession(s);
       if (event === 'PASSWORD_RECOVERY') setRecovery(true);
       // Bekleyen davet kodları da silinir: aynı cihazda sonra giren hesap öncekinin kodunu kullanmasın (güvenlik denetimi 22 Kasım 2026)
-      if (event === 'SIGNED_OUT') { setRecovery(false); setPasswordChange(false); setConfirmedEmail(null); clearPendingInvite().catch(() => {}); clearPendingClinicInvite(); }
+      if (event === 'SIGNED_OUT') { setRecovery(false); setPasswordChange(false); setConfirmedEmail(null); clearPendingClinicInvite(); }
     });
     Linking.getInitialURL().then((url) => handleUrl(url, 'initial'));
     const sub = Linking.addEventListener('url', ({ url }) => handleUrl(url, 'event'));
