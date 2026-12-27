@@ -18,3 +18,13 @@ export function stateProps(s: AccessibilityState | undefined, role: Role = 'butt
   if (s.selected !== undefined && s.checked === undefined) out[role === 'radio' ? 'aria-checked' : role === 'tab' ? 'aria-selected' : 'aria-pressed'] = s.selected;
   return out;
 }
+
+// Web'de boşluk tuşu: react-native-web boşluğu yalnız role=button'da dinler; onay kutusu, seçenek, anahtar ve sekmede bir şey olmazdı
+if (Platform.OS === 'web' && typeof document !== 'undefined') {
+  document.addEventListener('keydown', (e) => {
+    const el = e.target as HTMLElement | null;
+    if (e.key !== ' ' || e.repeat || !/^(checkbox|radio|switch|tab)$/.test(el?.getAttribute?.('role') ?? '') || /^(INPUT|BUTTON)$/.test(el!.tagName)) return;
+    e.preventDefault(); // sayfa kaymasın
+    if (el!.getAttribute('aria-disabled') !== 'true') el!.click();
+  });
+}

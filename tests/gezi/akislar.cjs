@@ -9,8 +9,8 @@ const bekle = (p, ms = 500) => p.waitForTimeout(ms);
 // Görünen, en üstteki düğmeler
 const dugmeler = c ? c.dugmeler : (p) => p.evaluate(() => { const l = [...document.querySelectorAll('button,[role=button],[role=radio],[role=checkbox],[role=switch],[role=tab],[role=link],[tabindex="0"]')].filter((e) => { if (!e.checkVisibility() || (['INPUT', 'TEXTAREA'].includes(e.tagName) && e.type !== 'checkbox')) return false; const r = e.getBoundingClientRect(); if (r.width < 4) return false; const x = r.x + r.width / 2, y = r.y + r.height / 2; const t = document.elementFromPoint(x, y); return y > innerHeight || y < 0 || (t && (e.contains(t) || t.contains(e))); }); document.querySelectorAll('[data-a]').forEach((e) => e.removeAttribute('data-a')); return l.map((e, i) => { e.setAttribute('data-a', i); return { ad: (e.getAttribute('aria-label') || e.innerText).replace(/[\uE000-\uF8FF]/g, '').replace(/\s+/g, ' ').trim(), yazi: e.innerText.replace(/[\uE000-\uF8FF]/g, '').replace(/\s+/g, ' ').trim(), kapali: e.getAttribute('aria-disabled') === 'true' || e.disabled === true, rol: e.getAttribute('role') || 'button' }; }); });
 // Düğmeye adıyla (tam ya da RegExp) basar; yoksa ekrandaki düğmeleri söyleyerek durur. sira: aynı addan kaçıncı (-1 son)
-async function bas(p, ad, { sira = -1, ms = 500 } = {}) {
-  if (c) return c.bas(p, ad, { sira, ms });
+async function bas(p, ad, { sira = -1, ms = 500, uzun = false } = {}) { // uzun: basılı tutma
+  if (c) return c.bas(p, ad, { sira, ms, uzun });
   let l = await dugmeler(p); const uy = (x) => (ad instanceof RegExp ? ad.test(x.ad) || ad.test(x.yazi) : x.ad === ad || x.yazi === ad);
   if (!l.some(uy)) { // alt menünün ya da yüzen düğmenin altında kalmış olabilir: ortaya kaydırıp yeniden bak
     const r = ad instanceof RegExp ? [ad.source, ad.flags] : null;
@@ -21,7 +21,7 @@ async function bas(p, ad, { sira = -1, ms = 500 } = {}) {
   const k = l.map((x, i) => [x, i]).filter(([x]) => uy(x)); const s = k.at(sira);
   if (!s) throw new Error(`"${ad}" düğmesi yok. Ekranda: ${l.map((x) => x.ad.slice(0, 28)).join(' · ').slice(0, 700)}`);
   if (s[0].kapali) throw new Error(`"${ad}" düğmesi kapalı`);
-  await p.locator(`[data-a="${s[1]}"]`).click({ timeout: 4000 }); await bekle(p, ms);
+  await p.locator(`[data-a="${s[1]}"]`).click({ timeout: 4000, delay: uzun ? 900 : 0 }); await bekle(p, ms);
 }
 const yaz = c ? c.yaz : async (p, yer, deger) => { const k = p.getByPlaceholder(yer).or(p.getByLabel(yer)).locator('visible=true').and(p.locator('input,textarea')).last(); await k.fill(deger, { timeout: 4000 }); await bekle(p, 150); };
 // Yazıp klavyede hemen "return"e basmak (telefonda ekran arada yeniden çizilmez)

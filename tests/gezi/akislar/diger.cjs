@@ -16,9 +16,12 @@ module.exports = ({ akis, yerel, git, bas, yaz, yazGonder, bekle, esit, dogru, g
   module.exports.yuru = yuru;
   const bos = { veri: 'd.intake_answers = [];' }, izinli = { ...bos, yerel: { 'demo-intake-consent': '1' } };
 
+  const YENI = { veri: "d.children = []; d.tasks = []; d.task_assignments = []; d.completions = []; d.intake_answers = []; d.clinic_links = []; Object.assign(d.profiles.find((x) => x.id === 'demo-user'), { setup_completed_at: null, nickname: '' });" };
+
   // Dokuz hassas yanıt (src/lib/intakeConsentRule.ts) yalnız izin varken yazılır
   const HASSAS = /^child_(therapists|organizing|effort_avoid|waiting|rules_argue|tantrums|feelings|worry|transitions)$/;
   const anaEkran = (a) => a.some((x) => /Bugün, ana sayfa|^Tamam$/.test(x));
+  const SABAH = require('../../../src/data/routines.json').routines?.find((r) => r.id === 'morning').items.map((x) => x.time), kay = (s, dk) => { const [a, b] = s.split(':').map(Number), t = a * 60 + b + dk; return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
   const cocuk = (d, ad) => d.children.find((c) => c.name === ad);
 
   akis('tanışma: sorular, izin verilir, sonra geri alınır', async (p) => {
@@ -34,6 +37,12 @@ module.exports = ({ akis, yerel, git, bas, yaz, yazGonder, bekle, esit, dogru, g
     await git(p, 'Setup'); await bekle(p, 1200); await bas(p, 'Nazlı adını düzenle'); await yazGonder(p, /yeni ad/, 'Nazlıcan'); await bekle(p, 700); dogru(cocuk(await db(p), 'Nazlıcan'), 'klavyeden onay');
     await bas(p, 'Arven adını düzenle'); await yaz(p, /yeni ad/, 'Arvenim'); await bas(p, 'Devam', { ms: 900 }); dogru(cocuk(await db(p), 'Arvenim'), 'Devam yazılanı kaydetmeli');
   });
+  akis('kurulum: yeni aile, baştan sona', async (p) => {
+    await bekle(p, 1200); const var_ = (re) => (a) => a.some((x) => re.test(x)); await yuru(p, var_(/^Çocuğunu ekle$/), false); await bas(p, 'Çocuğunu ekle', { ms: 900 });
+    await yaz(p, 'Çocuğunun adı', 'Deniz'); await bas(p, 'Kaydet', { ms: 1200 }); await yuru(p, var_(/adını düzenle$/), false); await bas(p, /^Devam/, { ms: 700 });
+    for (let i = 0; i < 20 && !/Takma ad/.test(await metin(p)); i++) await bekle(p, 500); await yaz(p, 'Takma adın', 'Annesi'); await bas(p, "İleri", { ms: 900 }); await yuru(p, var_(/Bugün, ana sayfa|Rutin ekle|^Anladım$|^Tamam$|^Atla$/), false);
+    const d = await db(p); esit(d.children.map((c) => [c.name, c.family_id]), [['Deniz', 'demo-family']], 'çocuk'); const u = d.profiles.find((x) => x.id === 'demo-user'); esit(u.nickname, 'Annesi', 'takma ad'); dogru(u.setup_completed_at, 'kurulum bitti kaydı'); dogru(d.intake_answers.length > 8, `yalnız ${d.intake_answers.length} yanıt`);
+  }, YENI);
   akis('aile: profilini düzenle', async (p) => {
     await git(p, 'Tabs', { screen: 'Aile' }); await bekle(p, 1000); await bas(p, 'Profili düzenle', { ms: 700 }); await bas(p, 'Okti, Kaptan'); await yaz(p, 'Çocuğunun sana seslendiği ad', 'Annecik'); await bas(p, 'Kaydet', { ms: 1500 });
     const u = (await db(p)).profiles.find((x) => x.id === 'demo-user'); esit(u.nickname, 'Annecik', 'seslenilen ad'); esit(u.avatar, 'okti_baba_2', 'resim (Kaptan)');
@@ -44,6 +53,24 @@ module.exports = ({ akis, yerel, git, bas, yaz, yazGonder, bekle, esit, dogru, g
   });
   akis('bildirim listesi: tümü okundu', async (p) => {
     await git(p, 'Notifications'); await bekle(p, 900); dogru((await db(p)).notifications.some((n) => !n.read_at), 'okunmamış yok'); await bas(p, 'Tümü okundu', { ms: 1000 }); esit((await db(p)).notifications.filter((n) => n.user_id === 'demo-user' && !n.read_at).length, 0, 'okunmamış');
+  });
+
+  akis('bildirim listesi: basılı tutunca silinir', async (p) => {
+    await git(p, 'Notifications'); await bekle(p, 900); const once = (await db(p)).notifications.length; await bas(p, /^Nazlı mesaj gönderdi Çıkartma/, { uzun: true, ms: 1000 }); esit((await db(p)).notifications.length, once - 1, 'bildirim sayısı');
+  });
+  akis('hazır rutin: bütün saatler 30 dakika kayar', async (p) => {
+    const saatler = (d, once) => d.tasks.filter((t) => !once.has(t.id)).map((t) => t.reminder).sort(); const once = new Set((await db(p)).tasks.map((t) => t.id));
+    await git(p, 'Routine', { id: 'morning' }); await bekle(p, 1000);
+    await bas(p, 'Bütün saatleri 30 dakika ileri al'); await bas(p, 'Bütün saatleri 30 dakika ileri al'); await bas(p, 'Bütün saatleri 30 dakika geri al'); await bas(p, /^Rutini ekle/, { ms: 1500 });
+    const l = saatler(await db(p), once); esit(l.length, 6, 'adım sayısı'); esit(l, SABAH.map((x) => kay(x, 30)), 'saatler');
+  });
+  akis('şablon: kaydet, sonra kaldır', async (p) => {
+    await git(p, 'CreateTask'); await bekle(p, 1200); const ad = 'Akşam yemeğini hazırlamaya yardım et'; const say = async () => (await db(p)).saved_templates.filter((x) => x.saved !== false).length; const once = await say();
+    await bas(p, `Kaydet: ${ad}`, { ms: 900 }); esit(await say(), once + 1, 'kaydedildi'); const k = (await adlar(p)).find((x) => x.endsWith(ad) && x !== ad); await bas(p, k, { ms: 900 }); esit(await say(), once, 'kaldırıldı');
+  });
+  akis('uzman: önceki uzmanın kayıtlarını paylaş, durdur', async (p) => {
+    const say = async () => ((await db(p)).clinic_link_history || []).filter((x) => x.link_id === 'demo-link').length; await oneri(p); esit(await say(), 0, 'başta paylaşılmaz'); await bas(p, 'Önceki uzmanın kayıtlarını paylaş', { ms: 700 }); esit(await say(), 0, 'onaydan önce'); await bas(p, 'Onaylıyorum', { ms: 1200 }); esit(await say(), 1, 'onaydan sonra');
+    const k = (await adlar(p)).find((x) => /Önceki uzmanın kayıt/.test(x)); await bas(p, k, { ms: 700 }); const l = await adlar(p); const o = l.find((x) => /^(Durdur|Kaldır|Paylaşımı durdur|Kapat)$/.test(x)); if (await say()) await bas(p, o, { ms: 1100 }); esit(await say(), 0, 'durdurulunca');
   });
 
   /* ---------- uzmanın rutin önerileri ---------- */
