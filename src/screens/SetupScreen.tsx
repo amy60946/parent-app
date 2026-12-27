@@ -266,7 +266,7 @@ function CenterBody({ icon, title, text, primary, secondary, info, points, foot,
 
 function Cta({ label, onPress, busy, disabled, ghost }: Btn & { ghost?: boolean }) {
   return (
-    <Pressable onPress={() => { if (!ghost) tap(); onPress(); }} disabled={busy || disabled} accessibilityRole="button" {...stateProps({ disabled: !!(busy || disabled) })}
+    <Pressable needsOffscreenAlphaCompositing onPress={() => { if (!ghost) tap(); onPress(); }} disabled={busy || disabled} accessibilityRole="button" {...stateProps({ disabled: !!(busy || disabled) })}
       style={[ghost ? styles.ghost : styles.cta, (busy || disabled) && { opacity: 0.45 }]}>
       {busy ? <ActivityIndicator color={ghost ? colors.ink : colors.onCta} /> : <Text style={ghost ? styles.ghostText : styles.ctaText}>{label}</Text>}
     </Pressable>

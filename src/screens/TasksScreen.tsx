@@ -494,7 +494,7 @@ function TaskRow({ item, date, kids, completions, reasons, members, me, done, on
             ))}
           </View>
           {myPart && (
-            <Pressable onPress={() => { if (markable) { tap(); onDone(!myDone); } }} disabled={!markable} hitSlop={8}
+            <Pressable needsOffscreenAlphaCompositing onPress={() => { if (markable) { tap(); onDone(!myDone); } }} disabled={!markable} hitSlop={8}
               accessibilityRole="checkbox" {...stateProps({ checked: myDone, disabled: !markable })}
               accessibilityLabel={myDone ? 'Yaptım işaretini kaldır' : 'Yaptım'}
               style={[styles.myDone, myDone && styles.myDoneOn, !markable && { opacity: 0.35 }]}>

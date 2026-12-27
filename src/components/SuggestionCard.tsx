@@ -63,7 +63,7 @@ export default function SuggestionCard({ s, childName, onDecided }: { s: Suggest
         <Pressable style={[styles.ghost, { flex: 1 }]} disabled={busy} onPress={() => decide(false)} accessibilityRole="button">
           <Text style={{ color: colors.text, fontWeight: '600' }}>Şimdilik değil</Text>
         </Pressable>
-        <Pressable style={[styles.cta, { flex: 1 }, busy && { opacity: 0.6 }]} disabled={busy} onPress={() => { tap(); decide(true); }} accessibilityRole="button">
+        <Pressable needsOffscreenAlphaCompositing style={[styles.cta, { flex: 1 }, busy && { opacity: 0.6 }]} disabled={busy} onPress={() => { tap(); decide(true); }} accessibilityRole="button">
           <Text style={styles.ctaText}>Rutinlere ekle</Text>
         </Pressable>
       </View>

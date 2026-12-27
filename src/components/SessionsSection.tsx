@@ -157,7 +157,7 @@ export default function SessionsSection({ links, childName, highlight }: {
 
       {offers.map((s) => (
         <View key={s.id} style={[styles.card, styles.offer, highlight === s.id && styles.hl]}>
-          <Text style={[styles.kicker, styles.offerTag]}>Boşalan saat · {many ? childName(s.childId) : s.clinician}</Text>
+          <Text style={[styles.kicker, styles.offerTag]}>{`Boşalan saat · ${many ? childName(s.childId) : s.clinician}`.toLocaleUpperCase('tr-TR')}</Text>
           <Text style={styles.when}>{whenLabel(s.startsAt)}</Text>
           <Text style={styles.cap}>{[`${s.durationMin} dk`, s.kindLabel, placeLabel(s)].join(' · ')}</Text>
           {!!feeLabel(s) && <Text style={styles.cap}>{feeLabel(s)}</Text>}
@@ -182,7 +182,7 @@ export default function SessionsSection({ links, childName, highlight }: {
               <View key={s.id} style={[styles.card, styles.item, highlight === s.id && styles.hl]}>
                 <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
                   <View style={{ flex: 1, gap: 2 }}>
-                    {many && <Text style={styles.kicker}>{childName(s.childId)}</Text>}
+                    {many && <Text style={styles.kicker}>{childName(s.childId).toLocaleUpperCase('tr-TR')}</Text>}
                     <Text style={styles.when}>{whenLabel(s.startsAt)}</Text>
                     <Text style={styles.cap}>{[`${s.durationMin} dk`, s.kindLabel, placeLabel(s)].join(' · ')}</Text>
                     {!!feeLabel(s) && <Text style={styles.cap}>{feeLabel(s)}</Text>}
@@ -341,7 +341,7 @@ const styles = StyleSheet.create({
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 13 },
   rowTitle: { fontSize: 15, fontWeight: '600', color: colors.text },
-  kicker: { fontSize: 11, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.3 },
+  kicker: { fontSize: 11, fontWeight: '700', color: colors.muted, letterSpacing: 0.3 },
   when: { fontSize: 16, fontWeight: '700', color: colors.text },
   pastWhen: { fontSize: 14, fontWeight: '600', color: colors.text },
   cap: { fontSize: 12, lineHeight: 17, color: colors.muted },

@@ -134,7 +134,7 @@ export default function DeleteAccountScreen({ navigation }: any) {
         <Text style={styles.h}>Bu işlem geri alınamaz. Onaylamak için SİL yaz:</Text>
         <TextInput value={typed} onChangeText={setTyped} autoCapitalize="characters" placeholder="SİL" placeholderTextColor={colors.faint}
           style={styles.input} accessibilityLabel="Onay için SİL yaz" />
-        <Pressable onPress={confirm} disabled={!ok} style={[styles.cta, !ok && { opacity: 0.4 }]} accessibilityRole="button">
+        <Pressable needsOffscreenAlphaCompositing onPress={confirm} disabled={!ok} style={[styles.cta, !ok && { opacity: 0.4 }]} accessibilityRole="button">
           {busy ? <ActivityIndicator color={colors.white} /> : (
             <><Ionicons name="trash-outline" size={18} color={colors.white} /><Text style={styles.ctaText}>Hesabımı kalıcı olarak sil</Text></>
           )}
@@ -142,7 +142,7 @@ export default function DeleteAccountScreen({ navigation }: any) {
       </ScrollView>
       <Sheet visible={askPw} title="Hesabını silmek için şifreni gir" onClose={() => { if (!busy) setAskPw(false); }}
         footer={(
-          <Pressable onPress={() => { tap(); del(); }} disabled={!pw || busy} style={[styles.cta, { marginTop: 12 }, (!pw || busy) && { opacity: 0.4 }]} accessibilityRole="button">
+          <Pressable needsOffscreenAlphaCompositing onPress={() => { tap(); del(); }} disabled={!pw || busy} style={[styles.cta, { marginTop: 12 }, (!pw || busy) && { opacity: 0.4 }]} accessibilityRole="button">
             {busy ? <ActivityIndicator color={colors.white} /> : <Text style={styles.ctaText}>Hesabımı sil</Text>}
           </Pressable>
         )}>

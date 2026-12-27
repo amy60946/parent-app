@@ -164,7 +164,7 @@ export default function RoutineScreen({ navigation, route }: any) {
         </View>
       </ScrollView>
       <View style={styles.bottom}>
-        <Pressable onPress={add} style={[styles.cta, (!count || !kids.length) && { opacity: 0.5 }]} accessibilityRole="button">
+        <Pressable needsOffscreenAlphaCompositing onPress={add} style={[styles.cta, (!count || !kids.length) && { opacity: 0.5 }]} accessibilityRole="button">
           <Text style={styles.ctaText}>Rutini ekle · {count} adım</Text>
         </Pressable>
       </View>

@@ -152,11 +152,11 @@ export default function ProgressScreen({ navigation, route }: any) {
         <>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Text style={[styles.title, { flex: 1 }]}>{genitive(child.name)} haftası</Text>
-          <Pressable onPress={() => moveWeek(-1)} disabled={week <= -WEEKS_BACK} hitSlop={8}
+          <Pressable needsOffscreenAlphaCompositing onPress={() => moveWeek(-1)} disabled={week <= -WEEKS_BACK} hitSlop={8}
             style={[styles.weekBtn, week <= -WEEKS_BACK && { opacity: 0.35 }]} accessibilityRole="button" accessibilityLabel="Önceki hafta">
             <Ionicons name="chevron-back" size={18} color={colors.ink} />
           </Pressable>
-          <Pressable onPress={() => moveWeek(1)} disabled={week >= 0} hitSlop={8}
+          <Pressable needsOffscreenAlphaCompositing onPress={() => moveWeek(1)} disabled={week >= 0} hitSlop={8}
             style={[styles.weekBtn, week >= 0 && { opacity: 0.35 }]} accessibilityRole="button" accessibilityLabel="Sonraki hafta">
             <Ionicons name="chevron-forward" size={18} color={colors.ink} />
           </Pressable>

@@ -346,7 +346,7 @@ function EditButtons({ onCancel, onSave, busy, disabled }: { onCancel: () => voi
       <Pressable onPress={onCancel} style={[styles.editBtn, { backgroundColor: colors.inset }]} accessibilityRole="button">
         <Text style={{ fontSize: 15, fontWeight: '600', color: colors.text }}>Vazgeç</Text>
       </Pressable>
-      <Pressable onPress={() => { tap(); onSave(); }} disabled={busy || disabled} style={[styles.editBtn, { backgroundColor: colors.ink }, (busy || disabled) && { opacity: 0.45 }]} accessibilityRole="button">
+      <Pressable needsOffscreenAlphaCompositing onPress={() => { tap(); onSave(); }} disabled={busy || disabled} style={[styles.editBtn, { backgroundColor: colors.ink }, (busy || disabled) && { opacity: 0.45 }]} accessibilityRole="button">
         {busy ? <ActivityIndicator color={colors.onInk} /> : <Text style={{ fontSize: 15, fontWeight: '700', color: colors.onInk }}>Kaydet</Text>}
       </Pressable>
     </View>
@@ -628,7 +628,7 @@ function AddSheet({ visible, onClose }: { visible: boolean; onClose: () => void 
             <Text style={[styles.cap, { marginBottom: 6 }]}>Oyundaki yaş grubu</Text>
             <AgeBandPicker value={band ?? undefined} birthday={birthday} onChange={setBand} />
           </View>
-          <Pressable style={[styles.cta, { backgroundColor: colors.cta }, busy && { opacity: 0.6 }]} disabled={busy} onPress={() => { tap(); once('save', save); }}><Text style={[styles.ctaText, { color: colors.onCta }]}>Çocuğu ekle</Text></Pressable>
+          <Pressable needsOffscreenAlphaCompositing style={[styles.cta, { backgroundColor: colors.cta }, busy && { opacity: 0.6 }]} disabled={busy} onPress={() => { tap(); once('save', save); }}><Text style={[styles.ctaText, { color: colors.onCta }]}>Çocuğu ekle</Text></Pressable>
           {/* Veli beyanı satırı kaldırıldı (kullanıcı kararı 3 Kasım 2026): beyan Kullanım Koşulları'nda (hukuk/50 §1.4) */}
         </>
       ) : (
@@ -640,7 +640,7 @@ function AddSheet({ visible, onClose }: { visible: boolean; onClose: () => void 
           {code ? (
             <CodeBox code={code} busy={busy} onRenew={invite} shareText={`Moyo'ya katılmak için davet kodun: ${code.code}\nKayıttan sonra açılan "Kodun var mı?" ekranına ya da Aile > Hesap > Kod gir bölümüne yaz. Kod 15 dakika geçerli.`} />
           ) : (
-            <Pressable
+            <Pressable needsOffscreenAlphaCompositing
               style={[styles.cta, { backgroundColor: colors.cta }, busy && { opacity: 0.6 }]}
               disabled={busy}
               onPress={() => { tap(); invite(); }}

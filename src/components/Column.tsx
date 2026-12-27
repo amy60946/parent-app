@@ -1,5 +1,6 @@
 import React from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { pageBg } from '../theme';
 import ScreenGuard from './ScreenGuard';
 
@@ -20,8 +21,11 @@ export default function Column({ children, max = COLUMN }: { children: React.Rea
 // Gezinme düzeni (screenLayout): ekran adına göre sütun genişliği ve zemin; FULL ekranlar tam genişlik (kendi düzenleri var)
 const FULL = new Set(['Tabs', 'Welcome']); // Tabs: sekme çubuğu tam genişlik, sekmeler kendi sütununda
 const WIDE = new Set(['Ben', 'RoutineChart']);
-export function columnLayout({ route, children }: { route: { name: string }; children: React.ReactElement }) {
-  const screen = <ScreenGuard name={route.name}>{children}</ScreenGuard>; // ekran hata verirse yalnız o ekran durur
+// iOS'ta pencere olarak açılan ekran (presentation) kendi güvenli alanını ölçer: ölçmezse üst boşluk 0 kalıyor, içerik saatin
+// ve çentiğin altına giriyordu (Cihaz kurulumu; 27 Aralık 2026, iPhone 17)
+export function columnLayout({ route, options, children }: { route: { name: string }; options?: object; children: React.ReactElement }) {
+  const guard = <ScreenGuard name={route.name}>{children}</ScreenGuard>; // ekran hata verirse yalnız o ekran durur
+  const screen = Platform.OS === 'ios' && (options as { presentation?: string } | undefined)?.presentation ? <SafeAreaProvider>{guard}</SafeAreaProvider> : guard;
   if (FULL.has(route.name)) return screen;
   return <Column max={WIDE.has(route.name) ? WIDE_COLUMN : COLUMN}>{screen}</Column>;
 }

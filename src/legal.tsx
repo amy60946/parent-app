@@ -89,7 +89,7 @@ function ChildConsent({ visible, name, docs, onDone, onDismiss }: {
               <Text style={styles.link} onPress={() => setDoc('aydinlatma-cocuk')}>Aydınlatma</Text>
             </Text>
           </Pressable>
-          <Pressable onPress={accept} disabled={!on || busy} style={[styles.cta, (!on || busy) && { opacity: 0.45 }]} accessibilityRole="button">
+          <Pressable needsOffscreenAlphaCompositing onPress={accept} disabled={!on || busy} style={[styles.cta, (!on || busy) && { opacity: 0.45 }]} accessibilityRole="button">
             {busy ? <ActivityIndicator color={colors.onCta} /> : <Text style={styles.ctaText}>Kabul et ve devam et</Text>}
           </Pressable>
           <Pressable onPress={() => onDone(false)} hitSlop={8} accessibilityRole="button"><Text style={styles.cancel}>Vazgeç</Text></Pressable>

@@ -40,7 +40,7 @@ export default function SocialSignIn() {
           buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE} buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK} />
       )}
       {on.google && (
-        <Pressable onPress={() => run(() => signInWithGoogle())} disabled={busy} style={[styles.btn, busy && { opacity: 0.7 }]} accessibilityRole="button"
+        <Pressable needsOffscreenAlphaCompositing onPress={() => run(() => signInWithGoogle())} disabled={busy} style={[styles.btn, busy && { opacity: 0.7 }]} accessibilityRole="button"
           {...stateProps({ disabled: busy })} accessibilityLabel="Google ile devam et">
           {busy ? <ActivityIndicator color="#1F1F1F" /> : <><GoogleLogo /><Text style={styles.text}>Google ile devam et</Text></>}
         </Pressable>

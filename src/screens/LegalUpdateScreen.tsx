@@ -88,7 +88,7 @@ export default function LegalUpdateScreen({ navigation, route }: any) {
             <Text style={styles.cap}>Verilerinin nasıl işlendiği: <Links docs={notices} /></Text>
           )}
 
-          <Pressable onPress={() => { tap(); done(); }} disabled={!all || busy} style={[styles.cta, (!all || busy) && { opacity: 0.45 }]} accessibilityRole="button">
+          <Pressable needsOffscreenAlphaCompositing onPress={() => { tap(); done(); }} disabled={!all || busy} style={[styles.cta, (!all || busy) && { opacity: 0.45 }]} accessibilityRole="button">
             {busy ? <ActivityIndicator color={colors.onCta} /> : <Text style={styles.ctaText}>Devam et</Text>}
           </Pressable>
           <Text style={[styles.cap, { textAlign: 'center' }]}>

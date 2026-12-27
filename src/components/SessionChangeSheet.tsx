@@ -110,7 +110,7 @@ export default function SessionChangeSheet({ session, onClose, onDone }: {
           {busy ? <ActivityIndicator color={colors.onCta} /> : <Text style={styles.btnText}>Öneriyi uzmanıma gönder</Text>}
         </Pressable>
       ) : (
-        <Pressable onPress={cancel} disabled={busy} style={[styles.btn, styles.btnDanger, busy && { opacity: 0.6 }]} accessibilityRole="button">
+        <Pressable needsOffscreenAlphaCompositing onPress={cancel} disabled={busy} style={[styles.btn, styles.btnDanger, busy && { opacity: 0.6 }]} accessibilityRole="button">
           {busy ? <ActivityIndicator color={colors.danger} /> : <Text style={[styles.btnText, { color: colors.danger }]}>Randevuyu iptal et</Text>}
         </Pressable>
       )}
@@ -187,7 +187,7 @@ function Choice({ on, disabled, danger, onPress, title, text }: {
   on: boolean; disabled?: boolean; danger?: boolean; onPress: () => void; title: string; text: string;
 }) {
   return (
-    <Pressable onPress={() => { if (!on) tick(); onPress(); }} disabled={disabled} style={[styles.choice, on && styles.choiceOn, disabled && { opacity: 0.45 }]}
+    <Pressable needsOffscreenAlphaCompositing onPress={() => { if (!on) tick(); onPress(); }} disabled={disabled} style={[styles.choice, on && styles.choiceOn, disabled && { opacity: 0.45 }]}
       accessibilityRole="radio" {...stateProps({ checked: on, disabled: !!disabled })}>
       <View style={[styles.dot, on && styles.dotOn]}>{on && <View style={styles.dotIn} />}</View>
       <View style={{ flex: 1, gap: 2 }}>

@@ -48,7 +48,7 @@ async function ekranaGit(p, e) {
   if (e.kapat) { await p.getByText(e.kapat, { exact: true }).last().click({ timeout: 1200 }).catch(() => {}); await p.waitForTimeout(500); }
 }
 (async () => {
-  fs.mkdirSync(CIKTI, { recursive: true }); const b = await tarayici(); const depo = await temizHal(b); const farklar = []; let n = 0;
+  fs.mkdirSync(CIKTI, { recursive: true }); const b = await tarayici(); const depo = await temizHal(b); const farklar = []; let n = 0, pay = 0;
   const isler = [];
   for (const e of EKRANLAR.filter((x) => !EKRAN || (x.ad || x.ekran) === EKRAN)) for (const boy of boylar) isler.push({ e, boy });
   const kol = async () => {
@@ -60,7 +60,11 @@ async function ekranaGit(p, e) {
         const ad2 = `${ad}-${boy}`.replace(/[^\wğüşıöçĞÜŞİÖÇ-]+/g, '_');
         const foto = []; for (const [i, p] of cift.entries()) foto.push(await p.screenshot({ path: path.join(CIKTI, `${ad2}.${i ? 'sonra' : 'once'}.png`), animations: 'disabled' }));
         const px = await piksel(b, foto[0], foto[1]); n++; const f = fark(y[0].split('\n'), y[1].split('\n')); const g = fark(d[0], d[1]);
-        if (y[0] !== y[1] || d[0].join() !== d[1].join() || px || cift[1].hatalar.length) farklar.push({ ad, boy, px, yazi: f, dugme: g, hata: cift[1].hatalar });
+        if (y[0] !== y[1] || d[0].join() !== d[1].join() || px || cift[1].hatalar.length) {
+          // Aynı fark eski sürümü kendisiyle karşılaştırınca da çıkıyorsa (uzun listenin çizim sırası gibi) sürümden değildir
+          const q = await sayfa(b, ONCE, depo, BOYLAR[boy]); await ekranaGit(q, e); const yq = await yazi(q), dq = await dugmeler(q), fq = await q.screenshot({ animations: 'disabled' }); await q.context().close();
+          if (cift[1].hatalar.length || yq !== y[1] || dq.join() !== d[1].join() || await piksel(b, fq, foto[1])) farklar.push({ ad, boy, px, yazi: f, dugme: g, hata: cift[1].hatalar }); else pay++;
+        }
         for (const p of cift) await p.context().close(); continue;
       }
       for (const p of cift) await p.context().close();
@@ -68,11 +72,17 @@ async function ekranaGit(p, e) {
       for (let i = 0; i < d[0].length; i++) {
         const kalip = d[0][i].replace(/\d+/g, '#'); if (gorulen.has(kalip) || m >= 45) continue; gorulen.add(kalip); m++;
         const j = d[1].indexOf(d[0][i]); if (j < 0) { farklar.push({ ad, boy, dugme: d[0][i], sorun: 'sonra yok' }); continue; }
-        const son = [];
-        for (const [k, html] of [ONCE, SONRA].entries()) {
-          const p = await sayfa(b, html, depo, BOYLAR[boy]); await ekranaGit(p, e); await dugmeler(p); const once = (await cagrilar(p)).length;
-          const h = await p.locator(`[data-k="${k ? j : i}"]`).click({ timeout: 2500 }).then(() => null, (x) => x.message.split('\n')[0].slice(0, 90)); await p.waitForTimeout(900);
-          son.push({ y: await yazi(p), c: ozetCagri((await cagrilar(p)).slice(once)), h, x: p.hatalar }); await p.context().close();
+        // Fark çıkarsa bir kez daha, yazının durulması beklenerek denenir (uzun listeler parça parça çizilir)
+        let son;
+        for (const sabirli of [false, true]) {
+          son = [];
+          for (const [k, html] of [ONCE, SONRA].entries()) {
+            const p = await sayfa(b, html, depo, BOYLAR[boy]); await ekranaGit(p, e); await dugmeler(p); const once = (await cagrilar(p)).length;
+            const h = await p.locator(`[data-k="${k ? j : i}"]`).click({ timeout: 2500 }).then(() => null, (x) => x.message.split('\n')[0].slice(0, 90)); await p.waitForTimeout(900);
+            let y = await yazi(p); if (sabirli) for (let t = 0; t < 12; t++) { await p.waitForTimeout(700); const y2 = await yazi(p); if (y2 === y && t > 3) break; y = y2; }
+            son.push({ y, c: ozetCagri((await cagrilar(p)).slice(once)), h, x: p.hatalar }); await p.context().close();
+          }
+          if (son[0].y === son[1].y && son[0].c.join() === son[1].c.join() && son[0].h === son[1].h && !son[1].x.length) break;
         }
         n++; const [A, B] = son;
         if (A.y !== B.y || A.c.join() !== B.c.join() || A.h !== B.h || B.x.length) farklar.push({ ad, boy, dugme: d[0][i], yazi: fark(A.y.split('\n'), B.y.split('\n')), cagri: fark(A.c, B.c), basma: [A.h, B.h], hata: B.x });
@@ -82,6 +92,6 @@ async function ekranaGit(p, e) {
   };
   await Promise.all(Array.from({ length: +KOL }, kol)); await b.close();
   fs.writeFileSync(path.join(CIKTI, 'farklar.json'), JSON.stringify({ n, kalan: 0, farklar }, null, 1));
-  console.log(`${n} karşılaştırma, ${farklar.length} fark`); for (const f of farklar.slice(0, 40)) console.log(JSON.stringify(f).slice(0, 420));
+  console.log(`${n} karşılaştırma, ${farklar.length} fark${pay ? `, ${pay} ölçüm payı (eski sürüm kendisiyle de böyle)` : ''}`); for (const f of farklar.slice(0, 40)) console.log(JSON.stringify(f).slice(0, 420));
   process.exit(farklar.length ? 1 : 0);
 })();

@@ -101,7 +101,7 @@ export function IntakeConsentSheet({ visible, onClose }: { visible: boolean; onC
               </Text>
             </View>
             {!!g && (
-              <Pressable onPress={() => ask(c.id, c.name)} disabled={busy !== null} accessibilityRole="button" accessibilityLabel={`${c.name} için izni geri al`} style={[styles.withdraw, busy === c.id && { opacity: 0.45 }]}>
+              <Pressable needsOffscreenAlphaCompositing onPress={() => ask(c.id, c.name)} disabled={busy !== null} accessibilityRole="button" accessibilityLabel={`${c.name} için izni geri al`} style={[styles.withdraw, busy === c.id && { opacity: 0.45 }]}>
                 <Text style={{ fontSize: 14, fontWeight: '700', color: colors.text }}>Geri al</Text>
               </Pressable>
             )}

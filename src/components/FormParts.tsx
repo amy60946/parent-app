@@ -18,7 +18,7 @@ export function Footer({ back, onBack, next, onNext, disabled, busy }: {
       {!!back && onBack && (
         <Pressable onPress={onBack} style={s.ghost} accessibilityRole="button"><Text style={s.ghostText}>{back}</Text></Pressable>
       )}
-      <Pressable onPress={() => { tap(); onNext(); }} disabled={disabled || busy} style={[s.primary, { flex: 1 }, (disabled || busy) && { opacity: 0.45 }]}
+      <Pressable needsOffscreenAlphaCompositing onPress={() => { tap(); onNext(); }} disabled={disabled || busy} style={[s.primary, { flex: 1 }, (disabled || busy) && { opacity: 0.45 }]}
         accessibilityRole="button" {...stateProps({ disabled: !!disabled || !!busy })}>
         {busy ? <ActivityIndicator color={colors.onCta} /> : <Text style={s.primaryText}>{next}</Text>}
       </Pressable>

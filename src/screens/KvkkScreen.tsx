@@ -98,7 +98,7 @@ export default function KvkkScreen({ navigation, route }: any) {
             <Text style={[styles.cap, { alignSelf: 'flex-end' }]}>{detail.length}/{MAX}</Text>
           </View>
           <Text style={styles.cap}>Başvurun hesabına bağlıdır; kimliğini ayrıca kanıtlaman gerekmez. Bazı taleplerde e-posta adresine bir doğrulama bağlantısı gönderebiliriz.</Text>
-          <Pressable onPress={() => { tap(); send(); }} disabled={!can} style={[styles.cta, !can && { opacity: 0.45 }]} accessibilityRole="button">
+          <Pressable needsOffscreenAlphaCompositing onPress={() => { tap(); send(); }} disabled={!can} style={[styles.cta, !can && { opacity: 0.45 }]} accessibilityRole="button">
             {busy ? <ActivityIndicator color={colors.onCta} /> : <Text style={styles.ctaText}>Başvuruyu gönder</Text>}
           </Pressable>
         </ScrollView>

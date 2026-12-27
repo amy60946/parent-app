@@ -521,7 +521,7 @@ function SuggestionsModal({ visible, rewards, onClose, onAdd, onCustom, tip }: {
         <ScrollView contentContainerStyle={{ padding: 16, gap: 6, paddingBottom: 32 }} keyboardShouldPersistTaps="handled">
           {groups.map((g) => (
             <View key={g} style={{ gap: 6 }}>
-              <Text style={styles.groupTitle}>{groupLabel[g]}{g === 'exchange' ? ' · Güneş Taşı karşılığı süre ya da harçlık' : ''}</Text>
+              <Text style={styles.groupTitle}>{`${groupLabel[g]}${g === 'exchange' ? ' · Güneş Taşı karşılığı süre ya da harçlık' : ''}`.toLocaleUpperCase('tr-TR')}</Text>
               <Card style={{ padding: 0, overflow: 'hidden', marginBottom: 8 }}>
                 {list.filter((t) => t.group === g).map((t, i) => (
                   <View key={t.title} style={[styles.row, i > 0 && styles.sep]}>
@@ -855,7 +855,7 @@ function DeductSheet({ childId, kids, balances: bal, moves, onClose, onDeduct }:
         )}
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Pressable onPress={onClose} style={[styles.btn, { flex: 1, backgroundColor: colors.inset }]}><Text style={[styles.btnText, { color: colors.text }]}>Vazgeç</Text></Pressable>
-          <Pressable onPress={() => { tap(); submit(); }} disabled={!id || b < n} style={[styles.btn, { flex: 2, backgroundColor: colors.danger }, (!id || b < n) && { opacity: 0.45 }]}>
+          <Pressable needsOffscreenAlphaCompositing onPress={() => { tap(); submit(); }} disabled={!id || b < n} style={[styles.btn, { flex: 2, backgroundColor: colors.danger }, (!id || b < n) && { opacity: 0.45 }]}>
             <Text style={[styles.btnText, { color: colors.white }]}>{b < n ? 'Bakiye yetersiz' : `${n} Güneş Taşı düşür`}</Text>
           </Pressable>
         </View>
@@ -977,7 +977,7 @@ const styles = StyleSheet.create({
   btn: { height: 52, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   btnText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
   search: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.card, borderRadius: 12, paddingHorizontal: 12 },
-  groupTitle: { fontSize: 12, fontWeight: '700', color: colors.muted, letterSpacing: 0.5, textTransform: 'uppercase', marginTop: 6 },
+  groupTitle: { fontSize: 12, fontWeight: '700', color: colors.muted, letterSpacing: 0.5, marginTop: 6 },
   added: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 36, paddingHorizontal: 12, borderRadius: 18, backgroundColor: colors.okBg },
   addBtn: { height: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1, borderColor: 'transparent', backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
   info: { backgroundColor: colors.inset, borderRadius: radius.sm, padding: 12 },

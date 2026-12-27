@@ -18,7 +18,7 @@ export default function ShiftTimes({ label, sub, can, onShift }: {
       {[-SHIFT_MIN, SHIFT_MIN].map((min) => {
         const off = !can(min);
         return (
-          <Pressable key={min} disabled={off} onPress={() => { tick(); onShift(min); }} hitSlop={{ top: 6, bottom: 6 }} style={[styles.btn, off && { opacity: 0.4 }]}
+          <Pressable needsOffscreenAlphaCompositing key={min} disabled={off} onPress={() => { tick(); onShift(min); }} hitSlop={{ top: 6, bottom: 6 }} style={[styles.btn, off && { opacity: 0.4 }]}
             accessibilityRole="button" {...stateProps({ disabled: off })} accessibilityLabel={`Bütün saatleri ${SHIFT_MIN} dakika ${min < 0 ? 'geri' : 'ileri'} al`}>
             <Text style={styles.btnText}>{min < 0 ? '−' : '+'}{SHIFT_MIN} dk</Text>
           </Pressable>

@@ -41,7 +41,7 @@ export function CodeBox({ code, shareText, onRenew, busy, qr }: { code: IssuedCo
       {expired ? (
         <View style={{ gap: 8 }}>
           <Text style={{ fontSize: 13, fontWeight: '600', color: colors.danger }}>Kodun süresi doldu. Kullanmak için yeni kod al.</Text>
-          <Pressable style={[styles.cta, busy && { opacity: 0.6 }]} disabled={busy} onPress={() => { tap(); onRenew(); }} accessibilityLabel="Yeni kod al">
+          <Pressable needsOffscreenAlphaCompositing style={[styles.cta, busy && { opacity: 0.6 }]} disabled={busy} onPress={() => { tap(); onRenew(); }} accessibilityLabel="Yeni kod al">
             {busy ? <ActivityIndicator color={colors.onInk} /> : <Text style={styles.ctaText}>Yeni kod al</Text>}
           </Pressable>
         </View>

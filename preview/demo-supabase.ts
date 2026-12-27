@@ -413,6 +413,8 @@ class Query implements PromiseLike<{ data: any; error: Err; count?: number }> {
   private head = false;
   private conflict?: string[];
   private rng?: [number, number];
+  private sira: [string, boolean][] = [];
+  private en?: number;
 
   constructor(private table: string) {}
 
@@ -425,14 +427,15 @@ class Query implements PromiseLike<{ data: any; error: Err; count?: number }> {
   is(k: string, v: any) { this.filters.push((r) => (v === null ? r[k] == null : r[k] === v)); return this; }
   gte(k: string, v: any) { this.filters.push((r) => String(r[k] ?? '') >= String(v)); return this; }
   lte(k: string, v: any) { this.filters.push((r) => String(r[k] ?? '') <= String(v)); return this; }
-  limit() { return this; }
+  limit(n: number) { this.en = n; return this; }
   not(k: string, op: string, list: string | null) {
     if (op === 'is') { this.filters.push((r) => r[k] != null); return this; } // .not(k, 'is', null)
     const vals = String(list).replace(/[()]/g, '').split(',');
     this.filters.push((r) => !vals.includes(String(r[k])));
     return this;
   }
-  order() { return this; }
+  // Gerçek sunucudaki gibi sıralar: sıralanmamış okuma önizlemede de belli olsun
+  order(k: string, o?: { ascending?: boolean }) { this.sira.push([k, o?.ascending !== false]); return this; }
   range(from: number, to: number) { this.rng = [from, to]; return this; } // sayfa sayfa okuma (lib/fetchAll)
   maybeSingle() { this.one = true; return this; }
   insert(p: any) { this.op = 'insert'; this.payload = p; return this; }
@@ -449,10 +452,13 @@ class Query implements PromiseLike<{ data: any; error: Err; count?: number }> {
       if (this.table === 'tasks' && this.cols.includes('task_assignments(')) {
         out = out.map((t) => ({ ...t, task_assignments: db.task_assignments.filter((a: Row) => a.task_id === t.id) }));
       }
-      out.sort((a, b) => String(a.created_at ?? '').localeCompare(String(b.created_at ?? '')));
+      const sira = this.sira.length ? this.sira : [['created_at', true] as [string, boolean]];
+      const kiyas = (x: any, y: any) => (typeof x === 'number' && typeof y === 'number' ? x - y : String(x ?? '') < String(y ?? '') ? -1 : String(x ?? '') > String(y ?? '') ? 1 : 0);
+      out.sort((a, b) => { for (const [k, artan] of sira) { const c = kiyas(a[k], b[k]); if (c) return artan ? c : -c; } return 0; });
       if (this.head) return { data: null, error: null, count: out.length };
       const count = out.length;
       if (this.rng) out = out.slice(this.rng[0], this.rng[1] + 1);
+      if (this.en !== undefined) out = out.slice(0, this.en);
       return { data: this.one ? out[0] ?? null : out, error: null, count };
     }
     if ((this.op === 'insert') && ['tasks', 'children', 'rewards', 'messages', 'abc_events'].includes(this.table)) {

@@ -118,7 +118,7 @@ export default function RoutinePackCard({ items, childName, onDecided, highlight
           <Pressable style={[styles.ghost, { flex: 1 }]} onPress={() => { setEdit(false); setRepeat('as'); setOn(Object.fromEntries(list.map((s) => [s.id, true]))); }} accessibilityRole="button">
             <Text style={styles.ghostText}>Vazgeç</Text>
           </Pressable>
-          <Pressable style={[styles.cta, { flex: 1.4 }, !kept.length && { opacity: 0.45 }]} onPress={add} accessibilityRole="button">
+          <Pressable needsOffscreenAlphaCompositing style={[styles.cta, { flex: 1.4 }, !kept.length && { opacity: 0.45 }]} onPress={add} accessibilityRole="button">
             <Text style={styles.ctaText}>{kept.length} adımı ekle</Text>
           </Pressable>
         </View>

@@ -82,7 +82,7 @@ export default function CodeEntry({ onResult, autoFocus }: { onResult: (r: CodeR
         style={[styles.input, !!error && { borderColor: colors.danger }]}
       />
       {!!error && <Text style={{ fontSize: 13, color: colors.danger }}>{error}</Text>}
-      <Pressable style={[styles.cta, (busy || code.length !== 6) && { opacity: 0.5 }]} disabled={busy} onPress={() => { tap(); submit(); }} accessibilityRole="button">
+      <Pressable needsOffscreenAlphaCompositing style={[styles.cta, (busy || code.length !== 6) && { opacity: 0.5 }]} disabled={busy} onPress={() => { tap(); submit(); }} accessibilityRole="button">
         {busy ? <ActivityIndicator color={colors.onInk} /> : <Text style={styles.ctaText}>Devam</Text>}
       </Pressable>
     </View>

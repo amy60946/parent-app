@@ -312,7 +312,7 @@ function AbcForm({ onDone, defaultChild, links }: { onDone: () => void; defaultC
         <Text style={[styles.cap, { marginTop: 4 }]}>1 hafif · 5 çok zor</Text>
       </View>
 
-      <Pressable style={[styles.cta, busy && { opacity: 0.6 }]} disabled={busy} onPress={() => { tap(); save(); }}>
+      <Pressable needsOffscreenAlphaCompositing style={[styles.cta, busy && { opacity: 0.6 }]} disabled={busy} onPress={() => { tap(); save(); }}>
         {busy ? <ActivityIndicator color={colors.onCta} /> : <Text style={styles.ctaText}>Kaydet</Text>}
       </Pressable>
       {/* Acil durum notu kullanıcı isteğiyle kalktı (24 Kasım 2026, hukuk/50 §9); kayıt onay satırı değişmedi */}

@@ -255,11 +255,11 @@ export default function ReviewScreen({ navigation, route }: any) {
                 </Pressable>
                 </FadeTo>
                 {approved ? (
-                  <Pressable onPress={() => undo(x)} disabled={!undoOn} style={[styles.undoBtn, !undoOn && { opacity: 0.4 }]} accessibilityRole="button" accessibilityLabel={`${x.task.title} onayını geri al`} {...stateProps({ disabled: !undoOn })} hitSlop={6}>
+                  <Pressable needsOffscreenAlphaCompositing onPress={() => undo(x)} disabled={!undoOn} style={[styles.undoBtn, !undoOn && { opacity: 0.4 }]} accessibilityRole="button" accessibilityLabel={`${x.task.title} onayını geri al`} {...stateProps({ disabled: !undoOn })} hitSlop={6}>
                     <Text style={styles.undoText}>Geri al</Text>
                   </Pressable>
                 ) : (
-                  <Pressable onPress={() => quickApprove(x)} disabled={rowBusy} style={[styles.btn, { backgroundColor: colors.ink }, rowBusy && { opacity: 0.4 }]} accessibilityRole="button" accessibilityLabel="Hızlı onayla" {...stateProps({ disabled: rowBusy })} hitSlop={6}>
+                  <Pressable needsOffscreenAlphaCompositing onPress={() => quickApprove(x)} disabled={rowBusy} style={[styles.btn, { backgroundColor: colors.ink }, rowBusy && { opacity: 0.4 }]} accessibilityRole="button" accessibilityLabel="Hızlı onayla" {...stateProps({ disabled: rowBusy })} hitSlop={6}>
                     <Ionicons name="checkmark" size={20} color={colors.onInk} />
                   </Pressable>
                 )}
@@ -334,7 +334,7 @@ function ReviewSheet({ item, onClose, onDecide }: {
         <View style={styles.actions}>
           <ActionButton icon="thumbs-down-outline" label="Reddet" color={colors.danger} onPress={() => go('rejected')} disabled={busy} />
           <ActionButton icon="refresh" label="Tekrar dene" color={colors.text} onPress={() => go('retry')} disabled={busy} dim={!today} />
-          <Pressable onPress={() => go('approved')} disabled={busy} style={[styles.approve, busy && { opacity: 0.6 }]} accessibilityRole="button" accessibilityLabel="Onayla">
+          <Pressable needsOffscreenAlphaCompositing onPress={() => go('approved')} disabled={busy} style={[styles.approve, busy && { opacity: 0.6 }]} accessibilityRole="button" accessibilityLabel="Onayla">
             <Ionicons name="thumbs-up" size={20} color={colors.onCta} />
             <Text style={{ color: colors.onCta, fontSize: 15, fontWeight: '700' }}>Onayla</Text>
           </Pressable>
@@ -379,14 +379,14 @@ function ReviewSheet({ item, onClose, onDecide }: {
           <Info title="Güneş Taşı" text={`Onaylayınca ${child.name} bu kadar Güneş Taşı kazanır. Varsayılan zorluğa göre: Kolay 1, Orta 2, Zor 3. Özenle yaptıysa artır, eksik kaldıysa azalt (0–${MAX_STONES}). İnci ödülü değişmez.`} />
         </View>
         <View style={styles.stepper}>
-          <Pressable onPress={() => { tick(); setStones((n) => Math.max(0, n - 1)); }} disabled={stones <= 0} style={[styles.step, stones <= 0 && { opacity: 0.35 }]} accessibilityLabel="Azalt">
+          <Pressable needsOffscreenAlphaCompositing onPress={() => { tick(); setStones((n) => Math.max(0, n - 1)); }} disabled={stones <= 0} style={[styles.step, stones <= 0 && { opacity: 0.35 }]} accessibilityLabel="Azalt">
             <Ionicons name="remove" size={20} color={colors.onInk} />
           </Pressable>
           <View style={styles.stepVal}>
             <View style={styles.stone} />
             <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text }}>{stones}</Text>
           </View>
-          <Pressable onPress={() => { tick(); setStones((n) => Math.min(MAX_STONES, n + 1)); }} disabled={stones >= MAX_STONES} style={[styles.step, stones >= MAX_STONES && { opacity: 0.35 }]} accessibilityLabel="Artır">
+          <Pressable needsOffscreenAlphaCompositing onPress={() => { tick(); setStones((n) => Math.min(MAX_STONES, n + 1)); }} disabled={stones >= MAX_STONES} style={[styles.step, stones >= MAX_STONES && { opacity: 0.35 }]} accessibilityLabel="Artır">
             <Ionicons name="add" size={20} color={colors.onInk} />
           </Pressable>
         </View>
@@ -416,7 +416,7 @@ function ActionButton({ icon, label, color, onPress, disabled, dim }: {
   icon: keyof typeof Ionicons.glyphMap; label: string; color: string; onPress: () => void; disabled?: boolean; dim?: boolean;
 }) {
   return (
-    <Pressable onPress={onPress} disabled={disabled} style={[styles.action, dim && { opacity: 0.45 }]} accessibilityRole="button" accessibilityLabel={label}>
+    <Pressable needsOffscreenAlphaCompositing onPress={onPress} disabled={disabled} style={[styles.action, dim && { opacity: 0.45 }]} accessibilityRole="button" accessibilityLabel={label}>
       <Ionicons name={icon} size={20} color={color} />
       <Text style={{ fontSize: 12, fontWeight: '700', color }}>{label}</Text>
     </Pressable>

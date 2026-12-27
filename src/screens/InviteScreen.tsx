@@ -331,7 +331,7 @@ export default function InviteScreen({ navigation, route }: any) {
             </Pressable>
           </Card>
 
-          <Pressable style={[styles.cta, { backgroundColor: colors.cta }, !canSend && { opacity: 0.45 }]} disabled={!canSend} onPress={() => { tap(); if (add) sendAdd(add); else send(child(), picked); }}
+          <Pressable needsOffscreenAlphaCompositing style={[styles.cta, { backgroundColor: colors.cta }, !canSend && { opacity: 0.45 }]} disabled={!canSend} onPress={() => { tap(); if (add) sendAdd(add); else send(child(), picked); }}
             accessibilityRole="button" {...stateProps({ disabled: !canSend })}>
             {busy ? <ActivityIndicator color={colors.onCta} /> : <Text style={[styles.ctaText, { color: colors.onCta }]}>Onayla ve paylaş</Text>}
           </Pressable>
