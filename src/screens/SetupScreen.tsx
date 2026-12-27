@@ -7,11 +7,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, glass, PALETTE } from '../theme';
 import { useFlag } from '../clientConfig';
-import { PARENT_PAYWALL_FLAG } from '../lib/billing';
 import { Avatar } from '../components/ui';
 import DateField from '../components/DateField';
 import Info from '../components/Info';
-import CodeEntry, { CodeResult, codeSource } from '../components/CodeEntry';
+import CodeEntry, { CodeResult, CODE_SOURCE } from '../components/CodeEntry';
 import { useStore } from '../store';
 import { useAuth } from '../lib/auth';
 import { track } from '../lib/track';
@@ -23,7 +22,6 @@ import { AskIntakeConsent, useIntakeConsents } from '../components/IntakeConsent
 import { INTAKE_CONSENT_FLAG, saveIntakeConsent } from '../lib/intakeConsent';
 import { afterSensitive, isSensitive, landingStep, mustAsk } from '../lib/intakeConsentRule';
 import { PendingInvite, openInvite, pendingInvites } from '../lib/clinic';
-import { guestRedeemedText, redeemGuestPass, takePendingGuestCode } from '../lib/guestPass';
 import { clearPendingClinicInvite, getPendingClinicInvite } from '../lib/clinicInvite';
 import { hintOf, errorText } from '../lib/errors';
 import { useSetup } from '../setupContext';
@@ -46,7 +44,6 @@ type Phase = 'start' | 'askIntake' | 'family' | 'next' | 'join' | 'childForm' | 
 export default function SetupScreen({ navigation, route }: any) {
   const { children } = useStore();
   const { finish } = useSetup();
-  const referral = useFlag(PARENT_PAYWALL_FLAG); // kapalıyken aile davet kodu kullanılmaz ve anlatılmaz (30 Kasım 2026)
   const [phase, setPhase] = useState<Phase>(children.length ? 'children' : 'start');
   const [childId, setChildId] = useState<string | undefined>();
   const [joined, setJoined] = useState(false);
@@ -59,12 +56,6 @@ export default function SetupScreen({ navigation, route }: any) {
     if (phase !== 'start') return;
     (async () => {
       let invite: PendingInvite | undefined;
-      // Kayıttan önce yazılan aile davet kodu (3 Kasım 2026): şimdi kullanılır; olmazsa nedeni ve sonra nereye yazılacağı söylenir
-      const guest = await takePendingGuestCode();
-      if (guest && referral) {
-        try { Alert.alert('Davet kodu kullanıldı', guestRedeemedText(await redeemGuestPass(guest))); }
-        catch (e) { Alert.alert('Davet kodu kullanılamadı', `${errorText(e)}\n\nKodu sonra Aile › Hesap › Kod gir bölümüne yazabilirsin.`); }
-      }
       try {
         const key = await getPendingClinicInvite();
         if (key) {
@@ -126,7 +117,6 @@ export default function SetupScreen({ navigation, route }: any) {
   const onCode = (r: CodeResult) => {
     if (r.kind === 'invite') return navigation.navigate('Invite', { invite: r.invite, fromSetup: true });
     if (r.kind === 'family') { setJoined(true); setPhase('nickname'); return; }
-    if (r.kind === 'guest') { Alert.alert('Davet kodu kullanıldı', guestRedeemedText(r.trialEndsAt)); setPhase('next'); return; }
     Alert.alert('Bu daveti zaten kabul ettin', 'Paylaşım Uzmanım sekmesinde.');
   };
 
@@ -166,9 +156,9 @@ export default function SetupScreen({ navigation, route }: any) {
         <View style={{ flex: 1, justifyContent: 'center', gap: 10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, justifyContent: 'center' }}>
             <Text style={styles.title}>Kodu yaz</Text>
-            <Info title="Hangi kod?" text={'Eşin Moyo\'da Aile › + › Ebeveyn bölümünden 6 haneli bir kod üretir; bu kodla aynı aileye katılırsın, çocuklar ve rutinler ortak olur. Uzmanından kod aldıysan onu da buraya yazabilirsin.' + (referral ? '\n\nBir aile sana 8 karakterli davet kodu gönderdiyse onu yaz: ücretsiz deneme süresi 7 gün uzar.' : '')} />
+            <Info title="Hangi kod?" text={'Eşin Moyo\'da Aile › + › Ebeveyn bölümünden 6 haneli bir kod üretir; bu kodla aynı aileye katılırsın, çocuklar ve rutinler ortak olur. Uzmanından kod aldıysan onu da buraya yazabilirsin.'} />
           </View>
-          <Text style={[styles.text, { textAlign: 'center' }]}>{codeSource(referral)}</Text>
+          <Text style={[styles.text, { textAlign: 'center' }]}>{CODE_SOURCE}</Text>
           <CodeEntry onResult={onCode} autoFocus />
         </View>
       </Shell>

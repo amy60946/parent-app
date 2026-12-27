@@ -5,7 +5,7 @@ export const SCREEN_NAME: Record<string, string> = {
   Review: 'review', CreateTask: 'create_task', TaskDetails: 'task_details', Routine: 'routine', RoutineChart: 'routine_chart',
   Rewards: 'rewards', Stones: 'stones', GiftShop: 'gift_shop',
   Chat: 'chat', Notifications: 'notifications', NotificationSettings: 'notification_settings',
-  Abc: 'observation', Incident: 'incident', Report: 'report', CarePlan: 'care_plan', Clinician: 'clinician', Invite: 'invite', GuestPass: 'guest_pass',
+  Abc: 'observation', Incident: 'incident', Report: 'report', CarePlan: 'care_plan', Clinician: 'clinician', Invite: 'invite',
   Lesson: 'lesson', Training: 'training', TrainingPlayer: 'training', TrainingTask: 'training', TrainingTodo: 'training',
   Setup: 'setup', DeviceSetup: 'device_setup', Intake: 'intake',
   LegalDocs: 'legal', LegalText: 'legal', LegalUpdate: 'legal', Kvkk: 'legal',

@@ -1,6 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
-import { colors, pageBg } from '../theme';
+import { pageBg } from '../theme';
 import ScreenGuard from './ScreenGuard';
 
 // iPad ve geniş ekran (kullanıcı isteği 3 Kasım 2026): ekran içeriği ortada en çok COLUMN nokta genişlikte bir sütunda;
@@ -9,9 +9,9 @@ import ScreenGuard from './ScreenGuard';
 export const COLUMN = 720;
 export const WIDE_COLUMN = 1100;
 
-export default function Column({ children, max = COLUMN, bg }: { children: React.ReactNode; max?: number; bg?: string }) {
+export default function Column({ children, max = COLUMN }: { children: React.ReactNode; max?: number }) {
   return (
-    <View style={[{ flex: 1, alignItems: 'center' }, bg === undefined ? pageBg : { backgroundColor: bg }]}>
+    <View style={[{ flex: 1, alignItems: 'center' }, pageBg]}>
       <View style={{ flex: 1, width: '100%', maxWidth: max }}>{children}</View>
     </View>
   );
@@ -20,9 +20,8 @@ export default function Column({ children, max = COLUMN, bg }: { children: React
 // Gezinme düzeni (screenLayout): ekran adına göre sütun genişliği ve zemin; FULL ekranlar tam genişlik (kendi düzenleri var)
 const FULL = new Set(['Tabs', 'Welcome']); // Tabs: sekme çubuğu tam genişlik, sekmeler kendi sütununda
 const WIDE = new Set(['Ben', 'RoutineChart']);
-const BG: Record<string, string> = { Paywall: colors.card };
 export function columnLayout({ route, children }: { route: { name: string }; children: React.ReactElement }) {
   const screen = <ScreenGuard name={route.name}>{children}</ScreenGuard>; // ekran hata verirse yalnız o ekran durur
   if (FULL.has(route.name)) return screen;
-  return <Column max={WIDE.has(route.name) ? WIDE_COLUMN : COLUMN} bg={BG[route.name]}>{screen}</Column>;
+  return <Column max={WIDE.has(route.name) ? WIDE_COLUMN : COLUMN}>{screen}</Column>;
 }

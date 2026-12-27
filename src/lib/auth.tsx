@@ -13,11 +13,9 @@ import { cancelSessionReminderSync } from './sessions';
 
 // Çıkışta: bellekteki veri boşalır, yoldaki yanıtlar ve hatırlatma eşitlemesi eski hesaba yazılmaz
 const leaveAccount = () => { cacheOwner(null); cancelSessionReminderSync(); };
-import { storeLogOut } from './purchases';
 import { errorText } from './errors';
 import { clearPendingInvite } from './pendingInvite';
 import { clearPendingClinicInvite } from './clinicInvite';
-import { clearPendingGuestCode } from './guestPass';
 import { socialText } from './socialAccount';
 import { noResponse } from './oneTimeFetch';
 import { APP_AUTH_URL, AUTH_WEB_URL, LINK_EXPIRED, LINK_INVALID, appLinkFor, createRepeatGuard, isMobileBrowser, parseAuthLink, type GoogleLink, type LinkSource, type OtpLink } from './authLink';
@@ -380,9 +378,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const { data } = supabase.auth.onAuthStateChange((event, s) => {
       setSession(s);
       if (event === 'PASSWORD_RECOVERY') setRecovery(true);
-      // Çıkışta mağaza (RevenueCat) kimliği de bırakılır; girişte BillingProvider logIn yapar
       // Bekleyen davet kodları da silinir: aynı cihazda sonra giren hesap öncekinin kodunu kullanmasın (güvenlik denetimi 22 Kasım 2026)
-      if (event === 'SIGNED_OUT') { setRecovery(false); setPasswordChange(false); setConfirmedEmail(null); storeLogOut(); clearPendingInvite().catch(() => {}); clearPendingClinicInvite(); clearPendingGuestCode(); }
+      if (event === 'SIGNED_OUT') { setRecovery(false); setPasswordChange(false); setConfirmedEmail(null); clearPendingInvite().catch(() => {}); clearPendingClinicInvite(); }
     });
     Linking.getInitialURL().then((url) => handleUrl(url, 'initial'));
     const sub = Linking.addEventListener('url', ({ url }) => handleUrl(url, 'event'));

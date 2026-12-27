@@ -17,7 +17,7 @@ import {
 import { shareCalendarFile } from '../lib/calendarFile';
 import { track } from '../lib/track';
 import { afterModal } from '../lib/modal';
-import { tick, tap } from '../lib/haptics';
+import { tap } from '../lib/haptics';
 import { useCached } from '../lib/cached';
 import { cacheOwner } from '../lib/cacheCore';
 import { useAuth } from '../lib/auth';

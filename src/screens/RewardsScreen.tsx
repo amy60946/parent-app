@@ -13,10 +13,8 @@ import Onboarding from '../components/Onboarding';
 import { useFirstTip } from '../components/FirstTip';
 import { rewardTips } from '../data/rewardTips';
 import { useStore, Child } from '../store';
-import { useBilling } from '../billing';
 import { supabase } from '../lib/supabase';
-import { hintOf, errorText, isServerMissing } from '../lib/errors';
-import { requestPremium } from '../lib/billing';
+import { errorText, isServerMissing } from '../lib/errors';
 import {
   Reward, RewardInput, RewardRequest, StoneMove, listRewards, saveReward, deleteReward, balances, history, requests,
   giveReward, changedTotal, deductStones, decideRequest, moveLabel, weeklyEarned, rewardAvailableFor,
@@ -64,7 +62,6 @@ type Confirm =
 // Çocuğun oyundaki istekleri üstte bant olarak görünür.
 export default function RewardsScreen({ navigation }: any) {
   const { familyId, children } = useStore();
-  const { allow } = useBilling();
   const [rewards, setRewards] = useState<Reward[]>([]);
   const [bal, setBal] = useState<Record<string, number>>({});
   const [moves, setMoves] = useState<StoneMove[]>([]);
@@ -131,8 +128,7 @@ export default function RewardsScreen({ navigation }: any) {
   const act = async (op: () => Promise<void>, title: string) => {
     try { await op(); await load(); return true; }
     catch (e) {
-      if (hintOf(e) === 'premium_required' && requestPremium((e as Error).message)) { /* üyelik ekranı açıldı */ }
-      else Alert.alert(title, errorText(e));
+      Alert.alert(title, errorText(e));
       await load();
       return false;
     }
@@ -145,7 +141,7 @@ export default function RewardsScreen({ navigation }: any) {
   const fresh = useMemo(() => rewardTemplates.filter((t) => !rewards.some((r) => sameTitle(r.title, t.title))), [rewards]);
 
   const openEditor = (x: { reward?: Reward; template?: RewardTemplate }) => {
-    if (!ready() || !allow('reward')) return;
+    if (!ready()) return;
     const open = () => setEditor(x);
     if (x.reward) return open();
     // iOS: Öneriler sayfası açıkken başka pencere açılamaz; önce kapanmasını bekle
@@ -155,8 +151,6 @@ export default function RewardsScreen({ navigation }: any) {
   // Öneriye dokun: önerilen fiyatla, bütün çocuklar için eklenir (taş düşmez; satırdan düzenlenir/silinir)
   const addTemplate = (t: RewardTemplate) => {
     if (!familyId || !ready()) return;
-    // Sınır doluysa öneriler penceresi kapanır, üyelik ekranı ardından açılır (iOS: pencere açıkken ekran açılmaz)
-    if (!allow('reward')) { setSuggest(false); return; }
     tips.gate('create', rewardTips.create, () => once(`tpl:${t.title}`, async () => {
       const ok = await act(() => saveReward(familyId, {
         title: t.title, kind: t.kind, cost: t.cost, unit: t.unit, unitAmount: t.unitAmount, childIds: [], icon: iconKey(t.icon),
@@ -166,7 +160,7 @@ export default function RewardsScreen({ navigation }: any) {
   };
   // Çocuğun harfine dokun: eşyada onay kartı, değiş tokuşta önce kaç kez
   const tapKid = (r: Reward, childId: string) => {
-    if (!ready() || !allow('reward')) return;
+    if (!ready()) return;
     tips.gate('give', rewardTips.give, () => {
       if (r.kind === 'exchange' && r.unit) { setConfirm(null); setPick({ rewardId: r.id, childId }); }
       else { setPick(null); setConfirm({ type: 'give', reward: r, childId, quantity: 1 }); }
@@ -180,7 +174,7 @@ export default function RewardsScreen({ navigation }: any) {
       { text: 'Sil', style: 'destructive', onPress: async () => { if (await act(() => deleteReward(r.id), 'Silinemedi')) setToast({ text: `${r.title} silindi` }); } },
     ]);
   };
-  const openDeduct = (id: string) => { if (ready() && allow('stones')) tips.gate('deduct', rewardTips.deduct, () => setDeduct(id)); };
+  const openDeduct = (id: string) => { if (ready()) tips.gate('deduct', rewardTips.deduct, () => setDeduct(id)); };
   const decide = (req: RewardRequest, approve: boolean) =>
     tips.gate('request', rewardTips.request, () => { setPick(null); setConfirm({ type: 'request', req, approve }); });
 
@@ -203,8 +197,7 @@ export default function RewardsScreen({ navigation }: any) {
               { text: 'Vazgeç', style: 'cancel' },
               { text: 'Ver', onPress: () => { give(now); } },
             ]);
-          } else if (hintOf(e) === 'premium_required' && requestPremium((e as Error).message)) { /* üyelik ekranı açıldı */ }
-          else Alert.alert('Ödül verilemedi', errorText(e));
+          } else Alert.alert('Ödül verilemedi', errorText(e));
         }
       };
       await give(c.reward.cost * c.quantity);
@@ -286,7 +279,7 @@ export default function RewardsScreen({ navigation }: any) {
             <View style={{ gap: 6, marginTop: 6 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <Text style={[styles.cap, { flex: 1, fontWeight: '700', color: colors.text, fontSize: 13 }]}>Öneriler · dokun, eklensin</Text>
-                <Pressable onPress={() => { if (allow('reward')) setSuggest(true); }} hitSlop={10} style={styles.allBtn} accessibilityLabel="Bütün öneriler">
+                <Pressable onPress={() => setSuggest(true)} hitSlop={10} style={styles.allBtn} accessibilityLabel="Bütün öneriler">
                   <Text style={{ fontSize: 14, fontWeight: '700', color: colors.link }}>Tümü ›</Text>
                 </Pressable>
               </View>

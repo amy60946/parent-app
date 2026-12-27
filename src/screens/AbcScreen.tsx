@@ -19,7 +19,6 @@ import { ClinicLink } from '../lib/clinic';
 import { useCached } from '../lib/cached';
 import { DayPart, dayPartLabel, dayPartOf } from '../data/dayParts';
 import { Voice, mmss } from './ChatScreen';
-import { useBilling } from '../billing';
 import { useCare } from '../lib/care';
 import { CareGoal } from '../lib/clinic';
 import { track } from '../lib/track';
@@ -170,7 +169,6 @@ const PARTS: DayPart[] = ['morning', 'noon', 'evening', 'night'];
 function AbcForm({ onDone, defaultChild, links, goals }: { onDone: () => void; defaultChild?: string; links: ClinicLink[]; goals: ChildGoals }) {
   const { children, familyId } = useStore();
   const { session } = useAuth();
-  const { allow } = useBilling();
   const today = todayISO();
   const yesterday = toISO(addDays(new Date(), -1));
   const [childIds, setChildIds] = useState<string[]>(defaultChild ? [defaultChild] : children.length === 1 ? [children[0].id] : []);
@@ -223,7 +221,7 @@ function AbcForm({ onDone, defaultChild, links, goals }: { onDone: () => void; d
 
   const saving = useRef(false); // kayıt durdurulurken ikinci Kaydet yeni kayıt açmasın
   const save = async () => {
-    if (saving.current || !familyId || !allow('abc')) return;
+    if (saving.current || !familyId) return;
     if (!childIds.length) return Alert.alert('Hangi çocuk(lar)la ilgili olduğunu seç');
     saving.current = true;
     setBusy(true);

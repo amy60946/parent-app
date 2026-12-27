@@ -19,7 +19,7 @@ import { GameSetupCard } from '../components/GameSetupCard';
 import { ChildPushCard } from '../components/ChildPushCard';
 import Onboarding from '../components/Onboarding';
 import Info, { InfoTitle } from '../components/Info';
-import CodeEntry, { CodeResult, codeSource } from '../components/CodeEntry';
+import CodeEntry, { CodeResult, CODE_SOURCE } from '../components/CodeEntry';
 import { messagePreview } from './ChatScreen';
 import { defaultChildAvatar, parentAvatarId } from '../data/avatars';
 import ParentAvatarPicker from '../components/ParentAvatarPicker';
@@ -28,10 +28,8 @@ import { useStore } from '../store';
 import { useAuth } from '../lib/auth';
 import { isPasswordless } from '../lib/socialAccount';
 import { formatTR, toISO, todayISO } from '../dates';
-import { useBilling } from '../billing';
 import { IssuedCode } from '../store';
 import { PendingInvite, pendingInvites } from '../lib/clinic';
-import { guestRedeemedText } from '../lib/guestPass';
 import { useParentTasks } from '../parentTasks';
 import { useChildConsent } from '../legal';
 import { balances } from '../lib/rewards';
@@ -483,21 +481,19 @@ function Account({ onLogout }: { onLogout?: () => void }) {
 /* ---------- Kod gir (uzman kodu ya da eşin aile kodu; tür kendiliğinden anlaşılır) ---------- */
 
 function CodeSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  const { paywall } = useBilling(); // kapalıyken aile davet kodu (8 karakter) anlatılmaz: davet programı kapalı
   const navigation = useNavigation<any>();
   const done = (r: CodeResult) => {
     onClose();
     if (r.kind === 'invite') afterModal(() => navigation.navigate('Invite', { invite: r.invite }));
     else if (r.kind === 'family') Alert.alert('Aileye katıldın', 'Ailenin çocuklarını, rutinlerini ve bildirimlerini artık görüyorsun.');
-    else if (r.kind === 'guest') Alert.alert('Davet kodu kullanıldı', guestRedeemedText(r.trialEndsAt));
     else Alert.alert('Bu daveti zaten kabul ettin', `${r.invite.clinician || r.invite.clinic} ile paylaşım Uzmanım sekmesinde.`);
   };
   return (
     <Sheet visible={visible} title="Kod gir" onClose={onClose}>
       <View style={{ gap: 14 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Text style={{ flex: 1, fontSize: 13, color: colors.muted }}>{codeSource(paywall)}</Text>
-          <Info title="Hangi kod?" text={'Uygulama kodun kimden geldiğini kendisi anlar.\n\n• Uzman kodu (6 karakter): uzmanın davet ekranı açılır; onaylarsan çocuğunun rutinleri onunla paylaşılır.\n• Eşinin kodu (6 karakter): aynı aileye katılırsın. Eşin kodu Aile › + › Ebeveyn bölümünden üretir; kod 15 dakika geçerlidir.' + (paywall ? "\n• Aile davet kodu (8 karakter): seni davet eden aileden; deneme süresi 7 gün uzar. Moyo'ya yeni başlayan ailelerde (deneme süresi içinde) geçerlidir." : '')} />
+          <Text style={{ flex: 1, fontSize: 13, color: colors.muted }}>{CODE_SOURCE}</Text>
+          <Info title="Hangi kod?" text={'Uygulama kodun kimden geldiğini kendisi anlar.\n\n• Uzman kodu (6 karakter): uzmanın davet ekranı açılır; onaylarsan çocuğunun rutinleri onunla paylaşılır.\n• Eşinin kodu (6 karakter): aynı aileye katılırsın. Eşin kodu Aile › + › Ebeveyn bölümünden üretir; kod 15 dakika geçerlidir.'} />
         </View>
         <CodeEntry onResult={done} />
       </View>
@@ -534,7 +530,6 @@ function ManageSheet({ visible, onClose }: { visible: boolean; onClose: () => vo
 
 function AddSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { addChild, createInviteCode, familyId, children } = useStore();
-  const { allow } = useBilling();
   const navigation = useNavigation<any>();
   const [photo, setPhoto] = useState<LocalPhoto | null>(null);
   const [kind, setKind] = useState<'child' | 'parent'>('child');
@@ -583,7 +578,6 @@ function AddSheet({ visible, onClose }: { visible: boolean; onClose: () => void 
   };
 
   const doSave = async () => {
-    if (!allow('child')) return close();
     let av = avatar;
     if (photo && familyId) {
       setBusy(true);

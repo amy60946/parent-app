@@ -8,7 +8,6 @@ import { IconButton } from '../components/ui';
 import { useNotifications } from '../notifications';
 import { AppNotification } from '../lib/notifications';
 import { flagOn } from '../clientConfig';
-import { PARENT_PAYWALL_FLAG } from '../lib/billing';
 import { PARENT_TRAINING_FLAG } from '../lib/trainings';
 import { todayISO } from '../dates';
 import { declinedTarget } from '../lib/declined';
@@ -76,7 +75,7 @@ export function notificationTarget(n: Pick<AppNotification, 'kind' | 'data'>): [
     return ['Tabs', { screen: 'Uzmanım', params: Object.keys(params).length ? { ...params, at: Date.now() } : undefined }];
   }
   // Aile davet et: davet kullanıldı / davet ödülü (akislar.md 19) → davet sayfası (özet ve Apple hediye kodu)
-  if (n.kind === 'guest_pass_used' || n.kind === 'referral_reward') return flagOn(PARENT_PAYWALL_FLAG) ? ['GuestPass'] : null;
+  if (n.kind === 'guest_pass_used' || n.kind === 'referral_reward') return null; // aile daveti uygulamadan çıktı (Aralık 2026); eski bildirim ekran açmaz
   // Seans (akislar.md 20): uzmanın sayfasında Randevular, o seans vurgulu; cihazdaki hatırlatma da aynı yere
   if ((n.kind.startsWith('session_')) && n.data?.session_id) return ['Clinician', { sessionId: n.data.session_id }];
   // Ebeveyn eğitimi bayrağı kapalıyken (23 Kasım 2026) ders ve eğitim bildirimleri ekran açmaz

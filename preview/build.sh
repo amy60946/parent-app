@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ParentApp web önizlemesini üretir: preview/out/index.html (telefon çerçevesi) + app.html (uygulama)
-# Deneme veritabanı (preview/demo-supabase.ts) ve mağaza taklidi (preview/demo-purchases.ts) kullanılır; gerçek Supabase'e ve App Store'a bağlanmaz.
+# Deneme veritabanı (preview/demo-supabase.ts) kullanılır; gerçek Supabase'e bağlanmaz.
 # Kullanım: bash preview/build.sh
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -51,8 +51,6 @@ if [ "${PREVIEW_SHARED:-}" = "1" ]; then
 fi
 # Google düğmesi önizlemede hep görünür (gerçekte Supabase ayarından okunur)
 node -e 'const fs=require("fs"),f=process.argv[1],a="let cached: Providers | undefined;",s=fs.readFileSync(f,"utf8");if(!s.includes(a))process.exit(1);fs.writeFileSync(f,s.replace(a,"let cached: Providers | undefined = { google: true, apple: false };"))' "$WORK/src/lib/socialProviders.ts"
-cp "$ROOT/preview/demo-purchases.ts" "$WORK/src/lib/purchases.ts"  # mağaza (RevenueCat) taklidi
-cp "$ROOT/preview/demo-purchases.ts" "$WORK/src/lib/purchases.web.ts"  # web derlemesi .web.ts'yi seçer
 
 echo "› Tip kontrolü"
 (cd "$WORK" && npx tsc --noEmit)

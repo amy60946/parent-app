@@ -9,8 +9,6 @@ import { StatusBar } from 'expo-status-bar';
 import FairyScene from '../components/FairyScene';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, glass, PALETTE, pageBg } from '../theme';
-import { useFlag } from '../clientConfig';
-import { PARENT_PAYWALL_FLAG } from '../lib/billing';
 import { IconButton } from '../components/ui';
 import TermsCheck from '../components/TermsCheck';
 import SocialSignIn from '../components/SocialSignIn';
@@ -19,7 +17,6 @@ import { useAuth, authErrorText, mobileBrowser, PASSWORD_CHANGED, PASSWORD_CHANG
 import { APP_AUTH_URL, appLinkFor, linkCopy } from '../lib/authLink';
 import { track } from '../lib/track';
 import { clearPendingClinicInvite, getPendingClinicInvite, isInviteToken, setPendingClinicInvite } from '../lib/clinicInvite';
-import { GUEST_CODE, clearPendingGuestCode, setPendingGuestCode } from '../lib/guestPass';
 import { InviteInfo, inviteInfo } from '../lib/clinic';
 import { clearSignupConsent, markSignupConsent } from '../lib/legal';
 import { tap } from '../lib/haptics';
@@ -230,13 +227,11 @@ export function WelcomeScreen({ navigation }: any) {
 const withoutCode = async (navigation: any) => {
   const k = await getPendingClinicInvite();
   if (k && !isInviteToken(k)) await clearPendingClinicInvite();
-  await clearPendingGuestCode();
   navigation.navigate('SignUp');
 };
 export function ExpertAskScreen({ navigation }: any) {
-  const referral = useFlag(PARENT_PAYWALL_FLAG); // kapalıyken aile davet kodu yok (Moyo ücretsiz, 30 Kasım 2026)
   return (
-    <Layout title="Davet kodun var mı?" subtitle={referral ? 'Uzmanından ya da seni davet eden bir aileden aldığın kod.' : 'Uzmanından aldığın kod.'} onBack={() => navigation.goBack()}>
+    <Layout title="Davet kodun var mı?" subtitle="Uzmanından aldığın kod." onBack={() => navigation.goBack()}>
       <Cta label="Hayır" onPress={() => withoutCode(navigation)} />
       <Pressable onPress={() => navigation.navigate('ExpertCode')} style={styles.ghost} accessibilityRole="button">
         <Text style={styles.ghostText}>Evet</Text>
@@ -248,24 +243,15 @@ export function ExpertAskScreen({ navigation }: any) {
 
 export function ExpertCodeScreen({ navigation }: any) {
   const [code, setCode] = useState('');
-  const referral = useFlag(PARENT_PAYWALL_FLAG);
   const next = async () => {
-    if (GUEST_CODE.test(code) && !referral) {
-      return Alert.alert('Aile davet kodları şu an kullanılmıyor', 'Uzmanından aldığın 6 karakterli kodu yaz ya da geri dönüp kodsuz devam et.');
-    }
-    if (GUEST_CODE.test(code)) {
-      // Aile davet kodu: kayıttan sonra kurulumun başında kullanılır (SetupScreen), deneme süresi 7 gün uzar
-      await setPendingGuestCode(code);
-      return navigation.navigate('SignUp');
-    }
-    if (code.length !== 6) return Alert.alert('Kod 6 ya da 8 karakter olmalı', 'Uzman kodu 6, aile davet kodu 8 karakterdir.');
+    if (code.length !== 6) return Alert.alert('Kod 6 karakter olmalı', 'Uzmanından aldığın kodu kontrol et.');
     // Kayıtta sunucu daveti aileye bağlar (meta clinic_invite); kurulumda "Çocuğunu ekle" uzmanın önerisiyle açılır
     await setPendingClinicInvite(code);
     navigation.navigate('SignUp');
   };
   return (
-    <Layout title="Davet kodunu yaz" subtitle={referral ? 'Kodun türünü biz anlarız. Uzman kodunda bilgiler kayıttan sonra hazır gelir; aile kodunda deneme süresi 7 gün uzar.' : 'Uzman kodunda bilgiler kayıttan sonra hazır gelir.'} onBack={() => navigation.goBack()}>
-      <TextInput value={code} onChangeText={(v) => setCode(v.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 8))} placeholder="KOD" placeholderTextColor={colors.faint}
+    <Layout title="Davet kodunu yaz" subtitle="Uzman kodunda bilgiler kayıttan sonra hazır gelir." onBack={() => navigation.goBack()}>
+      <TextInput value={code} onChangeText={(v) => setCode(v.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 6))} placeholder="KOD" placeholderTextColor={colors.faint}
         autoCapitalize="characters" autoCorrect={false} autoFocus onSubmitEditing={next} accessibilityLabel="Davet kodu" style={styles.bigCode} />
       <Cta label="Devam" onPress={next} />
       <LinkText onPress={() => withoutCode(navigation)}>Kodsuz devam et</LinkText>

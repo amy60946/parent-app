@@ -6,18 +6,15 @@ import { colors, radius, glass } from '../theme';
 import { IconButton } from '../components/ui';
 import { useStore } from '../store';
 import { useAuth } from '../lib/auth';
-import { useBilling } from '../billing';
 import { useParentTasks, memberName } from '../parentTasks';
 import { track } from '../lib/track';
-import { storeManage, storeSubscription } from '../lib/purchases';
 import { errorText, hintOf } from '../lib/errors';
 import { supabase } from '../lib/supabase';
 import { reauthWith, recentOAuth } from '../lib/socialAccount';
 import Sheet from '../components/Sheet';
 import { tap } from '../lib/haptics';
 
-// Hesabımı sil (hukuk/50 §5.1; ortak delete_account()). Etkin App Store aboneliği varsa önce uyarı (Apple 5.1.1(v):
-// ödeme Apple'da sürer, önce iptal; silme yine serbest). Abonelik sunucudan ve bu Apple Kimliği'nden (RevenueCat) okunur. Ailede tek ebeveynse
+// Hesabımı sil (hukuk/50 §5.1; ortak delete_account(); Apple 5.1.1(v)). Ailede tek ebeveynse
 // ailenin bütün verisi silinir; başka ebeveyn varsa yalnız bu hesap. Onay: "SİL" yazılır.
 export default function DeleteAccountScreen({ navigation }: any) {
   const { isOnlyParent, deleteAccount } = useStore();
@@ -26,16 +23,12 @@ export default function DeleteAccountScreen({ navigation }: any) {
   const [askPw, setAskPw] = useState(false);
   const [pw, setPw] = useState('');
   const [pwErr, setPwErr] = useState('');
-  const { access } = useBilling();
   const pt = useParentTasks();
   const [only, setOnly] = useState<boolean | null>(null);
   const [typed, setTyped] = useState('');
   const [busy, setBusy] = useState(false);
-  const [store, setStore] = useState<{ active: boolean; willRenew: boolean } | null>(null);
   useEffect(() => { isOnlyParent().then(setOnly).catch(() => setOnly(true)); }, [isOnlyParent]);
-  useEffect(() => { storeSubscription().then(setStore); }, []);
   const other = pt.members.find((m) => m.id !== pt.me);
-  const subscribed = (store?.active && store.willRenew) || (!store && access?.state === 'premium' && access.autoRenew !== false);
   const ok = typed.trim().toLocaleUpperCase('tr') === 'SİL' && !busy;
 
   const openPw = () => { setPw(''); setPwErr(''); setAskPw(true); };
@@ -112,15 +105,6 @@ export default function DeleteAccountScreen({ navigation }: any) {
         <View style={{ width: 40 }} />
       </View>
       <ScrollView contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 40 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
-        {subscribed && (
-          <View style={styles.red}>
-            <Text style={[styles.h, { color: colors.danger }]}>Aboneliğin Apple'da devam ediyor.</Text>
-            <Text style={styles.text}>Hesabını silmek aboneliği durdurmaz; Apple ücret almaya devam eder. Önce aboneliğini iptal et.</Text>
-            <Pressable onPress={storeManage} style={styles.redBtn} accessibilityRole="button">
-              <Text style={{ fontWeight: '700', color: colors.danger }}>Aboneliği yönet</Text>
-            </Pressable>
-          </View>
-        )}
         {only === null ? <ActivityIndicator color={colors.ink} /> : only ? (
           <View style={styles.card}>
             <Text style={styles.h}>Hesabını silersen ailen de silinir.</Text>
@@ -176,8 +160,6 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6 },
   topTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
   card: { backgroundColor: colors.card, borderRadius: radius.md, padding: 16, gap: 8, ...glass.card },
-  red: { backgroundColor: colors.dangerBg, borderRadius: radius.md, padding: 16, gap: 8 },
-  redBtn: { alignSelf: 'flex-start', backgroundColor: colors.card, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 8 },
   h: { fontSize: 15, fontWeight: '700', color: colors.text },
   text: { fontSize: 14, lineHeight: 20, color: colors.muted },
   cap: { fontSize: 12, lineHeight: 17, color: colors.muted },

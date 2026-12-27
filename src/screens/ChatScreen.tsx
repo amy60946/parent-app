@@ -14,7 +14,6 @@ import { useStore, Message } from '../store';
 import { formatTR, todayISO, toISO, addDays } from '../dates';
 import { useKeyboardHeight } from '../lib/useKeyboardHeight';
 import { stickers, stickerOf } from '../data/stickers';
-import { useBilling } from '../billing';
 import { useNotifications } from '../notifications';
 import { useModalOpen } from '../lib/modal';
 import { errorText } from '../lib/errors';
@@ -50,7 +49,6 @@ export default function ChatScreen(props: any) {
 function Chat({ navigation, route }: any) {
   const childId: string = route.params.childId;
   const { children, messages, sendMessage, sendSticker, sendPhoto, sendVoice, markThreadRead } = useStore();
-  const { allow } = useBilling();
   const { items: notes, markRead } = useNotifications();
   const [picker, setPicker] = useState(false);
   const child = children.find((c) => c.id === childId);
@@ -96,14 +94,13 @@ function Chat({ navigation, route }: any) {
 
   const send = () => {
     const t = text.trim();
-    if (!t || !allow('message')) return;
+    if (!t) return;
     tap();
     sendMessage(childId, t);
     setText('');
   };
 
   const pickPhoto = async () => {
-    if (!allow('message')) return;
     const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 });
     if (r.canceled || !r.assets?.[0]) return;
     sendPhoto(childId, r.assets[0].uri, r.assets[0].mimeType);
@@ -112,7 +109,6 @@ function Chat({ navigation, route }: any) {
   const startRecording = async () => {
     const webProblem = webVoiceProblem();
     if (webProblem) return Alert.alert('Ses kaydedilemiyor', webProblem);
-    if (!allow('message')) return;
     const perm = await requestRecordingPermissionsAsync();
     if (!perm.granted) return Alert.alert('Mikrofon izni gerekli', 'Sesli mesaj için Ayarlar\'dan uygulamaya mikrofon izni ver.');
     try {
@@ -181,7 +177,7 @@ function Chat({ navigation, route }: any) {
         <View style={styles.picker}>
           {stickers.map((st) => (
             <Pressable key={st.key} accessibilityLabel={`${st.label} çıkartması gönder`} style={styles.pick}
-              onPress={() => { if (allow('message')) { tap(); sendSticker(childId, st.key); } setPicker(false); }}>
+              onPress={() => { tap(); sendSticker(childId, st.key); setPicker(false); }}>
               <Ionicons name={st.icon} size={30} color={st.color} />
               <Text style={{ fontSize: 10, color: colors.muted }} numberOfLines={1}>{st.label}</Text>
             </Pressable>

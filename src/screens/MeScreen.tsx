@@ -3,7 +3,6 @@ import { View, Text, Pressable, ScrollView, StyleSheet, useWindowDimensions } fr
 import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import NotificationBell from '../components/NotificationBell';
 import FirstSteps from '../components/FirstSteps';
 import Onboarding from '../components/Onboarding';
@@ -11,8 +10,6 @@ import Info from '../components/Info';
 import { COLUMN, WIDE_COLUMN } from '../components/Column';
 import { Avatar } from '../components/ui';
 import { colors, radius, glass } from '../theme';
-import { useFlag } from '../clientConfig';
-import { PARENT_PAYWALL_FLAG } from '../lib/billing';
 import { useStore, taskOccursOn } from '../store';
 import { useParentTasks, doneKey } from '../parentTasks';
 import { useAuth } from '../lib/auth';
@@ -29,11 +26,10 @@ import { useTabBarScroll } from '../lib/tabBarScroll';
 import { pendingChildRequests, pendingRewardsKey } from '../lib/rewards';
 import { useNotifications } from '../notifications';
 
-// Ben (ana sayfa; kullanıcı isteği 28 Ekim 2026, Joon "Me" örneğinden): onay bekleyenler (İnceleme), aile davet et kartı (3 Kasım 2026),
+// Ben (ana sayfa; kullanıcı isteği 28 Ekim 2026, Joon "Me" örneğinden): onay bekleyenler (İnceleme),
 // seni bekleyenler (uzman davetleri, önerileri, uygulamalar, tanışma soruları; boşsa yok), programına devam et (program varsa),
 // bugünün ilerlemesi, hızlı düğmeler, en altta "ParentApp'i tanı". Sekmede adı yok, yalnız ev simgesi (3 Kasım 2026).
-// Her satır ilgili ekranı açar. Misafir kartı kapatılınca sağ üstte hediye simgesi olarak kalır.
-const GUEST_HIDDEN = 'guest-pass-hidden';
+// Her satır ilgili ekranı açar.
 const DAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
 const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 
@@ -47,8 +43,6 @@ export default function MeScreen({ navigation }: any) {
   const today = useToday();
   const wide = Math.min(useWindowDimensions().width, WIDE_COLUMN) >= 900;
   const bar = useTabBarScroll(); // yüzen sekme çubuğu: kaydırınca küçülür; alt boşluk
-  const [guestHidden, setGuestHidden] = useState<boolean | null>(null);
-  const referral = useFlag(PARENT_PAYWALL_FLAG); // kapalıyken "Aile davet et" kartı ve hediye simgesi yok (Moyo ücretsiz, 30 Kasım 2026)
   const [guide, setGuide] = useState(false);
   // Ebeveyn eğitimi ve davranış olayı (ortak akislar.md 23–24; rakibin "Görevlerin" / "Derslere devam et" bölümleri).
   // Sunucuda işlev yoksa (SQL uygulanmadı) ya da uzman bir şey vermediyse bölümler görünmez.
@@ -66,7 +60,6 @@ export default function MeScreen({ navigation }: any) {
     navigation.navigate('Training', withTasks.length === 1 ? { trainingId: withTasks[0].id } : { list: 'tasks' });
   };
 
-  useEffect(() => { AsyncStorage.getItem(GUEST_HIDDEN).then((v) => setGuestHidden(v === '1')).catch(() => setGuestHidden(false)); }, []);
   // Tanışma soruları atlandıysa (uzman davetiyle gelen aile) burada tamamlanır. Önce eldeki yanıt, öne gelişte arkada yenileme
   // ("Moyo Mercek: G2"); Tanışma ekranı kapanınca bu ekran öne gelir ve yanıt yeniden okunur.
   const uid = session?.user.id;
@@ -79,7 +72,6 @@ export default function MeScreen({ navigation }: any) {
   const reloadRewardReqs = rewardReqs.reload;
   useEffect(() => { if (lastRewardNote) reloadRewardReqs(); }, [lastRewardNote, reloadRewardReqs]);
   const rewardWaiting = rewardReqs.data ?? 0;
-  const hideGuest = () => { setGuestHidden(true); AsyncStorage.setItem(GUEST_HIDDEN, '1').catch(() => {}); };
 
   const declined = declinedCount(completions, today);
   const pending = Object.values(completions).filter((s) => s === 'pending').length;
@@ -147,11 +139,6 @@ export default function MeScreen({ navigation }: any) {
             <Text style={styles.hello} accessibilityRole="header">{hello}</Text>
             <Text style={styles.cap}>{d.getDate()} {MONTHS[d.getMonth()]}, {DAYS[d.getDay()]}</Text>
           </View>
-          {referral && guestHidden && (
-            <Pressable onPress={() => navigation.navigate('GuestPass')} hitSlop={8} style={styles.gift} accessibilityRole="button" accessibilityLabel="Aile davet et">
-              <Ionicons name="gift-outline" size={20} color={colors.ink} />
-            </Pressable>
-          )}
           <NotificationBell />
         </View>
 
@@ -179,20 +166,6 @@ export default function MeScreen({ navigation }: any) {
           </Pressable>
         )}
 
-        {referral && guestHidden === false && (
-          <View style={styles.guest}>
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <Text style={[styles.h, { flex: 1 }]}>Aile davet et: onlara +1 hafta, sana 1 ay</Text>
-              <Pressable onPress={hideGuest} hitSlop={10} accessibilityRole="button" accessibilityLabel="Kapat">
-                <Ionicons name="close" size={20} color={colors.ink} />
-              </Pressable>
-            </View>
-            <Text style={styles.text}>Davet ettiğin ailenin ücretsiz denemesi 7 gün uzar. Abone olurlarsa sen 1 ay ücretsiz kazanırsın.</Text>
-            <Pressable onPress={() => navigation.navigate('GuestPass')} style={styles.guestBtn} accessibilityRole="button">
-              <Text style={styles.guestBtnText}>Davet kodunu paylaş</Text>
-            </Pressable>
-          </View>
-        )}
 
         {/* Seni bekleyenler (eski "Senin görevlerin"; kullanıcı isteği 3 Kasım 2026): yalnız uzman davetleri, önerileri, uygulamalar ve
             tanışma soruları. Sana atanan görevler ve "Kendine de görev ver" Bugünün ilerlemesi › Kendim satırında; boşsa bölüm görünmez. */}
@@ -373,7 +346,6 @@ const styles = StyleSheet.create({
   text: { fontSize: 14, lineHeight: 20, color: colors.muted },
   h: { fontSize: 16, fontWeight: '800', color: colors.text },
   section: { fontSize: 16, fontWeight: '800', color: colors.text },
-  gift: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
   declined: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.dangerBg, borderRadius: radius.lg, paddingHorizontal: 18, paddingVertical: 12 },
   catch: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.okBg, borderRadius: radius.lg, padding: 18, ...glass.cardEdge },
   catchLabel: { fontSize: 12, fontWeight: '700', color: colors.ok },
@@ -381,9 +353,6 @@ const styles = StyleSheet.create({
   catchIdle: { backgroundColor: colors.card, ...glass.card },
   catchTitleIdle: { fontSize: 17, fontWeight: '700', color: colors.text },
   catchGo: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
-  guest: { backgroundColor: colors.card, borderRadius: radius.lg, padding: 16, gap: 10, ...glass.card },
-  guestBtn: { height: 46, borderRadius: radius.pill, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
-  guestBtnText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
   card: { backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 16, ...glass.card },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13 },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },

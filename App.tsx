@@ -26,10 +26,8 @@ import ReviewScreen from './src/screens/ReviewScreen';
 import MeScreen from './src/screens/MeScreen';
 import CareScreen from './src/screens/CareScreen';
 import ClinicianScreen from './src/screens/ClinicianScreen';
-import GuestPassScreen from './src/screens/GuestPassScreen';
 import IntakeScreen from './src/screens/IntakeScreen';
 import Splash from './src/components/Splash';
-import { guestRedeemedText } from './src/lib/guestPass';
 import ProgressScreen from './src/screens/ProgressScreen';
 import FamilyScreen from './src/screens/FamilyScreen';
 import CreateTaskScreen from './src/screens/CreateTaskScreen';
@@ -65,7 +63,6 @@ import * as Linking from 'expo-linking';
 import { INVITE_FINAL, inviteErrorTitle, openInvite } from './src/lib/clinic';
 import { hintOf, errorText } from './src/lib/errors';
 import { clearPendingClinicInvite, getPendingClinicInvite, onClinicInvite, parseInviteUrl, setPendingClinicInvite } from './src/lib/clinicInvite';
-import { BillingProvider } from './src/billing';
 import Onboarding, { markOnboardingSeen, shouldShowOnboarding } from './src/components/Onboarding';
 import CodeStep from './src/components/CodeStep';
 import AccountGate from './src/components/AccountGate';
@@ -307,9 +304,6 @@ function Main() {
     } else if (r.kind === 'family') {
       markOnboardingSeen();
       Alert.alert('Aileye katıldın', 'Ailenin çocuklarını, rutinlerini ve bildirimlerini artık görüyorsun.');
-    } else if (r.kind === 'guest') {
-      Alert.alert('Davet kodu kullanıldı', guestRedeemedText(r.trialEndsAt));
-      afterModal(() => setGuide('full'));
     } else {
       Alert.alert('Bu daveti zaten kabul ettin', `${r.invite.clinician || r.invite.clinic} ile paylaşım Uzmanım sekmesinde.`);
       afterModal(() => setGuide('full'));
@@ -333,7 +327,6 @@ function Main() {
   React.useEffect(() => { if (ready && setup === 'done') flushTap(); }, [ready, setup, flushTap]);
   if (!ready || setup === 'loading') return <Loading />;
   return (
-    <BillingProvider>
     <SetupCtx.Provider value={{ finish: finishSetup }}>
     <Stack.Navigator screenOptions={{ headerShown: false }} screenLayout={columnLayout} initialRouteName={setup === 'needed' ? 'Setup' : 'Tabs'}>
       <Stack.Screen name="Setup" component={SetupScreen} options={{ gestureEnabled: false }} />
@@ -368,7 +361,6 @@ function Main() {
       <Stack.Screen name="CarePlan" component={CarePlanScreen} />
       <Stack.Screen name="Review" component={ReviewScreen} />
       <Stack.Screen name="Clinician" component={ClinicianScreen} />
-      <Stack.Screen name="GuestPass" component={GuestPassScreen} options={{ presentation: 'modal' }} />
       <Stack.Screen name="Intake" component={IntakeScreen} options={{ presentation: 'modal' }} />
     </Stack.Navigator>
     <CodeStep visible={codeStep} onResult={onCode} onSkip={() => { setCodeStep(false); afterModal(() => setGuide('full')); }} />
@@ -376,7 +368,6 @@ function Main() {
     <Onboarding visible={!!guide} mode="short" ask onClose={endGuide} />
     <PushAsk visible={pushAsk} onDone={() => setPushAsk(false)} />
     </SetupCtx.Provider>
-    </BillingProvider>
   );
 }
 

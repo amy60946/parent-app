@@ -18,7 +18,6 @@ import { TaskDayPart } from './data/dayParts';
 import { AgeBand, toAgeBand } from './data/ageBands';
 import { childAvatarId } from './data/avatars';
 import { toAppError, errorText, AppError } from './lib/errors';
-import { requestPremium } from './lib/billing';
 import { afterModal, SCREEN_MODAL_GAP } from './lib/modal';
 
 export type Child = {
@@ -523,8 +522,6 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
       const { error } = await op();
       if (error) {
         const show = () => {
-          // Ücretsiz plan sınırı (ortak/sozlesme/durumlar.md 12): üyelik ekranı yok (8 Aralık 2026), requestPremium false → sunucunun metni
-          if (error.hint === 'premium_required' && requestPremium(error.message)) return;
           Alert.alert('Kaydedilemedi', errorText(error));
         };
         if (opts?.afterScreen) afterModal(show, SCREEN_MODAL_GAP); else show();
@@ -874,7 +871,6 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
       }
     } catch (e) {
       setMessages((p) => p.filter((x) => x.id !== id));
-      if ((e as { hint?: string }).hint === 'premium_required' && requestPremium((e as Error).message)) return;
       Alert.alert('Gönderilemedi', errorText(e));
     } finally {
       sendingIds.current.delete(id);

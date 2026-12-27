@@ -15,7 +15,6 @@ import { SuggestionCounts, countSuggestions, onSuggestionsChange, pendingSuggest
 import NotificationBell from '../components/NotificationBell';
 import { TaskDayPart, dayPartLabel, taskDayPartOf } from '../data/dayParts';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useBilling } from '../billing';
 import { familyAge, usePlan } from '../lib/plan';
 import { useParentTasks, doneKey, ParentAssign, Member } from '../parentTasks';
 import { difficultyMeta } from '../theme';
@@ -96,7 +95,6 @@ export default function TasksScreen({ navigation, route }: any) {
   }, []);
   const seenHint = () => { setHint(false); AsyncStorage.setItem(HINT_KEY, '1').catch(() => {}); };
   const seenNewReward = () => { setNewReward(false); AsyncStorage.setItem(NEW_REWARD_KEY, '1').catch(() => {}); };
-  const { allow } = useBilling();
   const go = (screen: string, params?: object) => { setDial(null); navigation.navigate(screen, params); };
   const listRef = useRef<FlatList>(null);
 
@@ -337,7 +335,7 @@ export default function TasksScreen({ navigation, route }: any) {
               <Text style={{ fontSize: 16, fontWeight: '700', color: colors.text }}>Bir rutinle başla</Text>
               <Text style={{ fontSize: 13, color: colors.muted }}>Birkaç adımı tek seferde ekle, sonra dilediğin gibi düzenle.</Text>
               {plan.routines.slice(0, 3).map((r) => (
-                <Pressable key={r.id} onPress={() => { if (allow('task')) navigation.navigate('Routine', { id: r.id }); }}
+                <Pressable key={r.id} onPress={() => navigation.navigate('Routine', { id: r.id })}
                   style={[styles.starterRow, { backgroundColor: colors.inset }]} accessibilityRole="button">
                   <Ionicons name={r.icon} size={20} color={colors.ink} />
                   <Text style={{ flex: 1, fontSize: 14, fontWeight: '600', color: colors.text }}>{r.title}</Text>
@@ -385,7 +383,7 @@ export default function TasksScreen({ navigation, route }: any) {
       <Pressable
         style={[styles.fab, { bottom: bar.barSpace + 16 }]}
         accessibilityLabel="Rutin ekle. Ödül ve davranış kaydı için basılı tut."
-        onPress={() => { if (dial) setDial(null); else if (allow('task')) { tap(); navigation.navigate('CreateTask', { date: selected }); } }}
+        onPress={() => { if (dial) setDial(null); else { tap(); navigation.navigate('CreateTask', { date: selected }); } }}
         onLongPress={() => { setDial('menu'); seenHint(); }}
         delayLongPress={350}
       >

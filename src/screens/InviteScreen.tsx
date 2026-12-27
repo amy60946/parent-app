@@ -16,7 +16,6 @@ import { useStore, IssuedCode } from '../store';
 import { childAvatars, defaultChildAvatar } from '../data/avatars';
 import { ageBands, AgeBand } from '../data/ageBands';
 import { hintOf, errorText } from '../lib/errors';
-import { requestPremium } from '../lib/billing';
 import { track } from '../lib/track';
 import { genitive, joinNames } from '../lib/tr';
 import { inviteSelection } from '../lib/inviteMatch';
@@ -155,8 +154,7 @@ export default function InviteScreen({ navigation, route }: any) {
       setStage('done');
     } catch (e) {
       const hint = hintOf(e);
-      if (hint === 'premium_required' && requestPremium((e as Error).message)) { /* üyelik ekranı açıldı */ }
-      else if (hint && INVITE_FINAL.includes(hint)) {
+      if (hint && INVITE_FINAL.includes(hint)) {
         Alert.alert(inviteErrorTitle(hint), errorText(e), [{ text: 'Tamam', onPress: close }]);
       } else Alert.alert('Bağlanamadı', errorText(e));
     } finally {

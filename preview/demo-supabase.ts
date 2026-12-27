@@ -1163,34 +1163,7 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
       limits: { max_tasks: cfg.free_max_tasks, max_children: cfg.free_max_children },
     };
   };
-  // Misafir kartı (ortak proposed/20261028120000_guest_pass.sql)
-  if (name === 'create_guest_pass') {
-    db.guest_passes = db.guest_passes ?? [];
-    const g = db.guest_passes.find((x: Row) => x.family_id === fam?.id && !x.redeemed_at && x.expires_at > now());
-    if (g) return { data: { code: g.code, expires_at: g.expires_at, new: false }, error: null };
-    const row = { code: Array.from({ length: 8 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join(''), family_id: fam?.id,
-      created_by: uid, created_at: now(), expires_at: new Date(Date.now() + 60 * 864e5).toISOString(), redeemed_family: null, redeemed_at: null };
-    db.guest_passes.push(row);
-    save();
-    return { data: { code: row.code, expires_at: row.expires_at, new: true }, error: null };
-  }
-  if (name === 'redeem_guest_pass') {
-    const g = (db.guest_passes ?? []).find((x: Row) => x.code === String(args.p_code ?? '').trim().toUpperCase());
-    const e = !g ? 'not_found' : g.redeemed_at ? 'used' : g.expires_at <= now() ? 'expired' : g.family_id === fam?.id ? 'own'
-      : fam?.trial_days ? 'already' : fam?.trial_started_at && fam.trial_started_at < ago(cfg.trial_days * 1440) ? 'not_new' : null;
-    if (e) return { data: { ok: false, error: e }, error: null };
-    fam.trial_days = cfg.trial_days + 7;
-    fam.trial_started_at = fam.trial_started_at ?? now();
-    Object.assign(g, { redeemed_family: fam.id, redeemed_at: now() });
-    save();
-    return { data: { ok: true, trial_ends_at: new Date(new Date(fam.trial_started_at).getTime() + 14 * 864e5).toISOString() }, error: null };
-  }
-  // Davet özeti (önizlemede örnek: 2 aile başladı, 1'i abone oldu → 1 ay)
-  if (name === 'my_referrals') {
-    return { data: { joined: 2, paid: 1, months: 1, year_left: 11, pending_codes: 0, codes: [], bonus_until: null }, error: null };
-  }
   const premiumErr = (what: string) => ({ data: null, error: { message: `Bu özellik Premium üyelikte: ${what}`, hint: 'premium_required', code: 'P0001' } });
-  if (name === 'family_access') return { data: access(), error: null };
 
   // Mesajlar (20261021150000_messages.sql)
   if (name === 'mark_messages_read') {
@@ -1236,7 +1209,7 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
   // Ebeveyn görevi işareti ve hediye (ortak 20261027140000_parent_tasks_gifts.sql)
   const pbal = () => Math.max(0, db.parent_stone_ledger.filter((l: Row) => l.user_id === uid).reduce((a: number, l: Row) => a + l.amount, 0));
   // Seans planlama (öneri 20261105100000_sessions.sql; akislar.md 20)
-  if (name.startsWith('family_session') || name === 'family_offer_respond' || name === 'family_booking_slots' || name === 'family_book_slot') {
+  if (name.startsWith('family_session') || name === 'family_offer_respond') {
     const fam = me?.family_id;
     const KIND: Row = { individual: 'Bireysel seans', family: 'Aile görüşmesi', parent: 'Ebeveyn görüşmesi', group: 'Grup seansı', intake: 'İlk görüşme' };
     const visible = (db.clinic_sessions as Row[]).filter((x) => db.clinic_links.some((l: Row) => l.id === x.link_id && l.status === 'active' && l.family_id === fam)
