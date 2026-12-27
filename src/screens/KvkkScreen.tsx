@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, TextInput, Pressable, ScrollView, StyleSheet, ActivityIndicator, Alert } from 'react-native';
 import { stateProps } from '../lib/a11y';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, glass } from '../theme';
 import { Avatar, IconButton, Segmented } from '../components/ui';
@@ -19,6 +19,7 @@ const MAX = 2000;
 const fmt = (iso: string) => formatTR(toISO(new Date(iso)));
 
 export default function KvkkScreen({ navigation, route }: any) {
+  const insets = useSafeAreaInsets();
   const { children } = useStore();
   const { session } = useAuth();
   const email = session?.user.email ?? '';
@@ -52,7 +53,7 @@ export default function KvkkScreen({ navigation, route }: any) {
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <View style={styles.top}>
         <IconButton name="chevron-back" label="Geri" onPress={() => navigation.goBack()} />
         <Text style={styles.topTitle}>KVKK başvurusu</Text>
@@ -62,7 +63,7 @@ export default function KvkkScreen({ navigation, route }: any) {
         <Segmented options={[{ id: 'new', label: 'Yeni başvuru' }, { id: 'list', label: 'Başvurularım' }]} value={tab} onChange={setTab} />
       </View>
       {tab === 'new' ? (
-        <ScrollView contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 40 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+        <ScrollView contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 40 + insets.bottom }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
           <Text style={styles.text}>
             Kişisel verilerinle ilgili taleplerini buradan iletebilirsin. En geç 30 gün içinde, ücretsiz yanıt veririz. Yanıt {email} adresine gelir.{' '}
             <Text style={styles.link} onPress={() => navigation.navigate('LegalText', { key: 'kvkk-basvuru' })}>Başvuru usulü</Text>
@@ -103,7 +104,7 @@ export default function KvkkScreen({ navigation, route }: any) {
           </Pressable>
         </ScrollView>
       ) : (
-        <ScrollView contentContainerStyle={{ padding: 20, gap: 10 }}>
+        <ScrollView contentContainerStyle={{ padding: 20, gap: 10, paddingBottom: 20 + insets.bottom }}>
           {failed && (
             <Pressable onPress={load} accessibilityRole="button" hitSlop={8}>
               <Text style={[styles.cap, { textAlign: 'center', marginTop: 20 }]}>Başvuruların yüklenemedi. Yeniden denemek için dokun.</Text>

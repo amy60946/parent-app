@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, glass } from '../theme';
 import { IconButton, Segmented, Avatar } from '../components/ui';
@@ -22,6 +22,7 @@ const childReason: Record<string, string> = {
 };
 
 export default function StonesScreen({ navigation, route }: any) {
+  const insets = useSafeAreaInsets();
   const childId: string | undefined = route.params?.childId;
   const { tasks, children, familyId } = useStore();
   const pt = useParentTasks();
@@ -56,13 +57,13 @@ export default function StonesScreen({ navigation, route }: any) {
   const running = useMemo(() => runningBalance(moves ?? [], total), [moves, total]);
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <View style={styles.top}>
         <IconButton name="chevron-back" label="Geri" onPress={() => navigation.goBack()} />
         <Text style={styles.topTitle}>Güneş Taşı hesabı</Text>
         <View style={{ width: 40 }} />
       </View>
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }}>
+      <ScrollView contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 20 + insets.bottom }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           {child && <Avatar id={child.avatar} size={36} />}
           <Text style={{ flex: 1, fontSize: 16, fontWeight: '700', color: colors.text }}>{child ? child.name : 'Benim Güneş Taşlarım'}</Text>

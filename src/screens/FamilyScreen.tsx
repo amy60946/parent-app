@@ -1,3 +1,4 @@
+import { clock, trLower } from '../lib/trCase';
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, TextInput, Pressable, ScrollView, Alert, StyleSheet, ActivityIndicator, Linking } from 'react-native';
 import { stateProps } from '../lib/a11y';
@@ -358,7 +359,7 @@ function EditButtons({ onCancel, onSave, busy, disabled }: { onCancel: () => voi
 const listTime = (iso: string) => {
   const d = new Date(iso);
   return toISO(d) === todayISO()
-    ? d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
+    ? clock(d)
     : d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
 };
 
@@ -557,7 +558,7 @@ function AddSheet({ visible, onClose }: { visible: boolean; onClose: () => void 
   const save = async () => {
     const nm = name.trim();
     if (!nm) return Alert.alert('İsim gerekli');
-    const same = (x?: string) => !!x && x.trim().toLocaleLowerCase('tr') === nm.toLocaleLowerCase('tr');
+    const same = (x?: string) => !!x && trLower(x.trim()) === trLower(nm);
     const inv = (await pendingInvites().catch(() => [] as PendingInvite[])).find((i) => same(i.childName));
     if (inv) {
       return Alert.alert(`Uzmanının davetinde ${inv.childName} zaten var`,

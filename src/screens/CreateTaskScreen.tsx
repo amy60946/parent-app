@@ -1,9 +1,10 @@
+import { trLower } from '../lib/trCase';
 import React, { useMemo, useRef, useState } from 'react';
 import { View, Text, TextInput, Pressable, ScrollView, StyleSheet, Animated } from 'react-native';
 import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius, glass, shadow } from '../theme';
+import { colors, radius, glass, shadow, PAGE_BOTTOM } from '../theme';
 import { DifficultyBadge, IconButton } from '../components/ui';
 import { categories, Category, TemplateAge, templateAges, categoryLabel, skillLabel } from '../data/templates';
 import { useStore } from '../store';
@@ -29,13 +30,13 @@ export default function CreateTaskScreen({ navigation, route }: any) {
   const showAges = filter === 'all' || isCategory;
 
   const list = useMemo(() => {
-    const q = query.trim().toLocaleLowerCase('tr');
+    const q = trLower(query.trim());
     const found = allTemplates.filter((t) => {
       if (filter === 'saved' && !savedIds.includes(t.id)) return false;
       // Bir görev birden çok kategoride çıkabilir (categories etiketleri)
       if (isCategory && !t.categories.includes(filter as Category)) return false;
       if (showAges && age !== 'all' && t.ages && !t.ages.includes(age)) return false;
-      return !q || t.title.toLocaleLowerCase('tr').includes(q);
+      return !q || trLower(t.title).includes(q);
     });
     // Katalog sırası (kendi görevlerin önce); Önerilenler: katalogdaki ilk 20
     // Kategoride: ana kategorisi o olanlar önce, etiketle gelenler sonra
@@ -86,7 +87,7 @@ export default function CreateTaskScreen({ navigation, route }: any) {
       {showRoutines && (
         <View style={{ marginTop: 14 }} onLayout={(e) => setCardsEnd(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}>
           <Text style={styles.section}>Hazır rutinler</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }}
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0, overflow: 'visible' }}
             contentContainerStyle={{ gap: 10, paddingHorizontal: 20, paddingTop: 8 }}>
             {plan.routines.map((r) => (
               <Pressable key={r.id} onPress={() => navigation.navigate('Routine', { id: r.id })} style={[styles.routine, { backgroundColor: colors.card }]}
@@ -287,7 +288,7 @@ const styles = StyleSheet.create({
   card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radius.md, padding: 16, borderWidth: 1.5, borderColor: 'transparent', ...glass.card },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: colors.faint, alignItems: 'center', justifyContent: 'center' },
   cardTitle: { fontSize: 15, fontWeight: '600', color: colors.text },
-  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.bg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, paddingHorizontal: 20, paddingTop: 14, paddingBottom: 28 },
+  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: PAGE_BOTTOM, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, paddingHorizontal: 20, paddingTop: 14, paddingBottom: 28 },
   cta: { height: 52, borderRadius: radius.pill, backgroundColor: colors.cta, alignItems: 'center', justifyContent: 'center' },
   ctaText: { color: colors.onCta, fontSize: 15, fontWeight: '700' },
 });

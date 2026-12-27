@@ -1,3 +1,4 @@
+import { trUpper } from '../lib/trCase';
 import React, { useEffect, useMemo, useState } from 'react';
 import { errorText } from '../lib/errors';
 import { Platform, Share, View, Text, Pressable, StyleSheet, ActivityIndicator, Alert, TextInput, AppState } from 'react-native';
@@ -157,7 +158,7 @@ export default function SessionsSection({ links, childName, highlight }: {
 
       {offers.map((s) => (
         <View key={s.id} style={[styles.card, styles.offer, highlight === s.id && styles.hl]}>
-          <Text style={[styles.kicker, styles.offerTag]}>{`Boşalan saat · ${many ? childName(s.childId) : s.clinician}`.toLocaleUpperCase('tr-TR')}</Text>
+          <Text style={[styles.kicker, styles.offerTag]}>{trUpper(`Boşalan saat · ${many ? childName(s.childId) : s.clinician}`)}</Text>
           <Text style={styles.when}>{whenLabel(s.startsAt)}</Text>
           <Text style={styles.cap}>{[`${s.durationMin} dk`, s.kindLabel, placeLabel(s)].join(' · ')}</Text>
           {!!feeLabel(s) && <Text style={styles.cap}>{feeLabel(s)}</Text>}
@@ -182,7 +183,7 @@ export default function SessionsSection({ links, childName, highlight }: {
               <View key={s.id} style={[styles.card, styles.item, highlight === s.id && styles.hl]}>
                 <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
                   <View style={{ flex: 1, gap: 2 }}>
-                    {many && <Text style={styles.kicker}>{childName(s.childId).toLocaleUpperCase('tr-TR')}</Text>}
+                    {many && <Text style={styles.kicker}>{trUpper(childName(s.childId))}</Text>}
                     <Text style={styles.when}>{whenLabel(s.startsAt)}</Text>
                     <Text style={styles.cap}>{[`${s.durationMin} dk`, s.kindLabel, placeLabel(s)].join(' · ')}</Text>
                     {!!feeLabel(s) && <Text style={styles.cap}>{feeLabel(s)}</Text>}

@@ -1,3 +1,4 @@
+import { trUpper } from '../lib/trCase';
 import React from 'react';
 import { View, Text } from 'react-native';
 import { colors } from '../theme';
@@ -6,7 +7,7 @@ import { colors } from '../theme';
 
 // Uzmanın baş harfi (fotoğraf yok; uzman profilinde görsel alanı eklenirse buraya)
 export function ClinicianAvatar({ name, size = 44, light }: { name: string; size?: number; light?: boolean }) {
-  const letter = name.trim().replace(/^(dr\.?|uzm\.?|psk\.?|prof\.?)\s+/i, '').charAt(0).toLocaleUpperCase('tr-TR') || '?';
+  const letter = trUpper(name.trim().replace(/^(dr\.?|uzm\.?|psk\.?|prof\.?)\s+/i, '').charAt(0)) || '?';
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: light ? colors.card : colors.inset, alignItems: 'center', justifyContent: 'center' }}>
       <Text style={{ fontSize: size * 0.42, fontWeight: '800', color: colors.text }}>{letter}</Text>

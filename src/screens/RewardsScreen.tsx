@@ -1,3 +1,4 @@
+import { trLower, trUpper } from '../lib/trCase';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable, ScrollView, TextInput, Alert, StyleSheet, ActivityIndicator } from 'react-native';
 import { stateProps } from '../lib/a11y';
@@ -37,15 +38,15 @@ const amounts = [1, 2, 3, 5];
 const exchangeSteps = [1, 2, 3, 6];
 // Çocuk harfleri için renkler (sırayla; veri renkleri, koyu görünümde kendi çiftleriyle)
 const tints: [string, string][] = [[colors.dangerBg, colors.danger], [colors.okBg, colors.ok], [colors.blueBg, colors.blue], [colors.amberBg, colors.amber], [colors.purpleBg, colors.purple]];
-const initial = (name: string) => name.trim().charAt(0).toLocaleUpperCase('tr-TR') || '?';
+const initial = (name: string) => trUpper(name.trim().charAt(0)) || '?';
 // Ayrılma eki: Nazlı'dan, Arven'den, Ahmet'ten
 const fromName = (name: string) => {
-  const n = name.trim().toLocaleLowerCase('tr-TR');
+  const n = trLower(name.trim());
   const v = [...n].reverse().find((ch) => 'aıoueiöü'.includes(ch)) ?? 'e';
   const hard = 'fstkçşhp'.includes(n.slice(-1));
   return `${name.trim()}'${hard ? 't' : 'd'}${'aıou'.includes(v) ? 'a' : 'e'}n`;
 };
-const sameTitle = (a: string, b: string) => a.trim().toLocaleLowerCase('tr-TR') === b.trim().toLocaleLowerCase('tr-TR');
+const sameTitle = (a: string, b: string) => trLower(a.trim()) === trLower(b.trim());
 
 // "1 taş = 10 dk" / "12 taş"
 const priceText = (r: Pick<Reward, 'kind' | 'cost' | 'unit' | 'unitAmount'>) =>
@@ -233,7 +234,7 @@ export default function RewardsScreen({ navigation }: any) {
               <Text style={{ flex: 1, fontSize: 13, lineHeight: 18, color: colors.amber }}>Bilgiler tam yüklenemedi. Yenilemek için dokun.</Text>
             </Pressable>
           )}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, flexGrow: 1 }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ overflow: 'visible' }} contentContainerStyle={{ gap: 8, flexGrow: 1 }}>
             {children.map((c) => {
               const [bg, fg] = tintOf(c.id);
               return (
@@ -283,7 +284,7 @@ export default function RewardsScreen({ navigation }: any) {
                   <Text style={{ fontSize: 14, fontWeight: '700', color: colors.link }}>Tümü ›</Text>
                 </Pressable>
               </View>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ overflow: 'visible' }} contentContainerStyle={{ gap: 8 }}>
                 {fresh.slice(0, 6).map((t) => (
                   <Pressable key={t.title} onPress={() => { tap(); addTemplate(t); }} style={styles.suggest} accessibilityLabel={`${t.title} ekle, ${priceText(t)}`}>
                     <Ionicons name="add" size={16} color={colors.ink} />
@@ -491,8 +492,8 @@ function SuggestionsModal({ visible, rewards, onClose, onAdd, onCustom, tip }: {
   const [q, setQ] = useState('');
   const [group, setGroup] = useState<RewardGroup | 'all'>('all');
   useEffect(() => { if (visible) { setQ(''); setGroup('all'); } }, [visible]);
-  const needle = q.trim().toLocaleLowerCase('tr-TR');
-  const list = rewardTemplates.filter((t) => (group === 'all' || t.group === group) && (!needle || t.title.toLocaleLowerCase('tr-TR').includes(needle)));
+  const needle = trLower(q.trim());
+  const list = rewardTemplates.filter((t) => (group === 'all' || t.group === group) && (!needle || trLower(t.title).includes(needle)));
   const groups = (Object.keys(groupLabel) as RewardGroup[]).filter((g) => list.some((t) => t.group === g));
   const added = (t: RewardTemplate) => rewards.some((r) => sameTitle(r.title, t.title));
   useModalOpen(visible); // açıkken modal ekran açılamaz (lib/modal whenNoModal)
@@ -509,7 +510,7 @@ function SuggestionsModal({ visible, rewards, onClose, onAdd, onCustom, tip }: {
             <TextInput value={q} onChangeText={setQ} placeholder="Ara: dondurma, harçlık…" placeholderTextColor={colors.faint}
               style={{ flex: 1, fontSize: 15, color: colors.text, paddingVertical: 10 }} accessibilityLabel="Önerilerde ara" />
           </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ overflow: 'visible' }} contentContainerStyle={{ gap: 6 }}>
             {(['all', ...Object.keys(groupLabel)] as (RewardGroup | 'all')[]).map((g) => (
               <Pressable key={g} onPress={() => { if (group !== g) tick(); setGroup(g); }} style={[styles.chip, styles.chipLine, { backgroundColor: colors.card }, group === g && styles.chipOn]}
                 accessibilityRole="tab" {...stateProps({ selected: group === g }, 'tab')}>
@@ -521,7 +522,7 @@ function SuggestionsModal({ visible, rewards, onClose, onAdd, onCustom, tip }: {
         <ScrollView contentContainerStyle={{ padding: 16, gap: 6, paddingBottom: 32 }} keyboardShouldPersistTaps="handled">
           {groups.map((g) => (
             <View key={g} style={{ gap: 6 }}>
-              <Text style={styles.groupTitle}>{`${groupLabel[g]}${g === 'exchange' ? ' · Güneş Taşı karşılığı süre ya da harçlık' : ''}`.toLocaleUpperCase('tr-TR')}</Text>
+              <Text style={styles.groupTitle}>{trUpper(`${groupLabel[g]}${g === 'exchange' ? ' · Güneş Taşı karşılığı süre ya da harçlık' : ''}`)}</Text>
               <Card style={{ padding: 0, overflow: 'hidden', marginBottom: 8 }}>
                 {list.filter((t) => t.group === g).map((t, i) => (
                   <View key={t.title} style={[styles.row, i > 0 && styles.sep]}>
@@ -564,7 +565,7 @@ const rateCosts = [1, 2, 3, 5];
 const rateAmounts: Record<RewardUnit, number[]> = { minute: [5, 10, 15, 30], money: [5, 10, 20, 50] };
 // Addan tür: "ekran süresi", "tablet" → dakika; "harçlık", "TL" → para (değiş tokuş)
 const detectUnit = (t: string): RewardUnit | null => {
-  const s = t.toLocaleLowerCase('tr-TR');
+  const s = trLower(t);
   if (/ekran|tablet|telefon|televizyon|\btv\b|oyun süresi|bilgisayar/.test(s)) return 'minute';
   if (/harçlık|para\b|\btl\b|lira/.test(s)) return 'money';
   return null;
@@ -603,9 +604,9 @@ function RewardEditor({ value, kids, moves, balances: bal, onClose, onSave, onDe
     setSuggested(!!value.template);
   }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const needle = title.trim().toLocaleLowerCase('tr-TR');
+  const needle = trLower(title.trim());
   const matches = typed && needle.length >= 2
-    ? rewardTemplates.filter((t) => t.title.toLocaleLowerCase('tr-TR').includes(needle) && !sameTitle(t.title, title)).slice(0, 3)
+    ? rewardTemplates.filter((t) => trLower(t.title).includes(needle) && !sameTitle(t.title, title)).slice(0, 3)
     : [];
   const useTemplate = (t: RewardTemplate) => {
     setTitle(t.title); setIcon(iconKey(t.icon)); setCost(t.cost); setAmount(t.unitAmount ?? 0);
@@ -660,7 +661,7 @@ function RewardEditor({ value, kids, moves, balances: bal, onClose, onSave, onDe
     </Pressable>
   );
   const bold = (t: string) => {
-    const i = t.toLocaleLowerCase('tr-TR').indexOf(needle);
+    const i = trLower(t).indexOf(needle);
     if (i < 0) return <Text>{t}</Text>;
     return <Text>{t.slice(0, i)}<Text style={{ fontWeight: '800' }}>{t.slice(i, i + needle.length)}</Text>{t.slice(i + needle.length)}</Text>;
   };

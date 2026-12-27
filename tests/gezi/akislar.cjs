@@ -27,7 +27,7 @@ const gorunur = async (p, re, ne) => dogru(re.test(await metin(p)), `${ne || re}
 const yerel = (d = 0) => { const x = new Date(); x.setDate(x.getDate() + d); return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Istanbul' }).format(x); };
 
 require('./akislar/rutin.cjs')({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, yerel, metin, dugmeler });
-for (const f of ['odul', 'uzman', 'aile', 'hesap']) { try { require.resolve(`./akislar/${f}.cjs`); } catch { continue; } require(`./akislar/${f}.cjs`)({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, yerel, metin, dugmeler }); }
+for (const f of ['odul', 'uzman', 'aile', 'hesap', 'bildirim']) { try { require.resolve(`./akislar/${f}.cjs`); } catch { continue; } require(`./akislar/${f}.cjs`)({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, yerel, metin, dugmeler }); }
 
 (async () => {
   const yalniz = process.argv[2]; const b = await tarayici(); let kotu = 0; const rpc = new Set(); const depolar = {};

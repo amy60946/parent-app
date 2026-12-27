@@ -63,6 +63,7 @@ export default function Onboarding({ visible, onClose, mode = 'full', ask = fals
   const [asking, setAsking] = useState(ask);
   const { width, height, keepSize } = useGuideSize();
   const s = keepSize ? 1 : Math.min(width / W, height / H);
+  const roomy = keepSize && height > H + 80 && width > W + 80; // iPad: örnek ekran ortada, kendi çerçevesiyle; yoksa sayfanın dibinde asılı kalıyordu
   React.useEffect(() => {
     if (!visible) return;
     setStep(0);
@@ -83,7 +84,7 @@ export default function Onboarding({ visible, onClose, mode = 'full', ask = fals
   const Step = SCENES[steps[step] ?? 'task'];
 
   const board = (
-    <View style={{ width: W * s, height: H * s }}>
+    <View style={[{ width: W * s, height: H * s }, roomy && { borderRadius: 36, overflow: 'hidden', boxShadow: '0 18px 50px rgba(0,0,0,0.35)' }]}>
       <View style={{ position: 'absolute', left: (W * s - W) / 2, top: (H * s - H) / 2, width: W, height: H, transform: [{ scale: s }], overflow: 'hidden', backgroundColor: colors.bg }}>
         {asking ? <Ask total={total} onShow={show} onLater={later} />
           : <Step step={step} total={total} onNext={next} onBack={step > 0 ? () => setStep(step - 1) : undefined} onSkip={() => finish(false)} />}
@@ -94,7 +95,7 @@ export default function Onboarding({ visible, onClose, mode = 'full', ask = fals
   useModalOpen(visible); // açıkken modal ekran açılamaz (lib/modal whenNoModal)
   return (
     <Modal visible={visible} animationType="fade" presentationStyle="overFullScreen" transparent onRequestClose={() => (asking ? later() : finish(false))}>
-      <View style={{ flex: 1, backgroundColor: colors.bg, justifyContent: 'flex-end', alignItems: 'center' }}>
+      <View style={{ flex: 1, backgroundColor: colors.bg, justifyContent: roomy ? 'center' : 'flex-end', alignItems: 'center' }}>
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: DIM }]} />
         {keepSize && (height < H || width < W) ? (
           <ScrollView style={{ width: '100%' }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end', alignItems: 'center' }}>

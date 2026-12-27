@@ -1,3 +1,4 @@
+import { clock } from '../lib/trCase';
 import React, { useEffect, useRef, useState } from 'react';
 import Info from '../components/Info';
 import { View, Text, TextInput, Pressable, ScrollView, StyleSheet, Alert } from 'react-native';
@@ -324,7 +325,7 @@ function ReviewSheet({ item, onClose, onDecide }: {
     setBusy(false);
   };
 
-  const time = doneAt ? new Date(doneAt).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) : null;
+  const time = doneAt ? clock(new Date(doneAt)) : null;
   return (
     <Sheet
       visible

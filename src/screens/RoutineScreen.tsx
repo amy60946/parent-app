@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import DateField from '../components/DateField';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius, glass } from '../theme';
+import { colors, radius, glass, PAGE_BOTTOM } from '../theme';
 import { Avatar, IconButton, Segmented, Toggle } from '../components/ui';
 import Info from '../components/Info';
 import { useStore, RepeatKind } from '../store';
@@ -218,7 +218,7 @@ const styles = StyleSheet.create({
   checkOn: { backgroundColor: colors.sel, borderColor: colors.sel },
   itemTitle: { fontSize: 15, lineHeight: 20, fontWeight: '600', color: colors.text, padding: 0, paddingTop: 0, letterSpacing: 0, textAlignVertical: 'top' },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.inset, borderRadius: radius.pill, paddingHorizontal: 10, height: 30 },
-  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.card, paddingHorizontal: 20, paddingTop: 14, paddingBottom: 28 },
+  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: PAGE_BOTTOM, paddingHorizontal: 20, paddingTop: 14, paddingBottom: 28 },
   cta: { height: 52, borderRadius: radius.pill, backgroundColor: colors.cta, alignItems: 'center', justifyContent: 'center' },
   ctaText: { color: colors.onCta, fontSize: 15, fontWeight: '700' },
 });

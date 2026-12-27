@@ -155,7 +155,7 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
 
   return (
     <View style={styles.safe}>
-      <SafeAreaView edges={['top']} style={[styles.hero, wide && styles.heroWide]}>
+      <SafeAreaView edges={['top']} mode={wide ? 'margin' : 'padding'} style={[styles.hero, wide && styles.heroWide]}>
         {/* Sekmede: düğmeler üst satırda sağda (Uzman bağla + yönet), ad ve unvan alt satırda tam genişlik (telefonda kesilmesin) */}
         {tab && (
           <View style={{ flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingTop: 6 }}>
@@ -304,7 +304,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1 },
   hero: { backgroundColor: colors.card, borderBottomLeftRadius: 24, borderBottomRightRadius: 24, ...glass.card },
   heroBtn: { backgroundColor: colors.inset },
-  heroWide: { marginHorizontal: 20, marginTop: 12, borderRadius: 24 },
+  heroWide: { marginHorizontal: 20, marginTop: 12, borderRadius: 24, paddingTop: 12 }, // durum çubuğunun altından başlar
   heroName: { fontSize: 20, fontWeight: '800', color: colors.text },
   heroCap: { fontSize: 13, color: colors.muted },
   connect: { backgroundColor: colors.ink },

@@ -1,3 +1,4 @@
+import { trUpper } from '../lib/trCase';
 import React, { useEffect, useState } from 'react';
 import { View, Text, TextInput, Pressable, ScrollView, StyleSheet, ActivityIndicator, Alert, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -29,7 +30,7 @@ export default function DeleteAccountScreen({ navigation }: any) {
   const [busy, setBusy] = useState(false);
   useEffect(() => { isOnlyParent().then(setOnly).catch(() => setOnly(true)); }, [isOnlyParent]);
   const other = pt.members.find((m) => m.id !== pt.me);
-  const ok = typed.trim().toLocaleUpperCase('tr') === 'SİL' && !busy;
+  const ok = trUpper(typed.trim()) === 'SİL' && !busy;
 
   const openPw = () => { setPw(''); setPwErr(''); setAskPw(true); };
   // Google / Apple hesabı (ortak akislar.md 33): şifre yerine aynı hesapla yeniden giriş. Başka hesap seçilirse auth.tsx oturumu

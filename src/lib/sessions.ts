@@ -1,3 +1,4 @@
+import { trLower } from './trCase.ts';
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -129,7 +130,7 @@ export const whenLabel = (iso: string) => `${dayLabel(iso)} · ${hhmm(iso)}`;
 const SHORT_DAYS = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
 // "2026-12-08" → "Pzt 8 Aralık" (yerel gün; saat dilimi kaymasın diye öğlen)
 export const shortDate = (date: string) => { const d = new Date(`${date}T12:00:00`); return `${SHORT_DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`; };
-export const optionLabel = (o: ChangeOption) => `${shortDate(o.date)}, ${o.time ?? (o.part ? PART_LABEL[o.part].toLocaleLowerCase('tr-TR') : '')}`;
+export const optionLabel = (o: ChangeOption) => `${shortDate(o.date)}, ${o.time ?? (o.part ? trLower(PART_LABEL[o.part]) : '')}`;
 // Seans ücreti (akislar.md 27.1 adım 3): "450 TL", kuruş varsa "450,50 TL", binlik ayırıcı nokta. İptal edilen randevuda yok.
 export function feeLabel(s: Pick<Session, 'fee' | 'status'>): string | null {
   if (s.fee == null || s.fee < 0 || s.status === 'cancelled') return null;

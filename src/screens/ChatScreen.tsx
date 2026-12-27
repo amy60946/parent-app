@@ -1,3 +1,4 @@
+import { clock } from '../lib/trCase';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, TextInput, Pressable, FlatList, Image, Alert, StyleSheet } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
@@ -25,7 +26,7 @@ export const mmss = (ms: number) => {
   return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
 };
 
-const hhmm = (iso: string) => new Date(iso).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+const hhmm = (iso: string) => clock(new Date(iso));
 
 const dayLabel = (iso: string) => {
   const d = toISO(new Date(iso));

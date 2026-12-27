@@ -73,7 +73,7 @@ export function Scale({ value, onChange, low, high, labels }: { value: number | 
 export const s = StyleSheet.create({
   bar: { height: 8, borderRadius: 4, backgroundColor: colors.inset, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: 4 },
-  footer: { flexDirection: 'row', gap: 10, padding: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, backgroundColor: colors.card },
+  footer: { flexDirection: 'row', gap: 10, padding: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   primary: { height: 50, borderRadius: radius.pill, backgroundColor: colors.cta, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18 },
   primaryText: { color: colors.onCta, fontSize: 15, fontWeight: '700' },
   ghost: { height: 50, borderRadius: radius.pill, borderWidth: 1, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18, backgroundColor: colors.inset },

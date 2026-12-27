@@ -1,7 +1,7 @@
 import React from 'react';
 import { Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { pageBg } from '../theme';
+import { colors, pageBg } from '../theme';
 import ScreenGuard from './ScreenGuard';
 
 // iPad ve geniş ekran (kullanıcı isteği 3 Kasım 2026): ekran içeriği ortada en çok COLUMN nokta genişlikte bir sütunda;
@@ -10,9 +10,9 @@ import ScreenGuard from './ScreenGuard';
 export const COLUMN = 720;
 export const WIDE_COLUMN = 1100;
 
-export default function Column({ children, max = COLUMN }: { children: React.ReactNode; max?: number }) {
+export default function Column({ children, max = COLUMN, card }: { children: React.ReactNode; max?: number; card?: boolean }) {
   return (
-    <View style={[{ flex: 1, alignItems: 'center' }, pageBg]}>
+    <View style={[{ flex: 1, alignItems: 'center' }, card ? { backgroundColor: colors.card } : pageBg]}>
       <View style={{ flex: 1, width: '100%', maxWidth: max }}>{children}</View>
     </View>
   );
@@ -21,11 +21,12 @@ export default function Column({ children, max = COLUMN }: { children: React.Rea
 // Gezinme düzeni (screenLayout): ekran adına göre sütun genişliği ve zemin; FULL ekranlar tam genişlik (kendi düzenleri var)
 const FULL = new Set(['Tabs', 'Welcome']); // Tabs: sekme çubuğu tam genişlik, sekmeler kendi sütununda
 const WIDE = new Set(['Ben', 'RoutineChart']);
+const CARD = new Set(['Chat']); // beyaz zeminli ekran: sütunun iki yanı da beyaz
 // iOS'ta pencere olarak açılan ekran (presentation) kendi güvenli alanını ölçer: ölçmezse üst boşluk 0 kalıyor, içerik saatin
 // ve çentiğin altına giriyordu (Cihaz kurulumu; 27 Aralık 2026, iPhone 17)
 export function columnLayout({ route, options, children }: { route: { name: string }; options?: object; children: React.ReactElement }) {
   const guard = <ScreenGuard name={route.name}>{children}</ScreenGuard>; // ekran hata verirse yalnız o ekran durur
   const screen = Platform.OS === 'ios' && (options as { presentation?: string } | undefined)?.presentation ? <SafeAreaProvider>{guard}</SafeAreaProvider> : guard;
   if (FULL.has(route.name)) return screen;
-  return <Column max={WIDE.has(route.name) ? WIDE_COLUMN : COLUMN}>{screen}</Column>;
+  return <Column max={WIDE.has(route.name) ? WIDE_COLUMN : COLUMN} card={CARD.has(route.name)}>{screen}</Column>;
 }

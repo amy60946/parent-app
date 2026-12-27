@@ -1,3 +1,4 @@
+import { trLower } from '../lib/trCase';
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   View, Text, TextInput, Pressable, ScrollView, Alert, StyleSheet, ActivityIndicator, Animated, Easing, KeyboardAvoidingView, Platform,
@@ -421,7 +422,7 @@ function ChildForm({ first, onSaved, onBack }: { first: boolean; onSaved: (id: s
   const save = async () => {
     const nm = name.trim();
     if (!nm) return Alert.alert('Çocuğunun adını yaz');
-    const same = children.find((c) => c.name.trim().toLocaleLowerCase('tr') === nm.toLocaleLowerCase('tr'));
+    const same = children.find((c) => trLower(c.name.trim()) === trLower(nm));
     if (same && !(await new Promise<boolean>((res) => Alert.alert(`Kayıtlarında ${same.name} adında bir çocuk var`, 'Aynı çocuğu iki kez eklemek istemiyorsan vazgeç.',
       [{ text: 'Vazgeç', style: 'cancel', onPress: () => res(false) }, { text: 'Yine de ekle', onPress: () => res(true) }])))) return;
     setBusy(true);

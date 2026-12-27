@@ -4,7 +4,7 @@ import { View, Text, TextInput, Pressable, ScrollView, Alert, StyleSheet } from 
 import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius, glass, Difficulty, difficultyMeta, MAX_TASK_COINS } from '../theme';
+import { colors, radius, glass, Difficulty, difficultyMeta, MAX_TASK_COINS, PAGE_BOTTOM } from '../theme';
 import { Avatar, IconButton, Segmented, Toggle, Label, Pearl } from '../components/ui';
 import DateField from '../components/DateField';
 import { useStore, Assignment, RepeatKind } from '../store';
@@ -516,7 +516,7 @@ const styles = StyleSheet.create({
   sub: { fontSize: 12, color: colors.muted, marginTop: 6, marginBottom: 6 },
   shift: { backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 14, marginTop: 8, ...glass.card },
   switchRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: radius.md, padding: 14, ...glass.card },
-  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.bg, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 28 },
+  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: PAGE_BOTTOM, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 28 },
   cta: { height: 52, borderRadius: radius.pill, backgroundColor: colors.cta, alignItems: 'center', justifyContent: 'center' },
   ctaText: { color: colors.onCta, fontSize: 15, fontWeight: '700' },
 });
