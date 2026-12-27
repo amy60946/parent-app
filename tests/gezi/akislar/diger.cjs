@@ -64,6 +64,13 @@ module.exports = ({ akis, yerel, git, bas, yaz, yazGonder, bekle, esit, dogru, g
     await bas(p, 'Bütün saatleri 30 dakika ileri al'); await bas(p, 'Bütün saatleri 30 dakika ileri al'); await bas(p, 'Bütün saatleri 30 dakika geri al'); await bas(p, /^Rutini ekle/, { ms: 1500 });
     const l = saatler(await db(p), once); esit(l.length, 6, 'adım sayısı'); esit(l, SABAH.map((x) => kay(x, 30)), 'saatler');
   });
+  // Cihazda parmakla denenir (köprü sürükleyemez)
+  if (!process.env.CIHAZ) akis('rutinler: sürükleyip sırala', async (p) => {
+    await git(p, 'Tabs', { screen: 'Maceralar' }); await bekle(p, 1500); const tut = p.locator('[aria-label^="Sırayı değiştirmek"]').locator('visible=true'); const sira = () => tut.evaluateAll((l) => l.map((e) => e.getAttribute('aria-label')));
+    const once = await sira(); dogru(once.length > 3, 'adım yok'); const a = await tut.nth(1).boundingBox(), c = await tut.nth(3).boundingBox(); const x = a.x + 12, y = a.y + 12, son = y + (c.y - a.y) * 0.7;
+    await p.mouse.move(x, y); await p.mouse.down(); await bekle(p, 400); for (let i = 1; i <= 12; i++) { await p.mouse.move(x, y + ((son - y) * i) / 12); await bekle(p, 40); } await bekle(p, 300); await p.mouse.up(); await bekle(p, 1200);
+    const beklenen = [once[0], once[2], once[3], once[1], ...once.slice(4)]; esit(await sira(), beklenen, 'ekrandaki sıra'); const ad = beklenen.map((e) => e.replace(/^.*?: /, '')); const t = (await db(p)).tasks.filter((k) => ad.includes(k.title)).sort((k, l) => k.sort_order - l.sort_order).map((k) => k.title); esit(t, ad, 'kaydedilen sıra');
+  });
   akis('şablon: kaydet, sonra kaldır', async (p) => {
     await git(p, 'CreateTask'); await bekle(p, 1200); const ad = 'Akşam yemeğini hazırlamaya yardım et'; const say = async () => (await db(p)).saved_templates.filter((x) => x.saved !== false).length; const once = await say();
     await bas(p, `Kaydet: ${ad}`, { ms: 900 }); esit(await say(), once + 1, 'kaydedildi'); const k = (await adlar(p)).find((x) => x.endsWith(ad) && x !== ad); await bas(p, k, { ms: 900 }); esit(await say(), once, 'kaldırıldı');
