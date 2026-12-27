@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { istanbulDay } from '../src/lib/istanbul.ts';
 
 // Saat dilimi süreç başında okunur: her dilim ayrı süreçte denenir
 const dene = (tz) => JSON.parse(execFileSync(process.execPath, ['--experimental-strip-types', '--no-warnings', '--input-type=module', '-e',
@@ -18,4 +19,8 @@ test('Londra: 15.00 İstanbul 18.00 olarak gider, geri gelince yine 15.00; gece 
 });
 test('Tokyo', () => {
   assert.deepEqual(dene('Asia/Tokyo').slice(0, 2), [d('2027-01-15', '09:00'), d('2027-01-15', '15:00')]);
+});
+test('Türkiye günü: UTC akşamı İstanbul\'da ertesi gündür; 60. gün ay sonunu geçer', () => {
+  const t = Date.UTC(2027, 0, 10, 22, 0);
+  assert.deepEqual([istanbulDay(0, t), istanbulDay(0, t - 2 * 3600e3), istanbulDay(60, t)], ['2027-01-11', '2027-01-10', '2027-03-12']);
 });

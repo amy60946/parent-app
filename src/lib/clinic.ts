@@ -115,7 +115,7 @@ export function onSuggestionsChange(familyId: string, fn: () => void): () => voi
 
 // Kabul edilen önerinin hangi göreve dönüştüğü (uzman takip eder)
 export async function linkSuggestionTask(id: string, taskId: string) {
-  const { error } = await supabase.from('clinic_task_suggestions').update({ task_id: taskId }).eq('id', id);
+  const { error } = await supabase.from('clinic_task_suggestions').update({ task_id: taskId }).eq('id', id).eq('status', 'pending');
   fail(error);
 }
 
@@ -124,6 +124,14 @@ export async function linkSuggestionTask(id: string, taskId: string) {
 export function suggestionsDecided() {
   supabase.rpc('family_suggestions_decided').then(() => {}, () => {});
 }
+
+// Eklemeden / değiştirmeden hemen önce: öteki ebeveyn bu arada yanıtladıysa adım ikinci kez eklenmez, değişiklik yeniden uygulanmaz
+export async function pendingIds(ids: string[]): Promise<Set<string>> {
+  const { data, error } = await supabase.from('clinic_task_suggestions').select('id, status').in('id', ids);
+  fail(error);
+  return new Set((data ?? []).filter((r: any) => r.status === 'pending').map((r: any) => r.id));
+}
+export const DECIDED = { title: 'Öneri yanıtlanmış', body: 'Bu öneriyi öteki ebeveyn az önce yanıtladı. Rutinler güncelleniyor.' };
 
 export async function decideSuggestion(id: string, accepted: boolean) {
   const { error } = await supabase

@@ -3,7 +3,7 @@ import { View, Text, Pressable, Alert, StyleSheet } from 'react-native';
 import { colors, radius, difficultyMeta, glass } from '../theme';
 import { useStore, Task } from '../store';
 import { formatTR, todayISO } from '../dates';
-import { Suggestion, decideSuggestion, linkSuggestionTask, suggestionsDecided } from '../lib/clinic';
+import { DECIDED, Suggestion, decideSuggestion, linkSuggestionTask, pendingIds, suggestionsDecided } from '../lib/clinic';
 import { errorText } from '../lib/errors';
 import { Pearl } from './ui';
 import { tap } from '../lib/haptics';
@@ -24,22 +24,20 @@ export function suggestionTask(s: Suggestion, override?: Pick<Suggestion, 'recur
 
 // Uzmanın tek görev önerisi: "Görevlere ekle" ya da "Şimdilik değil" (öneriyi kapatır; uzman görür).
 export default function SuggestionCard({ s, childName, onDecided }: { s: Suggestion; childName: string; onDecided: (id: string) => void }) {
-  const { addTasks } = useStore();
+  const { addTasks, tasks, refresh } = useStore();
   const [busy, setBusy] = useState(false);
   // Adım yazıldı ama karar uzmana gitmedi: yalnız yeniden iletme kalır (eklenen adım "eklenmedi" sayılamaz)
-  const [added, setAdded] = useState<string | null>(null);
+  // Adımın kimliği önerinin kimliğidir: ekran kapanıp açılsa da eklendiği bilinir, yeniden denemede ya da iki ebeveyn birden kabul edince çoğalmaz
+  const added = tasks.some((t) => t.id === s.id);
   const decide = async (accept: boolean) => {
     setBusy(true);
     try {
       const task = suggestionTask(s);
       const start = task.startDate;
       // Önce adım yazılır, sonra öneri "kabul edildi" olur: yazılamayan adım uzmana eklenmiş görünmesin. İkinci denemede adım yinelenmez.
-      let taskId = added;
-      if (accept && taskId === null) {
-        if (!(await addTasks([task], ([id]) => { taskId = id ?? ''; }))) return;
-        setAdded(taskId ?? '');
-      }
-      if (accept && taskId) await linkSuggestionTask(s.id, taskId);
+      if (!(await pendingIds([s.id])).size) { Alert.alert(DECIDED.title, DECIDED.body); refresh(); onDecided(s.id); return; }
+      if (accept && !added && !(await addTasks([task], undefined, { ids: [s.id] }))) return;
+      if (accept) await linkSuggestionTask(s.id, s.id);
       await decideSuggestion(s.id, accept);
       suggestionsDecided();
       onDecided(s.id);
@@ -67,15 +65,15 @@ export default function SuggestionCard({ s, childName, onDecided }: { s: Suggest
       <Text style={styles.cap}>{scheduleText(s)}</Text>
       {!!s.description && <Text style={styles.body}>{s.description}</Text>}
       {!!s.note && <Text style={[styles.body, { fontStyle: 'italic' }]}>Uzmanın notu: {s.note}</Text>}
-      {added !== null && !busy && <Text style={styles.cap}>Adım Rutinler'e eklendi ama uzmanına henüz iletilemedi.</Text>}
+      {added && !busy && <Text style={styles.cap}>Adım Rutinler'e eklendi ama uzmanına henüz iletilemedi.</Text>}
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        {added === null && (
+        {!added && (
           <Pressable style={[styles.ghost, { flex: 1 }]} disabled={busy} onPress={() => decide(false)} accessibilityRole="button">
             <Text style={{ color: colors.text, fontWeight: '600' }}>Şimdilik değil</Text>
           </Pressable>
         )}
         <Pressable needsOffscreenAlphaCompositing style={[styles.cta, { flex: 1 }, busy && { opacity: 0.6 }]} disabled={busy} onPress={() => { tap(); decide(true); }} accessibilityRole="button">
-          <Text style={styles.ctaText}>{added === null ? 'Rutinlere ekle' : 'Yeniden ilet'}</Text>
+          <Text style={styles.ctaText}>{!added ? 'Rutinlere ekle' : 'Yeniden ilet'}</Text>
         </Pressable>
       </View>
     </View>

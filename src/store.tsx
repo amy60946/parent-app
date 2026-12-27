@@ -215,6 +215,9 @@ const withoutRoutine = (r: Row) => { const { routine_id, routine_title, routine_
 export type TaskSaveOpt = { parents?: { userId: string; difficulty: Difficulty }[];
   parentsOf?: (i: number) => { userId: string; difficulty: Difficulty }[]; // adıma göre değişiyorsa (farklı zorlukta şablonlar)
   parentsSaved?: (ids: string[], server: boolean) => void;
+  // Yeni adımların kimliği: aynı işlem yeniden denenirse (yanıt kaybolduysa, uzun liste yarıda kaldıysa, öteki ebeveyn aynı öneriyi
+  // kabul ettiyse) sunucu aynı kimliği günceller, adım çoğalmaz (family_tasks_save)
+  ids?: string[];
   stay?: boolean; // ekran sonucu bekliyor (hata uyarısı ekran kapanmasını beklemez)
   also?: { id: string; patch: Partial<Task> }[] }; // aynı kayıtta değişen öteki adımlar (rutinin saatlerini kaydırma)
 
@@ -643,8 +646,10 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
     const f = fid.current;
     if (!f) { noFamily(); return Promise.resolve(false); }
     const now = Date.now() / 1000;
-    const created: Task[] = list.map((x, i) => ({ ...x, id: uuid(), sortOrder: now + i / 1000 }));
-    setTasks((p) => [...p, ...created]);
+    const created: Task[] = list.map((x, i) => ({ ...x, id: opt.ids?.[i] ?? uuid(), sortOrder: now + i / 1000 }));
+    const mine = new Set(created.map((t) => t.id));
+    const had = tasksRef.current.filter((t) => mine.has(t.id));
+    setTasks((p) => [...p.filter((t) => !mine.has(t.id)), ...created]);
     return run(async () => {
       const ids = created.map((t) => t.id);
       const atomic = await saveTasksAtomic(created.map((t, i) => ({ id: t.id, task: taskRow(t), children: t.assignments, parents: opt.parentsOf?.(i) ?? opt.parents })));
@@ -661,7 +666,7 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
       const a = rows.length ? await supabase.from('task_assignments').insert(rows) : { error: null };
       if (!a.error) { onSaved?.(ids); if (opt.parents) opt.parentsSaved?.(ids, false); }
       return a;
-    }, { afterScreen: !opt.stay, gate: 'tasks', undo: () => setTasks((p) => p.filter((t) => !created.some((c) => c.id === t.id))) });
+    }, { afterScreen: !opt.stay, gate: 'tasks', undo: () => setTasks((p) => [...p.filter((t) => !mine.has(t.id)), ...had]) });
   }, [run, userId]);
 
   const updateTask = useCallback((id: string, patch: Partial<Task>, opt: TaskSaveOpt = {}) => {

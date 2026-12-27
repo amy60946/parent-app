@@ -16,7 +16,8 @@ import { dayToShow, scheduleProblem } from '../lib/taskSchedule';
 import { tick, tap } from '../lib/haptics';
 import { useOnce } from '../lib/once';
 import { changedFields, pearls, sharedDifficulty } from '../lib/taskForm';
-import { fetchChildPush } from '../lib/childPushData';
+import { pushByChild } from '../lib/childPushData';
+import { uuid } from '../lib/uuid';
 import { ChildPush, quietConflicts } from '../lib/childPush';
 import { routineTimed, shiftedPart, shiftPatches, shiftTimes } from '../lib/shiftTimes';
 import ShiftTimes from '../components/ShiftTimes';
@@ -87,13 +88,16 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
   const [endDate, setEndDate] = useState<string | undefined>(editing?.endDate);
   const [reminder, setReminder] = useState<string | undefined>(editing?.reminder);
   const [dayPart, setDayPart] = useState<TaskDayPart | 'any'>(editing?.dayPart ?? (editing?.reminder ? taskDayPartOf(editing.reminder) : 'any'));
+  // Yeni adımın kimliği ekran boyunca aynıdır: yanıt kaybolur ya da uzun liste yarıda kalırsa yeniden Kaydet adımı çoğaltmaz
+  const newIds = useRef(new Map<string, string>());
+  const newId = (key: string) => { const m = newIds.current; if (!m.has(key)) m.set(key, uuid()); return m.get(key)!; };
   // Hatırlatma saati seçilince gün bölümü kendiliğinden dolar (sonra değiştirilebilir)
   const pickReminder = (v?: string) => { setReminder(v); if (v) { setDayPart(taskDayPartOf(v)); warnQuiet(v); } };
   // Saat, bildirimi açık bir çocuğun sessiz saatlerine denk gelirse o anda uyar (ortak akislar.md "Çocuğa hatırlatma").
   // Yanıt gecikirse o andaki saat, gün ve çocuklara bakılır; saat bu arada değiştiyse uyarı gösterilmez.
   const warnQuiet = async (time: string) => {
     try {
-      const got = Object.fromEntries(await Promise.all(children.map(async (c) => [c.id, await fetchChildPush(c.id)] as const)));
+      const got = await pushByChild(children.map((c) => c.id));
       const now = latest.current;
       if (now.reminder !== time || !now.mounted) return;
       const names = now.quiet(got);
@@ -121,9 +125,7 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
   const shiftable = others.length > 0;
   useEffect(() => {
     let live = true;
-    Promise.all(children.map(async (c) => [c.id, await fetchChildPush(c.id)] as const))
-      .then((l) => { if (live) setPush(Object.fromEntries(l)); })
-      .catch(() => { /* okunamazsa uyarı yok */ });
+    pushByChild(children.map((c) => c.id)).then((m) => { if (live) setPush(m); });
     return () => { live = false; };
   }, [children]);
   const quietAt = (time: string | undefined, kidIds: string[], t: { recurring: boolean; repeatKind: RepeatKind; repeatDays: number[]; startDate: string }, set = push) => {
@@ -219,14 +221,14 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
             || await updateTask(editing.id, patch, { stay: true, also, ...parents });
         } else if (isCustom) {
           ok = await addTasks([{ ...common, assignments, title: name, emoji: '⭐', skill: categorySkill[category] }], undefined,
-            { stay: true, ...(parentList.length ? { parents: parentList, parentsSaved: parentsSaved(() => parentList) } : {}) });
+            { stay: true, ids: [newId('yeni')], ...(parentList.length ? { parents: parentList, parentsSaved: parentsSaved(() => parentList) } : {}) });
           if (ok && saveTemplate) {
             addCustomTemplate({ title: name, emoji: '⭐', category, difficulty: assignments[0]?.difficulty ?? parentList[0].difficulty });
           }
         } else {
           const listOf = (i: number) => parentsFor(picked[i].difficulty);
           ok = await addTasks(picked.map((t: any) => ({ ...common, assignments: assignmentsFor(t.difficulty), title: t.title, emoji: t.emoji, skill: t.skill })), undefined,
-            { stay: true, ...(parentList.length ? { parents: parentList, parentsOf: listOf, parentsSaved: parentsSaved(listOf) } : {}) });
+            { stay: true, ids: picked.map((t: any, i: number) => newId(`${i} ${t.title}`)), ...(parentList.length ? { parents: parentList, parentsOf: listOf, parentsSaved: parentsSaved(listOf) } : {}) });
         }
         if (!ok || !latest.current.mounted) return;
         navigation.popToTop();

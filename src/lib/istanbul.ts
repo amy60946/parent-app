@@ -5,6 +5,9 @@ const OFFSET = 3 * 3600e3;
 export type DayTime = { date: string; time?: string };
 const pad = (n: number) => String(n).padStart(2, '0');
 
+/** Türkiye'de bugün (+ n gün), YYYY-AA-GG */
+export const istanbulDay = (plus = 0, now = Date.now()) => new Date(now + OFFSET + plus * 864e5).toISOString().slice(0, 10);
+
 /** Cihaz saatiyle seçilen gün ve saat → İstanbul. Saat yoksa gün aynen gider. */
 export function toIstanbul<T extends DayTime>(o: T): T {
   if (!o.time) return o;

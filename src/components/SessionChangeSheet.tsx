@@ -9,7 +9,8 @@ import FieldPair from './FieldPair';
 import {
   Session, ChangeOption, requestSessionChange, cancelSessionByFamily, sessionError, whenLabel, shortDate, hhmm,
 } from '../lib/sessions';
-import { addDays, toISO } from '../dates';
+import { addDays } from '../dates';
+import { istanbulDay, toIstanbul } from '../lib/istanbul';
 import { track } from '../lib/track';
 import { tick, tap } from '../lib/haptics';
 import { useTick } from '../lib/useTick';
@@ -69,10 +70,14 @@ export default function SessionChangeSheet({ session, onClose, onDone }: {
       setMode('cancel');
       return Alert.alert('Artık yeni saat önerilemez', 'Seansa 3 saatten az kaldı. İstersen randevuyu iptal edebilir ya da uzmanını arayabilirsin.');
     }
-    if (new Set(options.map((o) => o.date)).size !== options.length) {
-      return Alert.alert('Her seçenek ayrı bir gün olmalı', 'Aynı günü iki kez seçtin. Birini başka bir güne çevir.');
+    // Gün kuralını sunucu İstanbul gününe göre uygular: yurt dışında cihazın günüyle aynı olmayabilir
+    const sent = options.map((o) => toIstanbul(o).date);
+    if (new Set(sent).size !== sent.length) {
+      return Alert.alert('Her seçenek ayrı bir gün olmalı', new Set(options.map((o) => o.date)).size === options.length
+        ? 'Seçtiğin saatler Türkiye saatiyle aynı güne geliyor. Birini başka bir güne çevir.' : 'Aynı günü iki kez seçtin. Birini başka bir güne çevir.');
     }
-    if (options.some((o) => o.date < toISO(minDay) || o.date > toISO(maxDay))) {
+    const today = istanbulDay(0), last = istanbulDay(DAYS_LIMIT);
+    if (sent.some((d) => d < today || d > last)) {
       return Alert.alert('Bu gün seçilemez', `Bugünden ${DAYS_LIMIT} gün sonrasına kadar bir gün seç.`);
     }
     if (options.some((o) => o.time && !/:(00|15|30|45)$/.test(o.time))) {

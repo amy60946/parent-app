@@ -653,23 +653,34 @@ function RewardEditor({ value, kids, moves, balances: bal, onClose, onSave, onDe
     return next.length === kids.length ? [] : next;
   });
   const exchange = mode !== 'item';
+  // Kaydetme ve silme aynı kilitte. Yanıt gecikirken form kapatılıp başka ödül açıldıysa geç gelen yanıt o formu kapatmaz.
+  const opened = useRef(value);
+  opened.current = value;
+  const once = (op: () => Promise<boolean>) => {
+    if (sent.current) return;
+    const mine = value;
+    sent.current = true; setSaving(true);
+    op().then((ok) => {
+      if (opened.current !== mine) return;
+      sent.current = false; setSaving(false);
+      if (ok) onClose();
+    });
+  };
+  useEffect(() => { sent.current = false; setSaving(false); }, [value]);
   const save = () => {
     if (!title.trim()) return Alert.alert('Ödülün adını yaz');
     if (cost < 1 || cost > 500) return Alert.alert('Fiyat 1–500 Güneş Taşı olmalı');
     if (exchange && amount < 1) return Alert.alert(`Kaç ${unitLabel[mode as RewardUnit]} karşılığı olduğunu seç`);
     if (who.length === 0 && !kids.length) return Alert.alert('Önce bir çocuk ekle');
-    if (sent.current) return; // pencere kapanırken ikinci dokunuş aynı ödülü yeniden eklemesin
-    sent.current = true;
-    setSaving(true);
     // Yazılana kadar açık kalır: bağlantı koparsa girilenler kaybolmaz
-    onSave({
+    once(() => onSave({
       id: editing?.id, title, kind: exchange ? 'exchange' : 'item', cost,
       unit: exchange ? (mode as RewardUnit) : undefined, unitAmount: exchange ? amount : undefined, childIds: who, icon,
-    }).then((ok) => { sent.current = false; setSaving(false); if (ok) onClose(); });
+    }));
   };
   const remove = () => editing && Alert.alert('Ödül silinsin mi?', editing.title, [
     { text: 'Vazgeç', style: 'cancel' },
-    { text: 'Sil', style: 'destructive', onPress: async () => { if (await onDelete(editing.id)) onClose(); } },
+    { text: 'Sil', style: 'destructive', onPress: () => once(() => onDelete(editing.id)) },
   ]);
   // Seçili her çocuğun gerçek haftalık kazancı (görev taşları, son 4 hafta) ve bu fiyatın kaç günlük emek olduğu
   const effort = (who.length ? kids.filter((k) => who.includes(k.id)) : kids).map((k) => {
@@ -791,7 +802,7 @@ function RewardEditor({ value, kids, moves, balances: bal, onClose, onSave, onDe
           )}
 
           {editing && (
-            <Pressable accessibilityRole="button" onPress={remove} style={{ alignSelf: 'center', padding: 10 }} hitSlop={8}>
+            <Pressable accessibilityRole="button" onPress={remove} disabled={saving} style={{ alignSelf: 'center', padding: 10 }} hitSlop={8}>
               <Text style={{ fontSize: 14, fontWeight: '700', color: colors.danger }}>Ödülü sil</Text>
             </Pressable>
           )}

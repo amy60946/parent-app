@@ -492,9 +492,9 @@ class Query implements PromiseLike<{ data: any; error: Err; count?: number }> {
   }
 
   then<A = any, B = never>(ok?: ((v: any) => A | PromiseLike<A>) | null, fail?: ((e: any) => B | PromiseLike<B>) | null) {
-    return new Promise((r) => setTimeout(r, 60)).then(() => {
+    return new Promise((r) => setTimeout(r, 60)).then(async () => {
       const ad = `${this.table}:${this.op}`;
-      const r = kesik(ad) ? { data: null, error: NET } : this.run();
+      const r: any = await agda(ad, () => this.run());
       kaydet('tablo', ad, r.error?.message);
       return r;
     }).then(ok, fail);
@@ -886,6 +886,9 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
     if (bad) return bad;
     if (inv.family_id === me.family_id) return { data: null, error: { message: 'Zaten bu ailedesin' } };
     const old = me.family_id;
+    // sunucudaki join_family ile aynı: kendi ailesinde kayıt olan tek ebeveyn katılamaz (veri silinmez)
+    if (old && !db.profiles.some((x: Row) => x.family_id === old && x.id !== uid) && [...db.children, ...db.tasks].some((x: Row) => x.family_id === old))
+      return { data: null, error: { message: 'Kendi hesabında kayıtlı çocuk ya da görev var; katılırsan silinir. Önce onları sil ya da başka bir e-postayla katıl.', code: 'P0001' } };
     me.family_id = inv.family_id;
     inv.used_at = now(); inv.used_by = uid;
     if (old && !db.profiles.some((p: Row) => p.family_id === old)) {
@@ -1456,9 +1459,14 @@ const channel = () => {
 // Otomatik deneme (tests/gezi): sayfada __cagrilar dizisi varsa her sunucu işlemi oraya yazılır; __kes doğruysa işlemler
 // bağlantı kopmuş gibi hata döner, __cevap[ad] varsa o yanıt verilir (yalnız önizleme; uygulamanın kendisinde yok).
 const NET: Err = { message: 'TypeError: Failed to fetch' } as Err;
-const kesik = (ad: string) => {
-  const k = (globalThis as any).__kes;
-  return k === true || (Array.isArray(k) && k.includes(ad));
+// __kes listesinde "ad": istek hiç gitmez; "~ad": sunucu yapar ama yanıt kaybolur; "ad@2500": yanıt 2,5 sn gecikir
+const agda = async <R,>(ad: string, is: () => R | Promise<R>): Promise<R | { data: null; error: Err }> => {
+  const k = (globalThis as any).__kes, l: string[] = Array.isArray(k) ? k : [];
+  if (k === true || l.includes(ad)) return { data: null, error: NET };
+  const r = await is();
+  const ms = Number(l.find((x) => x.startsWith(ad + '@'))?.split('@')[1]) || 0;
+  if (ms) await new Promise((ok) => setTimeout(ok, ms));
+  return l.includes('~' + ad) ? { data: null, error: NET } : r;
 };
 function kaydet(tur: string, ad: string, hata?: string | null) {
   const k = (globalThis as any).__cagrilar;
@@ -1473,7 +1481,7 @@ export const supabase = {
   from: (t: string) => new Query(t),
   rpc: async (name: string, args?: Row) => {
     const hazir = (globalThis as any).__cevap?.[name]; // denemenin verdiği hazır yanıt
-    const r = kesik(name) ? (await new Promise((ok) => setTimeout(ok, 40)), { data: null, error: NET }) : hazir ? { data: hazir, error: null } : await rpc(name, args);
+    const r: any = await agda(name, () => (hazir ? { data: hazir, error: null } : rpc(name, args)));
     kaydet('rpc', name, r.error?.message);
     return r;
   },

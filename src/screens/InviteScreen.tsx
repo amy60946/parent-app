@@ -381,7 +381,7 @@ function Done({ invite, who, done, fromSetup, onClose, createChildCode }: {
   const { children } = useStore();
   const shared = children.filter((c) => done.childIds.includes(c.id));
   // Tablet bağlama: yeni eklenen çocuk, yoksa oyuna henüz bağlanmamış ilk paylaşılan çocuk. Kurulumda tablet sonra (cihaz kurulumu).
-  const target = useMemo(() => (fromSetup ? undefined : shared.find((c) => c.id === done.newId) ?? shared.find((c) => !c.linked)), [shared, done.newId, fromSetup]);
+  const target = useMemo(() => (fromSetup ? undefined : shared.find((c) => c.id === done.newId && !c.linked) ?? shared.find((c) => !c.linked)), [shared, done.newId, fromSetup]);
   // Kod üretildiği çocuğa bağlı durur: o çocuk oyuna bağlanınca kart sıradaki çocuğa geçer, eski kod onun adıyla görünmez
   const [issued, setIssued] = useState<{ childId: string; code: IssuedCode } | undefined>();
   const code = issued && issued.childId === target?.id ? issued.code : undefined;

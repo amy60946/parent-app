@@ -3,7 +3,7 @@ import { View, Text, Pressable, Alert, StyleSheet, ActivityIndicator } from 'rea
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, glass } from '../theme';
 import { useStore, Task } from '../store';
-import { Suggestion, decideSuggestion, suggestionsDecided } from '../lib/clinic';
+import { DECIDED, Suggestion, decideSuggestion, pendingIds, suggestionsDecided } from '../lib/clinic';
 import { taskDayPartOf } from '../data/dayParts';
 import { formatTR, todayISO } from '../dates';
 import { WEEKDAYS } from '../data/routines';
@@ -38,7 +38,7 @@ function diffs(t: Task, s: Suggestion): { old?: string; now: string }[] {
 }
 
 export default function ChangeSuggestionCard({ items, childName, onDecided }: { items: Suggestion[]; childName: string; onDecided: (ids: string[]) => void }) {
-  const { tasks, updateTask, deleteTask } = useStore();
+  const { tasks, updateTask, deleteTask, refresh } = useStore();
   const [busy, setBusy] = useState(false);
   const list = [...items].sort((a, b) => (a.routine?.position ?? 0) - (b.routine?.position ?? 0));
   const r = list[0].routine;
@@ -47,7 +47,9 @@ export default function ChangeSuggestionCard({ items, childName, onDecided }: { 
   const apply = async () => {
     setBusy(true);
     try {
-      for (const s of list) {
+      const open = await pendingIds(list.map((s) => s.id));
+      if (!open.size) { Alert.alert(DECIDED.title, DECIDED.body); refresh(); return onDecided(list.map((s) => s.id)); }
+      for (const s of list.filter((x) => open.has(x.id))) {
         const t = tasks.find((x) => x.id === s.targetTaskId);
         if (t) {
           if (s.changeRemove) {

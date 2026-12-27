@@ -55,8 +55,9 @@ export default function GiftShopScreen({ navigation }: any) {
     setBusy(true); // yanıt gelene kadar çocuk, eşya ve not kilitli: ikinci hediyenin seçimi silinmesin
     // Fiyat bu arada değiştiyse gösterilen fiyatla onay alınmış sayılmaz
     const now = await read();
-    const price = now?.find((i) => i.id === chosen.id)?.stones;
-    if (now && price !== chosen.stones) {
+    if (!now) { setBusy(false); return Alert.alert('Gönderilemedi', 'Fiyat doğrulanamadı. İnternet bağlantını kontrol edip yeniden dene.'); }
+    const price = now.find((i) => i.id === chosen.id)?.stones;
+    if (price !== chosen.stones) {
       setBusy(false); setItems(now);
       if (price === undefined) { setPick(null); return Alert.alert('Gönderilemedi', 'Bu eşya artık dükkânda yok.'); }
       return Alert.alert('Fiyat değişti', `${giftName(chosen.id)} artık ${price} Güneş Taşı. Göndermek istersen yeniden dokun.`);
@@ -127,7 +128,7 @@ export default function GiftShopScreen({ navigation }: any) {
           const on = pick === item.id;
           const short = item.stones > bal;
           return (
-            <Pressable onPress={() => { tick(); setPick(on ? null : item.id); }} style={[styles.item, on && { backgroundColor: colors.selSoft }]}
+            <Pressable disabled={busy} onPress={() => { tick(); setPick(on ? null : item.id); }} style={[styles.item, on && { backgroundColor: colors.selSoft }]}
               accessibilityRole="radio" {...stateProps({ selected: on }, 'radio')} accessibilityLabel={`${giftName(item.id)}, ${item.stones} Güneş Taşı`}>
               <View style={styles.icon}><Ionicons name={meta?.icon ?? 'gift-outline'} size={22} color={colors.ink} /></View>
               <Text style={{ flex: 1, fontSize: 15, fontWeight: '600', color: colors.text }}>{giftName(item.id)}</Text>
@@ -141,7 +142,7 @@ export default function GiftShopScreen({ navigation }: any) {
       />
       {chosen && child && (
         <View style={[styles.bottom, kb > 0 && { bottom: kb, paddingBottom: 12 }]}>
-          <TextInput accessibilityLabel="Not (isteğe bağlı)" value={note} onChangeText={(v) => setNote(v.slice(0, NOTE_MAX))} placeholder={`${child.name} için kısa bir not (isteğe bağlı)`}
+          <TextInput accessibilityLabel="Not (isteğe bağlı)" editable={!busy} value={note} onChangeText={(v) => setNote(v.slice(0, NOTE_MAX))} placeholder={`${child.name} için kısa bir not (isteğe bağlı)`}
             placeholderTextColor={colors.muted} style={styles.input} />
           <Pressable needsOffscreenAlphaCompositing onPress={() => { tap(); send(); }} disabled={busy || chosen.stones > bal} style={[styles.cta, (busy || chosen.stones > bal) && { opacity: 0.5 }]} accessibilityRole="button">
             <Ionicons name="gift-outline" size={18} color={colors.onCta} />

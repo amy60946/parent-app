@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { View, Text, TextInput, Pressable, Alert, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, TextInput, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
 import { colors, radius } from '../theme';
 import { useStore } from '../store';
 import { AppError, hintOf, errorText } from '../lib/errors';
@@ -16,11 +16,9 @@ export type CodeResult = { kind: 'invite'; invite: PendingInvite } | { kind: 'ac
 export const CODE_SOURCE = 'Eşinden ya da uzmanından aldığın kod';
 
 const NOT_FOUND = 'Kod bulunamadı. Harfleri kontrol et ya da uzmanından/eşinden yeni kod iste.';
-const ask = (title: string, body: string, ok: string) => new Promise<boolean>((res) =>
-  Alert.alert(title, body, [{ text: 'Vazgeç', style: 'cancel', onPress: () => res(false) }, { text: ok, style: 'destructive', onPress: () => res(true) }]));
 
 export function useRedeemCode() {
-  const { joinFamily, isOnlyParent, children, tasks } = useStore();
+  const { joinFamily } = useStore();
   return useCallback(async (code: string): Promise<CodeResult | null> => {
     // 1) Uzman daveti
     try {
@@ -31,10 +29,7 @@ export function useRedeemCode() {
     } catch (e) {
       if (hintOf(e) !== 'not_found') throw e;
     }
-    // 2) Eşin aile kodu: bu ailede veri varsa ve tek ebeveynse önce sor (yeni aileye geçince eski aile silinir)
-    let loses = false;
-    try { loses = (children.length > 0 || tasks.length > 0) && (await isOnlyParent()); } catch { /* sunucu yine kontrol eder */ }
-    if (loses && !(await ask('Mevcut aileden ayrılınsın mı?', 'Yeni aileye katılınca şu anki ailendeki çocuklar, rutinler ve mesajlar silinir.', 'Katıl'))) return null;
+    // 2) Eşin aile kodu. Kendi ailesinde kayıt olan tek ebeveyni sunucu almaz, veri silinmez; ne yapacağını sunucunun metni söyler.
     try {
       await joinFamily(code);
     } catch (e) {
@@ -42,7 +37,7 @@ export function useRedeemCode() {
       throw e;
     }
     return { kind: 'family' };
-  }, [joinFamily, isOnlyParent, children.length, tasks.length]);
+  }, [joinFamily]);
 }
 
 // Kod kutusu + Devam. Hata kutunun altında yazılır (ekran değişmez, ebeveyn aynı yerde düzeltir).

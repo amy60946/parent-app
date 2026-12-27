@@ -185,7 +185,7 @@ export default function ProgressScreen({ navigation, route }: any) {
           {data.now.total > 0 && <Text style={styles.dayKey}>Günlerin altında: tamamlanan / planlanan adım</Text>}
           {/* Bugün sekmesi onay bekleyen adımı da sayar, burası yalnız onaylananı: farkın nedeni açıkça yazılır */}
           {waiting > 0 && (
-            <Pressable onPress={() => navigation.navigate('Review')} hitSlop={8} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <Pressable onPress={() => navigation.navigate('Review', { childId: child.id })} hitSlop={8} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
               <Text style={[styles.dayKey, { color: colors.text, fontWeight: '600' }]}>{waiting} adım onayını bekliyor; onaylayınca burada sayılır.</Text>
               <Ionicons name="chevron-forward" size={12} color={colors.text} />
             </Pressable>

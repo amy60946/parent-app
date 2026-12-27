@@ -76,4 +76,25 @@ module.exports = ({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, yerel,
     await kes(p, true); await git(p, 'DeleteAccount'); await bekle(p, 1200); const l = await dugmeler(p); const sil = l.filter((x) => /sil/i.test(x.ad || x.yazi) && !/Tekrar/.test(x.ad || x.yazi)); dogru(sil.every((x) => x.kapali), `silme düğmesi açık: ${sil.map((x) => x.ad || x.yazi)}`); await kes(p, null);
   });
   akis('saglam: Gelişim onay bekleyen adımı söyler', async (p) => { const n = (await db(p)).completions.filter((c) => c.status === 'pending' && c.child_id === 'c-nazli' && c.date === yerel()).length; dogru(n > 0, 'bekleyen yok'); await git(p, 'Tabs', { screen: 'Gelişim' }); await bekle(p, 1000); await varsa(p, /^Nazlı/); await gorunur(p, /adım onayını bekliyor/, 'not'); });
+
+  // ---- yeniden deneme ve iki ebeveyn (27 Aralık 2026, ikinci inceleme)
+  akis('saglam: yanıtı kaybolan rutin yeniden eklenince çoğalmaz', async (p) => {
+    const say = async () => (await db(p)).tasks.length; const once = await say(); await git(p, 'Routine', { id: 'morning' }); await bekle(p, 1200); await kes(p, ['~family_tasks_save']); await bas(p, /^Rutini ekle/, { ms: 1500 });
+    const yazilan = (await say()) - once; dogru(yazilan > 1, `sunucuya yazılmadı (${yazilan})`); await varsa(p, /^Tamam$/); await kes(p, null); await bas(p, /^Rutini ekle/, { ms: 1600 }); esit((await say()) - once, yazilan, 'adım sayısı');
+  });
+  akis('saglam: öteki ebeveynin kabul ettiği paket ikinci kez eklenmez', async (p) => {
+    await uzmanim(p); const say = async () => (await db(p)).tasks.length; const once = await say(); await baskasi(p, `d.clinic_task_suggestions.forEach((x) => { if (x.status === 'pending') x.status = 'accepted'; });`);
+    await bas(p, 'Hepsini ekle', { ms: 1600 }); esit(await say(), once, 'adım sayısı'); dogru(!(await var_(p, /^Hepsini ekle$/)), 'yanıtlanmış paket kalkmalı');
+  });
+  akis('saglam: fiyat okunamazsa hediye gitmez', async (p) => {
+    const say = async () => (await db(p)).parent_stone_ledger.length; const once = await say(); await git(p, 'GiftShop'); await bekle(p, 1200); await bas(p, (await adlar(p)).find((x) => /2 Güneş Taşı/.test(x)), { sira: 0 }); await kes(p, ['gift_items:select']); await bas(p, /gönder/i, { ms: 1200 }); esit(await say(), once, 'taş düşmemeli');
+  });
+  akis('saglam: geç gelen ödül yanıtı yeni açılan formu kapatmaz', async (p) => {
+    await oduller(p); await bas(p, /^Film gecesi(?!.*için ver)/); await bekle(p, 700); await yaz(p, 'Ödül adı', 'Film akşamı'); await kes(p, ['rewards:update@3500']); await bas(p, 'Kaydet', { ms: 400 }); await bas(p, 'Vazgeç', { ms: 900 });
+    await bas(p, /^Parkta 30 dakika(?!.*için ver)/, { ms: 700 }); await yaz(p, 'Ödül adı', 'Parkta bir saat'); await bekle(p, 3500); dogru(await var_(p, /^Kaydet$/), 'ikinci form kapandı'); await kes(p, null); await bas(p, 'Kaydet', { ms: 1500 });
+    const d = await db(p); esit([d.rewards.find((r) => r.id === 'r-film').title, d.rewards.find((r) => r.id === 'r-park').title], ['Film akşamı', 'Parkta bir saat'], 'iki kayıt da yazılmalı');
+  });
+  akis('saglam: Gelişimdeki onay bağlantısı yalnız o çocuğu açar', async (p) => {
+    await git(p, 'Tabs', { screen: 'Gelişim' }); await bekle(p, 1000); await varsa(p, /^Nazlı$/); await bas(p, /adım onayını bekliyor/, { ms: 1200 }); const l = await dugmeler(p); dogru(l.some((x) => /^Nazlı/.test(x.ad || x.yazi) && x.secili !== false), 'süzgeç'); dogru(!l.some((x) => /^Onayla.*Arven|Arven.*onayla/i.test(x.ad || '')), 'Arven listede olmamalı');
+  });
 };

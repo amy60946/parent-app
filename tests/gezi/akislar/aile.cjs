@@ -32,10 +32,13 @@ module.exports = ({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, yerel,
     await aile(p, 'Ekle'); await bas(p, 'Ebeveyn', { ms: 600 }); await bas(p, 'Davet kodu üret', { ms: 1200 }); const i = (await db(p)).invite_codes.filter((x) => x.kind === 'parent').at(-1); dogru(i, 'kod yok'); await gorunur(p, new RegExp(i.code.split('').join('\\s*')), 'kod');
   });
   const ikinci = `const f = 'aile-2'; d.families.push({ id: f, name: 'Aile 2', created_at: new Date().toISOString() }); d.profiles.push({ id: 'ebeveyn-2', family_id: f, name: 'Baba', role: 'parent' }); d.invite_codes.push({ code: 'BABA22', kind: 'parent', family_id: f, child_id: null, created_by: 'ebeveyn-2', created_at: new Date().toISOString(), expires_at: new Date(Date.now() + 864e5).toISOString(), used_at: null, used_by: null });`;
-  akis('aile: eşin koduyla aileye katıl', async (p) => {
-    await aile(p, 'Hesap'); await bas(p, 'Kod gir', { ms: 800 }); await yaz(p, 'Kod', 'BABA22'); await bas(p, 'Devam', { ms: 1200 });
-    for (let i = 0; i < 3 && (await db(p)).profiles.find((x) => x.id === 'demo-user').family_id !== 'aile-2'; i++) { const k = (await adlar(p)).filter((x) => /^(Aileye katıl|Katıl|Evet|Onayla|Devam)/.test(x)).at(-1); if (!k) break; await bas(p, k, { ms: 1200 }); }
-    esit((await db(p)).profiles.find((x) => x.id === 'demo-user').family_id, 'aile-2', 'yeni aile');
+  const kodGir = async (p, k) => { await aile(p, 'Hesap'); await bas(p, 'Kod gir', { ms: 800 }); await yaz(p, 'Kod', k); await bas(p, 'Devam', { ms: 1400 }); };
+  akis('aile: eşin koduyla aileye katıl', async (p) => { // eski ailesinde başka ebeveyn var
+    await kodGir(p, 'BABA22'); esit((await db(p)).profiles.find((x) => x.id === 'demo-user').family_id, 'aile-2', 'yeni aile');
+  }, { veri: ikinci + `d.profiles.push({ id: 'es-1', family_id: 'demo-family', name: 'Dede', role: 'parent' });` });
+  akis('aile: kaydı olan tek ebeveyn başka aileye geçemez, verisi durur', async (p) => {
+    const once = await db(p); await kodGir(p, 'BABA22'); const d = await db(p); esit(d.profiles.find((x) => x.id === 'demo-user').family_id, 'demo-family', 'aile değişmemeli');
+    esit([d.children.length, d.tasks.length], [once.children.length, once.tasks.length], 'çocuk ve adımlar'); await gorunur(p, /Önce onları sil/, 'sunucunun açıklaması'); dogru(!/ayrılınsın mı/.test(p.sonPencere || ''), 'silme sözü veren soru çıkmamalı');
   }, { veri: ikinci });
   akis('aile: yanlış aile kodu', async (p) => {
     await aile(p, 'Hesap'); await bas(p, 'Kod gir', { ms: 800 }); await yaz(p, 'Kod', 'YOKYOK'); await bas(p, 'Devam', { ms: 1000 }); if ((await adlar(p)).includes('Katıl')) await bas(p, 'Katıl', { ms: 1200 }); esit((await db(p)).profiles.find((x) => x.id === 'demo-user').family_id, 'demo-family', 'aile değişmemeli'); await gorunur(p, /geçersiz|bulunamadı|yanlış|eşleşmedi|süresi/i, 'hata metni');

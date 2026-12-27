@@ -205,8 +205,9 @@ function AbcForm({ onDone, defaultChild, links }: { onDone: () => void; defaultC
     try {
       let voice = audio;
       if (recording || stopping.current) { // "Kaydı bitir" henüz tamamlanmadıysa da beklenir: ses sessizce düşmesin
-        try { voice = (await stopRec()) ?? audio; }
-        catch { Alert.alert('Ses kaydı alınamadı', 'Yazdıkların duruyor. Sesi yeniden kaydedebilir ya da Kaydet\'e basıp yalnız yazıyı kaydedebilirsin.'); return; }
+        const got = await stopRec().catch(() => null); // çok kısa ya da alınamayan ses de söylenir
+        voice = got;
+        if (!got) { Alert.alert('Ses kaydı alınamadı', 'Yazdıkların duruyor. Sesi yeniden kaydedebilir ya da Kaydet\'e basıp yalnız yazıyı kaydedebilirsin.'); return; }
       }
       if (!b.trim() && !voice) { Alert.alert('Ne olduğunu kısaca yaz ya da sesli anlat'); return; }
       await addAbc(familyId, session?.user.id, {

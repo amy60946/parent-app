@@ -4,7 +4,7 @@ import { stateProps } from '../lib/a11y';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, glass } from '../theme';
 import { useStore } from '../store';
-import { Suggestion, decideSuggestion, linkSuggestionTask, suggestionsDecided } from '../lib/clinic';
+import { DECIDED, Suggestion, decideSuggestion, linkSuggestionTask, pendingIds, suggestionsDecided } from '../lib/clinic';
 import { suggestionTask } from './SuggestionCard';
 import { WEEKDAYS } from '../data/routines';
 import { track } from '../lib/track';
@@ -31,7 +31,7 @@ export default function RoutinePackCard({ items, childName, onDecided, highlight
   items: Suggestion[]; childName: string; onDecided: (ids: string[]) => void;
   highlight?: boolean; // bildirimden bu pakete gelindi (ortak akislar.md 7.1)
 }) {
-  const { addTasks } = useStore();
+  const { addTasks, tasks, refresh } = useStore();
   const list = [...items].sort((a, b) => (a.routine?.position ?? 0) - (b.routine?.position ?? 0));
   const r = list[0].routine!;
   const [edit, setEdit] = useState(false);
@@ -39,10 +39,12 @@ export default function RoutinePackCard({ items, childName, onDecided, highlight
   const [repeat, setRepeat] = useState<Repeat>('as');
   const [busy, setBusy] = useState(false);
   // Adımlar yazıldıktan sonra seçim sabittir: tekrar denemede yalnız kalan bağlantı ve kararlar gönderilir (eklenen adım "eklenmedi" sayılmaz)
-  const [added, setAdded] = useState<Record<string, string> | null>(null); // öneri → görev
+  // Adımın kimliği önerinin kimliğidir (SuggestionCard ile aynı): ekran kapanıp açılsa da hangilerinin eklendiği bilinir
+  const written = list.filter((s) => tasks.some((t) => t.id === s.id));
+  const added = written.length ? written : null;
   const times = list.map((s) => s.reminder).filter(Boolean).sort() as string[];
   const span = times.length ? (times[0] === times[times.length - 1] ? times[0] : `${times[0]}–${times[times.length - 1]}`) : '';
-  const kept = added ? list.filter((s) => s.id in added) : edit ? list.filter((s) => on[s.id]) : list;
+  const kept = added ? added : edit ? list.filter((s) => on[s.id]) : list;
   const override = !edit || repeat === 'as' ? undefined
     : repeat === 'daily' ? { recurring: true, repeatKind: 'daily' as const, repeatDays: [] }
     : { recurring: true, repeatKind: 'weekly' as const, repeatDays: WEEKDAYS };
@@ -54,15 +56,18 @@ export default function RoutinePackCard({ items, childName, onDecided, highlight
     try {
       const dropped = list.filter((s) => !kept.includes(s));
       // Önce adımlar yazılır, sonra öneriler kapanır (SuggestionCard ile aynı sıra)
-      let made = added;
-      if (!made) {
-        let ids: string[] = [];
-        if (!(await addTasks(kept.map((s) => suggestionTask(s, override)), (x) => { ids = x; }))) return;
-        made = Object.fromEntries(kept.map((s, i) => [s.id, ids[i] ?? '']));
-        setAdded(made); setEdit(false);
+      // Yarıda kalan iletimde yalnız kalanlar gönderilir; hiç eklenmemişken biri yanıtlanmışsa öteki ebeveyn yanıtlamıştır
+      const open = await pendingIds(list.map((s) => s.id));
+      if (!open.size || (!added && open.size < list.length)) {
+        Alert.alert(DECIDED.title, DECIDED.body); refresh();
+        return onDecided(list.filter((s) => !open.has(s.id)).map((s) => s.id));
       }
-      await Promise.all(Object.entries(made).map(([id, taskId]) => (taskId ? linkSuggestionTask(id, taskId) : undefined)));
-      await Promise.all([...kept.map((s) => decideSuggestion(s.id, true)), ...dropped.map((s) => decideSuggestion(s.id, false))]);
+      if (!added) {
+        if (!(await addTasks(kept.map((s) => suggestionTask(s, override)), undefined, { ids: kept.map((s) => s.id) }))) return;
+        setEdit(false);
+      }
+      await Promise.all(kept.filter((s) => open.has(s.id)).map((s) => linkSuggestionTask(s.id, s.id)));
+      await Promise.all(list.filter((s) => open.has(s.id)).map((s) => decideSuggestion(s.id, kept.includes(s))));
       suggestionsDecided(); // paketin bütün kararları bitti: uzmana tek bildirim
       track('routine.pack_accept', { n: kept.length, dropped: dropped.length, repeat });
       onDecided(list.map((s) => s.id));

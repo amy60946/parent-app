@@ -60,17 +60,22 @@ export default function RoutineScreen({ navigation, route }: any) {
   const toggleKid = (id: string) => setKids((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   const count = rows.filter((x, i) => x.on && x.title.trim() && items[i]).length;
 
+  // Kimlikler ekran boyunca aynı: yanıt kaybolunca yeniden Ekle rutini çoğaltmaz
+  const newIds = useRef(new Map<string, string>());
+  const newId = (key: string) => { const m = newIds.current; if (!m.has(key)) m.set(key, uuid()); return m.get(key)!; };
   const add = () => {
     if (!kids.length) return Alert.alert('En az bir çocuk seç');
     if (!count) return Alert.alert('En az bir adım seç');
     tap();
     // Görevler rutinine bağlanır (ortak akislar.md 5.4 v2 adım 6): onay ve coin yine görev görev
-    const routineId = uuid();
+    const routineId = newId('rutin');
     let pos = 0;
+    const ids: string[] = [];
     const list = items.flatMap((t, i) => {
       const row = rows[i];
       if (!row.on || !row.title.trim()) return [];
       const kind: RepeatKind = r.repeat === 'weekly' || when !== 'daily' ? 'weekly' : 'daily';
+      ids.push(newId(String(i)));
       return [{
         title: row.title.trim(), emoji: t.emoji, skill: t.skill, description: '',
         assignments: kids.map((childId) => ({ childId, difficulty: t.difficulty, coins: t.coins })),
@@ -84,7 +89,7 @@ export default function RoutineScreen({ navigation, route }: any) {
     // Yazılınca kapanır; yazılamazsa uyarı çıkar, seçimler ekranda kalır
     once('ekle', async () => {
       setBusy(true);
-      const ok = await addTasks(list, undefined, { stay: true });
+      const ok = await addTasks(list, undefined, { stay: true, ids });
       if (!live.current) return;
       setBusy(false);
       if (ok) navigation.popToTop();
