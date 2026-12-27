@@ -27,7 +27,7 @@ import { pendingChildRequests, pendingRewardsKey } from '../lib/rewards';
 import { useNotifications } from '../notifications';
 
 // Ben (ana sayfa; kullanıcı isteği 28 Ekim 2026, Joon "Me" örneğinden): onay bekleyenler (İnceleme),
-// seni bekleyenler (uzman davetleri, önerileri, uygulamalar, tanışma soruları; boşsa yok), programına devam et (program varsa),
+// seni bekleyenler (uzman davetleri, önerileri, uygulamalar, tanışma soruları; boşsa yok),
 // bugünün ilerlemesi, hızlı düğmeler, en altta "ParentApp'i tanı". Sekmede adı yok, yalnız ev simgesi (3 Kasım 2026).
 // Her satır ilgili ekranı açar.
 const DAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
@@ -75,7 +75,6 @@ export default function MeScreen({ navigation }: any) {
 
   const declined = declinedCount(completions, today);
   const pending = Object.values(completions).filter((s) => s === 'pending').length;
-  const childName = (id: string) => children.find((c) => c.id === id)?.name ?? '';
 
   // Bugünün ilerlemesi: ebeveyn (kendine atananlar) + her çocuk; çocukta "Yaptım" denmiş (onay bekleyen dahil) sayılır
   const progress = useMemo(() => {
@@ -99,14 +98,6 @@ export default function MeScreen({ navigation }: any) {
   for (const inv of care?.invites ?? []) {
     todo.push({ key: `inv-${inv.code}`, icon: 'mail-unread-outline', title: `${inv.clinician || inv.clinic} seni bekliyor`,
       sub: inv.childName ? `${inv.childName} için bilgileri kontrol et ve paylaş` : 'Daveti kontrol et ve paylaş', onPress: () => navigation.navigate('Invite', { invite: inv }) });
-  }
-  // Uzmanın programındaki bugünkü uygulamalar tek satır (ayrıntısı aşağıda "Programına devam et" ve uzman sayfasında)
-  const openToday = (care?.todos ?? []).filter((x) => !x.doneToday);
-  if (openToday.length) {
-    const clinics = [...new Set(openToday.map((t) => care!.links.find((l) => l.linkId === t.linkId)?.clinicId).filter(Boolean))] as string[];
-    const who = [...new Set(openToday.map((t) => t.clinician))].join(', ');
-    todo.push({ key: 'mods', icon: 'briefcase-outline', title: `Bugün ${openToday.length} uygulama seni bekliyor`, sub: `${who} · uyguladıysan işaretle`,
-      onPress: () => navigation.navigate('Uzmanım', clinics.length === 1 ? { clinicId: clinics[0] } : undefined) });
   }
   // Uzmanın önerileri: yeni görev/rutin ve ekli görevlerde değişiklik (akislar.md 12.1); Uzmanım sekmesi o uzmanla açılır
   const openSug = (kind: 'new' | 'change') => {
@@ -254,21 +245,6 @@ export default function MeScreen({ navigation }: any) {
           </View>}
         </View>}
 
-        {/* Uzmanın programı varsa (kullanıcı isteği 3 Kasım 2026: program yokken başlık görünmez; rehber satırı en altta) */}
-        {!!care?.todos.length && <Section title="Programına devam et">
-          {care.todos.map((t, i) => (
-            <Pressable key={t.module.id} onPress={() => navigation.navigate('CarePlan', { linkId: t.linkId, childName: childName(t.childId), clinician: t.clinician })}
-              style={[styles.row, i > 0 && styles.sep]} accessibilityRole="button">
-              <View style={{ flex: 1, gap: 6 }}>
-                <Text style={styles.rowTitle} numberOfLines={2}>{t.module.title}</Text>
-                <View style={styles.bar}><View style={[styles.barFill, { width: `${Math.round((Math.min(t.module.practicedWeek, 7) / 7) * 100)}%` }]} /></View>
-                <Text style={styles.cap}>{t.clinician} · {childName(t.childId)} · bu hafta {Math.min(t.module.practicedWeek, 7)}/7 gün</Text>
-              </View>
-              {t.doneToday ? <Ionicons name="checkmark-circle" size={22} color={colors.easy.fg} /> : <Ionicons name="chevron-forward" size={16} color={colors.faint} />}
-            </Pressable>
-          ))}
-        </Section>}
-
         <Section title="Bugünün ilerlemesi">
           {progress.map((r, i) => {
             const pct = r.total ? Math.round((r.done / r.total) * 100) : 0;
@@ -343,8 +319,6 @@ const styles = StyleSheet.create({
   keptHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   hello: { fontSize: 26, fontWeight: '800', color: colors.text },
   cap: { fontSize: 12, lineHeight: 16, color: colors.muted },
-  text: { fontSize: 14, lineHeight: 20, color: colors.muted },
-  h: { fontSize: 16, fontWeight: '800', color: colors.text },
   section: { fontSize: 16, fontWeight: '800', color: colors.text },
   declined: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.dangerBg, borderRadius: radius.lg, paddingHorizontal: 18, paddingVertical: 12 },
   catch: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.okBg, borderRadius: radius.lg, padding: 18, ...glass.cardEdge },

@@ -68,8 +68,7 @@ export default function CareScreen({ navigation, route }: any) {
   if (care && clinicians.length) {
     const cur = clinicians.find((c) => c.clinicId === sel) ?? clinicians[0];
     const count = (c: (typeof clinicians)[number]) =>
-      care.suggestions.filter((s) => c.links.some((l) => l.linkId === s.linkId)).length
-      + care.todos.filter((t) => !t.doneToday && c.links.some((l) => l.linkId === t.linkId)).length;
+      care.suggestions.filter((s) => c.links.some((l) => l.linkId === s.linkId)).length;
     const top = (
       <>
         {clinicians.length > 1 && (

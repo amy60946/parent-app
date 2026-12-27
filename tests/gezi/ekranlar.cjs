@@ -8,6 +8,6 @@ module.exports = [
   { ekran: 'Stones' }, { ad: 'Stones (çocuk)', ekran: 'Stones', params: N }, { ekran: 'GiftShop' }, { ekran: 'Rewards', kapat: 'Atla' }, { ekran: 'Review' },
   { ekran: 'LegalDocs' }, { ekran: 'Kvkk' }, { ekran: 'DeleteAccount' }, { ekran: 'PasswordChange' }, { ekran: 'Chat', params: N },
   { ekran: 'Notifications' }, { ekran: 'NotificationSettings' }, { ekran: 'Report', params: { reportId: 'demo-report-2' }, bekle: 1500 }, { ekran: 'Abc' }, { ekran: 'Incident', bekle: 1200 },
-  { ekran: 'Invite' }, { ekran: 'CarePlan' }, { ekran: 'Clinician', bekle: 1500 }, { ekran: 'Intake', bekle: 1500 },
+  { ekran: 'Invite' }, { ekran: 'Clinician', bekle: 1500 }, { ekran: 'Intake', bekle: 1500 },
   { ekran: 'ExpertAsk' }, { ekran: 'ExpertCode' }, { ekran: 'DeviceSetup', params: N },
 ];

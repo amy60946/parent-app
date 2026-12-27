@@ -23,7 +23,7 @@ export function suggestionTask(s: Suggestion, override?: Pick<Suggestion, 'recur
 }
 
 // Uzmanın tek görev önerisi: "Görevlere ekle" ya da "Şimdilik değil" (öneriyi kapatır; uzman görür).
-export default function SuggestionCard({ s, childName, goal, onDecided }: { s: Suggestion; childName: string; goal?: string; onDecided: (id: string) => void }) {
+export default function SuggestionCard({ s, childName, onDecided }: { s: Suggestion; childName: string; onDecided: (id: string) => void }) {
   const { addTasks } = useStore();
   const [busy, setBusy] = useState(false);
   const decide = async (accept: boolean) => {
@@ -57,7 +57,6 @@ export default function SuggestionCard({ s, childName, goal, onDecided }: { s: S
         </View>
       </View>
       <Text style={styles.cap}>{scheduleText(s)}</Text>
-      {!!goal && <Text style={[styles.cap, { color: colors.teal, fontWeight: '600' }]}>Davranış hedefi: {goal}</Text>}
       {!!s.description && <Text style={styles.body}>{s.description}</Text>}
       {!!s.note && <Text style={[styles.body, { fontStyle: 'italic' }]}>Uzmanın notu: {s.note}</Text>}
       <View style={{ flexDirection: 'row', gap: 10 }}>

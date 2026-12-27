@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet, Alert, ActivityIndicator, useWindowDimensions } from 'react-native';
-import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import Info from '../components/Info';
@@ -13,13 +12,11 @@ import { ClinicianAvatar } from '../components/ClinicianAvatar';
 import { colors, radius, glass } from '../theme';
 import { COLUMN } from '../components/Column';
 import { useStore } from '../store';
-import { useAuth } from '../lib/auth';
-import { useCare, groupClinicians, CareTodo, CARE_PLAN_FLAG } from '../lib/care';
+import { useCare, groupClinicians } from '../lib/care';
 import { useFlag } from '../clientConfig';
-import { ClinicLink, saveLog, setHistoryShared, stopSharing } from '../lib/clinic';
+import { ClinicLink, setHistoryShared, stopSharing } from '../lib/clinic';
 import { historyConsent, removeText, unlinkText } from '../data/clinicTexts';
-import { formatTR, toISO, todayISO } from '../dates';
-import { genitive } from '../lib/tr';
+import { formatTR, toISO } from '../dates';
 import { track } from '../lib/track';
 import { afterModal } from '../lib/modal';
 import { useTabBarScroll } from '../lib/tabBarScroll';
@@ -29,10 +26,9 @@ import { peekCached } from '../lib/cached';
 import { PARENT_TRAINING_FLAG, useTrainings } from '../lib/trainings';
 import { reportable, useTargetBehaviors } from '../lib/incidents';
 import { errorText } from '../lib/errors';
-import { tap } from '../lib/haptics';
 
 // Uzmanım › uzman (kullanıcı isteği 28 Ekim 2026, Joon "Care › therapist" örneğinden): bugün yapılacaklar (uzmanın aile
-// programındaki uygulamalar + davranış kaydı), çocuk başına program (takip planı), görev önerileri, paylaşılan çocuklar.
+// verdiği görevler + davranış kaydı), görev önerileri, paylaşılan çocuklar.
 // Sağ üstteki ayar: çocuğu uzmandan ayır ya da uzmanı tamamen kaldır (revoke_clinic_link; akislar.md 5, 8).
 // 3 Kasım 2026 (kullanıcı isteği): uzman bağlıysa Uzmanım sekmesi doğrudan bu sayfayla açılır (CareScreen, tab modu):
 // geri düğmesi yok, sağ üstte "Uzman bağla"; birden çok uzmanda üstte uzman seçici. Bu ekran bildirimden açılınca kullanılır.
@@ -72,7 +68,6 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
   tab?: { top?: React.ReactNode; onConnect: () => void };
 }) {
   const { children } = useStore();
-  const { session } = useAuth();
   const [manage, setManage] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const c = groupClinicians(care?.links ?? []).find((x) => x.clinicId === clinicId);
@@ -89,7 +84,6 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const scrolled = useRef(false);
   useEffect(() => { scrolled.current = false; }, [routineGroup]);
-  const planOn = useFlag(CARE_PLAN_FLAG); // Takip Planı kapalıyken Program bölümü ve plan bağlantıları yok (akislar.md 12.2)
   const trainingOn = useFlag(PARENT_TRAINING_FLAG); // ebeveyn eğitimi kapalıyken (23 Kasım 2026) eğitim görevleri ve metni yok
 
   if (!care) return <SafeAreaView style={styles.safe}><ActivityIndicator color={colors.ink} style={{ marginTop: 60 }} /></SafeAreaView>;
@@ -103,7 +97,6 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
   }
 
   const links = c.links;
-  const todos = care.todos.filter((t) => links.some((l) => l.linkId === t.linkId));
   const all = care.suggestions.filter((s) => links.some((l) => l.linkId === s.linkId));
   const suggestions = all.filter((s) => s.kind === 'new');
   // Değişiklik önerileri: aynı rutinin değişiklikleri tek kart, diğerleri görev başına (akislar.md 12.1 adım 7)
@@ -118,7 +111,6 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
   }, {})).sort((a, b) => Number(b[0].routine!.group === routineGroup) - Number(a[0].routine!.group === routineGroup));
   const focusPack = !!routineGroup && packs.some((p) => p[0].routine!.group === routineGroup);
   const singles = suggestions.filter((s) => !s.routine);
-  const goalTitle = (s: (typeof suggestions)[number]) => (s.goalId ? care.plans[s.linkId]?.goals.find((g) => g.id === s.goalId)?.title : undefined);
   const dropSuggestions = (ids: string[]) => setCare((p) => p && ({ ...p, suggestions: p.suggestions.filter((x) => !ids.includes(x.id)) }));
   const unshared = children.filter((k) => !links.some((l) => l.childId === k.id));
   const myTrainings = (trainings ?? []).filter((t) => t.mine && t.status === 'active' && links.some((l) => l.linkId === t.linkId));
@@ -130,20 +122,6 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
   ]);
   const canReport = reportable(behaviors).some((l) => l.clinicId === c.clinicId);
 
-  // "Bugün uyguladım" kısayolu: işaretliyse ayrıntı (zorluk / geri alma) takip planında
-  const practice = async (t: CareTodo) => {
-    if (!session) return;
-    if (t.doneToday) return openPlan(links.find((l) => l.linkId === t.linkId)!);
-    setCare((p) => p && ({ ...p, todos: p.todos.map((x) => (x.module.id === t.module.id ? { ...x, doneToday: true, module: { ...x.module, practicedWeek: x.module.practicedWeek + 1 } } : x)) }));
-    try {
-      await saveLog(session.user.id, todayISO(), { moduleId: t.module.id, practiced: true });
-      track('care.log', { practiced: true, from: 'clinician' });
-    } catch (e) {
-      reload();
-      Alert.alert('Kaydedilemedi', errorText(e));
-    }
-  };
-  const openPlan = (l: ClinicLink) => navigation.navigate('CarePlan', { linkId: l.linkId, childName: childName(l.childId), clinician: c.name });
 
   // Başka çocuk: davet ekranıyla aynı bilgi ve onay (ortak hukuk/30, uzman-paylasim-v2), o çocuk seçili açılır
   const add = (childId: string) => navigation.navigate('Invite', { add: { clinicId: c.clinicId, childId, clinician: c.name, clinic: c.clinic, title: c.title } });
@@ -217,24 +195,10 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
 
         <SessionsSection links={links} childName={childName} highlight={sessionId} />
 
-        <Section title="Bugün yapılacaklar" info={planOn
-          ? 'Uzmanının seninle paylaştığı evde uygulamalar. Uyguladığın gün kutuyu işaretle; nasıl geçtiğini takip planında yazabilirsin. Davranış kaydı ekle, uzmanın görsün.'
-          : trainingOn ? 'Uzmanının verdiği eğitim görevleri burada görünür. Davranış kaydı ekle, uzmanın görsün.'
+        <Section title="Bugün yapılacaklar" info={trainingOn ? 'Uzmanının verdiği eğitim görevleri burada görünür. Davranış kaydı ekle, uzmanın görsün.'
           : 'Davranış kaydı ekle, uzmanın görsün.'}>
-          {todos.map((t, i) => (
-            <View key={t.module.id} style={[styles.row, i > 0 && styles.sep]}>
-              <Pressable style={{ flex: 1, gap: 2 }} onPress={() => openPlan(links.find((l) => l.linkId === t.linkId)!)} accessibilityRole="button">
-                <Text style={styles.kicker}>{childName(t.childId)} · uygulama</Text>
-                <Text style={styles.rowTitle}>{t.module.title}</Text>
-              </Pressable>
-              <Pressable onPress={() => { tap(); practice(t); }} hitSlop={8} accessibilityRole="checkbox" {...stateProps({ checked: t.doneToday })}
-                accessibilityLabel={`${t.module.title}: bugün uyguladım`} style={[styles.box, t.doneToday && styles.boxOn]}>
-                {t.doneToday && <Ionicons name="checkmark" size={18} color={colors.white} />}
-              </Pressable>
-            </View>
-          ))}
           {tRows.map((r, i) => (
-            <Pressable key={r.key} onPress={r.go} style={[styles.row, (todos.length > 0 || i > 0) && styles.sep]} accessibilityRole="button">
+            <Pressable key={r.key} onPress={r.go} style={[styles.row, i > 0 && styles.sep]} accessibilityRole="button">
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={styles.kicker}>{r.kicker}</Text>
                 <Text style={styles.rowTitle}>{r.title}</Text>
@@ -243,7 +207,7 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
             </Pressable>
           ))}
           {canReport && (
-            <Pressable onPress={() => navigation.navigate('Incident', { clinicId: c.clinicId })} style={[styles.row, (todos.length > 0 || tRows.length > 0) && styles.sep]} accessibilityRole="button">
+            <Pressable onPress={() => navigation.navigate('Incident', { clinicId: c.clinicId })} style={[styles.row, tRows.length > 0 && styles.sep]} accessibilityRole="button">
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={styles.rowTitle}>Çocuğunun davranış olayını bildir</Text>
                 <Text style={styles.cap}>Uzmanının belirlediği davranışlar</Text>
@@ -251,7 +215,7 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
               <Ionicons name="chevron-forward" size={16} color={colors.faint} />
             </Pressable>
           )}
-          <Pressable onPress={() => navigation.navigate('Abc', { new: true })} style={[styles.row, (todos.length > 0 || tRows.length > 0 || canReport) && styles.sep]} accessibilityRole="button">
+          <Pressable onPress={() => navigation.navigate('Abc', { new: true })} style={[styles.row, (tRows.length > 0 || canReport) && styles.sep]} accessibilityRole="button">
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={styles.rowTitle}>Davranış kaydı ekle</Text>
               <Text style={styles.cap}>Ne oldu, öncesinde ve sonrasında</Text>
@@ -259,30 +223,6 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
             <Ionicons name="chevron-forward" size={16} color={colors.faint} />
           </Pressable>
         </Section>
-
-        {planOn && (
-          <Section title="Program" info="Uzmanının her çocuk için paylaştığı davranış hedefleri ve aile programı. İlerlemeyi buradan takip edersin; uzmanın da görür. Bu bilgiler tanı ya da puan değildir.">
-            {links.map((l, i) => {
-              const p = care.plans[l.linkId];
-              const active = p?.modules.filter((m) => m.status === 'active') ?? [];
-              const week = active.reduce((n, m) => n + Math.min(m.practicedWeek, 7), 0);
-              const pct = active.length ? Math.round((week / (active.length * 7)) * 100) : 0;
-              const sub = !l.planReady ? 'Takip planı bu sürümde açık değil'
-                : !p || (!p.modules.length && !p.goals.length) ? 'Uzmanın henüz plan paylaşmadı'
-                : [active.length ? `${active.length} uygulama` : '', p.goals.length ? `${p.goals.length} davranış hedefi` : '', active.length ? `bu hafta ${week} kez uygulandı` : ''].filter(Boolean).join(' · ');
-              return (
-                <Pressable key={l.linkId} onPress={() => openPlan(l)} disabled={!l.planReady} style={[styles.row, i > 0 && styles.sep]} accessibilityRole="button">
-                  <View style={{ flex: 1, gap: 6 }}>
-                    <Text style={styles.rowTitle}>{genitive(childName(l.childId))} programı</Text>
-                    {active.length > 0 && <View style={styles.bar}><View style={[styles.barFill, { width: `${pct}%` }]} /></View>}
-                    <Text style={styles.cap}>{sub}</Text>
-                  </View>
-                  {l.planReady && <Ionicons name="chevron-forward" size={16} color={colors.faint} />}
-                </Pressable>
-              );
-            })}
-          </Section>
-        )}
 
         {suggestions.length > 0 && (
           <View style={{ gap: 14 }} onLayout={(e) => {
@@ -293,11 +233,11 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
           }}>
             <Text style={styles.section}>Rutin ve adım önerileri</Text>
             {packs.map((p) => (
-              <RoutinePackCard key={p[0].routine!.group} items={p} childName={childName(p[0].childId)} goal={goalTitle(p[0])} onDecided={dropSuggestions}
+              <RoutinePackCard key={p[0].routine!.group} items={p} childName={childName(p[0].childId)} onDecided={dropSuggestions}
                 highlight={p[0].routine!.group === routineGroup} />
             ))}
             {singles.map((s) => (
-              <SuggestionCard key={s.id} s={s} childName={childName(s.childId)} goal={goalTitle(s)} onDecided={(id) => dropSuggestions([id])} />
+              <SuggestionCard key={s.id} s={s} childName={childName(s.childId)} onDecided={(id) => dropSuggestions([id])} />
             ))}
           </View>
         )}
@@ -398,10 +338,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13 },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   rowTitle: { fontSize: 15, fontWeight: '600', color: colors.text },
-  box: { width: 28, height: 28, borderRadius: 8, borderWidth: 1.5, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.inset },
-  boxOn: { backgroundColor: colors.easy.fg, borderColor: colors.easy.fg },
-  bar: { height: 6, borderRadius: 3, backgroundColor: colors.inset, overflow: 'hidden' },
-  barFill: { height: 6, borderRadius: 3, backgroundColor: colors.progress },
   unlink: { fontSize: 14, fontWeight: '700', color: colors.text },
   remove: { height: 48, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'transparent', backgroundColor: colors.inset },
   removeText: { fontSize: 15, fontWeight: '700', color: colors.danger },

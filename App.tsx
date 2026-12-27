@@ -58,7 +58,6 @@ import { modalOpen, whenNoModal } from './src/lib/modal';
 import { SessionReminderSync } from './src/components/SessionsSection';
 import RewardsScreen from './src/screens/RewardsScreen';
 import InviteScreen from './src/screens/InviteScreen';
-import CarePlanScreen from './src/screens/CarePlanScreen';
 import * as Linking from 'expo-linking';
 import { INVITE_FINAL, inviteErrorTitle, openInvite } from './src/lib/clinic';
 import { hintOf, errorText } from './src/lib/errors';
@@ -358,7 +357,6 @@ function Main() {
       <Stack.Screen name="Incident" component={IncidentScreen} options={{ presentation: 'modal', gestureEnabled: false }} />
       <Stack.Screen name="Rewards" component={RewardsScreen} />
       <Stack.Screen name="Invite" component={InviteScreen} options={{ presentation: 'modal', gestureEnabled: false }} />
-      <Stack.Screen name="CarePlan" component={CarePlanScreen} />
       <Stack.Screen name="Review" component={ReviewScreen} />
       <Stack.Screen name="Clinician" component={ClinicianScreen} />
       <Stack.Screen name="Intake" component={IntakeScreen} options={{ presentation: 'modal' }} />

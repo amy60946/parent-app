@@ -1123,26 +1123,6 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
     save();
     return { data: 1, error: null };
   }
-  if (name === 'family_care_plan') {
-    const l = db.clinic_links.find((x: Row) => x.id === args.p_link_id && x.family_id === me?.family_id && x.status === 'active');
-    if (!l) return { data: null, error: null };
-    const week = day(-6);
-    return { data: {
-      goals: db.clinic_goals.filter((g: Row) => g.link_id === l.id && g.shared && !g.archived)
-        .map((g: Row) => ({ id: g.id, title: g.title, description: g.description, target: g.target ?? '', home_support: g.home_support ?? '', status: g.status ?? 'active' })),
-      // Takip planı yeniden tasarımı (proposed/20261102100000_plan_redesign): programın hedefleri ve kabul edilen rutinler
-      modules: db.care_modules.filter((m: Row) => m.link_id === l.id && m.status !== 'planned').map((m: Row) => ({ ...m,
-        goal_ids: m.id === 'm-rutin' ? ['g-sabah'] : [],
-        practiced_week: db.care_module_logs.filter((x: Row) => x.module_id === m.id && x.practiced && x.day >= week).length })),
-      routines: Object.values(db.clinic_task_suggestions.filter((x: Row) => x.link_id === l.id && x.status === 'accepted' && (x.kind ?? 'new') === 'new')
-        .reduce((acc: Record<string, Row>, x: Row) => {
-          const k = x.routine_group ?? x.id;
-          const r = acc[k] ??= { id: k, title: x.routine_title ?? x.title, icon: x.routine_icon ?? x.emoji, single: !x.routine_group, goal_id: x.goal_id ?? null, task_ids: [] };
-          if (x.task_id) r.task_ids.push(x.task_id);
-          return acc;
-        }, {})),
-    }, error: null };
-  }
   if (name === 'family_premium') {
     const fid = args.p_family_id ?? me?.family_id;
     const own = db.family_subscriptions.some((s: Row) => s.family_id === fid && s.plan === 'premium');

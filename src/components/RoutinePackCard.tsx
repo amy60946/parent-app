@@ -27,8 +27,8 @@ function repeatText(s: Suggestion) {
   return s.repeatKind === 'weekly' ? d.map((x) => DAY[x - 1]).filter(Boolean).join(', ') : 'Ayın belirli günleri';
 }
 
-export default function RoutinePackCard({ items, childName, goal, onDecided, highlight }: {
-  items: Suggestion[]; childName: string; goal?: string; onDecided: (ids: string[]) => void;
+export default function RoutinePackCard({ items, childName, onDecided, highlight }: {
+  items: Suggestion[]; childName: string; onDecided: (ids: string[]) => void;
   highlight?: boolean; // bildirimden bu pakete gelindi (ortak akislar.md 7.1)
 }) {
   const { addTasks } = useStore();
@@ -87,12 +87,6 @@ export default function RoutinePackCard({ items, childName, goal, onDecided, hig
           <Text style={styles.cap}>{[childName, `${list.length} adım`, span, repeatText(list[0])].filter(Boolean).join(' · ')}</Text>
         </View>
       </View>
-      {!!goal && (
-        <View style={styles.goal}>
-          <Ionicons name="flag-outline" size={13} color={colors.teal} />
-          <Text style={styles.goalText} numberOfLines={2}>Davranış hedefi: {goal}</Text>
-        </View>
-      )}
 
       <View style={{ gap: 2 }}>
         {list.map((s) => (
@@ -147,8 +141,6 @@ const styles = StyleSheet.create({
   icon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
   h: { fontSize: 16, fontWeight: '700', color: colors.text },
   cap: { fontSize: 12, color: colors.muted },
-  goal: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: colors.tealBg, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4, maxWidth: '100%' },
-  goalText: { fontSize: 12, fontWeight: '600', color: colors.teal, flexShrink: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
   item: { flex: 1, fontSize: 14, color: colors.text },
   chip: { paddingHorizontal: 12, height: 32, borderRadius: 16, borderWidth: 1, borderColor: 'transparent', backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },

@@ -37,7 +37,7 @@ export default function InviteScreen({ navigation, route }: any) {
   const fromSetup = !!route.params?.fromSetup;
   const { children, refresh, createChildCode } = useStore();
   const [invite, setInvite] = useState<PendingInvite | undefined>(add
-    ? { code: '', clinic: add.clinic, clinician: add.clinician, title: add.title, hasPlan: false } : route.params?.invite);
+    ? { code: '', clinic: add.clinic, clinician: add.clinician, title: add.title } : route.params?.invite);
   const [stage, setStage] = useState<Stage>('form');
   const [done, setDone] = useState<{ childIds: string[]; newId?: string } | null>(null);
 
@@ -394,7 +394,7 @@ function Done({ invite, who, done, fromSetup, onClose, createChildCode }: {
           <View style={styles.doneIcon}><Ionicons name="checkmark" size={34} color={colors.white} /></View>
           <Text style={[styles.lead, { textAlign: 'center' }]} accessibilityRole="header">Hesaplar başarıyla bağlandı</Text>
           <Text style={[styles.small, { textAlign: 'center' }]}>
-            {who} artık {names} ile ilgili onayladığın kayıtları görebilir{invite.hasPlan ? '; programı Uzmanım sekmesinde' : ''}. Paylaşımı istediğin an Uzmanım sekmesinden durdurabilirsin.
+            {who} artık {names} ile ilgili onayladığın kayıtları görebilir. Paylaşımı istediğin an Uzmanım sekmesinden durdurabilirsin.
           </Text>
         </View>
         {target && !target.linked && (
