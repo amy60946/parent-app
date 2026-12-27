@@ -16,7 +16,7 @@ module.exports = ({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, yerel,
     await bas(p, 'Tekrarlayan'); await bas(p, 'Akşam'); await yaz(p, 'Nazlı için inci', '7'); await bas(p, 'Adımı ekle', { ms: 1200 });
     let [t] = await adim(p, 'Balıkları besle'); dogru(t, 'adım kaydedilmedi'); esit([t.recurring, t.repeat_kind, t.day_part, t.description, t.start_date], [true, 'daily', 'evening', 'Bir tutam yem', yerel()], 'kayıt');
     esit((await db(p)).task_assignments.filter((a) => a.task_id === t.id).map((a) => a.coins).sort(), [5, 7], 'çocuklara göre inci');
-    await gorunur(p, /Balıkları besle/, 'yeni adım'); await bas(p, /^Balıkları besle/); if ((await dugmeler(p)).some((x) => x.ad === 'Adımı düzenle')) await bas(p, 'Adımı düzenle');
+    await gorunur(p, /Balıkları besle/, 'yeni adım'); await bas(p, 'Adımı düzenle: Balıkları besle', { ms: 800 });
     await yaz(p, 'Örn. Çantanı hazırla', 'Balıkları doyur'); await bas(p, 'Kaydet', { ms: 1200 });
     esit((await adim(p, 'Balıkları besle')).length, 0, 'eski ad'); [t] = await adim(p, 'Balıkları doyur'); dogru(t, 'düzenleme kaydedilmedi');
     await git(p, 'TaskDetails', { taskId: t.id }); await bekle(p); await bas(p, /^Adımı sil/, { ms: 700 }); if ((await dugmeler(p)).some((x) => x.ad === 'Sil')) await bas(p, 'Sil', { ms: 900 });

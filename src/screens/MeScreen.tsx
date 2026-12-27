@@ -23,6 +23,7 @@ import { useToday } from '../lib/useToday';
 import { useTabBarScroll } from '../lib/tabBarScroll';
 import { pendingChildRequests, pendingRewardsKey } from '../lib/rewards';
 import { useNotifications } from '../notifications';
+import RowTarget, { rowProps } from '../components/RowTarget';
 
 // Ben (ana sayfa; kullanıcı isteği 28 Ekim 2026, Joon "Me" örneğinden): onay bekleyenler (İnceleme),
 // seni bekleyenler (uzman davetleri, önerileri, uygulamalar, tanışma soruları; boşsa yok),
@@ -179,9 +180,10 @@ export default function MeScreen({ navigation }: any) {
         <Section title="Bugünün ilerlemesi">
           {progress.map((r, i) => {
             const pct = r.total ? Math.round((r.done / r.total) * 100) : 0;
+            const open = () => (r.total ? navigation.navigate('Maceralar', { filter: r.id, date: today }) : navigation.navigate('CreateTask', { date: today }));
             return (
-              <Pressable key={r.id} onPress={() => (r.total ? navigation.navigate('Maceralar', { filter: r.id, date: today }) : navigation.navigate('CreateTask', { date: today }))}
-                style={[styles.row, i > 0 && styles.sep]} accessibilityRole="button" accessibilityLabel={`${r.name}: ${r.total ? `bugün ${r.total} adım, ${r.done} yapıldı` : 'bugün adım yok'}`}>
+              <Pressable key={r.id} {...rowProps} onPress={open} style={[styles.row, i > 0 && styles.sep]}>
+                <RowTarget onPress={open} label={`${r.name}: ${r.total ? `bugün ${r.total} adım, ${r.done} yapıldı` : 'bugün adım yok'}`} />
                 <Avatar id={r.avatar} size={34} />
                 <View style={{ flex: 1, gap: 5 }}>
                   {r.id === 'me' ? (

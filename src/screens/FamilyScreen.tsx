@@ -42,6 +42,7 @@ import { errorText } from '../lib/errors';
 import { tick, tap } from '../lib/haptics';
 import { track } from '../lib/track';
 import { useOnce } from '../lib/once';
+import RowTarget, { rowProps } from '../components/RowTarget';
 
 type Tab = 'general' | 'mail' | 'account';
 // Geri bildirim: destek sayfası (yasal metinlerdeki iletişim yolu; App Store destek adresiyle aynı)
@@ -293,11 +294,11 @@ function ChildInfo({ id }: { id: string }) {
         <Text style={{ flex: 1, fontSize: 15, fontWeight: '600', color: colors.text }}>Rutin çizelgesi yazdır</Text>
         <Text style={{ fontSize: 13, color: colors.muted }}>Aç ›</Text>
       </Pressable>
-      <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Abc', { new: true, childId: c.id })} style={styles.abcRow}
-        accessibilityLabel={`${c.name} için davranış kaydı ekle`}>
+      <Pressable {...rowProps} onPress={() => navigation.navigate('Abc', { new: true, childId: c.id })} style={styles.abcRow}>
+        <RowTarget onPress={() => navigation.navigate('Abc', { new: true, childId: c.id })} label={`${c.name} için davranış kaydı ekle`} />
         <Ionicons name="document-text-outline" size={20} color={colors.ink} />
         <Text style={{ flex: 1, fontSize: 15, fontWeight: '600', color: colors.text }}>Davranış kaydı ekle</Text>
-        <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Abc', { childId: c.id })} hitSlop={8}>
+        <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Abc', { childId: c.id })} hitSlop={8} accessibilityLabel="Davranış kaydı geçmişi">
           <Text style={{ fontSize: 13, color: colors.muted }}>Geçmiş ›</Text>
         </Pressable>
       </Pressable>

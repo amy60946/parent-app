@@ -11,6 +11,7 @@ import { useStore } from '../store';
 import { routineTasks } from '../data/routines';
 import { familyAge, usePlan } from '../lib/plan';
 import { tick } from '../lib/haptics';
+import RowTarget, { rowProps } from '../components/RowTarget';
 
 // Akıllı öneri (smart recommendation) sonra eklenecek: ortak/DURUM.md hatırlatıcı
 type Filter = 'all' | 'saved' | 'popular' | Category;
@@ -184,7 +185,8 @@ export default function CreateTaskScreen({ navigation, route }: any) {
           const on = picked.includes(t.id);
           const saved = savedIds.includes(t.id);
           return (
-            <Pressable accessibilityRole="button" {...stateProps({ selected: on })} onPress={() => { tick(); toggle(t.id); }} style={[styles.card, { marginHorizontal: 20 }, on && { backgroundColor: colors.selSoft }]}>
+            <Pressable {...rowProps} onPress={() => { tick(); toggle(t.id); }} style={[styles.card, { marginHorizontal: 20 }, on && { backgroundColor: colors.selSoft }]}>
+              <RowTarget onPress={() => { tick(); toggle(t.id); }} state={{ selected: on }} label={t.title} />
               <View style={[styles.radio, on && { backgroundColor: colors.sel, borderColor: colors.sel }]}>
                 {on && <Ionicons name="checkmark" size={14} color={colors.onSel} />}
               </View>
@@ -197,7 +199,7 @@ export default function CreateTaskScreen({ navigation, route }: any) {
                   </Text>
                 </View>
               </View>
-              <Pressable accessibilityRole="button" onPress={() => { tick(); toggleSaved(t.id); }} hitSlop={10} accessibilityLabel="Kaydet">
+              <Pressable accessibilityRole="button" {...stateProps({ selected: saved })} onPress={() => { tick(); toggleSaved(t.id); }} hitSlop={10} accessibilityLabel={`Kaydet: ${t.title}`}>
                 <Ionicons name={saved ? 'bookmark' : 'bookmark-outline'} size={20} color={saved ? colors.gold : colors.faint} />
               </Pressable>
             </Pressable>

@@ -21,6 +21,7 @@ import { genitive, joinNames } from '../lib/tr';
 import { inviteSelection } from '../lib/inviteMatch';
 import { PendingInvite, NewChild, acceptInvite, addChildToClinic, childrenWithPastClinician, setHistoryShared, declineInvite, openInvite, INVITE_FINAL, inviteErrorTitle } from '../lib/clinic';
 import { tick, tap } from '../lib/haptics';
+import RowTarget, { rowProps } from '../components/RowTarget';
 
 // Uzman bağla (kullanıcı isteği 28 Ekim 2026, Joon "Link a therapist" örneğinden; ortak/sozlesme/akislar.md 10 adım 6–6d, 19):
 // "Uzmanından kod aldın mı?" Evet → kod → aynı ekranda "Bu kimin uzmanı?" (ailedeki çocuklar + uzmanın önerdiği yeni çocuk),
@@ -319,7 +320,8 @@ export default function InviteScreen({ navigation, route }: any) {
             }}><Details items={shareDetails(titled, !add)} /></Info>
             {/* Uzman değişimi: önceki uzmanın kayıtları (adı gizlenir), ayrı açık rıza (uzman-gecis-v1) */}
             {pastPicked.length > 0 && (
-              <Pressable style={[styles.checkRow, styles.sep]} onPress={() => { tick(); setHistory(!history); }} accessibilityRole="checkbox" {...stateProps({ checked: history })}>
+              <Pressable {...rowProps} style={[styles.checkRow, styles.sep]} onPress={() => { tick(); setHistory(!history); }}>
+                <RowTarget onPress={() => { tick(); setHistory(!history); }} role="checkbox" state={{ checked: history }} label="Önceki uzmanın kayıtlarını da paylaş (adı gizlenir)" />
                 <Check on={history} />
                 <Text style={[styles.h, { flex: 1 }]}>Önceki uzmanın kayıtlarını da paylaş (adı gizlenir)</Text>
                 <Info title="Önceki uzmanın kayıtları" text={historyConsent(joinNames(pastPicked.map((c) => c.name)), who)} />

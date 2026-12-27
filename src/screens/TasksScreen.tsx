@@ -25,6 +25,7 @@ import { declineReasonText, useDeclineReasons } from '../lib/declineReasons';
 import { useReduceMotion } from '../lib/motion';
 import { useToday } from '../lib/useToday';
 import { followDay } from '../lib/dayClock';
+import { rowProps } from '../components/RowTarget';
 
 const HINT_KEY = 'hint-plus-longpress-v2';
 const NEW_REWARD_KEY = 'hint-reward-new';
@@ -441,7 +442,7 @@ function TaskRow({ item, date, kids, completions, reasons, members, me, done, on
         renderRightActions={() => (
           <Pressable accessibilityRole="button"
             onPress={() => onDelete(() => swipe.current?.close())}
-            accessibilityLabel="Adımı sil"
+            accessibilityLabel={`Adımı sil: ${t.title}`}
             style={styles.deleteAction}
           >
             <Ionicons name="trash-outline" size={22} color={colors.white} />
@@ -450,13 +451,13 @@ function TaskRow({ item, date, kids, completions, reasons, members, me, done, on
         )}
       >
         {/* Satıra dokunmak düzenleme açmaz (kaydırırken yanlışlıkla açılıyordu); yalnız düzenle tuşu açar */}
-        <Pressable accessibilityRole="button"
+        <Pressable {...rowProps}
           onLongPress={onDrag}
           delayLongPress={250}
           disabled={active}
           style={[styles.row, active && styles.rowActive]}
         >
-          <Pressable accessibilityRole="button" onPressIn={onDrag} hitSlop={10} accessibilityLabel="Sırayı değiştirmek için sürükle" style={styles.handle}>
+          <Pressable accessibilityRole="button" onPressIn={onDrag} hitSlop={10} accessibilityLabel={`Sırayı değiştirmek için sürükle: ${t.title}`} style={styles.handle}>
             <Ionicons name="reorder-three" size={24} color={colors.faint} />
           </Pressable>
           <View style={{ flex: 1 }}>
@@ -496,12 +497,12 @@ function TaskRow({ item, date, kids, completions, reasons, members, me, done, on
           {myPart && (
             <Pressable needsOffscreenAlphaCompositing onPress={() => { if (markable) { tap(); onDone(!myDone); } }} disabled={!markable} hitSlop={8}
               accessibilityRole="checkbox" {...stateProps({ checked: myDone, disabled: !markable })}
-              accessibilityLabel={myDone ? 'Yaptım işaretini kaldır' : 'Yaptım'}
+              accessibilityLabel={`${myDone ? 'Yaptım işaretini kaldır' : 'Yaptım'}: ${t.title}`}
               style={[styles.myDone, myDone && styles.myDoneOn, !markable && { opacity: 0.35 }]}>
               <Ionicons name="checkmark" size={18} color={myDone ? colors.white : colors.faint} />
             </Pressable>
           )}
-          <Pressable accessibilityRole="button" onPress={onEdit} hitSlop={8} accessibilityLabel="Adımı düzenle" style={styles.editBtn}>
+          <Pressable accessibilityRole="button" onPress={onEdit} hitSlop={8} accessibilityLabel={`Adımı düzenle: ${t.title}`} style={styles.editBtn}>
             <Ionicons name="create-outline" size={18} color={colors.ink} />
           </Pressable>
         </Pressable>

@@ -47,8 +47,8 @@ function dugmeler() {
   });
   return son.map((x) => x.b);
 }
-let alanlar: any[] = [];
-function alan() { alanlar = []; for (const k of katman()) gez(k, (f) => { const p = f.memoizedProps; if (f.elementType === TextInput) alanlar.push(p); }); return alanlar.map((p) => ({ yer: p.placeholder ?? '', ad: temiz(p.accessibilityLabel ?? ''), gizli: !!p.secureTextEntry, cok: !!p.multiline, deger: p.value ?? p.defaultValue ?? '' })); }
+let alanlar: any[] = []; // tarih alanı doğrudan doldurulur; sistemin tarih penceresi elle denenir
+function alan() { alanlar = []; for (const k of katman()) gez(k, (f) => { const p = f.memoizedProps; if (f.elementType === TextInput) alanlar.push(p); else if (ad(f) === 'DateField') alanlar.push({ placeholder: p.placeholder, accessibilityLabel: p.mode === 'date' ? 'Gün seç' : 'Saat', value: p.value, onChangeText: p.onChange }); }); return alanlar.map((p) => ({ yer: p.placeholder ?? '', ad: temiz(p.accessibilityLabel ?? ''), gizli: !!p.secureTextEntry, cok: !!p.multiline, deger: p.value ?? p.defaultValue ?? '' })); }
 const metin = () => { let s = ''; for (const k of kok()) gez(k, (f) => { if (f.tag === 6) s += f.memoizedProps; else if (typeof f.type === 'string' && /Text|Paragraph/.test(f.type) && !(f.return && /Text|Paragraph/.test(String(f.return.type)))) { s += '\n'; } }); for (const u of uyarilar) s += `\n${u.baslik}\n${u.metin ?? ''}\n${u.dugme.map((d: any) => d.text).join('\n')}`; return s; };
 const git = (e: string, p: any) => { let n: any; for (const k of kok()) gez(k, (f) => { const x = f.memoizedProps?.navigation; if (!n && x?.navigate) n = x; return !!n; }); if (n) n.navigate(e, p); return !!n; };
 // Uzun listeler yalnız görünen satırları çizer: listeyi kaydırıp yeniden bakmak için
@@ -57,7 +57,7 @@ const kaydir = (y: number) => { let n = 0; for (const k of katman()) gez(k, (f) 
 const emir: Record<string, (a: any) => any> = {
   dugmeler, alan, metin, kaydir, git: ([e, p]) => git(e, p), hatalar: () => hatalar,
   bas: (i) => { const d = son[i]; if (!d) throw new Error('düğme kayboldu'); d.bas(); }, uzun: (i) => son[i].uzun(),
-  yaz: ([i, v]) => { alanlar[i].onChangeText?.(v); alanlar[i].onChange?.({ nativeEvent: { text: v } }); }, bitir: (i) => { alanlar[i].onBlur?.({ nativeEvent: {} }); alanlar[i].onSubmitEditing?.({ nativeEvent: { text: alanlar[i].value } }); },
+  yaz: ([i, v]) => { alanlar[i].onChangeText?.(v); if (!alanlar[i].onChangeText) alanlar[i].onChange?.({ nativeEvent: { text: v } }); }, bitir: (i) => { alanlar[i].onBlur?.({ nativeEvent: {} }); alanlar[i].onSubmitEditing?.({ nativeEvent: { text: alanlar[i].value } }); },
   depo: () => Object.fromEntries(m), koy: ([k, v]) => { m.set(k, v); }, cagrilar: () => G.__cagrilar, kes: (v) => { G.__kes = v; }, sonUyari: () => sonUyari,
 };
 export const cihaz = `${Platform.OS === 'ios' ? (Platform.isPad ? 'ipad' : 'iphone') : 'android'}`;

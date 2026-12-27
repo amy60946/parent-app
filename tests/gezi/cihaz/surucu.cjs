@@ -1,8 +1,9 @@
 // kopru.ts ile konuşan taraf: akislar.cjs'in web'de Playwright ile yaptığını iPhone, iPad ve Android'in içinde yapar.
 // CIHAZ=iphone|ipad|android, KIMLIK=<simülatör kimliği ya da adb adı>, ADB=<adb yolu>. `ws` paketi NODE_PATH'te olmalı.
-const { execFileSync } = require('child_process'); const { WebSocketServer } = require('ws');
+const { execFileSync } = require('child_process'); const ws = require('ws'); const WebSocketServer = ws.WebSocketServer || ws.Server;
 const CIHAZ = process.env.CIHAZ, KIMLIK = process.env.KIMLIK, ADB = process.env.ADB || 'adb', PAKET = process.env.PAKET || 'com.parentapp.ios';
-const PORT = { iphone: 8799, ipad: 8798, android: 8797 }[CIHAZ]; const uyu = (ms) => new Promise((r) => setTimeout(r, ms));
+const PORT = { iphone: 8799, ipad: 8798, android: 8797 }[CIHAZ]; const YAVAS = Number(process.env.YAVAS || 1); // yavaş cihazda beklemeler bu kadar katlanır
+const uyu = (ms) => new Promise((r) => setTimeout(r, ms * YAVAS));
 const calis = (c, ...a) => { try { return execFileSync(c, a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 60000 }); } catch { return ''; } };
 let wss, bag, bekleyen = new Map(), no = 0, geldi;
 function dinle() { if (wss) return; wss = new WebSocketServer({ port: PORT, host: '127.0.0.1' }); wss.on('connection', (s) => { s.on('message', (d) => { const r = JSON.parse(d); if (r.merhaba) { bag = s; geldi?.(); return; } const b = bekleyen.get(r.n); bekleyen.delete(r.n); if (b) r.h ? b[1](new Error(r.h)) : b[0](r.v); }); s.on('close', () => { if (bag === s) bag = null; }); s.on('error', () => {}); }); if (CIHAZ === 'android') calis(ADB, '-s', KIMLIK, 'reverse', `tcp:${PORT}`, `tcp:${PORT}`); }
@@ -11,12 +12,13 @@ const de = (is, a, sure = 15000) => new Promise((ok, ret) => { if (!bag) return 
 async function ac(depo) {
   dinle(); bag = null; const g = new Promise((r) => { geldi = r; });
   if (CIHAZ === 'android') { calis(ADB, '-s', KIMLIK, 'shell', 'am', 'force-stop', PAKET); calis(ADB, '-s', KIMLIK, 'shell', 'monkey', '-p', PAKET, '-c', 'android.intent.category.LAUNCHER', '1'); } else { calis('xcrun', 'simctl', 'terminate', KIMLIK, PAKET); calis('xcrun', 'simctl', 'launch', KIMLIK, PAKET); }
-  await Promise.race([g, uyu(45000).then(() => { throw new Error('uygulama bağlanmadı'); })]); await de('ac', depo, 30000);
+  await Promise.race([g, uyu(45000).then(() => { throw new Error('uygulama bağlanmadı'); })]); await de('ac', { ...depo, 'push-ask': `9:${Date.now()}` }, 30000); // bildirim izni ön sorusu akışın ortasında çıkmasın (elle denenir)
   for (let k = 0; k < 40; k++) { await uyu(250); if (/Bugün/.test(await de('metin'))) break; } await uyu(700);
   const p = new Sayfa(); for (const t of ['Şimdi değil', 'Atla']) if ((await dugmeler(p)).some((x) => x.ad === t)) await bas(p, t, { ms: 500 });
   return p;
 }
 const dugmeler = () => de('dugmeler');
+const icerir = (x, t) => (t instanceof RegExp ? t.test(x) : x.includes(t));
 const uyan = (ad) => (x) => (ad instanceof RegExp ? ad.test(x.ad) || ad.test(x.yazi) : x.ad === ad || x.yazi === ad);
 async function bas(p, ad, { sira = -1, ms = 500 } = {}) {
   let l = await dugmeler(); for (let y = 0; !l.some(uyan(ad)) && y <= 6000; y += 700) { if (!(await de('kaydir', y))) break; await uyu(300); l = await dugmeler(); }
@@ -26,7 +28,7 @@ async function bas(p, ad, { sira = -1, ms = 500 } = {}) {
   await de('bas', s[1]); await uyu(ms);
 }
 async function doldur(sec, v) { const l = await de('alan'); const i = l.map((x, i) => [x, i]).filter(([x]) => sec(x)).at(-1)?.[1]; if (i == null) throw new Error(`yazı alanı yok; ekranda: ${l.map((x) => x.yer || x.ad).join(' · ')}`); await de('yaz', [i, v]); }
-const yaz = async (p, yer, deger) => { await doldur((x) => x.yer === yer || x.ad === yer || (x.ad + x.yer).includes(yer), deger); await uyu(200); };
+const yaz = async (p, yer, deger) => { await doldur((x) => icerir(x.yer, yer) || icerir(x.ad, yer), deger); await uyu(200); };
 const metin = () => de('metin'); const git = async (p, e, a) => de('git', [e, a]); const db = async () => JSON.parse((await de('depo'))['pofi-onizleme-v14']);
 const cagrilar = () => de('cagrilar'); const ustMetin = async () => (await metin()).replace(/\s+/g, ' ');
 // Akışlarda kullanılan Playwright parçaları
@@ -41,7 +43,7 @@ class Yer {
 class Sayfa {
   hatalar = []; waitForTimeout(ms) { return uyu(ms); }
   getByRole(r) { return new Yer('dugme', (x) => x.rol === r); } getByText(t) { return new Yer('dugme', (x) => (t instanceof RegExp ? t.test(x.yazi) : x.yazi.includes(t))); }
-  getByLabel(t) { return new Yer('alan', (x) => x.ad === t || x.ad.includes(t)); } getByPlaceholder(t) { return new Yer('alan', (x) => x.yer.includes(t)); }
+  getByLabel(t) { return new Yer('alan', (x) => icerir(x.ad, t)); } getByPlaceholder(t) { return new Yer('alan', (x) => icerir(x.yer, t)); }
   locator(s) { return new Yer('alan', /password/.test(s) ? (x) => x.gizli : s === 'textarea' ? (x) => x.cok : () => true); }
   // Sayfada çalıştırılan küçük işlevler: depo, ekrandaki yazı ve seçili düğmeler
   async evaluate(f, a) { const d = await de('depo'), t = await metin(), l = await dugmeler(); const yeni = [];
