@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
-import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import NotificationBell from '../components/NotificationBell';
@@ -17,7 +16,6 @@ import { useCare } from '../lib/care';
 import { intakeKey, intakeStatus } from '../lib/intake';
 import { useCached } from '../lib/cached';
 import { countSuggestions } from '../lib/clinic';
-import { KEPT_NOTE, openTaskCount, trainingPct, useTrainings } from '../lib/trainings';
 import { reportable, useBehaviorDays, useTargetBehaviors } from '../lib/incidents';
 import BehaviorDaysCard from '../components/BehaviorDaysCard';
 import { declinedCount, declinedParams } from '../lib/declined';
@@ -44,21 +42,12 @@ export default function MeScreen({ navigation }: any) {
   const wide = Math.min(useWindowDimensions().width, WIDE_COLUMN) >= 900;
   const bar = useTabBarScroll(); // yüzen sekme çubuğu: kaydırınca küçülür; alt boşluk
   const [guide, setGuide] = useState(false);
-  // Ebeveyn eğitimi ve davranış olayı (ortak akislar.md 23–24; rakibin "Görevlerin" / "Derslere devam et" bölümleri).
+  // Davranış olayı (ortak akislar.md 24).
   // Sunucuda işlev yoksa (SQL uygulanmadı) ya da uzman bir şey vermediyse bölümler görünmez.
-  const trainings = useTrainings();
   const behaviors = useTargetBehaviors();
-  const taskCount = openTaskCount(trainings ?? []);
   const canReport = reportable(behaviors).length > 0;
   // "Bugün olmadı" kartı (rapor Aşama 2 adım 7; kullanıcı kararı 2 Aralık 2026). Sunucuda tablo yoksa days null: kart görünmez.
   const noneDays = useBehaviorDays(canReport);
-  const lessons = (trainings ?? []).filter((t) => !t.kept).sort((a, b) => (a.status === b.status ? 0 : a.status === 'active' ? -1 : 1));
-  const kept = (trainings ?? []).filter((t) => t.kept);
-  const [keptOpen, setKeptOpen] = useState(false);
-  const openTasks = () => {
-    const withTasks = (trainings ?? []).filter((t) => t.mine && t.status === 'active' && (t.tasks.length || t.todos.some((d) => !d.doneAt)));
-    navigation.navigate('Training', withTasks.length === 1 ? { trainingId: withTasks[0].id } : { list: 'tasks' });
-  };
 
   // Tanışma soruları atlandıysa (uzman davetiyle gelen aile) burada tamamlanır. Önce eldeki yanıt, öne gelişte arkada yenileme
   // ("Moyo Mercek: G2"); Tanışma ekranı kapanınca bu ekran öne gelir ve yanıt yeniden okunur.
@@ -157,8 +146,7 @@ export default function MeScreen({ navigation }: any) {
           </Pressable>
         )}
 
-
-        {/* Seni bekleyenler (eski "Senin görevlerin"; kullanıcı isteği 3 Kasım 2026): yalnız uzman davetleri, önerileri, uygulamalar ve
+        {/* Seni bekleyenler (eski "Senin görevlerin"; kullanıcı isteği 3 Kasım 2026): yalnız uzman davetleri, önerileri ve
             tanışma soruları. Sana atanan görevler ve "Kendine de görev ver" Bugünün ilerlemesi › Kendim satırında; boşsa bölüm görünmez. */}
         {todo.length > 0 && <Section title="Seni bekleyenler">
           {todo.map((r, i) => (
@@ -173,22 +161,12 @@ export default function MeScreen({ navigation }: any) {
           ))}
         </Section>}
 
-        {/* Ebeveyn eğitimi kapalıyken (23 Kasım 2026) yalnız olay bildirme satırı kalır: başlık ona göre */}
-        {(taskCount > 0 || canReport) && <Section title={taskCount > 0 ? 'Görevlerin' : 'Uzmanına bildir'}>
-          {taskCount > 0 && (
-            <Pressable onPress={openTasks} style={styles.row} accessibilityRole="button">
-              <View style={styles.rowIcon}><Ionicons name="clipboard-outline" size={18} color={colors.ink} /></View>
-              <Text style={[styles.rowTitle, { flex: 1 }]} numberOfLines={2}>Uzmanından {taskCount} görev</Text>
-              <Ionicons name="chevron-forward" size={16} color={colors.faint} />
-            </Pressable>
-          )}
-          {canReport && (
-            <Pressable onPress={() => navigation.navigate('Incident')} style={[styles.row, taskCount > 0 && styles.sep]} accessibilityRole="button">
-              <View style={styles.rowIcon}><Ionicons name="pulse-outline" size={18} color={colors.ink} /></View>
-              <Text style={[styles.rowTitle, { flex: 1 }]} numberOfLines={2}>Çocuğunun davranış olayını bildir</Text>
-              <Ionicons name="chevron-forward" size={16} color={colors.faint} />
-            </Pressable>
-          )}
+        {canReport && <Section title="Uzmanına bildir">
+          <Pressable onPress={() => navigation.navigate('Incident')} style={styles.row} accessibilityRole="button">
+            <View style={styles.rowIcon}><Ionicons name="pulse-outline" size={18} color={colors.ink} /></View>
+            <Text style={[styles.rowTitle, { flex: 1 }]} numberOfLines={2}>Çocuğunun davranış olayını bildir</Text>
+            <Ionicons name="chevron-forward" size={16} color={colors.faint} />
+          </Pressable>
         </Section>}
 
         {canReport && !!noneDays.days && (
@@ -198,53 +176,6 @@ export default function MeScreen({ navigation }: any) {
 
         </View>
         <View style={wide ? styles.col : styles.stack}>
-        {lessons.length > 0 && <Section title="Derslere devam et">
-          {lessons.map((t, i) => {
-            const pct = trainingPct(t);
-            return (
-              <Pressable key={t.id} onPress={() => navigation.navigate('Training', { trainingId: t.id })} style={[styles.row, i > 0 && styles.sep]}
-                accessibilityRole="button" accessibilityLabel={`${t.title}, yüzde ${pct}`}>
-                <View style={{ flex: 1, gap: 6 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <Text style={[styles.rowTitle, { flex: 1 }]} numberOfLines={2}>{t.title}</Text>
-                    <Text style={[styles.pct, { minWidth: 0 }]}>%{pct}</Text>
-                  </View>
-                  <View style={styles.bar}><View style={[styles.barFill, { width: `${pct}%` }]} /></View>
-                  {(t.status === 'mastered' || !t.mine) && (
-                    <Text style={styles.cap}>{t.status === 'mastered' ? 'Tamamlandı' : `${t.parentName || 'Öteki ebeveyn'} için`}</Text>
-                  )}
-                </View>
-                <Ionicons name="chevron-forward" size={16} color={colors.faint} />
-              </Pressable>
-            );
-          })}
-        </Section>}
-
-        {/* Uzmanla paylaşım silinince ailede kalan eğitimler (kullanıcı kararı 20 Kasım 2026; ortak akislar.md 23,
-            family_kept_trainings): açılıp kapanan ayrı bölüm, uzman adı yok, salt okunur (benchmark: Google Classroom arşivi) */}
-        {kept.length > 0 && <View style={{ gap: 8 }}>
-          <Pressable onPress={() => setKeptOpen((v) => !v)} style={styles.keptHead} accessibilityRole="button"
-            {...stateProps({ expanded: keptOpen })} accessibilityLabel={`Önceki eğitimlerin, ${kept.length}`}>
-            <Text style={[styles.section, { flex: 1 }]}>Önceki eğitimlerin</Text>
-            <Text style={styles.cap}>{kept.length}</Text>
-            <Ionicons name={keptOpen ? 'chevron-up' : 'chevron-down'} size={16} color={colors.muted} />
-          </Pressable>
-          {keptOpen && <View style={styles.card}>
-            <Text style={[styles.cap, { paddingVertical: 12 }]}>{KEPT_NOTE}</Text>
-            {kept.map((t) => (
-              <Pressable key={t.id} onPress={() => navigation.navigate('Training', { trainingId: t.id })} style={[styles.row, styles.sep]}
-                accessibilityRole="button" accessibilityLabel={`${t.title}, yalnızca görüntülenebilir`}>
-                <View style={styles.rowIcon}><Ionicons name="archive-outline" size={18} color={colors.ink} /></View>
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={styles.rowTitle} numberOfLines={2}>{t.title}</Text>
-                  <Text style={styles.cap}>{[t.childName, t.status === 'mastered' ? 'Tamamlandı' : `%${trainingPct(t)}`].filter(Boolean).join(' · ')}</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={16} color={colors.faint} />
-              </Pressable>
-            ))}
-          </View>}
-        </View>}
-
         <Section title="Bugünün ilerlemesi">
           {progress.map((r, i) => {
             const pct = r.total ? Math.round((r.done / r.total) * 100) : 0;
@@ -316,7 +247,6 @@ const styles = StyleSheet.create({
   cols: { flexDirection: 'row', alignItems: 'flex-start', gap: 20 },
   col: { flex: 1, gap: 18 },
   stack: { gap: 18 },
-  keptHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   hello: { fontSize: 26, fontWeight: '800', color: colors.text },
   cap: { fontSize: 12, lineHeight: 16, color: colors.muted },
   section: { fontSize: 16, fontWeight: '800', color: colors.text },

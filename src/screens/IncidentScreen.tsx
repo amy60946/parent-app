@@ -7,7 +7,7 @@ import { colors, radius } from '../theme';
 import { IconButton } from '../components/ui';
 import DateField from '../components/DateField';
 import FieldPair from '../components/FieldPair';
-import { Bar, Field, Footer, Radio, Scale, s as p } from '../components/TrainingParts';
+import { Bar, Field, Footer, Radio, Scale, s as p } from '../components/FormParts';
 import { OTHER_CHOICE, RESPONSES, incidentError, noneError, reportIncident, reportable, useBehaviorDays, useTargetBehaviorsState } from '../lib/incidents';
 import { fromISO, todayISO } from '../dates';
 import { track } from '../lib/track';

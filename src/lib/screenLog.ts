@@ -6,7 +6,6 @@ export const SCREEN_NAME: Record<string, string> = {
   Rewards: 'rewards', Stones: 'stones', GiftShop: 'gift_shop',
   Chat: 'chat', Notifications: 'notifications', NotificationSettings: 'notification_settings',
   Abc: 'observation', Incident: 'incident', Report: 'report', Clinician: 'clinician', Invite: 'invite',
-  Lesson: 'lesson', Training: 'training', TrainingPlayer: 'training', TrainingTask: 'training', TrainingTodo: 'training',
   Setup: 'setup', DeviceSetup: 'device_setup', Intake: 'intake',
   LegalDocs: 'legal', LegalText: 'legal', LegalUpdate: 'legal', Kvkk: 'legal',
   PasswordChange: 'password_change', DeleteAccount: 'delete_account',

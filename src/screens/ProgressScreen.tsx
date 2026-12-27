@@ -9,19 +9,15 @@ import { Avatar, Card } from '../components/ui';
 import { useStore, taskOccursOn, completionKey } from '../store';
 import { DAY_SHORT, addDays, toISO, startOfWeek, formatTR } from '../dates';
 import { genitive } from '../lib/tr';
-import ParentLessons from '../components/ParentLessons';
 import { useFocusEffect } from '@react-navigation/native';
 import { ReportRow, familyReports } from '../lib/reports';
 import { reportDate, reportPeriod } from './ReportScreen';
-import { useFlag } from '../clientConfig';
-import { PARENT_TRAINING_FLAG } from '../lib/trainings';
 import { useTabBarScroll } from '../lib/tabBarScroll';
 import { countsForWeek, stepA11y, supportText, weekCompare, weekHeadline } from '../lib/progressText';
 import { tick } from '../lib/haptics';
 import { track } from '../lib/track';
 
-// Gelişim: çocuklar + aile üyesi "Ben" (ebeveyn eğitimi; ortak akislar.md 22, kullanıcı kararları 5 Kasım 2026)
-// Çocuğun görünümü "A · haftanın tek cümlesi" (bug fixings "Moyo Ebeveyn 6", kullanıcı kararı 1 Aralık 2026): bir cümle +
+// Gelişim: çocuğun görünümü "A · haftanın tek cümlesi" (bug fixings "Moyo Ebeveyn 6", kullanıcı kararı 1 Aralık 2026): bir cümle +
 // önceki haftayla kıyas + günler, "İyi gidenler", "Desteğe ihtiyacı olan", "Sıradaki adım". Dört grafik (bugün kutuları, seri,
 // 6 haftalık çubuk, 4 haftalık alışkanlık çubukları) kalktı. Benchmark: Greenlight / Homey (cümle ve sayı), Apple Trends
 // (kendi geçmişinle kıyas), S'moresUp (haftalık değişim); kırmızı ve "başarısız" dili yok, kıyas yalnız ailenin kendi geçmişiyle.
@@ -43,14 +39,10 @@ function DayPie({ ratio, size = 30, faded }: { ratio: number; size?: number; fad
 }
 
 export default function ProgressScreen({ navigation, route }: any) {
-  const { children, tasks, completions, parent } = useStore();
-  const lessonsOn = useFlag(PARENT_TRAINING_FLAG); // kapalıyken "Ben" seçeneği ve dersler görünmez (23 Kasım 2026)
-  const [childId, setChildId] = useState<string | undefined>(children[0]?.id ?? (lessonsOn ? 'me' : undefined));
+  const { children, tasks, completions } = useStore();
+  const [childId, setChildId] = useState<string | undefined>(children[0]?.id);
   const bar = useTabBarScroll(); // yüzen sekme çubuğu
-  // Bildirimden (lesson_assigned) ya da Bugün'den gelince Ben seçili açılır
-  useEffect(() => { if (route?.params?.who === 'me') { if (lessonsOn) setChildId('me'); navigation.setParams({ who: undefined }); } }, [route?.params?.who, navigation, lessonsOn]);
-  const me = lessonsOn && (childId === 'me' || children.length === 0);
-  const child = me ? undefined : children.find((c) => c.id === childId) ?? children[0];
+  const child = children.find((c) => c.id === childId) ?? children[0];
   // Uzmandan gelen raporlar, yalnız bu çocuğun (arşiv Gelişim'de; kullanıcı kararı 23 Kasım 2026). İşlev yoksa bölüm görünmez.
   const [reports, setReports] = useState<ReportRow[] | null>(null);
   const childKey = child?.id;
@@ -152,19 +144,9 @@ export default function ProgressScreen({ navigation, route }: any) {
               <Text style={{ fontSize: 11, color: colors.text, fontWeight: '600' }}>{c.name}</Text>
             </Pressable>
           ))}
-          {lessonsOn && <Pressable onPress={() => { if (!me) tick(); setChildId('me'); }} style={{ alignItems: 'center', gap: 4 }}
-            accessibilityRole="button" accessibilityLabel="Ben: senin gelişimin">
-            <View style={{ opacity: me ? 1 : 0.55 }}><Avatar id={parent.avatar} size={48} ring={me} /></View>
-            <Text style={{ fontSize: 11, color: colors.text, fontWeight: '600' }}>Ben</Text>
-          </Pressable>}
         </View>
 
-        {me ? (
-          <>
-            <Text style={styles.title}>Senin gelişimin</Text>
-            <ParentLessons navigation={navigation} />
-          </>
-        ) : !child ? (
+        {!child ? (
           <Text style={[styles.title, { fontSize: 15, fontWeight: '500' }]}>Çocuğunu eklediğinde gelişimini burada görürsün.</Text>
         ) : (
         <>

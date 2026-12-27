@@ -49,10 +49,6 @@ import NotificationsScreen, { openNotification } from './src/screens/Notificatio
 import NotificationSettingsScreen from './src/screens/NotificationSettingsScreen';
 import ReportScreen from './src/screens/ReportScreen';
 import AbcScreen from './src/screens/AbcScreen';
-import LessonScreen from './src/screens/LessonScreen';
-import TrainingScreen from './src/screens/TrainingScreen';
-import TrainingPlayerScreen from './src/screens/TrainingPlayerScreen';
-import TrainingTaskScreen, { TrainingTodoScreen } from './src/screens/TrainingTaskScreen';
 import IncidentScreen from './src/screens/IncidentScreen';
 import { modalOpen, whenNoModal } from './src/lib/modal';
 import { SessionReminderSync } from './src/components/SessionsSection';
@@ -319,7 +315,7 @@ function Main() {
     await configLoaded();
     for (let i = 0; i < 20 && !navRef.isReady(); i++) await new Promise((res) => setTimeout(res, 150));
     if (!navRef.isReady()) return;
-    // Yeri olmayan tür (ör. clinic_revoked, bayrağı kapalı eğitim) bildirim listesini açar; dokunuş boşa gitmesin
+    // Yeri olmayan tür (ör. clinic_revoked, kaldırılan özellikler) bildirim listesini açar; dokunuş boşa gitmesin
     whenNoModal(() => { if (!openNotification(navRef, { kind: data.kind, data })) navRef.navigate('Notifications' as never); });
   }, [ready]);
   React.useEffect(() => onNotificationTap((data) => { pendingTap.current = data; flushTap(); }), [flushTap]);
@@ -348,12 +344,7 @@ function Main() {
       <Stack.Screen name="NotificationSettings" component={NotificationSettingsScreen} />
       <Stack.Screen name="Report" component={ReportScreen} />
       <Stack.Screen name="Abc" component={AbcScreen} />
-      <Stack.Screen name="Lesson" component={LessonScreen} options={{ presentation: 'modal' }} />
-      {/* Ebeveyn eğitimi ve davranış olayı (ortak akislar.md 23–24; 9 Kasım 2026) */}
-      <Stack.Screen name="Training" component={TrainingScreen} />
-      <Stack.Screen name="TrainingPlayer" component={TrainingPlayerScreen} options={{ presentation: 'modal', gestureEnabled: false }} />
-      <Stack.Screen name="TrainingTask" component={TrainingTaskScreen} options={{ presentation: 'modal' }} />
-      <Stack.Screen name="TrainingTodo" component={TrainingTodoScreen} options={{ presentation: 'modal' }} />
+      {/* Davranış olayı (ortak akislar.md 24; 9 Kasım 2026) */}
       <Stack.Screen name="Incident" component={IncidentScreen} options={{ presentation: 'modal', gestureEnabled: false }} />
       <Stack.Screen name="Rewards" component={RewardsScreen} />
       <Stack.Screen name="Invite" component={InviteScreen} options={{ presentation: 'modal', gestureEnabled: false }} />

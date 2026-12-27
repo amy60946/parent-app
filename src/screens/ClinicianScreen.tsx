@@ -13,7 +13,6 @@ import { colors, radius, glass } from '../theme';
 import { COLUMN } from '../components/Column';
 import { useStore } from '../store';
 import { useCare, groupClinicians } from '../lib/care';
-import { useFlag } from '../clientConfig';
 import { ClinicLink, setHistoryShared, stopSharing } from '../lib/clinic';
 import { historyConsent, removeText, unlinkText } from '../data/clinicTexts';
 import { formatTR, toISO } from '../dates';
@@ -23,12 +22,11 @@ import { useTabBarScroll } from '../lib/tabBarScroll';
 import SessionsSection from '../components/SessionsSection';
 import { SESSIONS_KEY, Session, refreshSessions } from '../lib/sessions';
 import { peekCached } from '../lib/cached';
-import { PARENT_TRAINING_FLAG, useTrainings } from '../lib/trainings';
 import { reportable, useTargetBehaviors } from '../lib/incidents';
 import { errorText } from '../lib/errors';
 
-// Uzmanım › uzman (kullanıcı isteği 28 Ekim 2026, Joon "Care › therapist" örneğinden): bugün yapılacaklar (uzmanın aile
-// verdiği görevler + davranış kaydı), görev önerileri, paylaşılan çocuklar.
+// Uzmanım › uzman (kullanıcı isteği 28 Ekim 2026, Joon "Care › therapist" örneğinden): bugün yapılacaklar (davranış
+// kaydı ve olayı), görev önerileri, paylaşılan çocuklar.
 // Sağ üstteki ayar: çocuğu uzmandan ayır ya da uzmanı tamamen kaldır (revoke_clinic_link; akislar.md 5, 8).
 // 3 Kasım 2026 (kullanıcı isteği): uzman bağlıysa Uzmanım sekmesi doğrudan bu sayfayla açılır (CareScreen, tab modu):
 // geri düğmesi yok, sağ üstte "Uzman bağla"; birden çok uzmanda üstte uzman seçici. Bu ekran bildirimden açılınca kullanılır.
@@ -76,15 +74,13 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
   const leave = () => { if (tab) reload(); else navigation.goBack(); };
   // iPad: ekran sütunu kenardan ayrık; başlık da kartlarla aynı hizada, dört köşesi yuvarlak
   const wide = useWindowDimensions().width > COLUMN;
-  // Ebeveyn eğitimi görevleri ve davranış olayı (ortak akislar.md 23–24: "Uzmanım › uzman › Günlük yapılacaklar"); sunucuda yoksa görünmez
-  const trainings = useTrainings();
+  // Davranış olayı (ortak akislar.md 24: "Uzmanım › uzman › Günlük yapılacaklar"); sunucuda yoksa görünmez
   const behaviors = useTargetBehaviors();
   const bar = useTabBarScroll({ enabled: !!tab }); // sekmede yüzen çubuğa bağlı; ayrı sayfada (yığın) çubuk yok
   // Bildirimden gelinen rutin paketi varsa öneriler bölümüne bir kez kaydır (kancalar erken dönüşten önce)
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const scrolled = useRef(false);
   useEffect(() => { scrolled.current = false; }, [routineGroup]);
-  const trainingOn = useFlag(PARENT_TRAINING_FLAG); // ebeveyn eğitimi kapalıyken (23 Kasım 2026) eğitim görevleri ve metni yok
 
   if (!care) return <SafeAreaView style={styles.safe}><ActivityIndicator color={colors.ink} style={{ marginTop: 60 }} /></SafeAreaView>;
   if (!c) {
@@ -113,13 +109,6 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
   const singles = suggestions.filter((s) => !s.routine);
   const dropSuggestions = (ids: string[]) => setCare((p) => p && ({ ...p, suggestions: p.suggestions.filter((x) => !ids.includes(x.id)) }));
   const unshared = children.filter((k) => !links.some((l) => l.childId === k.id));
-  const myTrainings = (trainings ?? []).filter((t) => t.mine && t.status === 'active' && links.some((l) => l.linkId === t.linkId));
-  const tRows = myTrainings.flatMap((t) => [
-    ...t.tasks.map((k) => ({ key: k.id, kicker: 'Uygulama görevi', title: k.title,
-      go: () => navigation.navigate('TrainingTask', { trainingId: t.id, taskId: k.id }) })),
-    ...t.todos.filter((d) => !d.doneAt).map((d) => ({ key: d.id, kicker: 'Tek seferlik görev', title: d.title,
-      go: () => navigation.navigate('TrainingTodo', { trainingId: t.id, todoId: d.id }) })),
-  ]);
   const canReport = reportable(behaviors).some((l) => l.clinicId === c.clinicId);
 
 
@@ -195,19 +184,9 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
 
         <SessionsSection links={links} childName={childName} highlight={sessionId} />
 
-        <Section title="Bugün yapılacaklar" info={trainingOn ? 'Uzmanının verdiği eğitim görevleri burada görünür. Davranış kaydı ekle, uzmanın görsün.'
-          : 'Davranış kaydı ekle, uzmanın görsün.'}>
-          {tRows.map((r, i) => (
-            <Pressable key={r.key} onPress={r.go} style={[styles.row, i > 0 && styles.sep]} accessibilityRole="button">
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={styles.kicker}>{r.kicker}</Text>
-                <Text style={styles.rowTitle}>{r.title}</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={16} color={colors.faint} />
-            </Pressable>
-          ))}
+        <Section title="Bugün yapılacaklar" info="Davranış kaydı ekle, uzmanın görsün.">
           {canReport && (
-            <Pressable onPress={() => navigation.navigate('Incident', { clinicId: c.clinicId })} style={[styles.row, tRows.length > 0 && styles.sep]} accessibilityRole="button">
+            <Pressable onPress={() => navigation.navigate('Incident', { clinicId: c.clinicId })} style={styles.row} accessibilityRole="button">
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={styles.rowTitle}>Çocuğunun davranış olayını bildir</Text>
                 <Text style={styles.cap}>Uzmanının belirlediği davranışlar</Text>
@@ -215,7 +194,7 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
               <Ionicons name="chevron-forward" size={16} color={colors.faint} />
             </Pressable>
           )}
-          <Pressable onPress={() => navigation.navigate('Abc', { new: true })} style={[styles.row, (tRows.length > 0 || canReport) && styles.sep]} accessibilityRole="button">
+          <Pressable onPress={() => navigation.navigate('Abc', { new: true })} style={[styles.row, canReport && styles.sep]} accessibilityRole="button">
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={styles.rowTitle}>Davranış kaydı ekle</Text>
               <Text style={styles.cap}>Ne oldu, öncesinde ve sonrasında</Text>
@@ -332,7 +311,6 @@ const styles = StyleSheet.create({
   section: { fontSize: 16, fontWeight: '800', color: colors.text },
   text: { fontSize: 14, lineHeight: 20, color: colors.muted },
   cap: { fontSize: 12, lineHeight: 16, color: colors.muted },
-  kicker: { fontSize: 11, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.3 },
   card: { backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 16, ...glass.card },
   manageCard: { backgroundColor: colors.inset, borderRadius: radius.md, paddingHorizontal: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13 },

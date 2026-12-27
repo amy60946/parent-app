@@ -23,10 +23,10 @@ test('adlar sunucunun kabul ettiği biçimde', () => {
 
 const run = () => { const out = []; return [createScreenLog((e) => out.push(e)), out]; };
 
-test('aynı ekran üst üste yazılmaz, eğitimin alt ekranları tek ad', () => {
+test('aynı ekran üst üste yazılmaz, aynı adı paylaşan ekranlar tek ad', () => {
   const [s, out] = run();
-  s.show('Ben'); s.show('Ben'); s.show('Training'); s.show('TrainingTask'); s.show('Ben');
-  assert.deepEqual(out, ['screen.me', 'screen.training', 'screen.me']);
+  s.show('Ben'); s.show('Ben'); s.show('LegalDocs'); s.show('LegalText'); s.show('Ben');
+  assert.deepEqual(out, ['screen.me', 'screen.legal', 'screen.me']);
 });
 
 test('öne gelince açık ekran bir kez yeniden yazılır', () => {

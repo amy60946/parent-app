@@ -5,19 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, glass } from '../theme';
 import { tap, tick } from '../lib/haptics';
 
-// Ebeveyn eğitimi ve davranış olayı ekranlarının ortak parçaları (rakibin aile uygulamasındaki düzen; ClinicApp
-// "Ebeveyn deneyimini önizle" ekranlarıyla aynı: training/ParentPreview.tsx, behaviors/IncidentPreview.tsx).
-
-export const TRAINING_NOTE = 'Bu içerikler bilgi amaçlıdır; tanı ya da tedavi yerine geçmez.';
-
-export function Check({ on, size = 22 }: { on: boolean; size?: number }) {
-  return (
-    <View style={[s.box, { width: size, height: size }, on && s.boxOn]}>
-      {on && <Ionicons name="checkmark" size={size - 7} color={colors.white} />}
-    </View>
-  );
-}
-
+// Olay bildirme ekranının parçaları (ClinicApp behaviors/IncidentPreview.tsx ile aynı görünüm).
 export function Bar({ pct, tone = colors.progress }: { pct: number; tone?: string }) {
   return <View style={s.bar}><View style={[s.fill, { width: `${Math.max(0, Math.min(100, pct))}%`, backgroundColor: tone }]} /></View>;
 }
@@ -83,8 +71,6 @@ export function Scale({ value, onChange, low, high, labels }: { value: number | 
 }
 
 export const s = StyleSheet.create({
-  box: { borderRadius: 6, borderWidth: 2, borderColor: colors.faint, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card },
-  boxOn: { backgroundColor: colors.easy.fg, borderColor: colors.easy.fg },
   bar: { height: 8, borderRadius: 4, backgroundColor: colors.inset, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: 4 },
   footer: { flexDirection: 'row', gap: 10, padding: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, backgroundColor: colors.card },
@@ -99,13 +85,8 @@ export const s = StyleSheet.create({
   scale: { flex: 1, minWidth: 0, height: 46, borderRadius: 12, borderWidth: 1, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card },
   scaleOn: { backgroundColor: colors.sel },
   scaleText: { fontSize: 16, fontWeight: '700', color: colors.text },
-  big: { fontSize: 22, fontWeight: '800', color: colors.text, flexShrink: 1 },
   h: { fontSize: 17, fontWeight: '700', color: colors.text, flexShrink: 1 },
   p: { fontSize: 15, lineHeight: 22, color: colors.text, flexShrink: 1 },
   tiny: { fontSize: 12, color: colors.muted, fontWeight: '600' },
-  sec: { fontSize: 13, fontWeight: '700', color: colors.muted },
-  yellow: { backgroundColor: colors.amberBg, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, gap: 4 },
-  yellowTitle: { fontSize: 16, fontWeight: '800', color: colors.amber, textTransform: 'uppercase', letterSpacing: 0.3 },
   intro: { alignItems: 'center', justifyContent: 'center', gap: 10, borderWidth: 1, borderColor: 'transparent', borderRadius: 18, padding: 26, backgroundColor: colors.card, ...glass.card },
-  note: { fontSize: 11, lineHeight: 16, color: colors.muted, textAlign: 'center' },
 });
