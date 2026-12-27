@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { View, Text, FlatList, Pressable, StyleSheet, useWindowDimensions, ScrollView, Alert, Animated, Easing } from 'react-native';
+import { AccessibilityInfo, Alert, Animated, Easing, FlatList, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -68,10 +68,9 @@ export default function TasksScreen({ navigation, route }: any) {
     if (before !== today) setSelected((s) => followDay(s, before, today));
   }, [today]);
   // Oyunda "Yapamam" denen adımın nedeni (yalnız seçili günde "Yapamadı" varken okunur)
-  const declined = useMemo(() => declinedCount(completions, selected), [completions, selected]);
-  const reasons = useDeclineReasons(familyId, selected, declined > 0, completions);
+  const declinedAny = useMemo(() => declinedCount(completions, selected) > 0, [completions, selected]);
+  const reasons = useDeclineReasons(familyId, selected, declinedAny, completions);
   const [declinedOnly, setDeclinedOnly] = useState(false);
-  const showDeclined = declinedOnly && declined > 0;
   const [childFilter, setChildFilter] = useState<string | 'all'>('all');
   // Ben › Bugünün ilerlemesi / Senin görevlerin: kişi ve gün süzgeciyle açılır ('me' = ebeveynin kendisi)
   // reset: yeni adım eklendi (TaskDetails): o gün süzgeçsiz açılır, yeni adım kişi ya da günün bölümü süzgecinde gizli kalmaz
@@ -138,14 +137,16 @@ export default function TasksScreen({ navigation, route }: any) {
   // Günün bölümü olmayan adım yoksa o süzgeç görünmez (kullanıcı kararı 7 Aralık 2026); böyle bir adım eklenince kendiliğinden gelir
   const hasAnyPart = useMemo(() => dayAll.some((x) => !partOf(x.task)), [dayAll]);
   React.useEffect(() => { if (part === 'any' && !hasAnyPart) setPart('all'); }, [part, hasAnyPart]);
-  const dayTasks = useMemo<DayItem[]>(() => {
-    const items = dayAll.filter((x) => part === 'all' || (part === 'any' ? !partOf(x.task) : partOf(x.task) === part));
-    if (!showDeclined) return items;
-    return items.map(({ task, assigns }) => ({
-      task, parents: [],
-      assigns: assigns.filter((a) => completions[completionKey(task.id, a.childId, selected)] === 'declined'),
-    })).filter((x) => x.assigns.length > 0);
-  }, [dayAll, part, showDeclined, completions, selected]);
+  const partTasks = useMemo<DayItem[]>(() =>
+    dayAll.filter((x) => part === 'all' || (part === 'any' ? !partOf(x.task) : partOf(x.task) === part)), [dayAll, part]);
+  // "Yapılamayan": sayı da liste de aynı süzgeçlerden geçer (kişi ve günün bölümü); sayıp listede göstermemek olmaz
+  const declinedTasks = useMemo<DayItem[]>(() => partTasks.map(({ task, assigns }) => ({
+    task, parents: [],
+    assigns: assigns.filter((a) => completions[completionKey(task.id, a.childId, selected)] === 'declined'),
+  })).filter((x) => x.assigns.length > 0), [partTasks, completions, selected]);
+  const declined = declinedTasks.reduce((n, x) => n + x.assigns.length, 0);
+  const showDeclined = declinedOnly && declined > 0;
+  const dayTasks = showDeclined ? declinedTasks : partTasks;
 
   // Üst süzgeçler (hafta şeridi, günün bölümü, kişi) kaydırınca gizlenir, yukarı kaydırınca geri gelir (kullanıcı isteği 3 Kasım 2026;
   // "quick return" deseni). Süzgeçler listenin üstünde ayrı katmanda durur, liste aynı yükseklikte boşlukla başlar: gizlenip
@@ -188,6 +189,16 @@ export default function TasksScreen({ navigation, route }: any) {
     );
   };
 
+  // Sürükleyemeyen için: ekran okuyucunun eylem listesinden, web'de ok tuşlarıyla bir sıra yukarı / aşağı
+  const move = (id: string, by: -1 | 1) => {
+    const ids = dayTasks.map((x) => x.task.id);
+    const i = ids.indexOf(id), j = i + by;
+    if (i < 0 || j < 0 || j >= ids.length) return;
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+    tick();
+    reorderTasks(ids);
+    AccessibilityInfo.announceForAccessibility(`${j + 1}. sıraya taşındı`);
+  };
   const renderItem = ({ item, drag, isActive }: RenderItemParams<DayItem>) => (
     <ScaleDecorator activeScale={1.03}>
       <TaskRow
@@ -202,6 +213,7 @@ export default function TasksScreen({ navigation, route }: any) {
         onDone={(on) => pt.markDone(item.task.id, selected, on)}
         active={isActive}
         onDrag={drag}
+        onMove={(by) => move(item.task.id, by)}
         onEdit={() => edit(item.task)}
         onDelete={(close) => confirmDelete(item.task, close)}
       />
@@ -250,7 +262,7 @@ export default function TasksScreen({ navigation, route }: any) {
               const isSel = iso === selected;
               const isToday = iso === today;
               return (
-                <Pressable accessibilityRole="button" key={iso} style={styles.dayCell} onPress={() => { if (selected !== iso) { tick(); setDeclinedOnly(false); setSelected(iso); } }}>
+                <Pressable accessibilityRole="button" accessibilityLabel={`${formatTR(iso)}${isToday ? ', bugün' : ''}`} {...stateProps({ selected: isSel })} key={iso} style={styles.dayCell} onPress={() => { if (selected !== iso) { tick(); setDeclinedOnly(false); setSelected(iso); } }}>
                   <Text style={styles.dayName}>{DAY_SHORT[i]}</Text>
                   <View
                     style={[
@@ -336,7 +348,7 @@ export default function TasksScreen({ navigation, route }: any) {
               <Text style={{ fontSize: 16, fontWeight: '700', color: colors.text }}>Bir rutinle başla</Text>
               <Text style={{ fontSize: 13, color: colors.muted }}>Birkaç adımı tek seferde ekle, sonra dilediğin gibi düzenle.</Text>
               {plan.routines.slice(0, 3).map((r) => (
-                <Pressable key={r.id} onPress={() => navigation.navigate('Routine', { id: r.id })}
+                <Pressable key={r.id} onPress={() => navigation.navigate('Routine', { id: r.id, date: selected })}
                   style={[styles.starterRow, { backgroundColor: colors.inset }]} accessibilityRole="button">
                   <Ionicons name={r.icon} size={20} color={colors.ink} />
                   <Text style={{ flex: 1, fontSize: 14, fontWeight: '600', color: colors.text }}>{r.title}</Text>
@@ -402,11 +414,20 @@ const statusMeta: Record<CompletionStatus, { label: string; bg: string; fg: stri
   retry: { label: 'Tekrar denesin', bg: colors.medium.bg, fg: colors.medium.fg, icon: 'refresh' },
 };
 
-function TaskRow({ item, date, kids, completions, reasons, members, me, done, onDone, active, onDrag, onEdit, onDelete }: {
+// Web: tutamaç odaktayken yukarı / aşağı ok (react-native-web ekran okuyucu eylemlerini bilmez)
+const arrowKeys = (onMove: (by: -1 | 1) => void): object => (Platform.OS !== 'web' ? {} : {
+  onKeyDown: (e: { key: string; preventDefault: () => void }) => {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    e.preventDefault();
+    onMove(e.key === 'ArrowUp' ? -1 : 1);
+  },
+});
+
+function TaskRow({ item, date, kids, completions, reasons, members, me, done, onDone, active, onDrag, onMove, onEdit, onDelete }: {
   item: DayItem; date: string; kids: ReturnType<typeof useStore>['children'];
   completions: ReturnType<typeof useStore>['completions']; reasons: Record<string, string>; members: Member[]; me: string | null;
   done: Record<string, true>; onDone: (on: boolean) => void; active: boolean;
-  onDrag: () => void; onEdit: () => void; onDelete: (close: () => void) => void;
+  onDrag: () => void; onMove: (by: -1 | 1) => void; onEdit: () => void; onDelete: (close: () => void) => void;
 }) {
   const swipe = useRef<SwipeableMethods>(null);
   const t = item.task;
@@ -457,7 +478,10 @@ function TaskRow({ item, date, kids, completions, reasons, members, me, done, on
           disabled={active}
           style={[styles.row, active && styles.rowActive]}
         >
-          <Pressable accessibilityRole="button" onPressIn={onDrag} hitSlop={10} accessibilityLabel={`Sırayı değiştirmek için sürükle: ${t.title}`} style={styles.handle}>
+          <Pressable accessibilityRole="button" onPressIn={onDrag} hitSlop={10}
+            accessibilityActions={[{ name: 'yukari', label: 'Yukarı taşı' }, { name: 'asagi', label: 'Aşağı taşı' }]}
+            onAccessibilityAction={(e) => onMove(e.nativeEvent.actionName === 'yukari' ? -1 : 1)}
+            {...arrowKeys(onMove)} accessibilityLabel={`Sırayı değiştirmek için sürükle: ${t.title}`} style={styles.handle}>
             <Ionicons name="reorder-three" size={24} color={colors.faint} />
           </Pressable>
           <View style={{ flex: 1 }}>

@@ -16,9 +16,3 @@ export function useOnce() {
   ref.current ??= createOnce();
   return useCallback(<T,>(key: string, fn: () => Promise<T> | T) => ref.current!(key, fn), []);
 }
-
-// Ekranı kapatan işlem (ekle ve kapan): kapanma hareketi sürerken gelen ikinci dokunuş yeniden eklemesin
-export function useOneShot() {
-  const fired = useRef(false);
-  return useCallback((fn: () => void) => { if (fired.current) return; fired.current = true; fn(); }, []);
-}

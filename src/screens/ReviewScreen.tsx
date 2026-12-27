@@ -13,6 +13,7 @@ import Dialog from '../components/Dialog';
 import PushAsk from '../components/PushAsk';
 import { useStore, Task, Child, ReviewDecision, ReviewExtra, CompletionStatus } from '../store';
 import { formatTR, todayISO } from '../dates';
+import { useToday } from '../lib/useToday';
 import { supabase } from '../lib/supabase';
 import { shouldAskPush } from '../lib/notifications';
 import { isFirstApproval } from '../lib/firsts';
@@ -83,11 +84,19 @@ export default function ReviewScreen({ navigation, route }: any) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openKey, completions, tasks, children]);
 
+  // Ekrandaki değil, o andaki durum: izin sorusu açıkken öteki ebeveyn karar verdiyse o karar ezilmez
+  const latest = useRef(completions);
+  latest.current = completions;
+  const openIfPending = (x: Item) => {
+    if (!mounted.current) return;
+    if (latest.current[x.key] === 'pending') setOpen(x);
+    else Alert.alert('Adımın durumu değişti', 'Bu adıma az önce karar verildi. Güncel hâli listede.');
+  };
   const openDetail = async (x: Item) => {
     if (busyRef.current[x.key] || completions[x.key] !== 'pending') return;
     if (tip) hideTip();
     if (await shouldAskPush()) setAsk(x);
-    else setOpen(x);
+    else openIfPending(x);
   };
 
   const setRowBusy = (key: string, on: boolean) => {
@@ -145,7 +154,7 @@ export default function ReviewScreen({ navigation, route }: any) {
     tap();
     let first: string | null = null; // sonradan gelen adım onaylanmaz: yalnız pencere açıldığı andakiler
     for (const x of items) {
-      if (completions[x.key] !== 'pending' || busyRef.current[x.key]) continue;
+      if (latest.current[x.key] !== 'pending' || busyRef.current[x.key]) continue; // bu arada karar verildiyse atlanır
       const ok = await approveInPlace(x);
       if (!ok) break; // hata uyarısı store'dan geldi; kalanlar bekler
       first ??= x.child.name;
@@ -160,7 +169,7 @@ export default function ReviewScreen({ navigation, route }: any) {
     const seen = seenAtOpen.current?.key === x.key ? seenAtOpen.current.status : completions[x.key] ?? 'none';
     const ok = await review(x.key, decision, { ...extra, expected: seen as CompletionStatus | 'none' });
     if (!ok) return false;
-    setOpen(null);
+    setOpen((o) => (o?.key === x.key ? null : o)); // yanıt gecikirken başka adım açıldıysa o açık kalır
     // Sayfa kapanırken ikinci pencere açılamaz (iOS): kapanış bitince kutlama
     if (decision === 'approved' && (await isFirstApproval())) afterModal(() => setParty(x.child.name));
     return true;
@@ -244,6 +253,7 @@ export default function ReviewScreen({ navigation, route }: any) {
                       <PopIn style={{ flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 2, alignSelf: 'flex-start' }}>
                         <Ionicons name="checkmark-circle" size={13} color={colors.ok} />
                         <Text style={{ fontSize: 12, color: colors.ok, fontWeight: '700' }}>Onaylandı</Text>
+                        <Text numberOfLines={1} style={{ fontSize: 12, color: colors.muted, flexShrink: 1 }}>· {x.child.name} · {formatTR(x.date)}</Text>
                       </PopIn>
                     ) : (
                       <Text style={{ fontSize: 12, color: colors.muted, marginTop: 2 }}>
@@ -256,11 +266,11 @@ export default function ReviewScreen({ navigation, route }: any) {
                 </Pressable>
                 </FadeTo>
                 {approved ? (
-                  <Pressable needsOffscreenAlphaCompositing onPress={() => undo(x)} disabled={!undoOn} style={[styles.undoBtn, !undoOn && { opacity: 0.4 }]} accessibilityRole="button" accessibilityLabel={`${x.task.title} onayını geri al`} {...stateProps({ disabled: !undoOn })} hitSlop={6}>
+                  <Pressable needsOffscreenAlphaCompositing onPress={() => undo(x)} disabled={!undoOn} style={[styles.undoBtn, !undoOn && { opacity: 0.4 }]} accessibilityRole="button" accessibilityLabel={`Onayı geri al: ${x.task.title}, ${x.child.name}, ${formatTR(x.date)}`} {...stateProps({ disabled: !undoOn })} hitSlop={6}>
                     <Text style={styles.undoText}>Geri al</Text>
                   </Pressable>
                 ) : (
-                  <Pressable needsOffscreenAlphaCompositing onPress={() => quickApprove(x)} disabled={rowBusy} style={[styles.btn, { backgroundColor: colors.ink }, rowBusy && { opacity: 0.4 }]} accessibilityRole="button" accessibilityLabel="Hızlı onayla" {...stateProps({ disabled: rowBusy })} hitSlop={6}>
+                  <Pressable needsOffscreenAlphaCompositing onPress={() => quickApprove(x)} disabled={rowBusy} style={[styles.btn, { backgroundColor: colors.ink }, rowBusy && { opacity: 0.4 }]} accessibilityRole="button" accessibilityLabel={`Hızlı onayla: ${x.task.title}, ${x.child.name}, ${formatTR(x.date)}`} {...stateProps({ disabled: rowBusy })} hitSlop={6}>
                     <Ionicons name="checkmark" size={20} color={colors.onInk} />
                   </Pressable>
                 )}
@@ -271,7 +281,7 @@ export default function ReviewScreen({ navigation, route }: any) {
         )}
       </ScrollView>
       {open && <ReviewSheet item={open} onClose={() => setOpen(null)} onDecide={(d, e) => decide(open, d, e)} />}
-      <PushAsk visible={!!ask} childName={ask?.child.name} onDone={() => { const x = ask; setAsk(null); if (x) afterModal(() => setOpen(x)); }} />
+      <PushAsk visible={!!ask} childName={ask?.child.name} onDone={() => { const x = ask; setAsk(null); if (x) afterModal(() => openIfPending(x)); }} />
       <PushAsk visible={!!askAfter} childName={askAfter ?? undefined} onDone={() => setAskAfter(null)} />
       <Dialog
         visible={!!bulk}
@@ -307,7 +317,7 @@ function ReviewSheet({ item, onClose, onDecide }: {
   const [note, setNote] = useState('');
   const [doneAt, setDoneAt] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const today = date === todayISO();
+  const today = date === useToday(); // gece yarısı ekran açıkken de güncellenir
 
   useEffect(() => {
     supabase.from('completions').select('child_done_at').match({ task_id: task.id, child_id: child.id, date }).maybeSingle()
@@ -315,7 +325,7 @@ function ReviewSheet({ item, onClose, onDecide }: {
   }, [task.id, child.id, date]);
 
   const go = async (d: ReviewDecision) => {
-    if (d === 'retry' && !today) {
+    if (d === 'retry' && date !== todayISO()) {
       Alert.alert('Yalnız bugünün adımı', 'Geçmiş günün adımı oyunda kapanmış olur; tekrar denenemez. Onaylayabilir ya da reddedebilirsin.');
       return;
     }

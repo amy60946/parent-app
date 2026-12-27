@@ -85,7 +85,7 @@ export function Card({ children, style }: { children: React.ReactNode; style?: V
 
 export function Segmented<T extends string>({
   options, value, onChange,
-}: { options: { id: T; label: string }[]; value: T; onChange: (v: T) => void }) {
+}: { options: { id: T; label: string }[]; value: T | undefined; onChange: (v: T) => void }) {
   return (
     <View style={styles.seg}>
       {options.map((o) => (

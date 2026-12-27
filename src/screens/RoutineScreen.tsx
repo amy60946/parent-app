@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, TextInput, Pressable, ScrollView, StyleSheet, Platform, Alert } from 'react-native';
 import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -9,13 +9,13 @@ import { colors, radius, glass, PAGE_BOTTOM } from '../theme';
 import { Avatar, IconButton, Segmented, Toggle } from '../components/ui';
 import Info from '../components/Info';
 import { useStore, RepeatKind } from '../store';
-import { DAY_SHORT, todayISO } from '../dates';
+import { DAY_SHORT, formatTR, todayISO } from '../dates';
 import { taskDayPartOf } from '../data/dayParts';
 import { routineById, routineTasks, WEEKDAYS, WEEKEND } from '../data/routines';
 import { uuid } from '../lib/uuid';
 import { track } from '../lib/track';
 import { tick, tap } from '../lib/haptics';
-import { useOneShot } from '../lib/once';
+import { useOnce } from '../lib/once';
 import { fetchChildPush } from '../lib/childPushData';
 import { ChildPush, quietConflicts } from '../lib/childPush';
 import { shiftTimes } from '../lib/shiftTimes';
@@ -33,7 +33,13 @@ export default function RoutineScreen({ navigation, route }: any) {
   // Hızlı atama: üç seçenek; gün gün seçim yok, eklendikten sonra görev düzenlemesinden değişir (kullanıcı kararı 27 Ekim 2026)
   const [when, setWhen] = useState<'weekdays' | 'weekend' | 'daily'>(r?.repeat === 'daily' ? 'daily' : 'weekdays');
   const [timed, setTimed] = useState(true);
-  const oneShot = useOneShot();
+  // Takvimde ileri bir gün seçiliyken açıldıysa rutin o günden başlar; geçmiş gün seçiliyse bugünden
+  const from: string | undefined = route.params?.date;
+  const start = from && from > todayISO() ? from : undefined;
+  const once = useOnce();
+  const [busy, setBusy] = useState(false);
+  const live = useRef(true);
+  useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
   // Çocuğa bildirim ayarları: saat sessiz saatlere denk gelirse adımın altında uyarı (ortak akislar.md "Çocuğa hatırlatma")
   const [push, setPush] = useState<Record<string, ChildPush>>({});
   useEffect(() => {
@@ -69,14 +75,21 @@ export default function RoutineScreen({ navigation, route }: any) {
       return [{
         title: row.title.trim(), emoji: t.emoji, skill: t.skill, description: '',
         assignments: kids.map((childId) => ({ childId, difficulty: t.difficulty, coins: t.coins })),
-        startDate: todayISO(), recurring: true, repeatKind: kind,
+        startDate: start ?? todayISO(), recurring: true, repeatKind: kind,
         repeatDays: r.repeat === 'weekly' ? t.days ?? [] : when === 'weekdays' ? WEEKDAYS : when === 'weekend' ? WEEKEND : [],
         reminder: timed ? row.time : undefined, dayPart: taskDayPartOf(row.time), requiresReview: true,
         routine: { id: routineId, title: r.title, icon: r.icon, position: pos++ },
       }];
     });
     track('routine.add', { id: r.id, n: list.length, kids: kids.length, timed });
-    oneShot(() => { addTasks(list); navigation.popToTop(); });
+    // Yazılınca kapanır; yazılamazsa uyarı çıkar, seçimler ekranda kalır
+    once('ekle', async () => {
+      setBusy(true);
+      const ok = await addTasks(list, undefined, { stay: true });
+      if (!live.current) return;
+      setBusy(false);
+      if (ok) navigation.popToTop();
+    });
   };
 
   return (
@@ -122,6 +135,8 @@ export default function RoutineScreen({ navigation, route }: any) {
           </View>
         )}
 
+        {!!start && <Text style={{ fontSize: 13, color: colors.muted }}>Rutin {formatTR(start)} gününden başlar.</Text>}
+
         <View style={styles.timed}>
           <View style={styles.timedRow}>
             <Text style={[styles.h, { flex: 1 }]}>Saatleri ekle</Text>
@@ -164,8 +179,8 @@ export default function RoutineScreen({ navigation, route }: any) {
         </View>
       </ScrollView>
       <View style={styles.bottom}>
-        <Pressable needsOffscreenAlphaCompositing onPress={add} style={[styles.cta, (!count || !kids.length) && { opacity: 0.5 }]} accessibilityRole="button">
-          <Text style={styles.ctaText}>Rutini ekle · {count} adım</Text>
+        <Pressable needsOffscreenAlphaCompositing onPress={add} disabled={busy} {...stateProps({ disabled: busy })} style={[styles.cta, (busy || !count || !kids.length) && { opacity: 0.5 }]} accessibilityRole="button">
+          <Text style={styles.ctaText}>{busy ? 'Ekleniyor…' : `Rutini ekle · ${count} adım`}</Text>
         </Pressable>
       </View>
     </SafeAreaView>

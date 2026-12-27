@@ -11,6 +11,7 @@ import { uuid } from './lib/uuid';
 import { fetchAll } from './lib/fetchAll';
 import { isoStamp } from './lib/isoStamp';
 import { mergeReload } from './lib/mergeReload';
+import { createWriteGate, type WriteGate } from './lib/writeGate';
 import { createCompletionSync, patchCompletions, type SyncEvent, type SyncRow } from './lib/completionSync';
 import { createUrlCache } from './lib/urlCache';
 import { track } from './lib/track';
@@ -211,7 +212,10 @@ const withoutRoutine = (r: Row) => { const { routine_id, routine_title, routine_
 
 // Ebeveyn atamaları görevle birlikte (ortak akislar.md 18). `parentsSaved(ids, true)`: sunucu tek işlemde yazdı, yalnız yerel
 // durum güncellenir; `false`: eski sunucu, atamalar ayrıca yazılmalı.
-export type TaskSaveOpt = { parents?: { userId: string; difficulty: Difficulty }[]; parentsSaved?: (ids: string[], server: boolean) => void;
+export type TaskSaveOpt = { parents?: { userId: string; difficulty: Difficulty }[];
+  parentsOf?: (i: number) => { userId: string; difficulty: Difficulty }[]; // adıma göre değişiyorsa (farklı zorlukta şablonlar)
+  parentsSaved?: (ids: string[], server: boolean) => void;
+  stay?: boolean; // ekran sonucu bekliyor (hata uyarısı ekran kapanmasını beklemez)
   also?: { id: string; patch: Partial<Task> }[] }; // aynı kayıtta değişen öteki adımlar (rutinin saatlerini kaydırma)
 
 // Görev + çocuk + ebeveyn atamaları tek çağrıda, tek işlemde (family_tasks_save; çağrı başına en çok 50, daha uzun liste
@@ -305,25 +309,39 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
   completionsRef.current = completions;
   const tasksRef = useRef<Task[]>([]);
   tasksRef.current = tasks;
+  const childrenRef = useRef<Child[]>([]);
+  childrenRef.current = children;
+  const parentRef = useRef(parent);
+  parentRef.current = parent;
   const messagesRef = useRef<Message[]>([]);
   messagesRef.current = messages;
   const sendingIds = useRef(new Set<string>()); // yüklenmekte olan medya mesajları
 
   /* --- okuma --- */
 
+  // Okuma, sürerken yapılan bir yazmanın üstüne eski hâli yazmaz (lib/writeGate.ts, testli)
+  const gates = useRef<{ children: WriteGate; tasks: WriteGate; saved: WriteGate; completions: WriteGate }>(undefined);
+  const again = useRef<Record<'children' | 'tasks' | 'saved' | 'completions', (f: string) => void>>(undefined);
+  const reread = (k: keyof NonNullable<typeof again.current>) => () => { if (fid.current) again.current?.[k](fid.current); };
+  gates.current ??= { children: createWriteGate(reread('children')), tasks: createWriteGate(reread('tasks')),
+    saved: createWriteGate(reread('saved')), completions: createWriteGate(reread('completions')) };
+  const gate = gates.current;
+
   const loadChildren = useCallback(async (f: string) => {
+    const mine = gate.children.begin();
     const { data, error } = await supabase.from('children').select('*').eq('family_id', f).order('created_at');
-    if (!error && data && fid.current === f) setChildren(data.map(toChild));
-  }, []);
+    if (!error && data && fid.current === f && gate.children.accept(mine)) setChildren(data.map(toChild));
+  }, [gate]);
 
   const loadTasks = useCallback(async (f: string) => {
+    const mine = gate.tasks.begin();
     const { data, error } = await supabase
       .from('tasks')
       .select('*, task_assignments(child_id, difficulty, coins)')
       .eq('family_id', f)
       .order('created_at');
-    if (!error && data && fid.current === f) setTasks(data.map(toTask).sort(bySortOrder));
-  }, []);
+    if (!error && data && fid.current === f && gate.tasks.accept(mine)) setTasks(data.map(toTask).sort(bySortOrder));
+  }, [gate]);
 
   // Canlı olaylar satır satır işlenir, bütün geçmiş yeniden okunmaz (lib/completionSync.ts, testli)
   const sync = useRef<ReturnType<typeof createCompletionSync>>(undefined);
@@ -331,14 +349,15 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
   const applyQueued = useRef(() => {});   // toplanan canlı olaylar hemen işlensin (okumadan önceki olay, okumanın üstüne yazmasın)
   const loadCompletions = useCallback(async (f: string) => {
     applyQueued.current();
+    const read = gate.completions.begin();
     const mine = sync.current!.begin();
     // Sayfa sayfa ve en yeni gün önce: tek istekte 1000 satırı aşan ailede yeni "Yaptım"lar listeden düşüyordu
     const { data, error } = await fetchAll<SyncRow>((from, to) =>
       supabase.from('completions').select('id, task_id, child_id, date, status').eq('family_id', f)
         .order('date', { ascending: false }).order('task_id').order('child_id').range(from, to));
-    const next = sync.current!.finish(mine, error || fid.current !== f ? null : data);
+    const next = sync.current!.finish(mine, error || fid.current !== f || !gate.completions.accept(read) ? null : data);
     if (next) setCompletions(next as Completions);
-  }, []);
+  }, [gate]);
 
   const messagesTicket = useRef(0);
   const loadMessages = useCallback(async (f: string) => {
@@ -360,9 +379,11 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
   }, []);
 
   const loadSaved = useCallback(async (f: string) => {
+    const mine = gate.saved.begin();
     const { data, error } = await supabase.from('saved_templates').select('*').eq('family_id', f).order('created_at');
-    if (!error && data && fid.current === f) setSavedRows(data);
-  }, []);
+    if (!error && data && fid.current === f && gate.saved.accept(mine)) setSavedRows(data);
+  }, [gate]);
+  again.current = { children: loadChildren, tasks: loadTasks, saved: loadSaved, completions: loadCompletions };
 
   const loadCodes = useCallback(async (f: string) => {
     const { data, error } = await supabase
@@ -425,9 +446,10 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
     setParent(emptyParent); setChildren([]); setTasks([]); setCompletions({});
     setMessages([]); setSavedRows([]); setInviteCodes([]);
     sync.current!.reset(); mediaUrls.clear();
+    Object.values(gate).forEach((g) => g.reset());
     if (userId) refresh();
     return () => clearTimeout(retry.current);
-  }, [userId, refresh]);
+  }, [userId, refresh, gate]);
 
   // Realtime: diğer ebeveynin ve çocuk uygulamasının değişiklikleri anında gelir
   useEffect(() => {
@@ -487,7 +509,7 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
       .subscribe((status) => {
         if (status !== 'SUBSCRIBED') return;
         // Bağlantı koptuktan sonra yeniden kuruldu: arada kaçan olaylar için baştan oku
-        if (joined) { loadMessages(f); loadCompletions(f); loadTasks(f); loadChildren(f); }
+        if (joined) { loadMessages(f); loadCompletions(f); loadTasks(f); loadChildren(f); loadSaved(f); }
         joined = true;
       });
     return () => {
@@ -496,7 +518,7 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
       Object.values(timers).forEach(clearTimeout);
       supabase.removeChannel(channel);
     };
-  }, [familyId, loadMessages, loadCompletions, loadTasks, loadChildren]);
+  }, [familyId, loadMessages, loadCompletions, loadTasks, loadChildren, loadSaved]);
 
   // Ön plana dönünce eşitle (arka plandayken kaçan Realtime olayları, süresi dolan medya bağlantıları)
   useEffect(() => {
@@ -506,12 +528,12 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
     const sub = AppState.addEventListener('change', (state) => {
       // Yalnızca gerçekten arka plandan dönünce (galeri/izin pencereleri 'inactive' yapar, onları sayma)
       if (state === 'active' && prev === 'background') {
-        loadMessages(f); loadCompletions(f); loadTasks(f); loadChildren(f);
+        loadMessages(f); loadCompletions(f); loadTasks(f); loadChildren(f); loadSaved(f); // şablonlar canlı yayında yok: öteki cihazın eklediği öne gelince görünür
       }
       prev = state;
     });
     return () => sub.remove();
-  }, [familyId, loadMessages, loadCompletions, loadTasks, loadChildren]);
+  }, [familyId, loadMessages, loadCompletions, loadTasks, loadChildren, loadSaved]);
 
   /* --- yazma --- */
 
@@ -519,9 +541,13 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
   // afterScreen: işlemi başlatan ekran kendini kapatıyorsa (Adım ekle → popToTop) uyarı kapanma animasyonundan sonra gösterilir;
   // iOS'ta kapanan modal ekranın üstüne açılan uyarı görünmeden kaybolur ve kullanıcı "hiçbir şey olmadı" görür (geri bildirim 7 Aralık 2026).
   const run = useCallback(
-    async (op: () => PromiseLike<{ error: { message: string; hint?: string | null } | null }>, opts?: { afterScreen?: boolean }): Promise<boolean> => {
-      const { error } = await op();
+    async (op: () => PromiseLike<{ error: { message: string; hint?: string | null } | null }>,
+      opts?: { afterScreen?: boolean; gate?: keyof typeof gate; undo?: () => void }): Promise<boolean> => {
+      const f = fid.current;
+      const { error } = opts?.gate ? await gate[opts.gate].write(op) : await op();
       if (error) {
+        // Yazılamadı: ekrandaki değişiklik geri alınır. Bağlantı da yoksa yeniden okuma onu düzeltemez, kaydedilmiş sanılırdı
+        if (fid.current === f) opts?.undo?.();
         const show = () => {
           Alert.alert('Kaydedilemedi', errorText(error));
         };
@@ -530,7 +556,7 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
       }
       return !error;
     },
-    [refresh],
+    [refresh, gate],
   );
 
   const addChild = useCallback(async (c: Omit<Child, 'id' | 'linked'>): Promise<string | null> => {
@@ -547,27 +573,34 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
       ok = !ins.error;
       if (ins.error || !c.ageBand) return ins;
       return supabase.rpc('set_child_age_band', { p_child_id: child.id, p_band: c.ageBand });
-    });
+    }, { gate: 'children', undo: () => { if (!ok) setChildren((p) => p.filter((x) => x.id !== child.id)); } });
     return ok ? child.id : null;
   }, [run]);
 
+  // Çocuğun bir alanını ekranda değiştirir; dönen işlev eski değeri geri koyar
+  const patchChild = useCallback(<K extends keyof Child>(id: string, key: K, value: Child[K]) => {
+    const old = childrenRef.current.find((c) => c.id === id)?.[key];
+    const put = (v: Child[K] | undefined) => setChildren((p) => p.map((c) => (c.id === id ? { ...c, [key]: v } : c)));
+    put(value);
+    return () => put(old);
+  }, []);
   const renameChild = useCallback((id: string, name: string) => {
     const nm = name.trim();
     if (!nm) return;
-    setChildren((p) => p.map((c) => (c.id === id ? { ...c, name: nm } : c)));
-    run(() => supabase.from('children').update({ name: nm }).eq('id', id));
-  }, [run]);
+    const undo = patchChild(id, 'name', nm);
+    run(() => supabase.from('children').update({ name: nm }).eq('id', id), { gate: 'children', undo });
+  }, [run, patchChild]);
 
   const setChildAvatar = useCallback((id: string, avatar: string) => {
-    setChildren((p) => p.map((c) => (c.id === id ? { ...c, avatar } : c)));
-    run(() => supabase.from('children').update({ avatar }).eq('id', id));
-  }, [run]);
+    const undo = patchChild(id, 'avatar', avatar);
+    run(() => supabase.from('children').update({ avatar }).eq('id', id), { gate: 'children', undo });
+  }, [run, patchChild]);
 
   // null: otomatik (doğum gününden; durumlar.md §4)
   const setChildAgeBand = useCallback((childId: string, band: AgeBand | null) => {
-    setChildren((p) => p.map((c) => (c.id === childId ? { ...c, ageBand: band ?? undefined } : c)));
-    run(() => supabase.rpc('set_child_age_band', { p_child_id: childId, p_band: band }));
-  }, [run]);
+    const undo = patchChild(childId, 'ageBand', band ?? undefined);
+    run(() => supabase.rpc('set_child_age_band', { p_child_id: childId, p_band: band }), { gate: 'children', undo });
+  }, [run, patchChild]);
 
   // Coin bakiyesi sunucuda (coin_ledger): yalnızca onaylanan görevlerle artar, oyunda harcanınca düşer.
   const childBalance = useCallback(async (childId: string) => {
@@ -586,7 +619,9 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
   // Profil alanları her tuşta değişir; sunucuya kısa bir beklemeyle tek seferde yazılır.
   const parentPatch = useRef<Row>({});
   const parentTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const parentBefore = useRef<Parent | null>(null); // yazılmayı bekleyen değişiklikten önceki hâl
   const updateParent = useCallback((p: Partial<Parent>) => {
+    parentBefore.current ??= parentRef.current;
     setParent((x) => ({ ...x, ...p }));
     if (!userId) return;
     const { nickname, name, avatar } = p;
@@ -595,7 +630,10 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
     parentTimer.current = setTimeout(() => {
       const patch = parentPatch.current;
       parentPatch.current = {};
-      run(() => supabase.from('profiles').update(patch).eq('id', userId));
+      const before = parentBefore.current;
+      parentBefore.current = null;
+      run(() => supabase.from('profiles').update(patch).eq('id', userId), {
+        undo: () => { if (before) setParent((x) => (x.id === before.id ? { ...x, ...Object.fromEntries(Object.keys(patch).map((k) => [k, before[k as keyof Parent]])) } : x)); } });
     }, 600);
   }, [userId, run]);
 
@@ -609,7 +647,7 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
     setTasks((p) => [...p, ...created]);
     return run(async () => {
       const ids = created.map((t) => t.id);
-      const atomic = await saveTasksAtomic(created.map((t) => ({ id: t.id, task: taskRow(t), children: t.assignments, parents: opt.parents })));
+      const atomic = await saveTasksAtomic(created.map((t, i) => ({ id: t.id, task: taskRow(t), children: t.assignments, parents: opt.parentsOf?.(i) ?? opt.parents })));
       if (atomic) {
         if (!atomic.error) { onSaved?.(ids); if (opt.parents) opt.parentsSaved?.(ids, true); }
         return atomic;
@@ -623,7 +661,7 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
       const a = rows.length ? await supabase.from('task_assignments').insert(rows) : { error: null };
       if (!a.error) { onSaved?.(ids); if (opt.parents) opt.parentsSaved?.(ids, false); }
       return a;
-    }, { afterScreen: true });
+    }, { afterScreen: !opt.stay, gate: 'tasks', undo: () => setTasks((p) => p.filter((t) => !created.some((c) => c.id === t.id))) });
   }, [run, userId]);
 
   const updateTask = useCallback((id: string, patch: Partial<Task>, opt: TaskSaveOpt = {}) => {
@@ -631,6 +669,9 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
     if (!f) { noFamily(); return Promise.resolve(false); }
     const also = opt.also ?? [];
     const patches: Record<string, Partial<Task>> = { ...Object.fromEntries(also.map((x) => [x.id, x.patch])), [id]: patch };
+    // Yalnız değişen alanların eski değeri: bu sırada gelen başka değişiklik geri alınmaz
+    const before = Object.fromEntries(tasksRef.current.filter((t) => t.id in patches)
+      .map((t) => [t.id, Object.fromEntries(Object.keys(patches[t.id]).map((k) => [k, t[k as keyof Task]]))]));
     setTasks((p) => p.map((t) => (t.id in patches ? { ...t, ...patches[t.id] } : t)));
     return run(async () => {
       const row = taskRow(patch);
@@ -661,7 +702,7 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
       }
       if (opt.parents) opt.parentsSaved?.([id], false);
       return { error: null };
-    }, { afterScreen: true });
+    }, { afterScreen: !opt.stay, gate: 'tasks', undo: () => setTasks((p) => p.map((t) => (t.id in before ? { ...t, ...before[t.id] } : t))) });
   }, [run]);
 
   // Sürükle-bırak: bu görevlerin mevcut sıra değerleri yeni sıraya göre yeniden dağıtılır;
@@ -679,31 +720,39 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
     orderedIds.forEach((id, i) => { next[id] = slots[i]; });
     const changed = orderedIds.filter((id) => current.find((t) => t.id === id)!.sortOrder !== next[id]);
     if (!changed.length) return;
+    const was = Object.fromEntries(current.filter((t) => t.id in next).map((t) => [t.id, t.sortOrder]));
     setTasks((p) => p.map((t) => (t.id in next ? { ...t, sortOrder: next[t.id] } : t)).sort(bySortOrder));
     run(async () => {
       const results = await Promise.all(
         changed.map((id) => supabase.from('tasks').update({ sort_order: next[id] }).eq('id', id)),
       );
       return results.find((r) => r.error) ?? { error: null };
-    });
+    }, { gate: 'tasks', undo: () => setTasks((p) => p.map((t) => (t.id in was ? { ...t, sortOrder: was[t.id] } : t)).sort(bySortOrder)) });
   }, [run]);
 
   const deleteTask = useCallback((id: string) => {
     track('task.delete');
+    const task = tasksRef.current.find((t) => t.id === id);
+    const marks = Object.fromEntries(Object.entries(completionsRef.current).filter(([k]) => k.startsWith(`${id}|`)));
     setTasks((p) => p.filter((t) => t.id !== id));
     setCompletions((p) => {
       const n: Completions = {};
       Object.entries(p).forEach(([k, v]) => { if (!k.startsWith(`${id}|`)) n[k] = v; });
       return n;
     });
-    return run(() => supabase.from('tasks').delete().eq('id', id));
+    return run(() => supabase.from('tasks').delete().eq('id', id), { gate: 'tasks', undo: () => {
+      if (task) setTasks((p) => (p.some((t) => t.id === id) ? p : [...p, task].sort(bySortOrder)));
+      setCompletions((p) => ({ ...marks, ...p }));
+    } });
   }, [run]);
 
   const toggleCompletion = useCallback((task: Task, childId: string, date: string) => {
     const f = fid.current;
     if (!f) { noFamily(); return; }
     const key = completionKey(task.id, childId, date);
-    const exists = !!completionsRef.current[key];
+    const was = completionsRef.current[key];
+    const exists = !!was;
+    const undo = () => setCompletions((p) => { const n = { ...p }; if (was) n[key] = was; else delete n[key]; return n; });
     const status: CompletionStatus = task.requiresReview ? 'pending' : 'approved';
     setCompletions((p) => {
       const n = { ...p };
@@ -712,12 +761,12 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
       return n;
     });
     if (exists) {
-      run(() => supabase.from('completions').delete().match({ task_id: task.id, child_id: childId, date }));
+      run(() => supabase.from('completions').delete().match({ task_id: task.id, child_id: childId, date }), { gate: 'completions', undo });
     } else {
       run(() => supabase.from('completions').upsert(
         { family_id: f, task_id: task.id, child_id: childId, date, status },
         { onConflict: 'task_id,child_id,date' },
-      ));
+      ), { gate: 'completions', undo });
     }
   }, [run]);
 
@@ -725,6 +774,7 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
     if (decision === 'pending') track('task.review_undo');
     else track('task.review', { approve: decision === 'approved', decision, ...(extra.motivation ? { motivation: extra.motivation } : {}) });
     const [taskId, childId, date] = key.split('|');
+    if (!tasksRef.current.some((t) => t.id === taskId)) return false; // hesap değişti ya da adım silindi: kalan toplu onaylar gitmez
     const resolve = notificationResolver();
     const prev = completionsRef.current[key];
     setCompletions((p) => ({ ...p, [key]: decision }));
@@ -734,10 +784,13 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
     const full = more ? { ...base, p_motivation: extra.motivation ?? null, p_stones: decision === 'approved' ? extra.stones ?? null : null } : base;
     // Ekranın gördüğü durum (yoksa 'none') sunucuya gider: adım bu arada geri çekildiyse ya da öteki ebeveyn karar verdiyse
     // sunucu reddeder (ipucu review_conflict). Sunucu bu alanı henüz bilmiyorsa (PGRST202) eski çağrıya düşülür.
-    let { error } = await supabase.rpc('review_completion', { ...full, p_expected: extra.expected ?? prev ?? 'none' });
-    if (error?.code === 'PGRST202') ({ error } = await supabase.rpc('review_completion', full));
-    // Sunucu henüz eski (öneri 20261027130000 uygulanmadı): motivasyon/taş olmadan yeniden dene; "Tekrar dene" yok
-    if (error && more && decision !== 'retry' && error.code === 'PGRST202') ({ error } = await supabase.rpc('review_completion', base));
+    const { error } = await gate.completions.write(async () => {
+      let res = await supabase.rpc('review_completion', { ...full, p_expected: extra.expected ?? prev ?? 'none' });
+      if (res.error?.code === 'PGRST202') res = await supabase.rpc('review_completion', full);
+      // Sunucu henüz eski (öneri 20261027130000 uygulanmadı): motivasyon/taş olmadan yeniden dene; "Tekrar dene" yok
+      if (res.error?.code === 'PGRST202' && more && decision !== 'retry') res = await supabase.rpc('review_completion', base);
+      return res;
+    });
     if (error?.hint === 'review_conflict') {
       setCompletions((p) => { const n = { ...p }; if (prev) n[key] = prev; else delete n[key]; return n; });
       Alert.alert('Adımın durumu değişti', 'Liste yenileniyor. Güncel durumuna bakıp yeniden karar verebilirsin.');
@@ -764,15 +817,16 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
     const row = savedRows.find((r) => r.template_key === templateId);
     if (row?.is_custom) {
       const saved = !row.saved;
-      setSavedRows((p) => p.map((r) => (r.id === row.id ? { ...r, saved } : r)));
-      run(() => supabase.from('saved_templates').update({ saved }).eq('id', row.id));
+      const put = (v: boolean) => setSavedRows((p) => p.map((r) => (r.id === row.id ? { ...r, saved: v } : r)));
+      put(saved);
+      run(() => supabase.from('saved_templates').update({ saved }).eq('id', row.id), { gate: 'saved', undo: () => put(!saved) });
     } else if (row) {
       setSavedRows((p) => p.filter((r) => r.id !== row.id));
-      run(() => supabase.from('saved_templates').delete().eq('id', row.id));
+      run(() => supabase.from('saved_templates').delete().eq('id', row.id), { gate: 'saved', undo: () => setSavedRows((p) => (p.some((r) => r.id === row.id) ? p : [...p, row])) });
     } else {
       const r = { id: uuid(), family_id: f, template_key: templateId, is_custom: false, saved: true, created_by: userId };
       setSavedRows((p) => [...p, r]);
-      run(() => supabase.from('saved_templates').insert(r));
+      run(() => supabase.from('saved_templates').insert(r), { gate: 'saved', undo: () => setSavedRows((p) => p.filter((x) => x.id !== r.id)) });
     }
   }, [savedRows, run, userId]);
 
@@ -786,7 +840,7 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
       title: t.title, emoji: t.emoji, category: t.category, difficulty: t.difficulty, skill: categorySkill[t.category],
     };
     setSavedRows((p) => [...p, r]);
-    run(() => supabase.from('saved_templates').insert(r));
+    run(() => supabase.from('saved_templates').insert(r), { gate: 'saved', undo: () => setSavedRows((p) => p.filter((x) => x.id !== id)) });
     return id;
   }, [run, userId]);
 

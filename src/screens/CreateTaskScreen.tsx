@@ -91,7 +91,7 @@ export default function CreateTaskScreen({ navigation, route }: any) {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0, overflow: 'visible' }}
             contentContainerStyle={{ gap: 10, paddingHorizontal: 20, paddingTop: 8 }}>
             {plan.routines.map((r) => (
-              <Pressable key={r.id} onPress={() => navigation.navigate('Routine', { id: r.id })} style={[styles.routine, { backgroundColor: colors.card }]}
+              <Pressable key={r.id} onPress={() => navigation.navigate('Routine', { id: r.id, date })} style={[styles.routine, { backgroundColor: colors.card }]}
                 accessibilityRole="button" accessibilityLabel={`Hazır rutin: ${r.title}${plan.recommended === r.id ? ', sana önerilen' : ''}`}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Ionicons name={r.icon} size={22} color={colors.ink} />
@@ -176,7 +176,7 @@ export default function CreateTaskScreen({ navigation, route }: any) {
         keyboardDismissMode="on-drag"
         ListEmptyComponent={
           <Text style={{ color: colors.muted, textAlign: 'center', marginTop: 40 }}>
-            {filter === 'saved'
+            {filter === 'saved' && savedIds.length === 0
               ? 'Henüz kaydedilen adım yok.\nBir adımın sağındaki yer imi simgesine dokunarak kaydedebilirsin.'
               : 'Sonuç bulunamadı.'}
           </Text>
@@ -211,7 +211,7 @@ export default function CreateTaskScreen({ navigation, route }: any) {
         <Animated.View pointerEvents={stripOn ? 'auto' : 'none'} style={[styles.strip, { opacity: stripOpacity, transform: [{ translateY: stripShift }] }]}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 20, alignItems: 'center' }}>
             {plan.routines.map((r) => (
-              <Pressable key={r.id} onPress={() => navigation.navigate('Routine', { id: r.id })} style={[styles.routineMini, { backgroundColor: colors.card }]}
+              <Pressable key={r.id} onPress={() => navigation.navigate('Routine', { id: r.id, date })} style={[styles.routineMini, { backgroundColor: colors.card }]}
                 accessibilityRole="button" accessibilityLabel={`Hazır rutin: ${r.title}`}>
                 <Ionicons name={r.icon} size={15} color={colors.ink} />
                 <Text style={styles.routineMiniTitle} numberOfLines={1}>{r.title}</Text>

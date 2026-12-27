@@ -7,7 +7,7 @@ module.exports = ({ akis, yerel, git, bas, yaz, yazGonder, bekle, esit, dogru, g
       const l = await dugmeler(p), ad = l.map((x) => x.ad || x.yazi); if (bitti(ad)) return iz;
       const ilk = (re) => l.find((x) => !x.kapali && re.test(x.ad || x.yazi));
       const karar = ad.some((x) => /^Onayla/.test(x)) && ad.some((x) => /^Atla/.test(x));
-      const secenek = l.find((x) => !x.kapali && !/^(Geri|Bu soruyu geç|İleri|Kapat|Bilgi:)/.test(x.ad || x.yazi)); const ileri = ilk(/^(İleri|Devam|Başlayalım|Başla)$/);
+      const secenek = l.find((x) => !x.kapali && !/^(Geri|Bu soruyu geç|İleri|Kapat|Bilgi:)/.test(x.ad || x.yazi)); const ileri = ilk(/^(İleri|Devam|Başlayalım|Başla|Kurdum)$/);
       const s = karar ? (izin ? ilk(/^Onayla/) : ilk(/^Atla/)) : ileri || secenek; dogru(s, `ilerlenemiyor: ${ad.join(' · ')}`);
       iz.push(karar ? `izin:${izin}` : s.ad || s.yazi); await bas(p, s.ad || s.yazi, { sira: 0, ms: 450 });
     }
@@ -56,7 +56,7 @@ module.exports = ({ akis, yerel, git, bas, yaz, yazGonder, bekle, esit, dogru, g
   });
 
   akis('bildirim listesi: basılı tutunca silinir', async (p) => {
-    await git(p, 'Notifications'); await bekle(p, 900); const once = (await db(p)).notifications.length; await bas(p, /^Nazlı mesaj gönderdi Çıkartma/, { uzun: true, ms: 1000 }); esit((await db(p)).notifications.length, once - 1, 'bildirim sayısı');
+    await git(p, 'Notifications'); await bekle(p, 900); const once = (await db(p)).notifications.length; await bas(p, /^Nazlı mesaj gönderdi ?Çıkartma/, { uzun: true, ms: 1000 }); esit((await db(p)).notifications.length, once - 1, 'bildirim sayısı');
   });
   akis('hazır rutin: bütün saatler 30 dakika kayar', async (p) => {
     const saatler = (d, once) => d.tasks.filter((t) => !once.has(t.id)).map((t) => t.reminder).sort(); const once = new Set((await db(p)).tasks.map((t) => t.id));
