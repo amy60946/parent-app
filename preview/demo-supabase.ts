@@ -617,8 +617,8 @@ const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const makeCode = () => Array.from({ length: 6 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
 
 async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Err }> {
-  // Önizleme eski sunucu gibi davranır: bu işlevler yok, uygulama eski yola düşer
-  if (name === 'family_tasks_save' || name === 'parent_stone_balance') return { data: null, error: { message: `Could not find the function public.${name}`, code: 'PGRST202' } as Err };
+  // `demo-eski-sunucu` = 1: bu işlevler yokmuş gibi (uygulama eski yola düşer)
+  if ((name === 'family_tasks_save' || name === 'parent_stone_balance') && localStorage.getItem('demo-eski-sunucu') === '1') return { data: null, error: { message: `Could not find the function public.${name}`, code: 'PGRST202' } as Err };
   await new Promise((r) => setTimeout(r, 120));
   sync();
   const me = myProfile();
@@ -1277,6 +1277,31 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
     // O gün bildirilen olay "bugün olmadı" işaretini kaldırır
     if (b) db.behavior_none_days = (db.behavior_none_days as Row[]).filter((r) => !(r.behavior_id === b.id && r.day === iso(new Date(at))));
     save(); return { data: id, error: null };
+  }
+  if (name === 'parent_stone_balance') return { data: me ? pbal() : null, error: null };
+  // Görev + atamalar tek işlemde (ortak 20261222210000_conflict_guards.sql ile aynı kural)
+  if (name === 'family_tasks_save') {
+    const items = args.p_items as Row[];
+    if (!Array.isArray(items) || !items.length || items.length > 50) return err('Görev listesi geçersiz');
+    if (items.some((x) => (x.children ?? []).some((c: Row) => !db.children.some((k: Row) => k.id === c.child_id && k.family_id === me.family_id)))) return err('Çocuk bulunamadı');
+    for (const x of items) {
+      const t = db.tasks.find((r: Row) => r.id === x.id && r.family_id === me.family_id);
+      if (t) Object.assign(t, x.task);
+      else {
+        db.tasks.push({ id: x.id, family_id: me.family_id, created_by: uid, emoji: '⭐', skill: '', description: '', recurring: false, repeat_kind: 'daily', repeat_days: [],
+          requires_review: true, sort_order: Date.now() / 1000, reminder: null, day_part: null, end_date: null, ...x.task, created_at: now() });
+      }
+      if (x.children) {
+        db.task_assignments = db.task_assignments.filter((r: Row) => r.task_id !== x.id);
+        x.children.forEach((c: Row) => db.task_assignments.push({ task_id: x.id, family_id: me.family_id, coins: 0, ...c }));
+      }
+      if (x.parents) {
+        db.parent_assignments = db.parent_assignments.filter((r: Row) => r.task_id !== x.id);
+        x.parents.forEach((c: Row) => db.parent_assignments.push({ task_id: x.id, family_id: me.family_id, ...c }));
+      }
+    }
+    save();
+    return { data: items.length, error: null };
   }
   if (name === 'parent_task_done') {
     const a = db.parent_assignments.find((x: Row) => x.task_id === args.p_task_id && x.user_id === uid);
