@@ -15,7 +15,7 @@ test('anahtarların (Toggle, Switch) ekran okuyucu adı var', () => {
 });
 
 // <Pressable …> etiketinin tamamı (süslü parantez içindeki > sayılmaz)
-const etiketler = (s) => [...s.matchAll(/<(Pressable|TouchableOpacity)\b/g)].map((m) => { let d = 0; let k = m.index; for (; ; k++) { const c = s[k]; if (c === '{') d++; else if (c === '}') d--; else if (c === '>' && d === 0 && s[k - 1] !== '=') return s.slice(m.index, k + 1); } });
+const etiketler = (s, re = /<(Pressable|TouchableOpacity)\b/g) => [...s.matchAll(re)].map((m) => { let d = 0; let k = m.index; for (; ; k++) { const c = s[k]; if (c === '{') d++; else if (c === '}') d--; else if (c === '>' && d === 0 && s[k - 1] !== '=') return s.slice(m.index, k + 1); } });
 test('dokunulan her şeyin türü (düğme, seçenek, bağlantı) yazılı', () => {
   for (const [f, s] of src) for (const t of etiketler(s)) assert.match(t, /accessibilityRole=|role=|accessible=\{false\}|\.\.\.rowProps/, `${f}: ${t.slice(0, 90)}`);
 });
@@ -34,4 +34,15 @@ test('düğmenin içinde düğme ya da bağlantı yok (iPhone ekran okuyucusu i�
     })(dosya, false);
   }
   assert.deepEqual(bul, []);
+});
+// Klavyedeki "return" son harfle aynı anda gelir: gönderen işlev state'i okursa şifre eksik harfle gider (src/lib/useLive.ts)
+test('klavyeden gönderilen her alan o andaki değeri okur; onEndEditing kullanılmaz (web\'de yok)', () => {
+  const gonderen = src.filter(([, s]) => /onSubmitEditing=\{(?!onSubmitEditing)/.test(s));
+  assert.ok(gonderen.length >= 5, `${gonderen.length}`);
+  for (const [f, s] of gonderen) assert.match(s, /useLive[<(]/, f);
+  assert.deepEqual(src.filter(([, s]) => /onEndEditing=/.test(s)).map(([f]) => f), []);
+});
+// Yer tutucu yazı alan dolunca okunmaz: ekran okuyucu yalnız "Nazlı" der, hangi alan olduğunu söylemez
+test('her yazı alanının ekran okuyucu adı var', () => {
+  for (const [f, s] of src) for (const t of etiketler(s, /<TextInput\b/g)) assert.match(t, /accessibilityLabel=/, `${f}: ${t.slice(0, 90)}`);
 });

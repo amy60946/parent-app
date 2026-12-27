@@ -20,6 +20,7 @@ import { clearPendingClinicInvite, getPendingClinicInvite, isInviteToken, setPen
 import { InviteInfo, inviteInfo } from '../lib/clinic';
 import { clearSignupConsent, markSignupConsent } from '../lib/legal';
 import { tap } from '../lib/haptics';
+import { useLive } from '../lib/useLive';
 
 const MIN_PASSWORD = 8;
 const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim());
@@ -71,6 +72,7 @@ export function Input({ secure, ...props }: TextInputProps & { secure?: boolean 
     <View style={styles.inputWrap}>
       <TextInput
         {...props}
+        accessibilityLabel={props.accessibilityLabel ?? props.placeholder}
         secureTextEntry={secure && hidden}
         placeholderTextColor={colors.muted}
         style={styles.input}
@@ -139,11 +141,13 @@ export function ChildHomeScreen() {
 
 export function LoginScreen({ navigation }: any) {
   const { signIn, resendConfirmation } = useAuth();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [email, setEmail, emailNow] = useLive('');
+  const [password, setPassword, passwordNow] = useLive('');
+  const [busy, setBusy, busyNow] = useLive(false);
 
   const submit = async () => {
+    const email = emailNow(), password = passwordNow();
+    if (busyNow()) return;
     if (!isEmail(email)) return Alert.alert('Geçerli bir e-posta adresi yaz.');
     if (!password) return Alert.alert('Şifreni yaz.');
     setBusy(true);
@@ -242,8 +246,9 @@ export function ExpertAskScreen({ navigation }: any) {
 }
 
 export function ExpertCodeScreen({ navigation }: any) {
-  const [code, setCode] = useState('');
+  const [code, setCode, codeNow] = useLive('');
   const next = async () => {
+    const code = codeNow();
     if (code.length !== 6) return Alert.alert('Kod 6 karakter olmalı', 'Uzmanından aldığın kodu kontrol et.');
     // Kayıtta sunucu daveti aileye bağlar (meta clinic_invite); kurulumda "Çocuğunu ekle" uzmanın önerisiyle açılır
     await setPendingClinicInvite(code);
@@ -263,10 +268,10 @@ export function ExpertCodeScreen({ navigation }: any) {
 
 export function SignUpScreen({ navigation, route }: any) {
   const { signUp, resendConfirmation } = useAuth();
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [name, setName, nameNow] = useLive('');
+  const [email, setEmail, emailNow] = useLive('');
+  const [password, setPassword, passwordNow] = useLive('');
+  const [busy, setBusy, busyNow] = useLive(false);
   const [sentTo, setSentTo] = useState<string | undefined>();
   const [terms, setTerms] = useState(false); // Kullanım Koşulları (önceden işaretli değil; hukuk/50 §1.1)
   // Uzman davet bağlantısıyla gelindiyse bant + kayıtta meta (akislar.md 10 adım 5). Kod, kayıttan sonraki "Kodun var mı?" ekranında.
@@ -281,6 +286,8 @@ export function SignUpScreen({ navigation, route }: any) {
   }, []);
 
   const submit = async () => {
+    const name = nameNow(), email = emailNow(), password = passwordNow();
+    if (busyNow()) return;
     if (!name.trim()) return Alert.alert('Adını yaz.');
     if (!isEmail(email)) return Alert.alert('Geçerli bir e-posta adresi yaz.');
     if (password.length < MIN_PASSWORD) return Alert.alert(`Şifre en az ${MIN_PASSWORD} karakter olmalı.`);
@@ -356,11 +363,13 @@ export function SignUpScreen({ navigation, route }: any) {
 
 export function ForgotPasswordScreen({ navigation, route }: any) {
   const { sendPasswordReset } = useAuth();
-  const [email, setEmail] = useState<string>(route.params?.email ?? '');
-  const [busy, setBusy] = useState(false);
+  const [email, setEmail, emailNow] = useLive<string>(route.params?.email ?? '');
+  const [busy, setBusy, busyNow] = useLive(false);
   const [sent, setSent] = useState(false);
 
   const submit = async () => {
+    const email = emailNow();
+    if (busyNow()) return;
     if (!isEmail(email)) return Alert.alert('Geçerli bir e-posta adresi yaz.');
     setBusy(true);
     try {
@@ -394,11 +403,13 @@ export function NewPasswordScreen() {
   const { updatePassword, signOut, session, recovery, cancelPasswordChange } = useAuth();
   const email = session?.user.email;
   const voluntary = !recovery; // girişte zayıf şifre uyarısından geldi: Geri oturumu kapatmaz
-  const [password, setPassword] = useState('');
-  const [again, setAgain] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [password, setPassword, passwordNow] = useLive('');
+  const [again, setAgain, againNow] = useLive('');
+  const [busy, setBusy, busyNow] = useLive(false);
 
   const submit = async () => {
+    const password = passwordNow(), again = againNow();
+    if (busyNow()) return;
     if (password.length < MIN_PASSWORD) return Alert.alert(`Şifre en az ${MIN_PASSWORD} karakter olmalı.`);
     if (password !== again) return Alert.alert('Şifreler aynı değil.');
     setBusy(true);
@@ -469,10 +480,10 @@ export function EmailConfirmedScreen() {
 export function PasswordChangeScreen({ navigation }: any) {
   const { changePassword, sendPasswordReset, session } = useAuth();
   const email = session?.user.email ?? '';
-  const [current, setCurrent] = useState('');
-  const [password, setPassword] = useState('');
-  const [again, setAgain] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [current, setCurrent, currentNow] = useLive('');
+  const [password, setPassword, passwordNow] = useLive('');
+  const [again, setAgain, againNow] = useLive('');
+  const [busy, setBusy, busyNow] = useLive(false);
   // Hata, ilgili alanın altında görünür (mevcut şifre yanlışsa ilk alanın altında)
   const [error, setErrorState] = useState<{ field: 'current' | 'new' | 'again'; text: string } | null>(null);
   const setError = (field: 'current' | 'new' | 'again', text: string) => setErrorState({ field, text });
@@ -481,6 +492,8 @@ export function PasswordChangeScreen({ navigation }: any) {
     error?.field === field ? <Text style={styles.error} accessibilityLiveRegion="polite">{error.text}</Text> : null;
 
   const submit = async () => {
+    const current = currentNow(), password = passwordNow(), again = againNow();
+    if (busyNow()) return;
     clear();
     if (!current) return setError('current', 'Mevcut şifreni yaz.');
     if (password.length < MIN_PASSWORD) return setError('new', `Yeni şifre en az ${MIN_PASSWORD} karakter olmalı.`);

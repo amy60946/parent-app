@@ -328,7 +328,7 @@ function Field({ label, value, onChange, placeholder, max = 40 }: {
   return (
     <View>
       <Text style={styles.cap}>{label}</Text>
-      <TextInput value={value} onChangeText={onChange} placeholder={placeholder} maxLength={max} style={styles.input} placeholderTextColor={colors.muted} />
+      <TextInput accessibilityLabel={label} value={value} onChangeText={onChange} placeholder={placeholder} maxLength={max} style={styles.input} placeholderTextColor={colors.muted} />
     </View>
   );
 }

@@ -32,6 +32,7 @@ import ChildAvatarPicker, { LocalPhoto } from '../components/ChildAvatarPicker';
 import { uploadChildPhoto } from '../lib/avatarPhoto';
 import { tick, tap } from '../lib/haptics';
 import { useReduceMotion } from '../lib/motion';
+import { useLive } from '../lib/useLive';
 
 // İlk kurulum (kullanıcı kararları 27 Ekim 2026; ortak/sozlesme/akislar.md 16):
 // aile soruları → sıradaki (çocuğunu ekle / davet kodum var) → çocuk (uzman daveti ya da form) → çocuk soruları → çocukların
@@ -441,7 +442,7 @@ function ChildForm({ first, onSaved, onBack }: { first: boolean; onSaved: (id: s
         <Text style={[styles.title, { textAlign: 'center' }]} accessibilityRole="header">{first ? 'İlk çocuğunu ekle' : 'Çocuk ekle'}</Text>
         <View>
           <Text style={styles.label}>Adı</Text>
-          <TextInput value={name} onChangeText={setName} maxLength={40} placeholder="Çocuğunun adı" placeholderTextColor={colors.muted} style={styles.input}
+          <TextInput accessibilityLabel="Çocuğunun adı" value={name} onChangeText={setName} maxLength={40} placeholder="Çocuğunun adı" placeholderTextColor={colors.muted} style={styles.input}
             returnKeyType="done" autoCapitalize="words" />
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -481,8 +482,10 @@ function ChildForm({ first, onSaved, onBack }: { first: boolean; onSaved: (id: s
 
 function ChildrenList({ onContinue, onAdd }: { onContinue: () => void; onAdd: () => void }) {
   const { children, renameChild } = useStore();
-  const [edit, setEdit] = useState<string | undefined>();
-  const [draft, setDraft] = useState('');
+  const [edit, setEdit, editNow] = useLive<string | undefined>(undefined);
+  const [draft, setDraft, draftNow] = useLive('');
+  // Ad, klavyedeki "return"de ve alandan çıkınca kaydedilir (onEndEditing web'de yok); Devam / Başka çocuk ekle de önce kaydeder
+  const commit = () => { const id = editNow(); if (!id) return; setEdit(undefined); renameChild(id, draftNow()); };
   return (
     <Shell>
       <ScrollView contentContainerStyle={{ gap: 10, paddingTop: 24 }} keyboardShouldPersistTaps="handled">
@@ -493,20 +496,22 @@ function ChildrenList({ onContinue, onAdd }: { onContinue: () => void; onAdd: ()
             <Avatar id={c.avatar} size={36} />
             {edit === c.id ? (
               <TextInput value={draft} onChangeText={setDraft} autoFocus maxLength={40} style={[styles.optionText, { paddingVertical: 0 }]}
-                onEndEditing={() => { renameChild(c.id, draft); setEdit(undefined); }} />
+                accessibilityLabel={`${c.name}: yeni ad`} returnKeyType="done" onSubmitEditing={commit} onBlur={commit} />
             ) : (
               <Text style={[styles.optionText, { fontWeight: '700' }]}>{c.name}</Text>
             )}
-            <Pressable accessibilityRole="button" onPress={() => { setEdit(c.id); setDraft(c.name); }} hitSlop={10} accessibilityLabel={`${c.name} adını düzenle`}>
-              <Ionicons name="create-outline" size={20} color={colors.ink} />
-            </Pressable>
+            {edit !== c.id && (
+              <Pressable accessibilityRole="button" onPress={() => { commit(); setEdit(c.id); setDraft(c.name); }} hitSlop={10} accessibilityLabel={`${c.name} adını düzenle`}>
+                <Ionicons name="create-outline" size={20} color={colors.ink} />
+              </Pressable>
+            )}
           </View>
         ))}
       </ScrollView>
       <View style={{ gap: 10 }}>
         <Text style={[styles.cap, { textAlign: 'center' }]}>Sonra başka çocuk da ekleyebilirsin</Text>
-        <Cta label="Devam" onPress={onContinue} disabled={!children.length} />
-        <Cta label="Başka çocuk ekle" onPress={onAdd} ghost />
+        <Cta label="Devam" onPress={() => { commit(); onContinue(); }} disabled={!children.length} />
+        <Cta label="Başka çocuk ekle" onPress={() => { commit(); onAdd(); }} ghost />
       </View>
     </Shell>
   );
@@ -550,7 +555,7 @@ function Nickname({ onDone }: { onDone: () => void }) {
         <Text style={[styles.title, { textAlign: 'center' }]} accessibilityRole="header">Çocuğun seni oyunda nasıl görsün?</Text>
         <View>
           <Text style={styles.label}>Takma adın</Text>
-          <TextInput value={nick} onChangeText={setNick} maxLength={20} placeholder="Örn. Anne" placeholderTextColor={colors.muted} style={styles.input} />
+          <TextInput accessibilityLabel="Takma adın" value={nick} onChangeText={setNick} maxLength={20} placeholder="Örn. Anne" placeholderTextColor={colors.muted} style={styles.input} />
         </View>
         <View>
           <Text style={styles.label}>Oyundaki yüzün: Okti</Text>

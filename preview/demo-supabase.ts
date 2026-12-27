@@ -516,7 +516,7 @@ function newFamilyFor(userId: string, name: string) {
 }
 
 const googleSess = (u: any) => ({ access_token: `x.${btoa(JSON.stringify({ amr: [{ method: 'oauth', timestamp: Math.floor(Date.now() / 1000) }] }))}.x`,
-  user: { id: u.id, email: u.email, app_metadata: u.google ? { provider: 'google', providers: ['google'] } : { provider: 'email', providers: ['email', 'google'] }, user_metadata: u.meta ?? {} } });
+  user: { id: u.id, email: u.email, app_metadata: u.google ? (u.email.endsWith('appleid.com') ? { provider: 'apple', providers: ['apple'] } : { provider: 'google', providers: ['google'] }) : { provider: 'email', providers: ['email', 'google'] }, user_metadata: u.meta ?? {} } });
 
 const auth = {
   async getSession() { sync(); return { data: { session: sess() }, error: null }; },
@@ -563,18 +563,20 @@ const auth = {
   },
   // Google ile giriş (akislar.md 33): önizlemede Google sayfası açılmaz. localStorage 'demo-google': yeni (varsayılan) |
   // uzman | başka e-posta (o adresle kayıtlı hesap varsa ona bağlanır, sunucudaki kural)
-  async signInWithOAuth() {
+  // Telefonda (skipBrowserRedirect) önce adres, sonra dönüşteki kod: oturum exchangeCodeForSession'da açılır (tests/gezi/cihaz)
+  async signInWithOAuth(o?: any): Promise<any> {
+    if (o?.options?.skipBrowserRedirect) return { data: { url: 'https://deneme.invalid/google' }, error: null };
     sync();
-    const pick = (typeof localStorage !== 'undefined' && localStorage.getItem('demo-google')) || 'yeni';
+    const pick = o?.pick ?? ((typeof localStorage !== 'undefined' && localStorage.getItem('demo-google')) || 'yeni');
     const email = pick === 'yeni' ? 'yeni.ebeveyn@gmail.com' : pick === 'uzman' ? 'yeni.uzman@gmail.com' : pick;
     let u = db.users.find((x) => x.email.toLowerCase() === email.toLowerCase());
     if (!u) { u = { id: uuid(), email, password: '', google: true, meta: { full_name: 'Deniz Yılmaz' } } as any; db.users.push(u as any); }
     if (pick === 'uzman' && !db.clinicians.some((m: Row) => m.id === u!.id)) db.clinicians.push({ id: u!.id, clinic_id: db.clinics[0]?.id, name: 'Uzman', title: '', role: 'owner', created_at: now() });
     setSess(googleSess(u));
     save(); emit('SIGNED_IN');
-    return { data: { url: '' }, error: null };
+    return { data: { url: '', user: { id: u!.id, email } }, error: null };
   },
-  async signInWithIdToken() { return fail('Apple önizlemede yok'); },
+  async signInWithIdToken(o?: any): Promise<any> { return o?.token === 'demo-apple' ? this.signInWithOAuth({ pick: 'yeni.apple@privaterelay.appleid.com' }) : fail('Apple önizlemede yok'); },
   async refreshSession() {
     const u: any = db.users.find((x) => x.id === sess()?.user.id);
     if (u?.google) setSess(googleSess(u));
@@ -604,7 +606,7 @@ const auth = {
   async setSession() { return { data: {}, error: null }; },
   // E-posta bağlantısı (akislar.md 30): önizlemede her anahtar geçerli; açık oturumun kullanıcısı döner
   async verifyOtp() { return { data: { user: sess()?.user ?? null, session: sess() }, error: null }; },
-  async exchangeCodeForSession() { return { data: {}, error: null }; },
+  async exchangeCodeForSession(code?: string): Promise<any> { return code?.startsWith('demo-google') ? this.signInWithOAuth() : { data: {}, error: null }; },
   startAutoRefresh() {},
   stopAutoRefresh() {},
 };

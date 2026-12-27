@@ -203,7 +203,7 @@ function Chat({ navigation, route }: any) {
             <IconButton name="image-outline" label="Fotoğraf gönder" onPress={pickPhoto} style={styles.barBtn} />
             <IconButton name={picker ? 'close' : 'happy-outline'} label="Çıkartma" onPress={() => setPicker(!picker)} style={styles.barBtn} />
             <View style={styles.inputWrap}>
-              <TextInput
+              <TextInput accessibilityLabel="Mesaj yaz"
                 value={text}
                 onChangeText={setText}
                 placeholder="Mesaj yaz"

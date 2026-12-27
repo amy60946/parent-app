@@ -324,7 +324,7 @@ function Field({ label, value, onChange, placeholder }: { label: string; value: 
   return (
     <View>
       <Text style={styles.section}>{label}</Text>
-      <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={colors.faint}
+      <TextInput accessibilityLabel={label} value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={colors.faint}
         style={styles.input} maxLength={400} multiline />
     </View>
   );

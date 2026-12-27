@@ -113,10 +113,10 @@ type Store = {
   childBalance: (childId: string) => Promise<number>;
   unlinkChildDevice: (childId: string) => Promise<void>;
   updateParent: (p: Partial<Parent>) => void;
-  addTasks: (t: Omit<Task, 'id' | 'sortOrder'>[], onSaved?: (ids: string[]) => void, opt?: TaskSaveOpt) => void;
+  addTasks: (t: Omit<Task, 'id' | 'sortOrder'>[], onSaved?: (ids: string[]) => void, opt?: TaskSaveOpt) => Promise<boolean>; // yazıldı mı (yazılamazsa uyarıyı kendisi gösterir)
   reorderTasks: (orderedIds: string[]) => void; // verilen görevleri bu sırayla diz
-  updateTask: (id: string, patch: Partial<Task>, opt?: TaskSaveOpt) => void; // tekrarlayan görevde tek kayıt => tüm günlere yansır
-  deleteTask: (id: string) => void;
+  updateTask: (id: string, patch: Partial<Task>, opt?: TaskSaveOpt) => Promise<boolean>; // tekrarlayan görevde tek kayıt => tüm günlere yansır
+  deleteTask: (id: string) => Promise<boolean>;
   toggleCompletion: (task: Task, childId: string, date: string) => void;
   review: (key: string, decision: ReviewStatus, extra?: ReviewExtra) => Promise<boolean>; // not çocuğa oyunda görünür
   toggleSaved: (templateId: string) => void;
@@ -519,7 +519,7 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
   // afterScreen: işlemi başlatan ekran kendini kapatıyorsa (Adım ekle → popToTop) uyarı kapanma animasyonundan sonra gösterilir;
   // iOS'ta kapanan modal ekranın üstüne açılan uyarı görünmeden kaybolur ve kullanıcı "hiçbir şey olmadı" görür (geri bildirim 7 Aralık 2026).
   const run = useCallback(
-    async (op: () => PromiseLike<{ error: { message: string; hint?: string | null } | null }>, opts?: { afterScreen?: boolean }) => {
+    async (op: () => PromiseLike<{ error: { message: string; hint?: string | null } | null }>, opts?: { afterScreen?: boolean }): Promise<boolean> => {
       const { error } = await op();
       if (error) {
         const show = () => {
@@ -528,6 +528,7 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
         if (opts?.afterScreen) afterModal(show, SCREEN_MODAL_GAP); else show();
         refresh();
       }
+      return !error;
     },
     [refresh],
   );
@@ -602,11 +603,11 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
   const addTasks = useCallback((list: Omit<Task, 'id' | 'sortOrder'>[], onSaved?: (ids: string[]) => void, opt: TaskSaveOpt = {}) => {
     track('task.create', { n: list.length });
     const f = fid.current;
-    if (!f) { noFamily(); return; }
+    if (!f) { noFamily(); return Promise.resolve(false); }
     const now = Date.now() / 1000;
     const created: Task[] = list.map((x, i) => ({ ...x, id: uuid(), sortOrder: now + i / 1000 }));
     setTasks((p) => [...p, ...created]);
-    run(async () => {
+    return run(async () => {
       const ids = created.map((t) => t.id);
       const atomic = await saveTasksAtomic(created.map((t) => ({ id: t.id, task: taskRow(t), children: t.assignments, parents: opt.parents })));
       if (atomic) {
@@ -627,11 +628,11 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
 
   const updateTask = useCallback((id: string, patch: Partial<Task>, opt: TaskSaveOpt = {}) => {
     const f = fid.current;
-    if (!f) { noFamily(); return; }
+    if (!f) { noFamily(); return Promise.resolve(false); }
     const also = opt.also ?? [];
     const patches: Record<string, Partial<Task>> = { ...Object.fromEntries(also.map((x) => [x.id, x.patch])), [id]: patch };
     setTasks((p) => p.map((t) => (t.id in patches ? { ...t, ...patches[t.id] } : t)));
-    run(async () => {
+    return run(async () => {
       const row = taskRow(patch);
       const atomic = await saveTasksAtomic([{ id, task: row, children: patch.assignments, parents: opt.parents }, ...also.map((x) => ({ id: x.id, task: taskRow(x.patch) }))]);
       if (atomic) {
@@ -695,7 +696,7 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
       Object.entries(p).forEach(([k, v]) => { if (!k.startsWith(`${id}|`)) n[k] = v; });
       return n;
     });
-    run(() => supabase.from('tasks').delete().eq('id', id));
+    return run(() => supabase.from('tasks').delete().eq('id', id));
   }, [run]);
 
   const toggleCompletion = useCallback((task: Task, childId: string, date: string) => {

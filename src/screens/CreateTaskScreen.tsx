@@ -154,7 +154,7 @@ export default function CreateTaskScreen({ navigation, route }: any) {
 
       <View style={styles.search}>
         <Ionicons name="search" size={18} color={colors.muted} />
-        <TextInput
+        <TextInput accessibilityLabel="Şablon ara"
           value={query}
           onChangeText={setQuery}
           placeholder="Şablon ara"

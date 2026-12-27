@@ -22,6 +22,7 @@ import { inviteSelection } from '../lib/inviteMatch';
 import { PendingInvite, NewChild, acceptInvite, addChildToClinic, childrenWithPastClinician, setHistoryShared, declineInvite, openInvite, INVITE_FINAL, inviteErrorTitle } from '../lib/clinic';
 import { tick, tap } from '../lib/haptics';
 import RowTarget, { rowProps } from '../components/RowTarget';
+import { useLive } from '../lib/useLive';
 
 // Uzman bağla (kullanıcı isteği 28 Ekim 2026, Joon "Link a therapist" örneğinden; ortak/sozlesme/akislar.md 10 adım 6–6d, 19):
 // "Uzmanından kod aldın mı?" Evet → kod → aynı ekranda "Bu kimin uzmanı?" (ailedeki çocuklar + uzmanın önerdiği yeni çocuk),
@@ -44,8 +45,8 @@ export default function InviteScreen({ navigation, route }: any) {
 
   // Kod adımı (davet yoksa)
   const [has, setHas] = useState<'yes' | 'no'>('yes');
-  const [code, setCode] = useState('');
-  const [checking, setChecking] = useState(false);
+  const [code, setCode, codeNow] = useLive('');
+  const [checking, setChecking, checkingNow] = useLive(false);
   const [codeError, setCodeError] = useState<string | undefined>();
 
   // Kimin uzmanı: yeni çocuk (uzmanın önerdiği ya da ebeveynin yazdığı) + ailede zaten olan çocuklar
@@ -85,7 +86,8 @@ export default function InviteScreen({ navigation, route }: any) {
   const close = () => navigation.goBack();
 
   // Kod: daveti bu aileye bağla; hâlâ bekliyorsa aynı ekranda "Bu kimin uzmanı?" açılır
-  const check = async (value = code) => {
+  const check = async (value = codeNow()) => {
+    if (checkingNow()) return;
     if (value.length !== 6) return setCodeError('Kod 6 karakter olmalı.');
     setChecking(true);
     setCodeError(undefined);
@@ -261,7 +263,7 @@ export default function InviteScreen({ navigation, route }: any) {
                 <View style={[{ gap: 12, paddingVertical: 12 }, (children.length > 0 || suggested) && styles.sep]}>
                   <View>
                     <Text style={styles.cap}>Çocuğun adı ya da takma adı</Text>
-                    <TextInput value={name} onChangeText={setName} maxLength={40} placeholder="Ad" placeholderTextColor={colors.muted} style={styles.input} />
+                    <TextInput accessibilityLabel="Çocuğun adı ya da takma adı" value={name} onChangeText={setName} maxLength={40} placeholder="Ad" placeholderTextColor={colors.muted} style={styles.input} />
                   </View>
                   <View style={{ gap: 6 }}>
                     <Text style={styles.cap}>Yaş grubu</Text>

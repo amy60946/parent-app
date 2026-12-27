@@ -93,7 +93,7 @@ export default function KvkkScreen({ navigation, route }: any) {
           </View>
           <View style={{ gap: 6 }}>
             <Text style={styles.h}>Açıklama{meta?.needsDetail ? '' : ' (isteğe bağlı)'}</Text>
-            <TextInput value={detail} onChangeText={(v) => setDetail(v.slice(0, MAX))} multiline
+            <TextInput accessibilityLabel="Açıklama" value={detail} onChangeText={(v) => setDetail(v.slice(0, MAX))} multiline
               placeholder="Talebini kısaca yaz. Gerekmedikçe sağlık bilgisi ya da başka birinin kişisel bilgisini yazma."
               placeholderTextColor={colors.muted} style={styles.input} />
             <Text style={[styles.cap, { alignSelf: 'flex-end' }]}>{detail.length}/{MAX}</Text>

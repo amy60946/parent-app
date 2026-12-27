@@ -1,5 +1,5 @@
 // Hesap: giriş, kayıt, şifre, KVKK başvurusu, yasal güncelleme, izinler, hesap silme
-module.exports = ({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, dugmeler }) => {
+module.exports = ({ akis, git, bas, yaz, yazGonder, bekle, esit, dogru, gorunur, db, dugmeler }) => {
   const POSTA = 'demo@parentapp.app', SIFRE = '12345678';
   const aile = async (p, sekme) => { await git(p, 'Tabs', { screen: 'Aile' }); await bekle(p, 1000); await bas(p, sekme, { ms: 900 }); };
   const adlar = async (p) => (await dugmeler(p)).map((x) => x.ad || x.yazi);
@@ -11,6 +11,15 @@ module.exports = ({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, dugmel
 
   akis('hesap: çıkış ve yeniden giriş', async (p) => {
     await cik(p); esit(await oturum(p), null, 'oturum'); await bas(p, 'Hesabım var, giriş yap', { ms: 900 }); await gir(p, POSTA, SIFRE); esit(await oturum(p), POSTA, 'oturum'); await gorunur(p, /Merhaba, Anne/, 'ana ekran'); await gorunur(p, /Nazlı/, 'aynı aile');
+  });
+  akis('hesap: klavyedeki return ile giriş', async (p) => { await girisEkrani(p); await yaz(p, 'E-posta', POSTA); await yazGonder(p, 'Şifre', SIFRE); await bekle(p, 1500); esit(await oturum(p), POSTA, 'oturum'); });
+  akis('hesap: klavyedeki return ile kayıt', async (p) => {
+    await kayitEkrani(p); await yaz(p, 'Adın', 'Deniz'); await yaz(p, 'E-posta', 'klavye@ornek.test'); await p.getByRole('checkbox').locator('visible=true').last().click(); await bekle(p, 300);
+    await yaz(p, 'Şifre (en az 8 karakter)', 'Deneme123'); await yazGonder(p, 'Şifre (en az 8 karakter)', 'Deneme1234'); await bekle(p, 1800); esit((await db(p)).users.find((x) => x.email === 'klavye@ornek.test')?.password, 'Deneme1234', 'şifre eksiksiz');
+  });
+  akis('hesap: klavyedeki return ile şifre değiştir', async (p) => {
+    await git(p, 'PasswordChange'); await bekle(p, 900); await yaz(p, 'Mevcut şifre', SIFRE); await yaz(p, 'Yeni şifre (en az 8 karakter)', 'YeniSifre1'); await yazGonder(p, 'Yeni şifre (tekrar)', 'YeniSifre1'); await bekle(p, 1200);
+    esit((await db(p)).users.find((u) => u.email === POSTA).password, 'YeniSifre1', 'yeni şifre');
   });
   akis('hesap: çıkıştan vazgeç', async (p) => { await aile(p, 'Hesap'); await bas(p, 'Çıkış Yap', { ms: 700 }); await bas(p, 'Vazgeç', { ms: 700 }); esit(await oturum(p), POSTA, 'oturum'); });
   akis('hesap: yanlış şifre', async (p) => { await girisEkrani(p); await gir(p, POSTA, 'yanlisyanlis'); esit(await oturum(p), null, 'oturum'); await gorunur(p, /şifre.*(hatalı|yanlış)|(hatalı|yanlış).*şifre|eşleşm/i, 'hata metni'); await bas(p, 'Tamam', { ms: 600 }); await gir(p, POSTA, SIFRE); esit(await oturum(p), POSTA, 'doğru şifreyle giriş'); });
@@ -32,6 +41,10 @@ module.exports = ({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, dugmel
   akis('hesap: Google ile yeni kişi', async (p) => {
     await girisEkrani(p); await bas(p, 'Google ile devam et', { ms: 2000 }); await gorunur(p, /Kaydını tamamla/, 'kaydı tamamla ekranı'); const u = (await db(p)).users.find((x) => x.google); dogru(!(await db(p)).profiles.some((x) => x.id === u.id), 'onaydan önce profil olmamalı');
     await p.getByRole('checkbox').locator('visible=true').last().click(); await bekle(p, 300); const k = (await adlar(p)).filter((x) => /^Hesabımı aç/.test(x)).at(-1); dogru(k, `düğme yok: ${(await adlar(p)).join(' · ')}`); await bas(p, k, { ms: 1800 }); dogru((await db(p)).profiles.some((x) => x.id === u.id), 'profil');
+  });
+  if (/iphone|ipad/.test(process.env.CIHAZ ?? '')) akis('hesap: Apple ile yeni kişi', async (p) => {
+    await girisEkrani(p); await bas(p, 'Apple ile devam et', { ms: 2000 }); await gorunur(p, /Kaydını tamamla/, 'kaydı tamamla ekranı'); const u = (await db(p)).users.find((x) => /appleid/.test(x.email));
+    await p.getByRole('checkbox').locator('visible=true').last().click(); await bekle(p, 300); const k = (await adlar(p)).filter((x) => /^Hesabımı aç/.test(x)).at(-1); await bas(p, k, { ms: 1800 }); esit((await db(p)).profiles.find((x) => x.id === u.id)?.name, 'Deniz Yılmaz', 'Apple’ın verdiği ad');
   });
   akis('hesap: Google kaydından vazgeç', async (p) => {
     await girisEkrani(p); await bas(p, 'Google ile devam et', { ms: 2000 }); const u = (await db(p)).users.find((x) => x.google); const k = (await adlar(p)).find((x) => /^Vazgeç/.test(x)); await bas(p, k, { ms: 1200 }); const l = (await adlar(p)).filter((x) => /^(Evet|Kaydı sil|Sil|Vazgeç ve çık|Çık)/.test(x)).at(-1); if (l) await bas(p, l, { ms: 1200 });

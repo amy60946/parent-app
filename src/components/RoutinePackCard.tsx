@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { View, Text, Pressable, Alert, StyleSheet, ActivityIndicator } from 'react-native';
 import { stateProps } from '../lib/a11y';
 import { Ionicons } from '@expo/vector-icons';
@@ -38,6 +38,7 @@ export default function RoutinePackCard({ items, childName, onDecided, highlight
   const [on, setOn] = useState<Record<string, boolean>>(() => Object.fromEntries(list.map((s) => [s.id, true])));
   const [repeat, setRepeat] = useState<Repeat>('as');
   const [busy, setBusy] = useState(false);
+  const added = useRef(false);
   const times = list.map((s) => s.reminder).filter(Boolean).sort() as string[];
   const span = times.length ? (times[0] === times[times.length - 1] ? times[0] : `${times[0]}–${times[times.length - 1]}`) : '';
   const kept = edit ? list.filter((s) => on[s.id]) : list;
@@ -51,11 +52,15 @@ export default function RoutinePackCard({ items, childName, onDecided, highlight
     setBusy(true);
     try {
       const dropped = list.filter((s) => !kept.includes(s));
+      // Önce adımlar yazılır, sonra öneriler kapanır (SuggestionCard ile aynı sıra)
+      if (!added.current) {
+        let ids: string[] = [];
+        if (!(await addTasks(kept.map((s) => suggestionTask(s, override)), (x) => { ids = x; }))) return;
+        added.current = true;
+        await Promise.all(ids.map((taskId, i) => (taskId && kept[i] ? linkSuggestionTask(kept[i].id, taskId).catch(() => {}) : undefined)));
+      }
       await Promise.all([...kept.map((s) => decideSuggestion(s.id, true)), ...dropped.map((s) => decideSuggestion(s.id, false))]);
       suggestionsDecided(); // paketin bütün kararları bitti: uzmana tek bildirim
-      addTasks(kept.map((s) => suggestionTask(s, override)), (ids) => {
-        ids.forEach((taskId, i) => { if (taskId && kept[i]) linkSuggestionTask(kept[i].id, taskId).catch(() => {}); });
-      });
       track('routine.pack_accept', { n: kept.length, dropped: dropped.length, repeat });
       onDecided(list.map((s) => s.id));
       Alert.alert('Rutin eklendi', `${r.title}: ${kept.length} adım ${childName} için Rutinler'de. Her adım ayrı onaylanır.`);

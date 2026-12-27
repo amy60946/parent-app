@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { View, Text, Pressable, Alert, StyleSheet } from 'react-native';
 import { colors, radius, difficultyMeta, glass } from '../theme';
 import { useStore, Task } from '../store';
@@ -26,14 +26,21 @@ export function suggestionTask(s: Suggestion, override?: Pick<Suggestion, 'recur
 export default function SuggestionCard({ s, childName, onDecided }: { s: Suggestion; childName: string; onDecided: (id: string) => void }) {
   const { addTasks } = useStore();
   const [busy, setBusy] = useState(false);
+  const added = useRef(false);
   const decide = async (accept: boolean) => {
     setBusy(true);
     try {
-      await decideSuggestion(s.id, accept);
-      suggestionsDecided();
       const task = suggestionTask(s);
       const start = task.startDate;
-      if (accept) addTasks([task], ([taskId]) => { if (taskId) linkSuggestionTask(s.id, taskId).catch(() => {}); });
+      // Önce adım yazılır, sonra öneri "kabul edildi" olur: yazılamayan adım uzmana eklenmiş görünmesin. İkinci denemede adım yinelenmez.
+      if (accept && !added.current) {
+        let taskId: string | undefined;
+        if (!(await addTasks([task], ([id]) => { taskId = id; }))) return;
+        added.current = true;
+        if (taskId) await linkSuggestionTask(s.id, taskId).catch(() => {});
+      }
+      await decideSuggestion(s.id, accept);
+      suggestionsDecided();
       onDecided(s.id);
       if (accept) Alert.alert('Adım eklendi', `"${s.title}" ${start === todayISO() ? 'bugünden' : formatTR(start) + ' tarihinden'} itibaren ${childName} için Rutinler'de.`);
     } catch (e) {

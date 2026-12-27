@@ -10,6 +10,10 @@ G.__cagrilar = [];
 const RN = require('react-native');
 const { Alert, Platform, Linking, Pressable, Text, TextInput, Switch, Modal, TouchableOpacity } = RN;
 const AS = require('@react-native-async-storage/async-storage').default;
+// Google ve Apple'ın kendi pencereleri açılmaz: hazır yanıt verirler, uygulamanın telefona özel yolu yine işler (sunucu sağlayıcıları açık sayılır)
+const eskiFetch = G.fetch; G.fetch = (u: any, o: any) => (String(u?.url ?? u).includes('/auth/v1/settings') ? Promise.resolve(new Response(JSON.stringify({ external: { google: true, apple: true }, mailer_autoconfirm: false }), { status: 200, headers: { 'content-type': 'application/json' } })) : eskiFetch(u, o));
+require('expo-web-browser').openAuthSessionAsync = async (_: string, geri: string) => ({ type: 'success', url: `${geri}${geri.includes('?') ? '&' : '?'}google=1&code=demo-google-0123456789abcdef` });
+const Elma = require('expo-apple-authentication/build/AppleAuthentication'); Elma.isAvailableAsync = async () => Platform.OS === 'ios'; Elma.signInAsync = async () => ({ identityToken: 'demo-apple', authorizationCode: 'demo-kod', fullName: { givenName: 'Deniz', familyName: 'Yılmaz' }, email: null });
 
 const hatalar: string[] = [];
 const eski = G.ErrorUtils?.getGlobalHandler?.();
@@ -37,7 +41,9 @@ function dugmeler() {
   if (uyarilar.length) { const u = uyarilar[uyarilar.length - 1]; son = u.dugme.map((d: any) => ({ bas: () => { uyarilar.pop(); d.onPress?.(); }, b: { ad: d.text, yazi: d.text, kapali: false, rol: 'button' } })); return son.map((x) => x.b); }
   for (const k of katman()) gez(k, (f) => {
     const p = f.memoizedProps, t = f.elementType; if (!p || typeof p !== 'object') return;
+    if (ad(f) === 'AppleAuthenticationButton' && p.onPress) { son.push({ bas: () => p.onPress(), b: { ad: 'Apple ile devam et', yazi: '', kapali: false, rol: 'button' } }); return; }
     const basilir = t === Pressable || t === TouchableOpacity || (t === Text && p.onPress); if (!basilir && t !== Switch) return;
+    if (p.accessible === false && p.tabIndex === -1) return; // satırın kendisi; ekran okuyucu gibi RowTarget'ı görürüz
     if (t === Switch) { son.push({ bas: () => p.onValueChange?.(!p.value), b: { ad: temiz(p.accessibilityLabel ?? ''), yazi: '', kapali: !!p.disabled, rol: 'switch', secili: !!p.value } }); return; }
     if (!p.onPress && !p.onPressIn && !p.disabled) return;
     const y = temiz(yazi(f)); const st = p.accessibilityState ?? {};
@@ -57,6 +63,7 @@ const kaydir = (y: number) => { let n = 0; for (const k of katman()) gez(k, (f) 
 const emir: Record<string, (a: any) => any> = {
   dugmeler, alan, metin, kaydir, git: ([e, p]) => git(e, p), hatalar: () => hatalar,
   bas: (i) => { const d = son[i]; if (!d) throw new Error('düğme kayboldu'); d.bas(); }, uzun: (i) => son[i].uzun(),
+  yazGonder: ([i, v]) => { const a = alanlar[i]; a.onChangeText?.(v); a.onSubmitEditing?.({ nativeEvent: { text: v } }); }, // son harf ve "return" aynı anda: ekran arada yeniden çizilmez
   yaz: ([i, v]) => { alanlar[i].onChangeText?.(v); if (!alanlar[i].onChangeText) alanlar[i].onChange?.({ nativeEvent: { text: v } }); }, bitir: (i) => { alanlar[i].onBlur?.({ nativeEvent: {} }); alanlar[i].onSubmitEditing?.({ nativeEvent: { text: alanlar[i].value } }); },
   depo: () => Object.fromEntries(m), koy: ([k, v]) => { m.set(k, v); }, cagrilar: () => G.__cagrilar, kes: (v) => { G.__kes = v; }, sonUyari: () => sonUyari,
 };

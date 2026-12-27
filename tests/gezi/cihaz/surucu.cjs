@@ -27,7 +27,8 @@ async function bas(p, ad, { sira = -1, ms = 500 } = {}) {
   if (s[0].kapali) throw new Error(`"${ad}" düğmesi kapalı`);
   await de('bas', s[1]); await uyu(ms);
 }
-async function doldur(sec, v) { const l = await de('alan'); const i = l.map((x, i) => [x, i]).filter(([x]) => sec(x)).at(-1)?.[1]; if (i == null) throw new Error(`yazı alanı yok; ekranda: ${l.map((x) => x.yer || x.ad).join(' · ')}`); await de('yaz', [i, v]); }
+async function doldur(sec, v, is = 'yaz') { const l = await de('alan'); const i = l.map((x, i) => [x, i]).filter(([x]) => sec(x)).at(-1)?.[1]; if (i == null) throw new Error(`yazı alanı yok; ekranda: ${l.map((x) => x.yer || x.ad).join(' · ')}`); await de(is, [i, v]); }
+const yazGonder = async (p, yer, deger) => { await doldur((x) => icerir(x.yer, yer) || icerir(x.ad, yer), deger, 'yazGonder'); await uyu(200); };
 const yaz = async (p, yer, deger) => { await doldur((x) => icerir(x.yer, yer) || icerir(x.ad, yer), deger); await uyu(200); };
 const metin = () => de('metin'); const git = async (p, e, a) => de('git', [e, a]); const db = async () => JSON.parse((await de('depo'))['pofi-onizleme-v14']);
 const cagrilar = () => de('cagrilar'); const ustMetin = async () => (await metin()).replace(/\s+/g, ' ');
@@ -46,10 +47,10 @@ class Sayfa {
   getByLabel(t) { return new Yer('alan', (x) => icerir(x.ad, t)); } getByPlaceholder(t) { return new Yer('alan', (x) => icerir(x.yer, t)); }
   locator(s) { return new Yer('alan', /password/.test(s) ? (x) => x.gizli : s === 'textarea' ? (x) => x.cok : () => true); }
   // Sayfada çalıştırılan küçük işlevler: depo, ekrandaki yazı ve seçili düğmeler
-  async evaluate(f, a) { const d = await de('depo'), t = await metin(), l = await dugmeler(); const yeni = [];
+  async evaluate(f, a) { const d = await de('depo'), t = await metin(), l = await dugmeler(); const yeni = [], w = {};
     const localStorage = { getItem: (k) => d[k] ?? null, setItem: (k, v) => yeni.push([k, String(v)]) }; const document = { body: { innerText: t }, querySelectorAll: (s) => { if (s !== '[role=radio][aria-checked=true]') throw new Error('cihazda yok: ' + s); return l.filter((x) => x.rol === 'radio' && x.secili).map((x) => ({ offsetParent: {}, getAttribute: () => x.ad })); } };
-    const r = new Function('localStorage', 'document', 'window', 'a', `return (${f})(a)`)(localStorage, document, {}, a); for (const y of yeni) await de('koy', y); return r; }
+    const r = new Function('localStorage', 'document', 'window', 'a', `return (${f})(a)`)(localStorage, document, w, a); for (const y of yeni) await de('koy', y); if ('__kes' in w) await de('kes', w.__kes); return r; }
   context() { return { close: async () => { this.hatalar.push(...(await de('hatalar').catch(() => []))); } }; } async screenshot() {}
 }
 const kapat = () => { wss?.close(); bag?.terminate(); };
-module.exports = { ac, dugmeler, bas, yaz, metin, git, db, cagrilar, kapat, hatalar: () => de('hatalar'), ustMetin };
+module.exports = { ac, dugmeler, bas, yaz, yazGonder, metin, git, db, cagrilar, kapat, hatalar: () => de('hatalar'), ustMetin };

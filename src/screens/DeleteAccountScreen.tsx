@@ -14,6 +14,7 @@ import { supabase } from '../lib/supabase';
 import { reauthWith, recentOAuth } from '../lib/socialAccount';
 import Sheet from '../components/Sheet';
 import { tap } from '../lib/haptics';
+import { useLive } from '../lib/useLive';
 
 // Hesabımı sil (hukuk/50 §5.1; ortak delete_account(); Apple 5.1.1(v)). Ailede tek ebeveynse
 // ailenin bütün verisi silinir; başka ebeveyn varsa yalnız bu hesap. Onay: "SİL" yazılır.
@@ -22,12 +23,12 @@ export default function DeleteAccountScreen({ navigation }: any) {
   const { signOutLocal, session, signInWithGoogle, signInWithApple } = useAuth();
   // Son adım: şifre (kullanıcı isteği 24 Kasım 2026; ortak akislar.md 28): yanlışsa silme yok
   const [askPw, setAskPw] = useState(false);
-  const [pw, setPw] = useState('');
+  const [pw, setPw, pwNow] = useLive('');
   const [pwErr, setPwErr] = useState('');
   const pt = useParentTasks();
   const [only, setOnly] = useState<boolean | null>(null);
   const [typed, setTyped] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy, busyNow] = useLive(false);
   useEffect(() => { isOnlyParent().then(setOnly).catch(() => setOnly(true)); }, [isOnlyParent]);
   const other = pt.members.find((m) => m.id !== pt.me);
   const ok = trUpper(typed.trim()) === 'SİL' && !busy;
@@ -62,7 +63,8 @@ export default function DeleteAccountScreen({ navigation }: any) {
   const del = async () => {
     const email = session?.user.email;
     const uid = session?.user.id;
-    if (!email || !pw) return;
+    const pw = pwNow();
+    if (!email || !pw || busyNow()) return;
     setBusy(true);
     setPwErr('');
     // Şifreyi doğrula: yeni oturum aynı hesapla açılır, sunucu "son girişi" görür (delete_recent_login)

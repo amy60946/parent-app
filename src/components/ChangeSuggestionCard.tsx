@@ -51,13 +51,13 @@ export default function ChangeSuggestionCard({ items, childName, onDecided }: { 
         const t = tasks.find((x) => x.id === s.targetTaskId);
         if (t) {
           if (s.changeRemove) {
-            if (t.startDate > today) deleteTask(t.id);
-            else updateTask(t.id, { endDate: today });
+            if (!(await (t.startDate > today ? deleteTask(t.id) : updateTask(t.id, { endDate: today })))) return;
           } else {
-            updateTask(t.id, {
+            const ok = await updateTask(t.id, {
               reminder: s.reminder, dayPart: s.reminder ? taskDayPartOf(s.reminder) : t.dayPart,
               recurring: s.recurring, repeatKind: s.repeatKind, repeatDays: s.repeatDays, endDate: s.endDate,
             });
+            if (!ok) return; // yazılamadı: uyarı gösterildi, öneri bekler
           }
         }
         await decideSuggestion(s.id, true);

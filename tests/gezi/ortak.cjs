@@ -30,7 +30,7 @@ async function tarayici() { return chromium.launch(process.env.CHROME_PATH ? { e
 async function temizHal(b, { clinic = true, veri } = {}) {
   const c = await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'Europe/Istanbul', locale: 'tr-TR' });
   const p = await c.newPage();
-  await prep(p, { clinic });
+  await prep(p, { clinic, oneri: true });
   if (veri) await p.evaluate(([k, src]) => { const d = JSON.parse(localStorage.getItem(k)); new Function('d', src)(d); localStorage.setItem(k, JSON.stringify(d)); }, [KEY, veri]);
   // İlk açılış tanıtımları kapatılır ki denemeler ekranların kendisine bassın
   await p.reload(); await p.waitForTimeout(1800);

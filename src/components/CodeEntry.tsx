@@ -6,6 +6,7 @@ import { AppError, hintOf, errorText } from '../lib/errors';
 import { PendingInvite, inviteErrorTitle, openInvite } from '../lib/clinic';
 import { track } from '../lib/track';
 import { tap } from '../lib/haptics';
+import { useLive } from '../lib/useLive';
 
 // Tek kod kutusu (kullanıcı kararı 26 Ekim 2026, "B"): ebeveyn kodun türünü bilmek zorunda değil.
 // Önce uzman daveti (ClinicApp) denenir; değilse eşin aile kodu (join_family).
@@ -47,10 +48,12 @@ export function useRedeemCode() {
 // Kod kutusu + Devam. Hata kutunun altında yazılır (ekran değişmez, ebeveyn aynı yerde düzeltir).
 export default function CodeEntry({ onResult, autoFocus }: { onResult: (r: CodeResult) => void; autoFocus?: boolean }) {
   const redeem = useRedeemCode();
-  const [code, setCode] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [code, setCode, codeNow] = useLive('');
+  const [busy, setBusy, busyNow] = useLive(false);
   const [error, setError] = useState<string | undefined>();
   const submit = async () => {
+    const code = codeNow();
+    if (busyNow()) return;
     if (code.length !== 6) return setError('Kod 6 karakter olmalı.');
     setBusy(true);
     setError(undefined);

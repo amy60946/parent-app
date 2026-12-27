@@ -399,7 +399,7 @@ function ReviewSheet({ item, onClose, onDecide }: {
           <Text style={[styles.h, { flex: 1 }]}>{child.name} için not</Text>
           <Info title="Not" text="Not, kararla birlikte çocuğun oyununda görünür. Tekrar dene ya da Reddet seçersen ne yapması gerektiğini kısaca yaz." />
         </View>
-        <TextInput
+        <TextInput accessibilityLabel="Çocuğuna not"
           value={note}
           onChangeText={(v) => setNote(v.slice(0, NOTE_MAX))}
           placeholder="Örn. Yatağı da toplarsan tamam"
