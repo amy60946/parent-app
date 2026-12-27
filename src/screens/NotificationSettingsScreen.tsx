@@ -1,5 +1,6 @@
 import React, { useCallback, useRef, useState } from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet, Alert, Platform, Linking, ActivityIndicator, AppState } from 'react-native';
+import { stateProps } from '../lib/a11y';
 import { Toggle } from '../components/Toggle';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -176,7 +177,7 @@ export default function NotificationSettingsScreen({ navigation }: any) {
               const on = prefs[g.key] === o.mode;
               return (
                 <Pressable key={o.mode} onPress={() => { if (!on) { tick(); choose(g.key, o.mode); } }} style={styles.option}
-                  accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${g.title}: ${o.title}. ${o.text}`}>
+                  accessibilityRole="radio" {...stateProps({ checked: on })} accessibilityLabel={`${g.title}: ${o.title}. ${o.text}`}>
                   <View style={[styles.dot, on && styles.dotOn]}>{on && <View style={styles.dotIn} />}</View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.optionTitle}>{o.title}</Text>

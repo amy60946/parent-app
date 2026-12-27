@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, Pressable, Alert, StyleSheet, ActivityIndicator } from 'react-native';
+import { stateProps } from '../lib/a11y';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, glass } from '../theme';
 import { useStore } from '../store';
@@ -96,7 +97,7 @@ export default function RoutinePackCard({ items, childName, goal, onDecided, hig
       <View style={{ gap: 2 }}>
         {list.map((s) => (
           <Pressable key={s.id} disabled={!edit} onPress={() => { tick(); setOn((p) => ({ ...p, [s.id]: !p[s.id] })); }} style={styles.row}
-            accessibilityRole={edit ? 'checkbox' : undefined} accessibilityState={edit ? { checked: !!on[s.id] } : undefined}>
+            accessibilityRole={edit ? 'checkbox' : undefined} {...stateProps(edit ? { checked: !!on[s.id] } : undefined)}>
             {edit && <Ionicons name={on[s.id] ? 'checkbox' : 'square-outline'} size={20} color={on[s.id] ? colors.sel : colors.muted} />}
             <Text style={{ fontSize: 18 }}>{s.emoji}</Text>
             <Text style={[styles.item, edit && !on[s.id] && { color: colors.faint, textDecorationLine: 'line-through' }]} numberOfLines={1}>{s.title}</Text>
@@ -110,7 +111,7 @@ export default function RoutinePackCard({ items, childName, goal, onDecided, hig
           <Text style={styles.cap}>Tekrar</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             {REPEATS.map((x) => (
-              <Pressable key={x.id} onPress={() => { if (repeat !== x.id) tick(); setRepeat(x.id); }} style={[styles.chip, repeat === x.id && styles.chipOn]} accessibilityState={{ selected: repeat === x.id }}>
+              <Pressable key={x.id} onPress={() => { if (repeat !== x.id) tick(); setRepeat(x.id); }} style={[styles.chip, repeat === x.id && styles.chipOn]} accessibilityRole="button" {...stateProps({ selected: repeat === x.id })}>
                 <Text style={[styles.chipText, repeat === x.id && { color: colors.onSel }]}>{x.label}</Text>
               </Pressable>
             ))}

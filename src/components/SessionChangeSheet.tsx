@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, TextInput, Alert, ActivityIndicator } from 'react-native';
+import { stateProps } from '../lib/a11y';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius } from '../theme';
 import Sheet from './Sheet';
@@ -105,7 +106,7 @@ export default function SessionChangeSheet({ session, onClose, onDone }: {
     <View style={{ paddingTop: 12, gap: 8 }}>
       {mode === 'change' ? (
         <Pressable onPress={send} disabled={!ready || busy} style={[styles.btn, (!ready || busy) && styles.btnOff]} accessibilityRole="button"
-          accessibilityState={{ disabled: !ready || busy }}>
+          {...stateProps({ disabled: !ready || busy })}>
           {busy ? <ActivityIndicator color={colors.onCta} /> : <Text style={styles.btnText}>Öneriyi uzmanıma gönder</Text>}
         </Pressable>
       ) : (
@@ -187,7 +188,7 @@ function Choice({ on, disabled, danger, onPress, title, text }: {
 }) {
   return (
     <Pressable onPress={() => { if (!on) tick(); onPress(); }} disabled={disabled} style={[styles.choice, on && styles.choiceOn, disabled && { opacity: 0.45 }]}
-      accessibilityRole="radio" accessibilityState={{ checked: on, disabled: !!disabled }}>
+      accessibilityRole="radio" {...stateProps({ checked: on, disabled: !!disabled })}>
       <View style={[styles.dot, on && styles.dotOn]}>{on && <View style={styles.dotIn} />}</View>
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={[styles.choiceTitle, danger && { color: colors.danger }]}>{title}</Text>

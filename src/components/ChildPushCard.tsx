@@ -74,7 +74,7 @@ export function ChildPushCard({ childId, linked }: { childId: string; linked: bo
         {data === undefined ? (
           error ? null : <ActivityIndicator color={colors.muted} />
         ) : (
-          <Toggle value={data.enabled} onChange={(v) => save({ ...data, enabled: v })} />
+          <Toggle label="Çocuğa bildirim" value={data.enabled} onChange={(v) => save({ ...data, enabled: v })} />
         )}
       </View>
       {data === undefined && error ? (
@@ -103,7 +103,7 @@ export function ChildPushCard({ childId, linked }: { childId: string; linked: bo
               <Text style={styles.label}>Okul saatlerinde gönderme</Text>
               <Text style={styles.cap}>Hafta içi {SCHOOL_FROM}–{SCHOOL_TO}</Text>
             </View>
-            <Toggle value={data.schoolQuiet} onChange={(v) => save({ ...data, schoolQuiet: v })} />
+            <Toggle label="Okul saatlerinde gönderme" value={data.schoolQuiet} onChange={(v) => save({ ...data, schoolQuiet: v })} />
           </View>
           {data.remindersReady && (
             <View style={[{ gap: 12 }, styles.section]}>
@@ -123,7 +123,7 @@ export function ChildPushCard({ childId, linked }: { childId: string; linked: bo
                   <Text style={styles.label}>Hatırlatmaları duraklat</Text>
                   <Text style={styles.cap}>Tatilde ya da yoğun günlerde. Diğer bildirimler etkilenmez.</Text>
                 </View>
-                <Toggle value={paused} onChange={(v) => saveReminders({ ...data, pausedUntil: v ? toISO(addDays(fromISO(today), 7)) : null })} />
+                <Toggle label="Hatırlatmaları duraklat" value={paused} onChange={(v) => saveReminders({ ...data, pausedUntil: v ? toISO(addDays(fromISO(today), 7)) : null })} />
               </View>
               {paused && data.pausedUntil && (
                 <View style={{ gap: 4 }}>

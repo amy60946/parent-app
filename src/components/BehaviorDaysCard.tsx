@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, Alert, ActivityIndicator } from 'react-native';
+import { stateProps } from '../lib/a11y';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, glass } from '../theme';
 import { BehaviorDays, BehaviorLink, DayMark, noneError, stripDays } from '../lib/incidents';
@@ -110,7 +111,7 @@ function DayStrip({ r, c }: { r: Row; c: Ctx }) {
         return (
           <Pressable key={d} onPress={() => { tick(); c.toggle(r.l.linkId, r.b.id, d, m !== 'none'); }} disabled={m === 'incident' || !!c.busy}
             style={styles.cell} hitSlop={4} accessibilityRole="button" accessibilityLabel={dayLabel(d, c.today, m)} accessibilityHint={hintOf(m)}
-            accessibilityState={{ disabled: m === 'incident', selected: m === 'none' }}>
+            {...stateProps({ disabled: m === 'incident', selected: m === 'none' })}>
             <Text style={[styles.day, isToday && styles.dayToday]}>{isToday ? 'Bugün' : dayName(d)}</Text>
             <Big m={m} strong={isToday} busy={c.busy === `${r.b.id}:${d}`} />
           </Pressable>
@@ -181,7 +182,7 @@ function CardK1(c: Ctx) {
             </Pressable>
             <Pressable onPress={() => { if (now !== 'none') tap(); else tick(); c.toggle(r.l.linkId, r.b.id, c.today, now !== 'none'); }} disabled={now === 'incident' || !!c.busy}
               style={styles.hit} accessibilityRole="button" accessibilityLabel={dayLabel(c.today, c.today, now)} accessibilityHint={hintOf(now)}
-              accessibilityState={{ disabled: now === 'incident', selected: now === 'none' }}>
+              {...stateProps({ disabled: now === 'incident', selected: now === 'none' })}>
               <Big m={now} strong busy={c.busy === `${r.b.id}:${c.today}`} />
             </Pressable>
           </View>

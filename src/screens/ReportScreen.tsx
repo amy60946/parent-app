@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, View, Text, ScrollView, StyleSheet, ActivityIndicator, Pressable, useWindowDimensions } from 'react-native';
+import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useCached } from '../lib/cached';
@@ -63,7 +64,7 @@ export default function ReportScreen({ navigation, route }: any) {
       <View style={styles.header}><IconButton name="chevron-back" label="Geri" onPress={() => navigation.goBack()} />
         {ready && (
           <Pressable onPress={() => { tap(); if (CAN_SHARE) setAsk(true); else print('print'); }} disabled={making} style={styles.print}
-            accessibilityRole="button" accessibilityLabel="Yazdır ya da PDF olarak kaydet" accessibilityState={{ disabled: making, busy: making }}>
+            accessibilityRole="button" accessibilityLabel="Yazdır ya da PDF olarak kaydet" {...stateProps({ disabled: making, busy: making })}>
             {making ? <ActivityIndicator size="small" color={colors.ink} /> : <Ionicons name="print-outline" size={18} color={colors.ink} />}
             <Text style={styles.printText}>Yazdır / PDF</Text>
           </Pressable>

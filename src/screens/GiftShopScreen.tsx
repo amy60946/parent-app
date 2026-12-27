@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, TextInput, Pressable, FlatList, StyleSheet, Alert, ActivityIndicator } from 'react-native';
+import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, glass } from '../theme';
@@ -80,7 +81,7 @@ export default function GiftShopScreen({ navigation }: any) {
               const on = kid === c.id;
               return (
                 <Pressable onPress={() => { if (!on) tick(); setKid(c.id); }} disabled={children.length < 2} style={[styles.kid, on && styles.kidOn]}
-                  accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`${c.name} için`}>
+                  accessibilityRole="radio" {...stateProps({ selected: on }, 'radio')} accessibilityLabel={`${c.name} için`}>
                   <Avatar id={c.avatar} size={28} />
                   <Text style={{ fontSize: 14, fontWeight: on ? '800' : '600', color: on ? colors.onSel : colors.text }}>{c.name}</Text>
                   {on && children.length > 1 && <Ionicons name="checkmark-circle" size={16} color={colors.onSel} />}
@@ -111,7 +112,7 @@ export default function GiftShopScreen({ navigation }: any) {
           const short = item.stones > bal;
           return (
             <Pressable onPress={() => { tick(); setPick(on ? null : item.id); }} style={[styles.item, on && { backgroundColor: colors.selSoft }]}
-              accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`${giftName(item.id)}, ${item.stones} Güneş Taşı`}>
+              accessibilityRole="radio" {...stateProps({ selected: on }, 'radio')} accessibilityLabel={`${giftName(item.id)}, ${item.stones} Güneş Taşı`}>
               <View style={styles.icon}><Ionicons name={meta?.icon ?? 'gift-outline'} size={22} color={colors.ink} /></View>
               <Text style={{ flex: 1, fontSize: 15, fontWeight: '600', color: colors.text }}>{giftName(item.id)}</Text>
               <View style={[styles.price, short && { opacity: 0.5 }]}>

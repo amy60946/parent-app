@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, TextInput, Pressable, ScrollView, Alert, StyleSheet, ActivityIndicator, Linking } from 'react-native';
+import { stateProps } from '../lib/a11y';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import NotificationBell from '../components/NotificationBell';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -663,7 +664,7 @@ function AddSheet({ visible, onClose }: { visible: boolean; onClose: () => void 
 function AgeBandPicker({ value, birthday, onChange }: { value?: AgeBand; birthday?: string; onChange: (b: AgeBand | null) => void }) {
   const auto = suggestAgeBand(birthday);
   const chip = (on: boolean, label: string, onPress: () => void) => (
-    <Pressable key={label} onPress={() => { if (!on) tick(); onPress(); }} accessibilityState={{ selected: on }}
+    <Pressable key={label} onPress={() => { if (!on) tick(); onPress(); }} accessibilityRole="button" {...stateProps({ selected: on })}
       style={{ height: 38, paddingHorizontal: 14, borderRadius: 19, justifyContent: 'center', borderWidth: 1,
         borderColor: 'transparent', backgroundColor: on ? colors.sel : colors.inset }}>
       <Text style={{ fontSize: 13, fontWeight: '600', color: on ? colors.onSel : colors.text }}>{label}</Text>

@@ -3,6 +3,7 @@ import {
   View, Text, TextInput, Pressable, Image, ScrollView, Alert, StyleSheet, KeyboardAvoidingView, Platform, ActivityIndicator,
   TextInputProps,
 } from 'react-native';
+import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import FairyScene from '../components/FairyScene';
@@ -89,7 +90,7 @@ export function Input({ secure, ...props }: TextInputProps & { secure?: boolean 
 export function Cta({ label, onPress, busy, disabled }: { label: string; onPress: () => void; busy?: boolean; disabled?: boolean }) {
   return (
     <Pressable style={[styles.cta, (busy || disabled) && { opacity: busy ? 0.7 : 0.45 }]} onPress={() => { tap(); onPress(); }} disabled={busy || disabled}
-      accessibilityRole="button" accessibilityState={{ disabled: !!(busy || disabled) }}>
+      accessibilityRole="button" {...stateProps({ disabled: !!(busy || disabled) })}>
       {busy ? <ActivityIndicator color={colors.onCta} /> : <Text style={styles.ctaText}>{label}</Text>}
     </Pressable>
   );

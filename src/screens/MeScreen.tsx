@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -259,7 +260,7 @@ export default function MeScreen({ navigation }: any) {
             family_kept_trainings): açılıp kapanan ayrı bölüm, uzman adı yok, salt okunur (benchmark: Google Classroom arşivi) */}
         {kept.length > 0 && <View style={{ gap: 8 }}>
           <Pressable onPress={() => setKeptOpen((v) => !v)} style={styles.keptHead} accessibilityRole="button"
-            accessibilityState={{ expanded: keptOpen }} accessibilityLabel={`Önceki eğitimlerin, ${kept.length}`}>
+            {...stateProps({ expanded: keptOpen })} accessibilityLabel={`Önceki eğitimlerin, ${kept.length}`}>
             <Text style={[styles.section, { flex: 1 }]}>Önceki eğitimlerin</Text>
             <Text style={styles.cap}>{kept.length}</Text>
             <Ionicons name={keptOpen ? 'chevron-up' : 'chevron-down'} size={16} color={colors.muted} />

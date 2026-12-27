@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet, Alert, ActivityIndicator } from 'react-native';
+import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius } from '../theme';
@@ -120,7 +121,7 @@ export default function PaywallScreen({ navigation, route }: any) {
                 const on = plan === id;
                 return (
                   <Pressable key={id} onPress={() => { if (!on) tick(); setPlan(id); }} style={[styles.plan, on && styles.planOn]}
-                    accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`${p.title} ${p.price} / ${p.period}`}>
+                    accessibilityRole="radio" {...stateProps({ selected: on }, 'radio')} accessibilityLabel={`${p.title} ${p.price} / ${p.period}`}>
                     <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={22} color={on ? colors.sel : colors.faint} />
                     <View style={{ flex: 1, gap: 2 }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

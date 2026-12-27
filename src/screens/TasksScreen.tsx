@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { View, Text, FlatList, Pressable, StyleSheet, useWindowDimensions, ScrollView, Alert, Animated, Easing } from 'react-native';
+import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
@@ -277,7 +278,7 @@ export default function TasksScreen({ navigation, route }: any) {
           const label = p === 'all' ? 'Tümü' : p === 'any' ? 'Serbest' : dayPartLabel[p];
           return (
             <Pressable key={p} onPress={() => { if (!on) tick(); setPart(p); }} style={[styles.part, on && styles.partOn]}
-              accessibilityRole="button" accessibilityState={{ selected: on }}>
+              accessibilityRole="button" {...stateProps({ selected: on })}>
               <Text numberOfLines={1} style={{ fontSize: 12, fontWeight: '600', color: on ? colors.text : colors.muted }}>{label}</Text>
             </Pressable>
           );
@@ -496,7 +497,7 @@ function TaskRow({ item, date, kids, completions, reasons, members, me, done, on
           </View>
           {myPart && (
             <Pressable onPress={() => { if (markable) { tap(); onDone(!myDone); } }} disabled={!markable} hitSlop={8}
-              accessibilityRole="checkbox" accessibilityState={{ checked: myDone, disabled: !markable }}
+              accessibilityRole="checkbox" {...stateProps({ checked: myDone, disabled: !markable })}
               accessibilityLabel={myDone ? 'Yaptım işaretini kaldır' : 'Yaptım'}
               style={[styles.myDone, myDone && styles.myDoneOn, !markable && { opacity: 0.35 }]}>
               <Ionicons name="checkmark" size={18} color={myDone ? colors.white : colors.faint} />

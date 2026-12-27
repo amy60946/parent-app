@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet, Alert, KeyboardAvoidingView, Platform } from 'react-native';
+import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme';
@@ -93,7 +94,7 @@ export default function TrainingPlayerScreen({ navigation, route }: any) {
         {(sec?.bullets ?? []).map((b, j) => <Text key={`b${j}`} style={p.p}>{/^\d+[.)]\s/.test(b) ? b : `• ${b}`}</Text>)}
         {last && (
           <Pressable onPress={() => { if (!done) { tick(); setReadOk((x) => ({ ...x, [it.key]: !x[it.key] })); } }} style={styles.checkRow}
-            accessibilityRole="checkbox" accessibilityState={{ checked: ok }}>
+            accessibilityRole="checkbox" {...stateProps({ checked: ok })}>
             <Check on={ok} />
             <Text style={p.p}>Bu metni okudum</Text>
           </Pressable>
@@ -117,7 +118,7 @@ export default function TrainingPlayerScreen({ navigation, route }: any) {
             return (
               <Pressable key={j} disabled={shown} onPress={() => { if (pick !== j) tick(); setPicks((x) => ({ ...x, [id]: j })); }}
                 style={[p.opt, on && !shown && p.optOn, shown && right && styles.rightOpt, shown && on && !right && styles.wrongOpt]}
-                accessibilityRole="radio" accessibilityState={{ selected: on }}>
+                accessibilityRole="radio" {...stateProps({ selected: on }, 'radio')}>
                 <Text style={[p.p, { flex: 1 }]}>{o}</Text>
                 {shown && right && <Ionicons name="checkmark-circle" size={20} color={colors.ok} />}
                 {shown && on && !right && <Ionicons name="close-circle" size={20} color={colors.danger} />}

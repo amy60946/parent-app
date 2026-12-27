@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable, ScrollView, TextInput, Alert, StyleSheet, ActivityIndicator } from 'react-native';
+import { stateProps } from '../lib/a11y';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import ReanimatedSwipeable, { SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
@@ -518,7 +519,7 @@ function SuggestionsModal({ visible, rewards, onClose, onAdd, onCustom, tip }: {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
             {(['all', ...Object.keys(groupLabel)] as (RewardGroup | 'all')[]).map((g) => (
               <Pressable key={g} onPress={() => { if (group !== g) tick(); setGroup(g); }} style={[styles.chip, styles.chipLine, { backgroundColor: colors.card }, group === g && styles.chipOn]}
-                accessibilityRole="tab" accessibilityState={{ selected: group === g }}>
+                accessibilityRole="tab" {...stateProps({ selected: group === g }, 'tab')}>
                 <Text style={{ fontSize: 13, fontWeight: '600', color: group === g ? colors.onSel : colors.text }}>{g === 'all' ? 'Tümü' : groupLabel[g]}</Text>
               </Pressable>
             ))}
@@ -661,7 +662,7 @@ function RewardEditor({ value, kids, moves, balances: bal, onClose, onSave, onDe
     return { name: k.name, w, days: w > 0 && cost > 0 ? Math.max(1, Math.round((cost / w) * 7)) : 0 };
   });
   const Pill = ({ on, label, onPress, a11y }: { on: boolean; label: string; onPress: () => void; a11y?: string }) => (
-    <Pressable onPress={() => { if (!on) tick(); onPress(); }} style={[styles.pill, on && styles.pillOn]} accessibilityState={{ selected: on }} accessibilityLabel={a11y}>
+    <Pressable onPress={() => { if (!on) tick(); onPress(); }} style={[styles.pill, on && styles.pillOn]} accessibilityRole="button" {...stateProps({ selected: on })} accessibilityLabel={a11y}>
       <Text style={{ fontSize: 15, fontWeight: '700', color: on ? colors.onSel : colors.text }}>{label}</Text>
     </Pressable>
   );
@@ -816,7 +817,7 @@ function DeductSheet({ childId, kids, balances: bal, moves, onClose, onDeduct }:
         {kids.length > 1 && (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {kids.map((k) => (
-              <Pressable key={k.id} onPress={() => { if (id !== k.id) tick(); setId(k.id); }} style={[styles.chip, styles.chipLine, id === k.id && styles.chipOn]} accessibilityState={{ selected: id === k.id }}>
+              <Pressable key={k.id} onPress={() => { if (id !== k.id) tick(); setId(k.id); }} style={[styles.chip, styles.chipLine, id === k.id && styles.chipOn]} accessibilityRole="button" {...stateProps({ selected: id === k.id })}>
                 <Text style={{ fontSize: 13, fontWeight: '600', color: id === k.id ? colors.onSel : colors.text }}>{k.name} · {bal[k.id] ?? 0}</Text>
               </Pressable>
             ))}
@@ -826,7 +827,7 @@ function DeductSheet({ childId, kids, balances: bal, moves, onClose, onDeduct }:
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {amounts.map((a) => (
             <Pressable key={a} onPress={() => { if (other || n !== a) tick(); setN(a); setOther(false); }} style={[styles.chip, styles.chipLine, styles.amount, !other && n === a && styles.chipOn]}
-              accessibilityLabel={`${a} Güneş Taşı`} accessibilityState={{ selected: !other && n === a }}>
+              accessibilityLabel={`${a} Güneş Taşı`} accessibilityRole="button" {...stateProps({ selected: !other && n === a })}>
               <Text style={{ fontSize: 15, fontWeight: '700', color: !other && n === a ? colors.onSel : colors.text }}>{a}</Text>
             </Pressable>
           ))}

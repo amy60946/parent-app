@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet, Alert, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
+import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius } from '../theme';
@@ -151,7 +152,7 @@ export default function IncidentScreen({ navigation, route }: any) {
                 const on = link?.linkId === l.linkId;
                 return (
                   <Pressable key={l.linkId} onPress={() => { if (!on) tick(); setLinkId(l.linkId); setPick(null); }} style={[styles.chip, on && styles.chipOn]}
-                    accessibilityRole="radio" accessibilityState={{ selected: on }}>
+                    accessibilityRole="radio" {...stateProps({ selected: on }, 'radio')}>
                     <Text style={[styles.chipText, on && { color: colors.onSel }]}>{l.childName || 'Çocuk'}</Text>
                   </Pressable>
                 );
@@ -262,7 +263,7 @@ function Choices({ label, list, value, onChange, text, onText, placeholder }: {
           const on = value === o;
           return (
             <Pressable key={o} onPress={() => { tick(); onChange(on ? null : o); }} style={[styles.chip, on && styles.chipOn, { maxWidth: '100%' }]}
-              accessibilityRole="radio" accessibilityState={{ selected: on }}>
+              accessibilityRole="radio" {...stateProps({ selected: on }, 'radio')}>
               <Text style={[styles.chipText, on && { color: colors.onSel }]}>{o}</Text>
             </Pressable>
           );

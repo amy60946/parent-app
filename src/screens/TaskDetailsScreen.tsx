@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Info from '../components/Info';
 import { View, Text, TextInput, Pressable, ScrollView, Alert, StyleSheet } from 'react-native';
+import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, glass, Difficulty, difficultyMeta, MAX_TASK_COINS } from '../theme';
@@ -260,7 +261,7 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
                   {categories.map((c) => {
                     const on = c.id === category;
                     return (
-                      <Pressable key={c.id} onPress={() => { if (!on) tick(); setCategory(c.id); }} accessibilityState={{ selected: on }}
+                      <Pressable key={c.id} onPress={() => { if (!on) tick(); setCategory(c.id); }} accessibilityRole="button" {...stateProps({ selected: on })}
                         style={{ height: 38, paddingHorizontal: 14, borderRadius: 19, justifyContent: 'center', borderWidth: 1,
                           borderColor: 'transparent', backgroundColor: on ? colors.sel : colors.card }}>
                         <Text style={{ fontSize: 13, fontWeight: '600', color: on ? colors.onSel : colors.text }}>{c.label}</Text>
@@ -296,7 +297,7 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                   <Avatar id={c.avatar} size={36} />
                   <Text style={{ flex: 1, fontSize: 15, fontWeight: '600', color: colors.text }}>{c.name}</Text>
-                  <Toggle value={r.on} onChange={(v) => setRow(c.id, { on: v })} />
+                  <Toggle label={`${c.name} için ver`} value={r.on} onChange={(v) => setRow(c.id, { on: v })} />
                 </View>
                 {r.on && (
                   <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
@@ -310,7 +311,7 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
                     <View style={styles.coinBox}>
                       <Pearl size={11} />
                       <TextInput
-                        value={r.coins} keyboardType="number-pad" maxLength={2}
+                        value={r.coins} keyboardType="number-pad" maxLength={2} accessibilityLabel={`${c.name} için inci`}
                         onChangeText={(v) => {
                           const digits = v.replace(/[^0-9]/g, '');
                           setRow(c.id, { coins: digits && Number(digits) > MAX_TASK_COINS ? String(MAX_TASK_COINS) : digits });
@@ -339,7 +340,7 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                       <Avatar id={m.avatar} size={36} />
                       <Text style={{ flex: 1, fontSize: 15, fontWeight: '600', color: colors.text }}>{m.id === pt.me ? `${memberName(m)} (ben)` : memberName(m)}</Text>
-                      <Toggle value={r.on} onChange={(v) => setProw(m.id, { on: v })} />
+                      <Toggle label={m.id === pt.me ? 'Bana da ekle' : `${memberName(m)} için de ekle`} value={r.on} onChange={(v) => setProw(m.id, { on: v })} />
                     </View>
                     {r.on && (
                       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
@@ -446,16 +447,16 @@ export default function TaskDetailsScreen({ navigation, route }: any) {
             <Text style={{ fontSize: 15, fontWeight: '600', color: colors.text }}>İnceleme gerekli</Text>
             <Text style={styles.sub}>Kapalıysa tamamlanınca otomatik onaylanır</Text>
           </View>
-          <Toggle value={requiresReview} onChange={setRequiresReview} />
+          <Toggle label="İnceleme gerekli" value={requiresReview} onChange={setRequiresReview} />
         </View>
 
         {isCustom && !editing && (
           <View style={[styles.switchRow, { marginTop: 14 }]}>
             <View style={{ flex: 1 }}>
               <Text style={{ fontSize: 15, fontWeight: '600', color: colors.text }}>Şablon olarak kaydet</Text>
-              <Text style={styles.sub}>Daha sonra Kaydedilenler'den bulabilirsiniz</Text>
+              <Text style={styles.sub}>Daha sonra Kaydedilenler'den bulabilirsin</Text>
             </View>
-            <Toggle value={saveTemplate} onChange={setSaveTemplate} />
+            <Toggle label="Şablon olarak kaydet" value={saveTemplate} onChange={setSaveTemplate} />
           </View>
         )}
 
@@ -480,7 +481,7 @@ function DayDot({ label, on, onPress, size }: { label: string; on: boolean; onPr
     <Pressable
       onPress={() => { tick(); onPress(); }}
       accessibilityLabel={label}
-      accessibilityState={{ selected: on }}
+      accessibilityRole="button" {...stateProps({ selected: on })}
       style={{
         width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center',
         backgroundColor: on ? colors.sel : colors.inset,

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { stateProps } from '../lib/a11y';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius } from '../theme';
 import Info from './Info';
@@ -48,7 +49,7 @@ export function AskIntakeConsent({ child, busy, onYes, onSkip }: { child: string
         <Pressable onPress={onSkip} disabled={busy} accessibilityRole="button" style={[styles.button, { backgroundColor: colors.card }]}>
           <Text style={[styles.buttonText, { color: colors.text }]}>Atla</Text>
         </Pressable>
-        <Pressable onPress={() => { tap(); onYes(); }} disabled={busy} accessibilityRole="button" accessibilityState={{ busy }} style={[styles.button, { backgroundColor: colors.cta }]}>
+        <Pressable onPress={() => { tap(); onYes(); }} disabled={busy} accessibilityRole="button" {...stateProps({ busy })} style={[styles.button, { backgroundColor: colors.cta }]}>
           {busy ? <ActivityIndicator color={colors.onCta} /> : <Text style={[styles.buttonText, { color: colors.onCta }]}>Onayla</Text>}
         </Pressable>
       </View>

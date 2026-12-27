@@ -1,5 +1,6 @@
 import React, { useCallback, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ActivityIndicator, Alert, Platform } from 'react-native';
+import { stateProps } from './lib/a11y';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, shadow } from './theme';
@@ -81,7 +82,7 @@ function ChildConsent({ visible, name, docs, onDone, onDismiss }: {
           {/* "izleme aracı" = üçüncü taraf reklam/analiz takibi; oyunun aileye raporladığı ilerleme ayrı (hukuk/50 §1.3, 28 Ekim).
               Kısa metin (kullanıcı isteği 28 Ekim 2026); ayrıntı bağlantılı metinlerde. */}
           <Text style={styles.text}>Oyunda reklam, satın alma ve dışarıdan izleme aracı yok. {genitive(name)} ilerlemesini yalnız ailesi, izin verirsen uzmanı görür.</Text>
-          <Pressable onPress={() => setOn(!on)} style={styles.row} accessibilityRole="checkbox" accessibilityState={{ checked: on }}>
+          <Pressable onPress={() => setOn(!on)} style={styles.row} accessibilityRole="checkbox" {...stateProps({ checked: on })}>
             <Ionicons name={on ? 'checkbox' : 'square-outline'} size={20} color={on ? colors.sel : colors.muted} />
             <Text style={[styles.cap, { flex: 1, color: colors.muted, fontSize: 13, lineHeight: 19 }]}>
               Velisi olarak <Text style={styles.link} onPress={() => setDoc('kosullar-gameapp')}>Moyo Oyun Kullanım Koşulları</Text>'nı {name} adına kabul ediyorum.{' '}

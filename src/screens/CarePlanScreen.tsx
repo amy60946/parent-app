@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, Pressable, ScrollView, Alert, StyleSheet, ActivityIndicator } from 'react-native';
+import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import Info from '../components/Info';
@@ -235,12 +236,12 @@ function Module({ m, log, onSave, flat }: { m: CareModule; log?: CareLog; onSave
         <View style={{ gap: 10 }}>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Pressable onPress={() => { tap(); onSave({ moduleId: m.id, practiced: true, difficulty: log?.practiced ? log.difficulty : undefined }); }}
-              style={[styles.btn, flat && styles.onInset, log?.practiced && styles.btnOn]} accessibilityState={{ selected: !!log?.practiced }}>
+              style={[styles.btn, flat && styles.onInset, log?.practiced && styles.btnOn]} accessibilityRole="button" {...stateProps({ selected: !!log?.practiced })}>
               <Ionicons name="checkmark" size={16} color={log?.practiced ? colors.white : colors.ink} />
               <Text style={[styles.btnText, log?.practiced && { color: colors.white }]}>Bugün uyguladım</Text>
             </Pressable>
             <Pressable onPress={() => { if (!log || log.practiced) tick(); onSave({ moduleId: m.id, practiced: false, barrier: log && !log.practiced ? log.barrier : undefined }); }}
-              style={[styles.btn, flat && styles.onInset, log && !log.practiced && styles.btnMuted]} accessibilityState={{ selected: !!log && !log.practiced }}>
+              style={[styles.btn, flat && styles.onInset, log && !log.practiced && styles.btnMuted]} accessibilityRole="button" {...stateProps({ selected: !!log && !log.practiced })}>
               <Text style={[styles.btnText, log && !log.practiced && { color: colors.onSelSoft }]}>Uygulayamadım</Text>
             </Pressable>
           </View>
