@@ -20,7 +20,8 @@ module.exports = ({ akis, git, bekle, esit, dogru, db, metin, yerel }) => {
   for (const [tur, veri, beklenen, not] of TURLER) {
     akis(`bildirim: ${tur}${not ? ` (${not})` : ''}`, async (p) => {
       await git(p, 'Notifications'); await bekle(p, 1000); await p.getByText('Deneme bildirimi').locator('visible=true').last().click(); await bekle(p, 1500); const m = (await metin(p)).replace(/\s+/g, ' ');
-      dogru((await db(p)).notifications.find((n) => n.title === 'Deneme bildirimi').read_at, 'okundu olmalı'); if (beklenen) { dogru(beklenen.test(m), `beklenen ${beklenen}, ekranda: ${m.slice(-300)}`); dogru(!/Deneme bildirimi/.test(m), 'bildirimler kapanmalı'); } else dogru(/Deneme bildirimi/.test(m), 'ekran değişmemeli');
+      const okundu = async () => (await db(p)).notifications.find((n) => n.title === 'Deneme bildirimi').read_at; for (let s = 0; s < 2400 && !(await okundu()); s += 300) await bekle(p, 300);
+      dogru(await okundu(), 'okundu olmalı'); if (beklenen) { dogru(beklenen.test(m), `beklenen ${beklenen}, ekranda: ${m.slice(-300)}`); dogru(!/Deneme bildirimi/.test(m), 'bildirimler kapanmalı'); } else dogru(/Deneme bildirimi/.test(m), 'ekran değişmemeli');
     }, { veri: `d.notifications.push({ id: 987654, user_id: 'demo-user', app: 'parent', family_id: 'demo-family', kind: '${tur}', title: 'Deneme bildirimi', body: 'Deneme', data: ${JSON.stringify(veri)}, read_at: null, created_at: new Date().toISOString() })` });
   }
 };

@@ -115,15 +115,8 @@ module.exports = ({ akis, yerel, git, bas, yaz, yazGonder, bekle, esit, dogru, g
   });
   // Kişisel öneriler (lib/recommend.ts): hedeflerden en çok üç adım; seçilen adım listedeki gibi eklenir
   akis('öneri: yanıtlardan adım önerisi', async (p) => {
-    const kur = () => p.evaluate(() => {
-      const k = Object.keys(localStorage).find((x) => { try { return !!JSON.parse(localStorage.getItem(x)).profiles; } catch { return false; } });
-      const d = JSON.parse(localStorage.getItem(k)); const c = d.children.find((x) => x.family_id === 'demo-family');
-      const a = (q, v) => ({ id: q, user_id: d.sessions.parent.user.id, family_id: 'demo-family', child_id: c.id, question_key: q, answer: v, version: 'v1', updated_at: new Date().toISOString() });
-      d.intake_answers = [a('child_goals', ['bedtime'])]; localStorage.setItem(k, JSON.stringify(d));
-      return c.name;
-    });
-    const cocuk = await kur(); await p.reload(); await bekle(p, 2500); await git(p, 'CreateTask'); await bekle(p, 1500); await gorunur(p, new RegExp(`${cocuk} için öneriler`), 'öneri başlığı');
+    const cocuk = (await db(p)).children.find((x) => x.family_id === 'demo-family').name; await git(p, 'CreateTask'); await bekle(p, 1500); await gorunur(p, new RegExp(`${cocuk} için öneriler`), 'öneri başlığı');
     const once = (await db(p)).tasks.length; await bas(p, /Yatmadan 20 dakika.*Hedefin/, { ms: 600 }); await bas(p, /Devam · 1 adım/, { ms: 1200 }); await bas(p, /Adımı ekle|Ekle/, { ms: 1500 });
     esit((await db(p)).tasks.length, once + 1, 'eklenen adım');
-  });
+  }, { veri: `const c = d.children.find((x) => x.family_id === 'demo-family'); d.intake_answers = [{ id: 'child_goals', user_id: d.sessions.parent.user.id, family_id: 'demo-family', child_id: c.id, question_key: 'child_goals', answer: ['bedtime'], version: 'v1', updated_at: new Date().toISOString() }];` });
 };
