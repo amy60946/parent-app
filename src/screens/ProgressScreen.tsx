@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { ScrollView } from '../components/PageScroll';
 import NotificationBell from '../components/NotificationBell';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -9,19 +10,15 @@ import { Avatar, Card } from '../components/ui';
 import { useStore, taskOccursOn, completionKey } from '../store';
 import { DAY_SHORT, addDays, toISO, startOfWeek, formatTR } from '../dates';
 import { genitive } from '../lib/tr';
-import ParentLessons from '../components/ParentLessons';
 import { useFocusEffect } from '@react-navigation/native';
 import { ReportRow, familyReports } from '../lib/reports';
 import { reportDate, reportPeriod } from './ReportScreen';
-import { useFlag } from '../clientConfig';
-import { PARENT_TRAINING_FLAG } from '../lib/trainings';
 import { useTabBarScroll } from '../lib/tabBarScroll';
 import { countsForWeek, stepA11y, supportText, weekCompare, weekHeadline } from '../lib/progressText';
 import { tick } from '../lib/haptics';
 import { track } from '../lib/track';
 
-// Gelişim: çocuklar + aile üyesi "Ben" (ebeveyn eğitimi; ortak akislar.md 22, kullanıcı kararları 5 Kasım 2026)
-// Çocuğun görünümü "A · haftanın tek cümlesi" (bug fixings "Moyo Ebeveyn 6", kullanıcı kararı 1 Aralık 2026): bir cümle +
+// Gelişim: çocuğun görünümü "A · haftanın tek cümlesi" (bug fixings "Moyo Ebeveyn 6", kullanıcı kararı 1 Aralık 2026): bir cümle +
 // önceki haftayla kıyas + günler, "İyi gidenler", "Desteğe ihtiyacı olan", "Sıradaki adım". Dört grafik (bugün kutuları, seri,
 // 6 haftalık çubuk, 4 haftalık alışkanlık çubukları) kalktı. Benchmark: Greenlight / Homey (cümle ve sayı), Apple Trends
 // (kendi geçmişinle kıyas), S'moresUp (haftalık değişim); kırmızı ve "başarısız" dili yok, kıyas yalnız ailenin kendi geçmişiyle.
@@ -43,17 +40,14 @@ function DayPie({ ratio, size = 30, faded }: { ratio: number; size?: number; fad
 }
 
 export default function ProgressScreen({ navigation, route }: any) {
-  const { children, tasks, completions, parent } = useStore();
-  const lessonsOn = useFlag(PARENT_TRAINING_FLAG); // kapalıyken "Ben" seçeneği ve dersler görünmez (23 Kasım 2026)
-  const [childId, setChildId] = useState<string | undefined>(children[0]?.id ?? (lessonsOn ? 'me' : undefined));
+  const { children, tasks, completions } = useStore();
+  const [childId, setChildId] = useState<string | undefined>(children[0]?.id);
   const bar = useTabBarScroll(); // yüzen sekme çubuğu
-  // Bildirimden (lesson_assigned) ya da Bugün'den gelince Ben seçili açılır
-  useEffect(() => { if (route?.params?.who === 'me') { if (lessonsOn) setChildId('me'); navigation.setParams({ who: undefined }); } }, [route?.params?.who, navigation, lessonsOn]);
-  const me = lessonsOn && (childId === 'me' || children.length === 0);
-  const child = me ? undefined : children.find((c) => c.id === childId) ?? children[0];
+  const child = children.find((c) => c.id === childId) ?? children[0];
   // Uzmandan gelen raporlar, yalnız bu çocuğun (arşiv Gelişim'de; kullanıcı kararı 23 Kasım 2026). İşlev yoksa bölüm görünmez.
   const [reports, setReports] = useState<ReportRow[] | null>(null);
   const childKey = child?.id;
+  useEffect(() => setReports(null), [childKey]); // çocuk değişince önceki çocuğun raporları görünmesin
   useFocusEffect(useCallback(() => {
     if (!childKey) { setReports(null); return; }
     let live = true;
@@ -72,10 +66,10 @@ export default function ProgressScreen({ navigation, route }: any) {
   };
 
   const stat = (iso: string) => {
-    if (!child) return { total: 0, done: 0 };
+    if (!child) return { total: 0, done: 0, waiting: 0 };
     const scheduled = tasks.filter((t) => taskOccursOn(t, iso) && t.assignments.some((a) => a.childId === child.id));
-    const done = scheduled.filter((t) => completions[completionKey(t.id, child.id, iso)] === 'approved').length;
-    return { total: scheduled.length, done };
+    const st = (s: string) => scheduled.filter((t) => completions[completionKey(t.id, child.id, iso)] === s).length;
+    return { total: scheduled.length, done: st('approved'), waiting: st('pending') };
   };
 
   const data = useMemo(() => {
@@ -121,6 +115,7 @@ export default function ProgressScreen({ navigation, route }: any) {
   }, [tasks, completions, child?.id, week, todayIso]);
 
   const weekName = week === 0 ? 'bu hafta' : week === -1 ? 'geçen hafta' : `${formatTR(toISO(data.base))} haftası`;
+  const waiting = data.days.reduce((n, x) => n + (x.future ? 0 : x.waiting), 0);
   const compare = weekCompare(week, data.now, data.prev);
   const next = !child || week !== 0 ? null
     : data.pending > 0 ? { text: `${data.pending} adım onayını bekliyor.`, cta: 'İncele', go: () => navigation.navigate('Review', { childId: child.id }) }
@@ -135,9 +130,9 @@ export default function ProgressScreen({ navigation, route }: any) {
       <View style={{ alignItems: 'flex-end', paddingHorizontal: 20, paddingTop: 4 }}>
         <NotificationBell />
       </View>
-      <ScrollView {...bar.scrollProps} contentContainerStyle={{ padding: 20, paddingBottom: bar.contentInsetBottom, gap: 16 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" {...bar.scrollProps} contentContainerStyle={{ padding: 20, paddingBottom: bar.contentInsetBottom, gap: 16 }}>
         {/* Davranış kayıtları arşivi (yeni kayıt: Görevler'de + düğmesine basılı tut) */}
-        <Pressable style={styles.abcList} onPress={() => navigation.navigate('Abc')} accessibilityLabel="Davranış kayıtları">
+        <Pressable accessibilityRole="button" style={styles.abcList} onPress={() => navigation.navigate('Abc')} accessibilityLabel="Davranış kayıtları">
           <Ionicons name="document-text-outline" size={18} color={colors.ink} />
           <Text style={{ flex: 1, color: colors.text, fontSize: 14, fontWeight: '600' }}>Davranış kayıtları</Text>
           <Ionicons name="chevron-forward" size={16} color={colors.faint} />
@@ -147,33 +142,23 @@ export default function ProgressScreen({ navigation, route }: any) {
           {children.map((c) => (
             <Pressable key={c.id} onPress={() => { if (c.id !== child?.id) tick(); setChildId(c.id); }} style={{ alignItems: 'center', gap: 4 }}
               accessibilityRole="button" accessibilityLabel={`${c.name} gelişimi`}>
-              <View style={{ opacity: c.id === child?.id ? 1 : 0.55 }}><Avatar id={c.avatar} size={48} ring={c.id === child?.id} /></View>
+              <View style={{ opacity: c.id === child?.id ? 1 : 0.8 }}><Avatar id={c.avatar} size={48} ring={c.id === child?.id} /></View>
               <Text style={{ fontSize: 11, color: colors.text, fontWeight: '600' }}>{c.name}</Text>
             </Pressable>
           ))}
-          {lessonsOn && <Pressable onPress={() => { if (!me) tick(); setChildId('me'); }} style={{ alignItems: 'center', gap: 4 }}
-            accessibilityRole="button" accessibilityLabel="Ben: senin gelişimin">
-            <View style={{ opacity: me ? 1 : 0.55 }}><Avatar id={parent.avatar} size={48} ring={me} /></View>
-            <Text style={{ fontSize: 11, color: colors.text, fontWeight: '600' }}>Ben</Text>
-          </Pressable>}
         </View>
 
-        {me ? (
-          <>
-            <Text style={styles.title}>Senin gelişimin</Text>
-            <ParentLessons navigation={navigation} />
-          </>
-        ) : !child ? (
+        {!child ? (
           <Text style={[styles.title, { fontSize: 15, fontWeight: '500' }]}>Çocuğunu eklediğinde gelişimini burada görürsün.</Text>
         ) : (
         <>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Text style={[styles.title, { flex: 1 }]}>{genitive(child.name)} haftası</Text>
-          <Pressable onPress={() => moveWeek(-1)} disabled={week <= -WEEKS_BACK} hitSlop={8}
+          <Pressable needsOffscreenAlphaCompositing onPress={() => moveWeek(-1)} disabled={week <= -WEEKS_BACK} hitSlop={8}
             style={[styles.weekBtn, week <= -WEEKS_BACK && { opacity: 0.35 }]} accessibilityRole="button" accessibilityLabel="Önceki hafta">
             <Ionicons name="chevron-back" size={18} color={colors.ink} />
           </Pressable>
-          <Pressable onPress={() => moveWeek(1)} disabled={week >= 0} hitSlop={8}
+          <Pressable needsOffscreenAlphaCompositing onPress={() => moveWeek(1)} disabled={week >= 0} hitSlop={8}
             style={[styles.weekBtn, week >= 0 && { opacity: 0.35 }]} accessibilityRole="button" accessibilityLabel="Sonraki hafta">
             <Ionicons name="chevron-forward" size={18} color={colors.ink} />
           </Pressable>
@@ -199,6 +184,13 @@ export default function ProgressScreen({ navigation, route }: any) {
             ))}
           </View>
           {data.now.total > 0 && <Text style={styles.dayKey}>Günlerin altında: tamamlanan / planlanan adım</Text>}
+          {/* Bugün sekmesi onay bekleyen adımı da sayar, burası yalnız onaylananı: farkın nedeni açıkça yazılır */}
+          {waiting > 0 && (
+            <Pressable onPress={() => navigation.navigate('Review', { childId: child.id })} hitSlop={8} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <Text style={[styles.dayKey, { color: colors.text, fontWeight: '600' }]}>{waiting} adım onayını bekliyor; onaylayınca burada sayılır.</Text>
+              <Ionicons name="chevron-forward" size={12} color={colors.text} />
+            </Pressable>
+          )}
         </Card>
 
         {data.good.length > 0 && (
@@ -273,7 +265,6 @@ export default function ProgressScreen({ navigation, route }: any) {
 }
 
 const styles = StyleSheet.create({
-  abcMain: { flex: 1, flexDirection: 'row', gap: 8, height: 50, borderRadius: radius.pill, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   abcList: { flexDirection: 'row', gap: 10, height: 48, paddingHorizontal: 16, borderRadius: radius.md, backgroundColor: colors.card, alignItems: 'center', ...glass.card },
   safe: { flex: 1 },
   title: { fontSize: 17, fontWeight: '700', color: colors.text },
@@ -294,7 +285,6 @@ const styles = StyleSheet.create({
   nextText: { fontSize: 15, lineHeight: 21, color: colors.text },
   nextBtn: { alignSelf: 'flex-start', height: 44, paddingHorizontal: 18, borderRadius: radius.pill, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   nextBtnText: { fontSize: 15, fontWeight: '700', color: colors.onInk },
-  big: { fontSize: 18, fontWeight: '700', color: colors.text },
   dayKey: { fontSize: 12, color: colors.muted, textAlign: 'center' },
   cap: { fontSize: 11, color: colors.muted, marginTop: 2 },
   h: { fontSize: 13, fontWeight: '600', color: colors.text },

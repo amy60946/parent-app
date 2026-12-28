@@ -1,5 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { View, Text, FlatList, Pressable, StyleSheet, useWindowDimensions, ScrollView, Alert, Animated, Easing } from 'react-native';
+import { AccessibilityInfo, Alert, Animated, Easing, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { FlatList, ScrollView, usePageScroll } from '../components/PageScroll';
+import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
@@ -14,7 +16,6 @@ import { SuggestionCounts, countSuggestions, onSuggestionsChange, pendingSuggest
 import NotificationBell from '../components/NotificationBell';
 import { TaskDayPart, dayPartLabel, taskDayPartOf } from '../data/dayParts';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useBilling } from '../billing';
 import { familyAge, usePlan } from '../lib/plan';
 import { useParentTasks, doneKey, ParentAssign, Member } from '../parentTasks';
 import { difficultyMeta } from '../theme';
@@ -25,6 +26,7 @@ import { declineReasonText, useDeclineReasons } from '../lib/declineReasons';
 import { useReduceMotion } from '../lib/motion';
 import { useToday } from '../lib/useToday';
 import { followDay } from '../lib/dayClock';
+import { rowProps } from '../components/RowTarget';
 
 const HINT_KEY = 'hint-plus-longpress-v2';
 const NEW_REWARD_KEY = 'hint-reward-new';
@@ -67,10 +69,9 @@ export default function TasksScreen({ navigation, route }: any) {
     if (before !== today) setSelected((s) => followDay(s, before, today));
   }, [today]);
   // Oyunda "Yapamam" denen adımın nedeni (yalnız seçili günde "Yapamadı" varken okunur)
-  const declined = useMemo(() => declinedCount(completions, selected), [completions, selected]);
-  const reasons = useDeclineReasons(familyId, selected, declined > 0, completions);
+  const declinedAny = useMemo(() => declinedCount(completions, selected) > 0, [completions, selected]);
+  const reasons = useDeclineReasons(familyId, selected, declinedAny, completions);
   const [declinedOnly, setDeclinedOnly] = useState(false);
-  const showDeclined = declinedOnly && declined > 0;
   const [childFilter, setChildFilter] = useState<string | 'all'>('all');
   // Ben › Bugünün ilerlemesi / Senin görevlerin: kişi ve gün süzgeciyle açılır ('me' = ebeveynin kendisi)
   // reset: yeni adım eklendi (TaskDetails): o gün süzgeçsiz açılır, yeni adım kişi ya da günün bölümü süzgecinde gizli kalmaz
@@ -95,7 +96,6 @@ export default function TasksScreen({ navigation, route }: any) {
   }, []);
   const seenHint = () => { setHint(false); AsyncStorage.setItem(HINT_KEY, '1').catch(() => {}); };
   const seenNewReward = () => { setNewReward(false); AsyncStorage.setItem(NEW_REWARD_KEY, '1').catch(() => {}); };
-  const { allow } = useBilling();
   const go = (screen: string, params?: object) => { setDial(null); navigation.navigate(screen, params); };
   const listRef = useRef<FlatList>(null);
 
@@ -138,19 +138,22 @@ export default function TasksScreen({ navigation, route }: any) {
   // Günün bölümü olmayan adım yoksa o süzgeç görünmez (kullanıcı kararı 7 Aralık 2026); böyle bir adım eklenince kendiliğinden gelir
   const hasAnyPart = useMemo(() => dayAll.some((x) => !partOf(x.task)), [dayAll]);
   React.useEffect(() => { if (part === 'any' && !hasAnyPart) setPart('all'); }, [part, hasAnyPart]);
-  const dayTasks = useMemo<DayItem[]>(() => {
-    const items = dayAll.filter((x) => part === 'all' || (part === 'any' ? !partOf(x.task) : partOf(x.task) === part));
-    if (!showDeclined) return items;
-    return items.map(({ task, assigns }) => ({
-      task, parents: [],
-      assigns: assigns.filter((a) => completions[completionKey(task.id, a.childId, selected)] === 'declined'),
-    })).filter((x) => x.assigns.length > 0);
-  }, [dayAll, part, showDeclined, completions, selected]);
+  const partTasks = useMemo<DayItem[]>(() =>
+    dayAll.filter((x) => part === 'all' || (part === 'any' ? !partOf(x.task) : partOf(x.task) === part)), [dayAll, part]);
+  // "Yapılamayan": sayı da liste de aynı süzgeçlerden geçer (kişi ve günün bölümü); sayıp listede göstermemek olmaz
+  const declinedTasks = useMemo<DayItem[]>(() => partTasks.map(({ task, assigns }) => ({
+    task, parents: [],
+    assigns: assigns.filter((a) => completions[completionKey(task.id, a.childId, selected)] === 'declined'),
+  })).filter((x) => x.assigns.length > 0), [partTasks, completions, selected]);
+  const declined = declinedTasks.reduce((n, x) => n + x.assigns.length, 0);
+  const showDeclined = declinedOnly && declined > 0;
+  const dayTasks = showDeclined ? declinedTasks : partTasks;
 
   // Üst süzgeçler (hafta şeridi, günün bölümü, kişi) kaydırınca gizlenir, yukarı kaydırınca geri gelir (kullanıcı isteği 3 Kasım 2026;
   // "quick return" deseni). Süzgeçler listenin üstünde ayrı katmanda durur, liste aynı yükseklikte boşlukla başlar: gizlenip
   // açılmak listeyi yeniden ölçtürmez, hareket yerel sürücüde akar. Başlık hep görünür; gizliyken seçili gün başlıkta yazar.
   const [filtersH, setFiltersH] = useState(0);
+  const page = usePageScroll({ flex: 1 }, { paddingHorizontal: 20, paddingTop: filtersH + 4, paddingBottom: bar.contentInsetBottom + 80 });
   const [collapsed, setCollapsed] = useState(false);
   const shift = useRef(new Animated.Value(0)).current; // 0 açık, 1 gizli
   const lastY = useRef(0);
@@ -188,6 +191,16 @@ export default function TasksScreen({ navigation, route }: any) {
     );
   };
 
+  // Sürükleyemeyen için: ekran okuyucunun eylem listesinden, web'de ok tuşlarıyla bir sıra yukarı / aşağı
+  const move = (id: string, by: -1 | 1) => {
+    const ids = dayTasks.map((x) => x.task.id);
+    const i = ids.indexOf(id), j = i + by;
+    if (i < 0 || j < 0 || j >= ids.length) return;
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+    tick();
+    reorderTasks(ids);
+    AccessibilityInfo.announceForAccessibility(`${j + 1}. sıraya taşındı`);
+  };
   const renderItem = ({ item, drag, isActive }: RenderItemParams<DayItem>) => (
     <ScaleDecorator activeScale={1.03}>
       <TaskRow
@@ -202,6 +215,7 @@ export default function TasksScreen({ navigation, route }: any) {
         onDone={(on) => pt.markDone(item.task.id, selected, on)}
         active={isActive}
         onDrag={drag}
+        onMove={(by) => move(item.task.id, by)}
         onEdit={() => edit(item.task)}
         onDelete={(close) => confirmDelete(item.task, close)}
       />
@@ -218,7 +232,7 @@ export default function TasksScreen({ navigation, route }: any) {
         <NotificationBell />
       </View>
       {!!suggestedText && (
-        <Pressable onPress={() => navigation.navigate('Uzmanım')} style={styles.suggest} accessibilityLabel="Uzman önerilerini gör">
+        <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Uzmanım')} style={styles.suggest} accessibilityLabel="Uzman önerilerini gör">
           <Ionicons name="briefcase-outline" size={16} color={colors.ink} />
           <Text style={{ flex: 1, fontSize: 13, color: colors.text, fontWeight: '600' }}>Uzmanından {suggestedText}</Text>
           <Ionicons name="chevron-forward" size={14} color={colors.link} />
@@ -232,7 +246,7 @@ export default function TasksScreen({ navigation, route }: any) {
         style={[styles.filters, {
           transform: [{ translateY: shift.interpolate({ inputRange: [0, 1], outputRange: [0, -Math.max(filtersH, 1)] }) }],
         }]}>
-      <FlatList
+      <FlatList keyboardShouldPersistTaps="handled"
         ref={listRef}
         data={weeks}
         horizontal
@@ -250,7 +264,7 @@ export default function TasksScreen({ navigation, route }: any) {
               const isSel = iso === selected;
               const isToday = iso === today;
               return (
-                <Pressable key={iso} style={styles.dayCell} onPress={() => { if (selected !== iso) { tick(); setDeclinedOnly(false); setSelected(iso); } }}>
+                <Pressable accessibilityRole="button" accessibilityLabel={`${formatTR(iso)}${isToday ? ', bugün' : ''}`} {...stateProps({ selected: isSel })} key={iso} style={styles.dayCell} onPress={() => { if (selected !== iso) { tick(); setDeclinedOnly(false); setSelected(iso); } }}>
                   <Text style={styles.dayName}>{DAY_SHORT[i]}</Text>
                   <View
                     style={[
@@ -274,10 +288,10 @@ export default function TasksScreen({ navigation, route }: any) {
       <View style={styles.parts}>
         {(['all', 'morning', 'noon', 'evening', 'any'] as PartFilter[]).filter((p) => p !== 'any' || hasAnyPart).map((p) => {
           const on = part === p;
-          const label = p === 'all' ? 'Tümü' : p === 'any' ? 'Serbest' : dayPartLabel[p];
+          const label = p === 'all' ? 'Tüm gün' : p === 'any' ? 'Serbest' : dayPartLabel[p];
           return (
             <Pressable key={p} onPress={() => { if (!on) tick(); setPart(p); }} style={[styles.part, on && styles.partOn]}
-              accessibilityRole="button" accessibilityState={{ selected: on }}>
+              accessibilityRole="button" {...stateProps({ selected: on })}>
               <Text numberOfLines={1} style={{ fontSize: 12, fontWeight: '600', color: on ? colors.text : colors.muted }}>{label}</Text>
             </Pressable>
           );
@@ -285,8 +299,8 @@ export default function TasksScreen({ navigation, route }: any) {
       </View>
 
       <View style={{ height: 50, justifyContent: 'center', marginTop: 4 }}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, gap: 8, alignItems: 'center' }}>
-          <Chip label="Tümü" active={childFilter === 'all'} onPress={() => setChildFilter('all')} />
+        <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, gap: 8, alignItems: 'center' }}>
+          <Chip label="Herkes" active={childFilter === 'all'} onPress={() => setChildFilter('all')} />
           {/* Aile üyesi (ben) önce, çocuklar ardından (geri bildirim 28 Ekim) */}
           {showMe && <Chip label="Ben" avatar={parent.avatar} active={childFilter === 'me'} onPress={() => setChildFilter('me')} />}
           {children.map((c) => (
@@ -296,7 +310,7 @@ export default function TasksScreen({ navigation, route }: any) {
       </View>
       {declined > 0 && (
         <View style={{ flexDirection: 'row', paddingHorizontal: 20, gap: 8, paddingVertical: 4 }}>
-          <Chip label="Tümü" active={!showDeclined} onPress={() => setDeclinedOnly(false)} />
+          <Chip label="Tüm adımlar" active={!showDeclined} onPress={() => setDeclinedOnly(false)} />
           <Chip label={`Yapılamayan (${declined})`} active={showDeclined} onPress={() => setDeclinedOnly(true)} />
         </View>
       )}
@@ -308,17 +322,26 @@ export default function TasksScreen({ navigation, route }: any) {
         renderItem={renderItem}
         onDragEnd={({ data }) => reorderTasks(data.map((x) => x.task.id))}
         activationDistance={12}
-        containerStyle={{ flex: 1 }}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: filtersH + 4, paddingBottom: bar.contentInsetBottom + 80 }}
+        containerStyle={page.style}
+        contentContainerStyle={page.contentContainerStyle}
         onScrollOffsetChange={onListScroll}
         scrollEventThrottle={16}
         ListHeaderComponent={
           dayTasks.length > 0 ? (
+            <View>
             <View style={styles.hint}>
               <Ionicons name="reorder-three" size={16} color={colors.muted} />
               <Text style={styles.hintText}>Sıralamak için basılı tut ve sürükle</Text>
               <Ionicons name="arrow-back" size={13} color={colors.muted} style={{ marginLeft: 8 }} />
               <Text style={styles.hintText}>Silmek için sola kaydır</Text>
+            </View>
+            {/* İlk seferde: listenin içinde durur, adım kartlarının üstünü örtmez */}
+            {hint && !dial && (
+              <Pressable accessibilityRole="button" style={styles.hintBubble} onPress={seenHint} accessibilityLabel="Ödül ve davranış kaydı için artı düğmesini basılı tut. İpucunu kapat">
+                <Text style={{ flex: 1, fontSize: 12, color: colors.text }}>Ödül ve davranış kaydı için + düğmesini basılı tut</Text>
+                <Ionicons name="close" size={14} color={colors.muted} />
+              </Pressable>
+            )}
             </View>
           ) : undefined
         }
@@ -336,7 +359,7 @@ export default function TasksScreen({ navigation, route }: any) {
               <Text style={{ fontSize: 16, fontWeight: '700', color: colors.text }}>Bir rutinle başla</Text>
               <Text style={{ fontSize: 13, color: colors.muted }}>Birkaç adımı tek seferde ekle, sonra dilediğin gibi düzenle.</Text>
               {plan.routines.slice(0, 3).map((r) => (
-                <Pressable key={r.id} onPress={() => { if (allow('task')) navigation.navigate('Routine', { id: r.id }); }}
+                <Pressable key={r.id} onPress={() => navigation.navigate('Routine', { id: r.id, date: selected })}
                   style={[styles.starterRow, { backgroundColor: colors.inset }]} accessibilityRole="button">
                   <Ionicons name={r.icon} size={20} color={colors.ink} />
                   <Text style={{ flex: 1, fontSize: 14, fontWeight: '600', color: colors.text }}>{r.title}</Text>
@@ -355,36 +378,31 @@ export default function TasksScreen({ navigation, route }: any) {
       />
       </View>
 
-      {dial && <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg, opacity: 0.7 }]} onPress={() => setDial(null)} accessibilityLabel="Kapat" />}
+      {dial && <Pressable accessibilityRole="button" style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg, opacity: 0.7 }]} onPress={() => setDial(null)} accessibilityLabel="Kapat" />}
       {dial === 'menu' && (
         <View style={[styles.dial, { bottom: bar.barSpace + 88 }]}>
           {newReward && (
-            <Pressable onPress={seenNewReward} style={styles.newTip} accessibilityLabel="İpucunu kapat">
+            <Pressable accessibilityRole="button" onPress={seenNewReward} style={styles.newTip} accessibilityLabel="İpucunu kapat">
               <Text style={{ fontSize: 12, fontWeight: '700', color: colors.onInk }}>Yeni: Ödüller</Text>
               <Text style={{ fontSize: 12, color: colors.onInk, opacity: 0.8 }}>Adımlardan Güneş Taşı kazanılır; ödülü sen belirlersin.</Text>
             </Pressable>
           )}
-          <Pressable style={styles.dialItem} accessibilityLabel="Ödüller ve Güneş Taşı"
+          <Pressable accessibilityRole="button" style={styles.dialItem} accessibilityLabel="Ödüller ve Güneş Taşı"
             onPress={() => { seenNewReward(); go('Rewards', childFilter !== 'all' ? { childId: childFilter } : undefined); }}>
             <Text style={styles.dialLabel}>Ödül</Text>
             <View style={styles.dialIcon}><Ionicons name="gift-outline" size={20} color={colors.ink} /></View>
           </Pressable>
-          <Pressable style={styles.dialItem} accessibilityLabel="Davranış kaydı ekle"
+          <Pressable accessibilityRole="button" style={styles.dialItem} accessibilityLabel="Davranış kaydı ekle"
             onPress={() => go('Abc', { new: true })}>
             <Text style={styles.dialLabel}>Davranış kaydı</Text>
             <View style={styles.dialIcon}><Ionicons name="document-text-outline" size={20} color={colors.ink} /></View>
           </Pressable>
         </View>
       )}
-      {hint && !dial && (
-        <Pressable style={[styles.hintBubble, { bottom: bar.barSpace + 28 }]} onPress={seenHint} accessibilityLabel="İpucunu kapat">
-          <Text style={{ fontSize: 12, color: colors.onInk }}>Ödül ve davranış kaydı için + düğmesini basılı tut</Text>
-        </Pressable>
-      )}
-      <Pressable
+      <Pressable accessibilityRole="button"
         style={[styles.fab, { bottom: bar.barSpace + 16 }]}
         accessibilityLabel="Rutin ekle. Ödül ve davranış kaydı için basılı tut."
-        onPress={() => { if (dial) setDial(null); else if (allow('task')) { tap(); navigation.navigate('CreateTask', { date: selected }); } }}
+        onPress={() => { if (dial) setDial(null); else { tap(); navigation.navigate('CreateTask', { date: selected }); } }}
         onLongPress={() => { setDial('menu'); seenHint(); }}
         delayLongPress={350}
       >
@@ -402,11 +420,20 @@ const statusMeta: Record<CompletionStatus, { label: string; bg: string; fg: stri
   retry: { label: 'Tekrar denesin', bg: colors.medium.bg, fg: colors.medium.fg, icon: 'refresh' },
 };
 
-function TaskRow({ item, date, kids, completions, reasons, members, me, done, onDone, active, onDrag, onEdit, onDelete }: {
+// Web: tutamaç odaktayken yukarı / aşağı ok (react-native-web ekran okuyucu eylemlerini bilmez)
+const arrowKeys = (onMove: (by: -1 | 1) => void): object => (Platform.OS !== 'web' ? {} : {
+  onKeyDown: (e: { key: string; preventDefault: () => void }) => {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    e.preventDefault();
+    onMove(e.key === 'ArrowUp' ? -1 : 1);
+  },
+});
+
+function TaskRow({ item, date, kids, completions, reasons, members, me, done, onDone, active, onDrag, onMove, onEdit, onDelete }: {
   item: DayItem; date: string; kids: ReturnType<typeof useStore>['children'];
   completions: ReturnType<typeof useStore>['completions']; reasons: Record<string, string>; members: Member[]; me: string | null;
   done: Record<string, true>; onDone: (on: boolean) => void; active: boolean;
-  onDrag: () => void; onEdit: () => void; onDelete: (close: () => void) => void;
+  onDrag: () => void; onMove: (by: -1 | 1) => void; onEdit: () => void; onDelete: (close: () => void) => void;
 }) {
   const swipe = useRef<SwipeableMethods>(null);
   const t = item.task;
@@ -440,9 +467,9 @@ function TaskRow({ item, date, kids, completions, reasons, members, me, done, on
         overshootRight={false}
         enabled={!active}
         renderRightActions={() => (
-          <Pressable
+          <Pressable accessibilityRole="button"
             onPress={() => onDelete(() => swipe.current?.close())}
-            accessibilityLabel="Adımı sil"
+            accessibilityLabel={`Adımı sil: ${t.title}`}
             style={styles.deleteAction}
           >
             <Ionicons name="trash-outline" size={22} color={colors.white} />
@@ -451,13 +478,16 @@ function TaskRow({ item, date, kids, completions, reasons, members, me, done, on
         )}
       >
         {/* Satıra dokunmak düzenleme açmaz (kaydırırken yanlışlıkla açılıyordu); yalnız düzenle tuşu açar */}
-        <Pressable
+        <Pressable {...rowProps}
           onLongPress={onDrag}
           delayLongPress={250}
           disabled={active}
           style={[styles.row, active && styles.rowActive]}
         >
-          <Pressable onPressIn={onDrag} hitSlop={10} accessibilityLabel="Sırayı değiştirmek için sürükle" style={styles.handle}>
+          <Pressable accessibilityRole="button" onPressIn={onDrag} hitSlop={10}
+            accessibilityActions={[{ name: 'yukari', label: 'Yukarı taşı' }, { name: 'asagi', label: 'Aşağı taşı' }]}
+            onAccessibilityAction={(e) => onMove(e.nativeEvent.actionName === 'yukari' ? -1 : 1)}
+            {...arrowKeys(onMove)} accessibilityLabel={`Sırayı değiştirmek için sürükle: ${t.title}`} style={styles.handle}>
             <Ionicons name="reorder-three" size={24} color={colors.faint} />
           </Pressable>
           <View style={{ flex: 1 }}>
@@ -495,14 +525,14 @@ function TaskRow({ item, date, kids, completions, reasons, members, me, done, on
             ))}
           </View>
           {myPart && (
-            <Pressable onPress={() => { if (markable) { tap(); onDone(!myDone); } }} disabled={!markable} hitSlop={8}
-              accessibilityRole="checkbox" accessibilityState={{ checked: myDone, disabled: !markable }}
-              accessibilityLabel={myDone ? 'Yaptım işaretini kaldır' : 'Yaptım'}
+            <Pressable needsOffscreenAlphaCompositing onPress={() => { if (markable) { tap(); onDone(!myDone); } }} disabled={!markable} hitSlop={8}
+              accessibilityRole="checkbox" {...stateProps({ checked: myDone, disabled: !markable })}
+              accessibilityLabel={`${myDone ? 'Yaptım işaretini kaldır' : 'Yaptım'}: ${t.title}`}
               style={[styles.myDone, myDone && styles.myDoneOn, !markable && { opacity: 0.35 }]}>
               <Ionicons name="checkmark" size={18} color={myDone ? colors.white : colors.faint} />
             </Pressable>
           )}
-          <Pressable onPress={onEdit} hitSlop={8} accessibilityLabel="Adımı düzenle" style={styles.editBtn}>
+          <Pressable accessibilityRole="button" onPress={onEdit} hitSlop={8} accessibilityLabel={`Adımı düzenle: ${t.title}`} style={styles.editBtn}>
             <Ionicons name="create-outline" size={18} color={colors.ink} />
           </Pressable>
         </Pressable>
@@ -528,7 +558,7 @@ const addDaysISO = (iso: string, n: number) => toISO(addDays(fromISO(iso), n));
 
 function Chip({ label, active, onPress, avatar }: { label: string; active: boolean; onPress: () => void; avatar?: string }) {
   return (
-    <Pressable onPress={() => { if (!active) tick(); onPress(); }} style={[styles.chip, active && { backgroundColor: colors.sel }]}>
+    <Pressable accessibilityRole="button" {...stateProps({ selected: active })} onPress={() => { if (!active) tick(); onPress(); }} style={[styles.chip, active && { backgroundColor: colors.sel }]}>
       {avatar && <Avatar id={avatar} size={20} />}
       <Text style={{ fontSize: 13, fontWeight: '600', color: active ? colors.onSel : colors.text }}>{label}</Text>
     </Pressable>
@@ -546,8 +576,6 @@ forYou: { fontSize: 11, fontWeight: '700', color: colors.text, backgroundColor: 
   parts: { flexDirection: 'row', marginHorizontal: 20, marginTop: 10, padding: 3, borderRadius: radius.pill, backgroundColor: colors.inset },
   part: { flex: 1, height: 38, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   partOn: { backgroundColor: colors.raised },
-  badge: { position: 'absolute', top: -6, right: -8, minWidth: 16, height: 16, borderRadius: 8, paddingHorizontal: 3, backgroundColor: colors.badge, alignItems: 'center', justifyContent: 'center' },
-  badgeText: { fontSize: 10, fontWeight: '800', color: colors.onBadge },
   title: { fontSize: 17, fontWeight: '700', color: colors.text },
   month: { fontSize: 13, color: colors.muted, marginTop: 2 },
   dayCell: { flex: 1, alignItems: 'center', gap: 6 },
@@ -577,7 +605,7 @@ forYou: { fontSize: 11, fontWeight: '700', color: colors.text, backgroundColor: 
     ...shadow.float, elevation: 5,
   },
   newTip: { maxWidth: 250, gap: 2, padding: 12, borderRadius: radius.md, backgroundColor: colors.ink, marginRight: 6 },
-  hintBubble: { position: 'absolute', right: 90, bottom: 36, maxWidth: 220, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.md, backgroundColor: colors.ink },
+  hintBubble: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.md, backgroundColor: colors.inset },
   fab: {
     position: 'absolute', right: 20, bottom: 24, width: 60, height: 60, borderRadius: 30,
     backgroundColor: colors.cta, alignItems: 'center', justifyContent: 'center',

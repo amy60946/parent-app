@@ -1,5 +1,5 @@
 // Mağaza görüntüleri için deneme verisini sadeleştirir (yalnız tarayıcı deposu; uygulama kodu değişmez)
-module.exports.prep = async (p, { clinic = false } = {}) => {
+module.exports.prep = async (p, { clinic = false, oneri = false } = {}) => {
   // clinic: Uzmanım ekranı için uzman bağlantısı kalır
   await p.goto('file://' + (process.env.PREVIEW_APP_HTML || require('path').resolve(__dirname, '../../preview/out/app.html')));
   await p.waitForTimeout(2500);
@@ -7,14 +7,14 @@ module.exports.prep = async (p, { clinic = false } = {}) => {
   for (let i = 0; i < 2; i++) { try { await cb.nth(i).click({ timeout: 2000, position: { x: 14, y: 14 } }); await p.waitForTimeout(300); } catch {} }
   try { await p.getByText('Devam et', { exact: true }).click({ timeout: 2000 }); } catch {}
   await p.waitForTimeout(1500);
-  await p.evaluate(({ clinic }) => {
+  await p.evaluate(({ clinic, oneri }) => {
     const K = 'pofi-onizleme-v14';
     const db = JSON.parse(localStorage.getItem(K));
     const U = 'demo-user';
         db.intake_answers.push({ id: 'ia-1', user_id: U, family_id: 'demo-family', child_id: null, key: 'done', value: '1' });
     db.family_subscriptions.push({ family_id: 'demo-family', plan: 'premium', status: 'active', period_end: new Date(Date.now() + 300 * 864e5).toISOString() });
     db.clinic_invites = [];
-    db.clinic_task_suggestions = db.clinic_task_suggestions.filter(x => x.status !== 'pending');
+    if (!oneri) db.clinic_task_suggestions = db.clinic_task_suggestions.filter(x => x.status !== 'pending'); // denemeler (tests/gezi) önerileri de görür
     if (!clinic) { db.care_modules = []; db.clinic_links = []; db.clinic_goals = []; }
     // Kurgusal olduğu açık uzman ve kurum adları (Apple 2.3.9; ClinicApp mağaza paketiyle aynı yaklaşım)
     db.clinics.forEach(c => { c.name = 'Örnek Danışmanlık Merkezi'; });
@@ -43,7 +43,7 @@ module.exports.prep = async (p, { clinic = false } = {}) => {
       }
     }
     localStorage.setItem(K, JSON.stringify(db));
-  }, { clinic });
+  }, { clinic, oneri });
   await p.reload();
   await p.waitForTimeout(2500);
   const close = p.getByLabel('Kapat', { exact: true });

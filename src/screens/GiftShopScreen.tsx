@@ -1,5 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, TextInput, Pressable, FlatList, StyleSheet, Alert, ActivityIndicator } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { View, Text, TextInput, Pressable, StyleSheet, Alert, ActivityIndicator } from 'react-native';
+import { FlatList } from '../components/PageScroll';
+import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, glass } from '../theme';
@@ -13,6 +15,8 @@ import { giftItems, giftKinds, giftName, GiftKind } from '../data/giftItems';
 import { track } from '../lib/track';
 import { errorText } from '../lib/errors';
 import { tick, tap } from '../lib/haptics';
+import { useKeyboardHeight } from '../lib/useKeyboardHeight';
+import { uuid } from '../lib/uuid';
 
 // Hediye dükkânı (kullanıcı isteği 27 Ekim 2026; ortak akislar.md 18): ebeveyn görevlerinden kazanılan taşla çocuğa oyunda eşya.
 // Liste ve fiyat sunucudan (gift_items), ad ve simge uygulamada (data/giftItems). Gönderilen hediye oyunda posta kutusuna düşer.
@@ -24,7 +28,9 @@ export default function GiftShopScreen({ navigation }: any) {
   const pt = useParentTasks();
   const [items, setItems] = useState<Item[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const [kid, setKid] = useState(children[0]?.id);
+  const [picked, setKid] = useState(children[0]?.id);
+  const kid = children.some((c) => c.id === picked) ? picked : children[0]?.id; // çocuk sonradan geldiyse ya da silindiyse ilk çocuk
+  const kb = useKeyboardHeight();
   const [kind, setKind] = useState<GiftKind | 'all'>('all');
   const [pick, setPick] = useState<string | null>(null);
   const [note, setNote] = useState('');
@@ -32,26 +38,56 @@ export default function GiftShopScreen({ navigation }: any) {
   const [sent, setSent] = useState<string | null>(null);
   const bal = pt.me ? pt.balance(pt.me) : 0;
 
-  useEffect(() => {
-    supabase.from('gift_items').select('item_id, stones, sort').order('sort').then(({ data, error }) => {
-      if (error) { setFailed(true); setItems([]); return; }
-      setItems((data as any[]).map((r) => ({ id: r.item_id, stones: r.stones })));
-    });
+  const read = async (): Promise<Item[] | null> => {
+    const { data, error } = await supabase.from('gift_items').select('item_id, stones, sort').order('sort');
+    return error ? null : (data as any[]).map((r) => ({ id: r.item_id, stones: r.stones }));
+  };
+  const load = useCallback(() => {
+    setFailed(false); setItems(null);
+    read().then((l) => { setFailed(!l); setItems(l ?? []); });
   }, []);
+  useEffect(load, [load]);
 
   const list = useMemo(() => (items ?? []).filter((i) => kind === 'all' || giftItems[i.id]?.kind === kind), [items, kind]);
   const chosen = items?.find((i) => i.id === pick);
   const child = children.find((c) => c.id === kid);
 
+  // Aynı çocuk ve eşya için yeniden denemede kimlik aynı kalır: yanıt yolda kaybolduysa ikinci hediye gitmez, ikinci kez taş düşmez
+  const gift = useRef({ key: '', id: '' });
+  const priceChanged = (price: number) => Alert.alert('Fiyat değişti', `${giftName(chosen!.id)} artık ${price} Güneş Taşı. Göndermek istersen yeniden dokun.`);
+
   const send = async () => {
     if (!chosen || !child) return;
-    setBusy(true);
-    const { data, error } = await supabase.rpc('send_gift', { p_child_id: child.id, p_item_id: chosen.id, p_note: note.trim() || null });
+    setBusy(true); // yanıt gelene kadar çocuk, eşya ve not kilitli: ikinci hediyenin seçimi silinmesin
+    const key = `${child.id}|${chosen.id}`;
+    if (gift.current.key !== key) gift.current = { key, id: uuid() };
+    // Fiyat bu arada değiştiyse gösterilen fiyatla onay alınmış sayılmaz: sunucu gösterilen fiyatı denetler (price_changed).
+    const base = { p_child_id: child.id, p_item_id: chosen.id, p_note: note.trim() || null };
+    let { data, error } = await supabase.rpc('send_gift', { ...base, p_expected_stones: chosen.stones, p_gift_id: gift.current.id });
+    if (error?.code === 'PGRST202') { // eski sunucu iki alanı tanımıyor, istek hiç çalışmadı: fiyatı önce kendimiz okuruz
+      const now = await read();
+      if (!now) { setBusy(false); return Alert.alert('Gönderilemedi', 'Fiyat doğrulanamadı. İnternet bağlantını kontrol edip yeniden dene.'); }
+      const price = now.find((i) => i.id === chosen.id)?.stones;
+      if (price !== chosen.stones) {
+        setBusy(false); setItems(now);
+        if (price === undefined) { setPick(null); return Alert.alert('Gönderilemedi', 'Bu eşya artık dükkânda yok.'); }
+        return priceChanged(price);
+      }
+      ({ data, error } = await supabase.rpc('send_gift', base));
+    }
     setBusy(false);
     if (error) return Alert.alert('Gönderilemedi', errorText(error));
-    const r = data as { ok: boolean; error?: string };
+    const r = data as { ok: boolean; error?: string; price?: number };
+    if (r.error === 'price_changed' && typeof r.price === 'number') {
+      const price = r.price;
+      setItems((l) => (l ?? []).map((i) => (i.id === chosen.id ? { ...i, stones: price } : i)));
+      read().then((l) => { if (l) setItems(l); });
+      return priceChanged(price);
+    }
+    if (!r.ok && r.error === 'unknown_item') { setPick(null); read().then((l) => { if (l) setItems(l); }); }
     if (!r.ok) return Alert.alert(r.error === 'not_enough_stones' ? 'Güneş Taşı yetmiyor' : 'Gönderilemedi',
       r.error === 'not_enough_stones' ? 'Sana atanan adımlarda "Yaptım" diyerek Güneş Taşı kazanabilirsin.' : 'Bu eşya artık dükkânda yok.');
+    gift.current = { key: '', id: '' };
     track('gift.send', { item: chosen.id, stones: chosen.stones });
     pt.reload();
     setSent(`${child.name} Moyo Oyun'u açınca ${giftName(chosen.id)} posta kutusunda olacak.`);
@@ -59,7 +95,7 @@ export default function GiftShopScreen({ navigation }: any) {
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <View style={styles.top}>
         <IconButton name="chevron-back" label="Geri" onPress={() => navigation.goBack()} />
         <Text style={styles.topTitle}>Hediye dükkânı</Text>
@@ -72,12 +108,12 @@ export default function GiftShopScreen({ navigation }: any) {
       {children.length > 0 && (
         <View style={styles.kids}>
           <Text style={styles.kidsLabel}>Kime?</Text>
-          <FlatList horizontal data={children} keyExtractor={(c) => c.id} showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}
+          <FlatList keyboardShouldPersistTaps="handled" horizontal data={children} keyExtractor={(c) => c.id} showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}
             renderItem={({ item: c }) => {
               const on = kid === c.id;
               return (
-                <Pressable onPress={() => { if (!on) tick(); setKid(c.id); }} disabled={children.length < 2} style={[styles.kid, on && styles.kidOn]}
-                  accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`${c.name} için`}>
+                <Pressable onPress={() => { if (!on) tick(); setKid(c.id); }} disabled={busy || children.length < 2} style={[styles.kid, on && styles.kidOn]}
+                  accessibilityRole="radio" {...stateProps({ selected: on }, 'radio')} accessibilityLabel={`${c.name} için`}>
                   <Avatar id={c.avatar} size={28} />
                   <Text style={{ fontSize: 14, fontWeight: on ? '800' : '600', color: on ? colors.onSel : colors.text }}>{c.name}</Text>
                   {on && children.length > 1 && <Ionicons name="checkmark-circle" size={16} color={colors.onSel} />}
@@ -99,7 +135,12 @@ export default function GiftShopScreen({ navigation }: any) {
             </View>
             <Segmented options={giftKinds} value={kind} onChange={setKind} />
             {items === null && <ActivityIndicator color={colors.ink} />}
-            {failed && <Text style={styles.cap}>Dükkân, ortak SQL dosyası Supabase'de çalıştırılınca açılır.</Text>}
+            {failed && (
+              <Pressable onPress={load} style={styles.warn} accessibilityRole="button">
+                <Ionicons name="cloud-offline-outline" size={18} color={colors.amber} />
+                <Text style={{ flex: 1, fontSize: 13, lineHeight: 18, color: colors.amber }}>Hediyeler yüklenemedi. Yenilemek için dokun.</Text>
+              </Pressable>
+            )}
           </View>
         }
         renderItem={({ item }) => {
@@ -107,8 +148,8 @@ export default function GiftShopScreen({ navigation }: any) {
           const on = pick === item.id;
           const short = item.stones > bal;
           return (
-            <Pressable onPress={() => { tick(); setPick(on ? null : item.id); }} style={[styles.item, on && { backgroundColor: colors.selSoft }]}
-              accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`${giftName(item.id)}, ${item.stones} Güneş Taşı`}>
+            <Pressable disabled={busy} onPress={() => { tick(); setPick(on ? null : item.id); }} style={[styles.item, on && { backgroundColor: colors.selSoft }]}
+              accessibilityRole="radio" {...stateProps({ selected: on }, 'radio')} accessibilityLabel={`${giftName(item.id)}, ${item.stones} Güneş Taşı`}>
               <View style={styles.icon}><Ionicons name={meta?.icon ?? 'gift-outline'} size={22} color={colors.ink} /></View>
               <Text style={{ flex: 1, fontSize: 15, fontWeight: '600', color: colors.text }}>{giftName(item.id)}</Text>
               <View style={[styles.price, short && { opacity: 0.5 }]}>
@@ -120,10 +161,10 @@ export default function GiftShopScreen({ navigation }: any) {
         }}
       />
       {chosen && child && (
-        <View style={styles.bottom}>
-          <TextInput value={note} onChangeText={(v) => setNote(v.slice(0, NOTE_MAX))} placeholder={`${child.name} için kısa bir not (isteğe bağlı)`}
+        <View style={[styles.bottom, kb > 0 && { bottom: kb, paddingBottom: 12 }]}>
+          <TextInput accessibilityLabel="Not (isteğe bağlı)" editable={!busy} value={note} onChangeText={(v) => setNote(v.slice(0, NOTE_MAX))} placeholder={`${child.name} için kısa bir not (isteğe bağlı)`}
             placeholderTextColor={colors.muted} style={styles.input} />
-          <Pressable onPress={() => { tap(); send(); }} disabled={busy || chosen.stones > bal} style={[styles.cta, (busy || chosen.stones > bal) && { opacity: 0.5 }]} accessibilityRole="button">
+          <Pressable needsOffscreenAlphaCompositing onPress={() => { tap(); send(); }} disabled={busy || chosen.stones > bal} style={[styles.cta, (busy || chosen.stones > bal) && { opacity: 0.5 }]} accessibilityRole="button">
             <Ionicons name="gift-outline" size={18} color={colors.onCta} />
             <Text style={styles.ctaText}>{chosen.stones > bal ? `Güneş Taşı yetmiyor · ${chosen.stones - bal} eksik` : `Hediye gönder · ${chosen.stones} Güneş Taşı`}</Text>
           </Pressable>
@@ -139,6 +180,7 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6 },
   topTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
   cap: { fontSize: 12, color: colors.muted },
+  warn: { flexDirection: 'row', gap: 8, padding: 12, borderRadius: radius.sm, backgroundColor: colors.amberBg },
   bal: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.card, borderRadius: radius.pill, paddingHorizontal: 12, height: 36, ...glass.card },
   stone: { width: 14, height: 14, borderRadius: 7, backgroundColor: colors.gold, borderWidth: 2, borderColor: colors.amberEdge },
   stoneSm: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.gold, borderWidth: 2, borderColor: colors.amberEdge },

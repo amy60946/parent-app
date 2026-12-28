@@ -1,3 +1,4 @@
+import { trLower } from './trCase.ts';
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -5,7 +6,8 @@ import { ANDROID_CHANNEL, ensureAndroidChannel } from './notifications';
 import { supabase } from './supabase';
 import { isMissingRpc } from './clinic';
 import { genitive } from './tr';
-import { refreshCached, currentOwner } from './cacheCore';
+import { reloadCached, currentOwner } from './cacheCore';
+import { fromIstanbul, toIstanbul } from './istanbul';
 
 // Seans planlama, ebeveyn tarafı (ortak/sozlesme/akislar.md 20 ParentApp 1–9; öneri 20261105100000_sessions.sql, durumlar.md P18).
 // Uzmanım › <uzman> › Randevular. Sunucuda işlev yoksa (öneri uygulanmadı) null: bölüm görünmez.
@@ -24,11 +26,10 @@ export type Session = {
 };
 
 const toRequest = (q: any): ChangeRequest | null => (!q || !q.id ? null : {
-  id: q.id, status: q.status, options: Array.isArray(q.options) ? q.options.map((o: any) => ({ date: o.date, part: o.part ?? undefined, time: o.time ?? undefined })) : [],
+  id: q.id, status: q.status, options: Array.isArray(q.options) ? q.options.map((o: any) => fromIstanbul({ date: o.date, part: o.part ?? undefined, time: o.time ?? undefined })) : [],
   note: q.note ?? null, createdAt: q.created_at, expiresAt: q.expires_at,
   answerNote: q.answer_note ?? null, answeredAt: q.answered_at ?? null, newStartsAt: q.new_starts_at ?? null,
 });
-export type Slot = { startsAt: string; durationMin: number };
 
 // Seans değişikliği (ortak akislar.md 20.1; öneri 20261201100000_session_changes.sql; kullanıcının 30 Kasım listesi Moyo Ebeveyn 5, 5.a, 5.a.i).
 // Sunucuda işlevler yoksa family_sessions eski biçimde döner (changeable false) ve eski "Uygun değil" akışı kalır.
@@ -67,7 +68,7 @@ export const readSessions = () => {
   const who = currentOwner();
   return familySessions().then((l) => { if (currentOwner() === who) syncSessionReminders(l); return l; });
 };
-export const refreshSessions = () => refreshCached(SESSIONS_KEY, readSessions);
+export const refreshSessions = () => reloadCached(SESSIONS_KEY, readSessions);
 
 export async function respondSession(id: string, response: 'ok' | 'unavailable', note?: string) {
   const { error } = await supabase.rpc('family_session_respond', { p_id: id, p_response: response, p_note: note ?? null });
@@ -76,7 +77,7 @@ export async function respondSession(id: string, response: 'ok' | 'unavailable',
 
 // Yeni gün / saat önerisi: en çok 3 farklı gün, her birinde günün bölümü ya da tam saat (akislar.md 20.1 adım 1)
 export async function requestSessionChange(id: string, options: ChangeOption[], note?: string): Promise<{ id: string; expiresAt: string }> {
-  const { data, error } = await supabase.rpc('family_session_change_request', { p_id: id, p_options: options, p_note: note ?? null });
+  const { data, error } = await supabase.rpc('family_session_change_request', { p_id: id, p_options: options.map(toIstanbul), p_note: note ?? null });
   if (error) throw new Error(error.message);
   return { id: (data as any)?.id, expiresAt: (data as any)?.expires_at };
 }
@@ -98,23 +99,9 @@ export async function respondOffer(id: string, accept: boolean): Promise<string>
   return data as string;
 }
 
-export async function bookingSlots(linkId: string): Promise<Slot[]> {
-  const { data, error } = await supabase.rpc('family_booking_slots', { p_link_id: linkId });
-  if (error) { if (isMissingRpc(error)) return []; throw new Error(error.message); }
-  return ((data as any[]) ?? []).map((s) => ({ startsAt: s.starts_at, durationMin: s.duration_min ?? 45 }));
-}
-
-export async function bookSlot(linkId: string, startsAt: string): Promise<string> {
-  const { data, error } = await supabase.rpc('family_book_slot', { p_link_id: linkId, p_starts_at: startsAt });
-  if (error) throw new Error(error.message);
-  return data as string;
-}
-
 // Sunucu hata kodu iletide (durumlar.md P18 "Hatalar")
 export function sessionError(e: unknown): string {
   const m = (e as Error | undefined)?.message ?? '';
-  if (m.includes('slot_not_available')) return 'Bu saat az önce doldu. Başka bir saat seç.';
-  if (m.includes('too_many_bookings')) return 'En çok 2 randevu alabilirsin. Önce yaklaşan randevunu bekle ya da uzmanınla konuş.';
   if (m.includes('offer_expired')) return 'Bu teklifin süresi doldu.';
   if (m.includes('offer_not_found') || m.includes('session_not_found')) return 'Bu randevu artık yok.';
   if (m.includes('session_closed')) return 'Bu randevu için artık yanıt verilemiyor.';
@@ -144,7 +131,7 @@ export const whenLabel = (iso: string) => `${dayLabel(iso)} · ${hhmm(iso)}`;
 const SHORT_DAYS = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
 // "2026-12-08" → "Pzt 8 Aralık" (yerel gün; saat dilimi kaymasın diye öğlen)
 export const shortDate = (date: string) => { const d = new Date(`${date}T12:00:00`); return `${SHORT_DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`; };
-export const optionLabel = (o: ChangeOption) => `${shortDate(o.date)}, ${o.time ?? (o.part ? PART_LABEL[o.part].toLocaleLowerCase('tr-TR') : '')}`;
+export const optionLabel = (o: ChangeOption) => `${shortDate(o.date)}, ${o.time ?? (o.part ? trLower(PART_LABEL[o.part]) : '')}`;
 // Seans ücreti (akislar.md 27.1 adım 3): "450 TL", kuruş varsa "450,50 TL", binlik ayırıcı nokta. İptal edilen randevuda yok.
 export function feeLabel(s: Pick<Session, 'fee' | 'status'>): string | null {
   if (s.fee == null || s.fee < 0 || s.status === 'cancelled') return null;
@@ -193,6 +180,7 @@ export async function syncSessionReminders(list?: Session[] | null) {
     const sessions = list === undefined ? await familySessions() : list;
     if (gen !== syncGen) return;
     const all = await Notifications.getAllScheduledNotificationsAsync();
+    if (gen !== syncGen) return; // sonraki çağrı kendi siler ve kurar; onun yeni kurduğunu silme
     await Promise.all(all.filter((n) => n.identifier.startsWith(PREFIX)).map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)));
     // Silme her zaman yapılır; yeniden kurma yalnız aynı hesap için
     if (!sessions || !live() || (await AsyncStorage.getItem(OFF_KEY)) === '1') return;
@@ -223,14 +211,23 @@ export async function syncSessionReminders(list?: Session[] | null) {
 /* ---------- Takvime ekle (.ics; akislar.md 20 ParentApp 4) ---------- */
 const icsDate = (d: Date) => `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}00Z`;
 const icsText = (t: string) => t.replace(/\\/g, '\\\\').replace(/([,;])/g, '\\$1').replace(/\n/g, '\\n');
-export function sessionIcs(s: Session) {
+// Takvim kaydının alanları (.ics dosyası ve Android'de takvimin "yeni etkinlik" ekranı aynı bilgiyi taşır)
+export function sessionEvent(s: Session) {
   const start = new Date(s.startsAt);
-  const end = new Date(start.getTime() + s.durationMin * 60e3);
-  const title = `${s.kindLabel}${s.child ? ` · ${s.child}` : ''}`;
+  return {
+    title: `${s.kindLabel}${s.child ? ` · ${s.child}` : ''}`,
+    description: [s.clinician, s.clinic].filter(Boolean).join(' · '),
+    location: placeLabel(s),
+    start, end: new Date(start.getTime() + s.durationMin * 60e3),
+  };
+}
+
+export function sessionIcs(s: Session) {
+  const e = sessionEvent(s);
   return [
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Moyo//Randevu//TR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
-    'BEGIN:VEVENT', `UID:${s.id}@parentapp`, `DTSTAMP:${icsDate(new Date())}`, `DTSTART:${icsDate(start)}`, `DTEND:${icsDate(end)}`,
-    `SUMMARY:${icsText(title)}`, `DESCRIPTION:${icsText([s.clinician, s.clinic].filter(Boolean).join(' · '))}`,
-    `LOCATION:${icsText(placeLabel(s))}`, 'END:VEVENT', 'END:VCALENDAR', '',
+    'BEGIN:VEVENT', `UID:${s.id}@parentapp`, `DTSTAMP:${icsDate(new Date())}`, `DTSTART:${icsDate(e.start)}`, `DTEND:${icsDate(e.end)}`,
+    `SUMMARY:${icsText(e.title)}`, `DESCRIPTION:${icsText(e.description)}`,
+    `LOCATION:${icsText(e.location)}`, 'END:VEVENT', 'END:VCALENDAR', '',
   ].join('\r\n');
 }

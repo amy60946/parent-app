@@ -9,7 +9,7 @@ const resim = degis(oku('resimler.js'), ['(function () {', 'export default (func
 // Uygulama "sen" diliyle konuşur (site "siz")
 const js = degis(oku('rutin.js'), ['(function (AYAR) {', 'export default function duzenleyici(AYAR) {'], ['\n})({});', '\n}'],
   ['Önce bir adımı silin.', 'Önce bir adımı sil.'], ['Adımı yazın; resmi', 'Adımı yaz; resmi'], ["y.placeholder = 'Adımı yazın'", "y.placeholder = 'Adımı yaz'"],
-  ['Kendi adımınız', 'Kendi adımın'], ['Örnek adımlar geri geldi.', 'Uygulamadaki adımlar geri geldi.'], ['Sayfayı yenileyip yeniden deneyin.', 'Sayfayı yenileyip yeniden dene.'],
+  ['Kendi adımınızı ekleyin', 'Kendi adımını ekle'], ['Örnek adımlar geri geldi.', 'Uygulamadaki adımlar geri geldi.'], ['Sayfayı yenileyip yeniden deneyin.', 'Sayfayı yenileyip yeniden dene.'],
   ['Ekranı kapatıp yeniden deneyin.', 'Ekranı kapatıp yeniden dene.'],
   ['“Yazdır” düğmesini kullanın.', '“Yazdır” düğmesini kullan.'], ['PDF olarak kaydedebilirsiniz.', 'PDF olarak kaydedebilirsin.']);
 let govde = html.slice(html.indexOf('<div class="r-iki">'), html.indexOf('</div></div></section>', html.indexOf('<div class="r-iki">'))) + '</div>'

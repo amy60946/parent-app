@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { View, Text, Pressable, Alert, StyleSheet, ActivityIndicator } from 'react-native';
+import { stateProps } from '../lib/a11y';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, glass } from '../theme';
 import { useStore } from '../store';
-import { Suggestion, decideSuggestion, linkSuggestionTask, suggestionsDecided } from '../lib/clinic';
+import { DECIDED, Suggestion, decideSuggestion, linkSuggestionTask, pendingIds, suggestionsDecided } from '../lib/clinic';
 import { suggestionTask } from './SuggestionCard';
 import { WEEKDAYS } from '../data/routines';
 import { track } from '../lib/track';
@@ -26,21 +27,25 @@ function repeatText(s: Suggestion) {
   return s.repeatKind === 'weekly' ? d.map((x) => DAY[x - 1]).filter(Boolean).join(', ') : 'Ayın belirli günleri';
 }
 
-export default function RoutinePackCard({ items, childName, goal, onDecided, highlight }: {
-  items: Suggestion[]; childName: string; goal?: string; onDecided: (ids: string[]) => void;
+export default function RoutinePackCard({ items, childName, onDecided, highlight }: {
+  items: Suggestion[]; childName: string; onDecided: (ids: string[]) => void;
   highlight?: boolean; // bildirimden bu pakete gelindi (ortak akislar.md 7.1)
 }) {
-  const { addTasks } = useStore();
+  const { addTasks, tasks, refresh } = useStore();
   const list = [...items].sort((a, b) => (a.routine?.position ?? 0) - (b.routine?.position ?? 0));
   const r = list[0].routine!;
   const [edit, setEdit] = useState(false);
   const [on, setOn] = useState<Record<string, boolean>>(() => Object.fromEntries(list.map((s) => [s.id, true])));
   const [repeat, setRepeat] = useState<Repeat>('as');
   const [busy, setBusy] = useState(false);
+  // Adımlar yazıldıktan sonra seçim sabittir: tekrar denemede yalnız kalan bağlantı ve kararlar gönderilir (eklenen adım "eklenmedi" sayılmaz)
+  // Adımın kimliği önerinin kimliğidir (SuggestionCard ile aynı): ekran kapanıp açılsa da hangilerinin eklendiği bilinir
+  const written = list.filter((s) => tasks.some((t) => t.id === s.id));
+  const added = written.length ? written : null;
   const times = list.map((s) => s.reminder).filter(Boolean).sort() as string[];
   const span = times.length ? (times[0] === times[times.length - 1] ? times[0] : `${times[0]}–${times[times.length - 1]}`) : '';
-  const kept = edit ? list.filter((s) => on[s.id]) : list;
-  const override = repeat === 'as' ? undefined
+  const kept = added ? added : edit ? list.filter((s) => on[s.id]) : list;
+  const override = !edit || repeat === 'as' ? undefined
     : repeat === 'daily' ? { recurring: true, repeatKind: 'daily' as const, repeatDays: [] }
     : { recurring: true, repeatKind: 'weekly' as const, repeatDays: WEEKDAYS };
 
@@ -50,11 +55,20 @@ export default function RoutinePackCard({ items, childName, goal, onDecided, hig
     setBusy(true);
     try {
       const dropped = list.filter((s) => !kept.includes(s));
-      await Promise.all([...kept.map((s) => decideSuggestion(s.id, true)), ...dropped.map((s) => decideSuggestion(s.id, false))]);
+      // Önce adımlar yazılır, sonra öneriler kapanır (SuggestionCard ile aynı sıra)
+      // Yarıda kalan iletimde yalnız kalanlar gönderilir; hiç eklenmemişken biri yanıtlanmışsa öteki ebeveyn yanıtlamıştır
+      const open = await pendingIds(list.map((s) => s.id));
+      if (!open.size || (!added && open.size < list.length)) {
+        Alert.alert(DECIDED.title, DECIDED.body); refresh();
+        return onDecided(list.filter((s) => !open.has(s.id)).map((s) => s.id));
+      }
+      if (!added) {
+        if (!(await addTasks(kept.map((s) => suggestionTask(s, override)), undefined, { ids: kept.map((s) => s.id) }))) return;
+        setEdit(false);
+      }
+      await Promise.all(kept.filter((s) => open.has(s.id)).map((s) => linkSuggestionTask(s.id, s.id)));
+      await Promise.all(list.filter((s) => open.has(s.id)).map((s) => decideSuggestion(s.id, kept.includes(s))));
       suggestionsDecided(); // paketin bütün kararları bitti: uzmana tek bildirim
-      addTasks(kept.map((s) => suggestionTask(s, override)), (ids) => {
-        ids.forEach((taskId, i) => { if (taskId && kept[i]) linkSuggestionTask(kept[i].id, taskId).catch(() => {}); });
-      });
       track('routine.pack_accept', { n: kept.length, dropped: dropped.length, repeat });
       onDecided(list.map((s) => s.id));
       Alert.alert('Rutin eklendi', `${r.title}: ${kept.length} adım ${childName} için Rutinler'de. Her adım ayrı onaylanır.`);
@@ -86,17 +100,11 @@ export default function RoutinePackCard({ items, childName, goal, onDecided, hig
           <Text style={styles.cap}>{[childName, `${list.length} adım`, span, repeatText(list[0])].filter(Boolean).join(' · ')}</Text>
         </View>
       </View>
-      {!!goal && (
-        <View style={styles.goal}>
-          <Ionicons name="flag-outline" size={13} color={colors.teal} />
-          <Text style={styles.goalText} numberOfLines={2}>Davranış hedefi: {goal}</Text>
-        </View>
-      )}
 
       <View style={{ gap: 2 }}>
         {list.map((s) => (
           <Pressable key={s.id} disabled={!edit} onPress={() => { tick(); setOn((p) => ({ ...p, [s.id]: !p[s.id] })); }} style={styles.row}
-            accessibilityRole={edit ? 'checkbox' : undefined} accessibilityState={edit ? { checked: !!on[s.id] } : undefined}>
+            accessibilityRole={edit ? 'checkbox' : undefined} {...stateProps(edit ? { checked: !!on[s.id] } : undefined)}>
             {edit && <Ionicons name={on[s.id] ? 'checkbox' : 'square-outline'} size={20} color={on[s.id] ? colors.sel : colors.muted} />}
             <Text style={{ fontSize: 18 }}>{s.emoji}</Text>
             <Text style={[styles.item, edit && !on[s.id] && { color: colors.faint, textDecorationLine: 'line-through' }]} numberOfLines={1}>{s.title}</Text>
@@ -110,7 +118,7 @@ export default function RoutinePackCard({ items, childName, goal, onDecided, hig
           <Text style={styles.cap}>Tekrar</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             {REPEATS.map((x) => (
-              <Pressable key={x.id} onPress={() => { if (repeat !== x.id) tick(); setRepeat(x.id); }} style={[styles.chip, repeat === x.id && styles.chipOn]} accessibilityState={{ selected: repeat === x.id }}>
+              <Pressable key={x.id} onPress={() => { if (repeat !== x.id) tick(); setRepeat(x.id); }} style={[styles.chip, repeat === x.id && styles.chipOn]} accessibilityRole="button" {...stateProps({ selected: repeat === x.id })}>
                 <Text style={[styles.chipText, repeat === x.id && { color: colors.onSel }]}>{x.label}</Text>
               </Pressable>
             ))}
@@ -120,12 +128,17 @@ export default function RoutinePackCard({ items, childName, goal, onDecided, hig
 
       {busy ? <ActivityIndicator color={colors.ink} style={{ marginVertical: 8 }} /> : edit ? (
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Pressable style={[styles.ghost, { flex: 1 }]} onPress={() => setEdit(false)} accessibilityRole="button">
+          <Pressable style={[styles.ghost, { flex: 1 }]} onPress={() => { setEdit(false); setRepeat('as'); setOn(Object.fromEntries(list.map((s) => [s.id, true]))); }} accessibilityRole="button">
             <Text style={styles.ghostText}>Vazgeç</Text>
           </Pressable>
-          <Pressable style={[styles.cta, { flex: 1.4 }, !kept.length && { opacity: 0.45 }]} onPress={add} accessibilityRole="button">
+          <Pressable needsOffscreenAlphaCompositing style={[styles.cta, { flex: 1.4 }, !kept.length && { opacity: 0.45 }]} onPress={add} accessibilityRole="button">
             <Text style={styles.ctaText}>{kept.length} adımı ekle</Text>
           </Pressable>
+        </View>
+      ) : added ? (
+        <View style={{ gap: 8 }}>
+          <Text style={styles.cap}>Adımlar Rutinler'e eklendi ama uzmanına henüz iletilemedi.</Text>
+          <Pressable style={styles.cta} onPress={add} accessibilityRole="button"><Text style={styles.ctaText}>Yeniden ilet</Text></Pressable>
         </View>
       ) : (
         <View style={{ gap: 8 }}>
@@ -146,8 +159,6 @@ const styles = StyleSheet.create({
   icon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
   h: { fontSize: 16, fontWeight: '700', color: colors.text },
   cap: { fontSize: 12, color: colors.muted },
-  goal: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: colors.tealBg, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4, maxWidth: '100%' },
-  goalText: { fontSize: 12, fontWeight: '600', color: colors.teal, flexShrink: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
   item: { flex: 1, fontSize: 14, color: colors.text },
   chip: { paddingHorizontal: 12, height: 32, borderRadius: 16, borderWidth: 1, borderColor: 'transparent', backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },

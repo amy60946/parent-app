@@ -4,6 +4,7 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, glass, PALETTE } from '../theme';
 import { formatTR, fromISO, toISO } from '../dates';
+import { pickerStart } from '../lib/pickerDate';
 
 type Props = {
   mode: 'date' | 'time';
@@ -54,18 +55,18 @@ export default function DateField({ mode, value, onChange, placeholder, clearabl
   const label = value ? (mode === 'date' ? formatTR(value) : value) : placeholder;
 
   const show = () => {
-    setDraft(toDate(mode, value));
+    setDraft(pickerStart(toDate(mode, value), { min: minimumDate, max: maximumDate, minuteStep: mode === 'time' ? minuteInterval : undefined }));
     setOpen(true);
   };
 
   return (
     <View>
       <View style={[box, { backgroundColor: bg }, compact && { minHeight: 40, paddingHorizontal: 12, borderWidth: 1 }, open && { backgroundColor: colors.selSoft }]}>
-        <Pressable style={{ flex: 1, paddingVertical: compact ? 9 : 14 }} onPress={open ? () => setOpen(false) : show}>
+        <Pressable accessibilityRole="button" style={{ flex: 1, paddingVertical: compact ? 9 : 14 }} onPress={open ? () => setOpen(false) : show}>
           <Text style={{ fontSize: compact ? 14 : 15, color: value ? colors.text : colors.muted }} numberOfLines={1}>{label}</Text>
         </Pressable>
         {clearable && !!value && !open && (
-          <Pressable onPress={() => onChange(undefined)} hitSlop={10} accessibilityLabel="Temizle">
+          <Pressable accessibilityRole="button" onPress={() => onChange(undefined)} hitSlop={10} accessibilityLabel="Temizle">
             <Ionicons name="close-circle" size={20} color={colors.faint} />
           </Pressable>
         )}
@@ -100,16 +101,16 @@ export default function DateField({ mode, value, onChange, placeholder, clearabl
             minimumDate={minimumDate}
             minuteInterval={minuteInterval}
             onChange={(_, d) => d && setDraft(d)}
-            style={{ height: 200, alignSelf: 'stretch' }}
+            style={{ height: 200, width: 320, alignSelf: 'center' }} // tekerlek kutudan dar: ortalanmazsa solda kalır
           />
           <View style={{ flexDirection: 'row', gap: 10, padding: 12 }}>
-            <Pressable
+            <Pressable accessibilityRole="button"
               onPress={() => setOpen(false)}
               style={{ flex: 1, height: 44, borderRadius: radius.pill, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' }}
             >
               <Text style={{ fontSize: 15, fontWeight: '600', color: colors.text }}>Vazgeç</Text>
             </Pressable>
-            <Pressable
+            <Pressable accessibilityRole="button"
               onPress={() => { onChange(fromDate(mode, draft)); setOpen(false); }}
               style={{ flex: 1, height: 44, borderRadius: radius.pill, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}
             >

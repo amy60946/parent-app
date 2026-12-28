@@ -42,7 +42,7 @@ export default function DateField({ mode, value, onChange, placeholder, clearabl
         },
       })}
       {clearable && !!value && (
-        <Pressable onPress={() => onChange(undefined)} hitSlop={10} accessibilityLabel="Temizle">
+        <Pressable accessibilityRole="button" onPress={() => onChange(undefined)} hitSlop={10} accessibilityLabel="Temizle">
           <Ionicons name="close-circle" size={20} color={colors.faint} />
         </Pressable>
       )}

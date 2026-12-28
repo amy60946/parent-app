@@ -3,6 +3,7 @@ import { supabase } from './supabase';
 import { fail } from './errors';
 import { track } from './track';
 import { RewardKind, RewardUnit } from '../data/rewardTemplates';
+import { fetchAll } from './fetchAll';
 
 // Güneş Taşı ve gerçek ödüller: ortak/supabase/proposed/20261021160000_sun_stones_rewards.sql
 // Taş yalnız onaylanan görevden gelir (kolay 1 / orta 2 / zor 3); ödül verilince ya da ebeveyn düşünce azalır.
@@ -16,7 +17,7 @@ export type RewardRequest = {
   id: string; childId: string; rewardId?: string; title: string; cost: number; quantity: number; unit?: RewardUnit; amount?: number;
   source: 'child' | 'parent'; status: 'pending' | 'approved' | 'rejected' | 'canceled'; note?: string; createdAt: string;
 };
-export type StoneMove = { id: number; childId: string; amount: number; reason: 'task' | 'task_undo' | 'reward' | 'penalty' | 'adjust'; note?: string; at: string };
+export type StoneMove = { id: number; childId: string; amount: number; reason: 'task' | 'task_undo' | 'reward' | 'penalty' | 'adjust' | 'goal'; note?: string; at: string };
 
 export async function listRewards(familyId: string): Promise<Reward[]> {
   const { data, error } = await supabase.from('rewards').select('*').eq('family_id', familyId).order('created_at');
@@ -35,10 +36,10 @@ export async function saveReward(familyId: string, r: RewardInput) {
     title: r.title.trim(), kind: r.kind, cost: r.cost, child_ids: r.childIds, icon: r.icon,
     unit: r.kind === 'exchange' ? r.unit : null, unit_amount: r.kind === 'exchange' ? r.unitAmount : null,
   };
-  const { error } = r.id
-    ? await supabase.from('rewards').update(row).eq('id', r.id)
-    : await supabase.from('rewards').insert({ ...row, family_id: familyId });
+  if (!r.id) return fail((await supabase.from('rewards').insert({ ...row, family_id: familyId })).error);
+  const { data, error } = await supabase.from('rewards').update(row).eq('id', r.id).select('id');
   fail(error);
+  if (!data?.length) throw new Error('Bu ödül artık listede yok; öteki ebeveyn silmiş olabilir.'); // sıfır satır başarı sayılmaz
 }
 
 export async function deleteReward(id: string) {
@@ -47,19 +48,28 @@ export async function deleteReward(id: string) {
   fail(error);
 }
 
+// Bir çocuğun bakiyesi okunamazsa ötekilerinki yine gelir; okunamayan sonuçta YOKTUR (ekranda "–", sıfır değil).
 export async function balances(childIds: string[]): Promise<Record<string, number>> {
   const out: Record<string, number> = {};
+  let problem: unknown;
   await Promise.all(childIds.map(async (id) => {
     const { data, error } = await supabase.rpc('sun_stones_spendable', { p_child_id: id });
-    fail(error);
-    out[id] = Number(data ?? 0);
+    if (error) problem = error;
+    else out[id] = Number(data ?? 0);
   }));
+  if (problem && !Object.keys(out).length) fail(problem as Parameters<typeof fail>[0]);
   return out;
 }
 
-export async function history(familyId: string): Promise<StoneMove[]> {
-  const { data, error } = await supabase.from('sun_stone_ledger').select('*').eq('family_id', familyId)
-    .order('created_at', { ascending: false }).limit(200);
+// Sayfa sayfa, eksiksiz okunur: toplamlar ve haftalık ortalama kesik listeden hesaplanmaz (önce son 200 satırdı).
+// since: yalnız bu andan sonrası (Ödüller ekranı son haftaları kullanır; "Tümü" yalnız çocuğun hesabında).
+export async function history(familyId: string, childId?: string, since?: string): Promise<StoneMove[]> {
+  const { data, error } = await fetchAll<any, Parameters<typeof fail>[0]>((from, to) => {
+    let q = supabase.from('sun_stone_ledger').select('*').eq('family_id', familyId);
+    if (childId) q = q.eq('child_id', childId);
+    if (since) q = q.gte('created_at', since);
+    return q.order('created_at', { ascending: false }).order('id', { ascending: false }).range(from, to);
+  });
   fail(error);
   return (data ?? []).map((r: any) => ({ id: r.id, childId: r.child_id, amount: r.amount, reason: r.reason, note: r.note ?? undefined, at: r.created_at }))
     .sort((a, b) => b.at.localeCompare(a.at));
@@ -128,7 +138,7 @@ export async function decideRequest(id: string, approve: boolean, note?: string)
 }
 
 export const moveLabel: Record<StoneMove['reason'], string> = {
-  task: 'Adım onaylandı', task_undo: 'Onay geri alındı', reward: 'Ödül', penalty: 'Güneş Taşı düşüldü', adjust: 'Düzeltme',
+  task: 'Adım onaylandı', task_undo: 'Onay geri alındı', reward: 'Ödül', penalty: 'Güneş Taşı düşüldü', adjust: 'Düzeltme', goal: 'Haftalık hedef',
 };
 
 // Bir çocuğun haftalık görev taşı kazancı: son 4 haftanın ortalaması; kayıtlar daha yeniyse ilk kayıttan bu yana geçen haftalara bölünür

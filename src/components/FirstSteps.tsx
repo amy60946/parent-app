@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { stateProps } from '../lib/a11y';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -83,7 +84,7 @@ export default function FirstSteps({ navigation, hasClinician }: { navigation: a
   return (
     <View style={styles.card} accessibilityLabel={`İlk adımlar, ${required.length} adımdan ${doneCount} tamam`}>
       <Pressable onPress={toggle} hitSlop={6} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}
-        accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={open ? 'İlk adımları daralt' : 'İlk adımları aç'}>
+        accessibilityRole="button" {...stateProps({ expanded: open })} accessibilityLabel={open ? 'İlk adımları daralt' : 'İlk adımları aç'}>
         <Text style={[styles.h, { flex: 1 }]} accessibilityRole="header">İlk adımlar</Text>
         <Text style={styles.count}>{doneCount} / {required.length}</Text>
         <View style={styles.toggle}><Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.ink} /></View>
@@ -93,7 +94,7 @@ export default function FirstSteps({ navigation, hasClinician }: { navigation: a
         <React.Fragment key={i.key}>
         {i.optional && <Text style={styles.optional}>İsteğe bağlı</Text>}
         <Pressable onPress={() => go(i)} disabled={i.done} style={styles.row}
-          accessibilityRole="button" accessibilityState={{ disabled: i.done, checked: i.done }} accessibilityLabel={`${i.title}${i.done ? ', tamam' : ''}`}>
+          accessibilityRole="button" {...stateProps({ disabled: i.done })} accessibilityLabel={`${i.title}${i.done ? ', tamam' : ''}`}>
           <View style={[styles.dot, i.done && styles.dotOn]}>
             {i.done && <Ionicons name="checkmark" size={14} color={colors.white} />}
           </View>

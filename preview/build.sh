@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ParentApp web önizlemesini üretir: preview/out/index.html (telefon çerçevesi) + app.html (uygulama)
-# Deneme veritabanı (preview/demo-supabase.ts) ve mağaza taklidi (preview/demo-purchases.ts) kullanılır; gerçek Supabase'e ve App Store'a bağlanmaz.
+# Deneme veritabanı (preview/demo-supabase.ts) kullanılır; gerçek Supabase'e bağlanmaz.
 # Kullanım: bash preview/build.sh
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -28,7 +28,7 @@ fi
 [ -d "$WORK/node_modules/expo-blur" ] || (cd "$WORK" && npm install "expo-blur@$(node -e 'console.log(require("expo/bundledNativeModules.json")["expo-blur"] || "latest")')" >/dev/null)
 [ -d "$WORK/node_modules/expo-sharing" ] || (cd "$WORK" && npm install "expo-sharing@$(node -e 'console.log(require("expo/bundledNativeModules.json")["expo-sharing"] || "latest")')" >/dev/null)
 # Google / Apple ile giriş (23 Aralık 2026; akislar.md 33) ve rutin çizelgesi (22 Aralık 2026)
-for p in expo-web-browser expo-apple-authentication expo-crypto expo-print react-native-webview; do
+for p in expo-web-browser expo-apple-authentication expo-crypto expo-print react-native-webview expo-intent-launcher; do
   [ -d "$WORK/node_modules/$p" ] || (cd "$WORK" && npm install "$p@$(node -e 'console.log(require("expo/bundledNativeModules.json")[process.argv[1]] || "latest")' "$p")" >/dev/null)
 done
 # site/build.sh aynı Expo projesini kullanır: yalnız hazırlık
@@ -39,7 +39,6 @@ rm -rf "$WORK/src" "$WORK/App.tsx" "$WORK/assets/avatars"
 cp -r "$ROOT/App.tsx" "$ROOT/src" "$ROOT/metro.config.js" "$ROOT/tsconfig.json" "$WORK/"
 mkdir -p "$WORK/assets" && cp -r "$ROOT/assets/." "$WORK/assets/"
 cp "$ROOT/preview/demo-supabase.ts" "$WORK/src/lib/supabase.ts"
-cp "$ROOT/preview/demo-training.ts" "$WORK/src/lib/demo-training.ts"     # ebeveyn eğitimi örnek verisi (ClinicApp kopyası)
 cp "$ROOT/preview/demo-behaviors.ts" "$WORK/src/lib/demo-behaviors.ts"   # hedef davranış örnek verisi (ClinicApp kopyası)
 # Klinik önizlemesi (uzman + ebeveyn yan yana) için: PREVIEW_SHARED=1 → ClinicApp önizlemesinin depo anahtarı (ClinicApp
 # preview/demo-supabase.ts KEY) ve seans verisini ClinicApp kurar. Çıktı yine preview/out/app.html; o sayfaya app.html olarak yüklenir.
@@ -51,8 +50,6 @@ if [ "${PREVIEW_SHARED:-}" = "1" ]; then
 fi
 # Google düğmesi önizlemede hep görünür (gerçekte Supabase ayarından okunur)
 node -e 'const fs=require("fs"),f=process.argv[1],a="let cached: Providers | undefined;",s=fs.readFileSync(f,"utf8");if(!s.includes(a))process.exit(1);fs.writeFileSync(f,s.replace(a,"let cached: Providers | undefined = { google: true, apple: false };"))' "$WORK/src/lib/socialProviders.ts"
-cp "$ROOT/preview/demo-purchases.ts" "$WORK/src/lib/purchases.ts"  # mağaza (RevenueCat) taklidi
-cp "$ROOT/preview/demo-purchases.ts" "$WORK/src/lib/purchases.web.ts"  # web derlemesi .web.ts'yi seçer
 
 echo "› Tip kontrolü"
 (cd "$WORK" && npx tsc --noEmit)

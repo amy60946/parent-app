@@ -1,5 +1,7 @@
 # Üyelik, deneme ve Premium: uygulamadaki her yer
 
+> **Arşiv (27 Aralık 2026):** burada anlatılan ekranlar koddan çıkarıldı; `docs/KAPALI_OZELLIKLER.md` M1. Dosya ve satırlar `arsiv/kapali-ozellikler-2026-12` etiketinde.
+
 30 Kasım 2026 · "Moyo Ebeveyn: 7" (kullanıcı: "Moyo ebeveyn ücretsiz olsun") için döküm. Kod değişmedi; sözleşme (ortak `ekonomi.md` 9, `family_access`) koordinatörden gelince bu listeye göre değişecek. Satır numaraları ana dalın 30 Kasım hâline göredir.
 
 **Karar (kullanıcı, 30 Kasım 2026; ortak `DURUM.md` 30 Kasım Koordinatör satırı):** Moyo Ebeveyn ücretsiz, kod durur: Üyelik ekranı ve kilitler bayrakla gizlenir, App Store abonelikleri satıştan kalkar, aile davet ödülü kapanır. Sunucu sözleşmesi (C3) koordinatörden gelecek; uygulama ondan sonra değişir.

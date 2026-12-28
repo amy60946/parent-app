@@ -1,9 +1,9 @@
 // Uzman paylaşımı metinleri (ortak/sozlesme/hukuk_notlari.md 3B, 3E–3F). Metin değişirse onay sürümü de değişir.
 // Ekranda kısa satır + i; tam metin i'de (kullanıcı kararı 26 Ekim 2026: uzun açıklamalar i'de).
 
-// uzman-gecis-v1
+// uzman-gecis-v2 (28 Aralık 2026, hukuk işi: aile programı = kapalı Takip Planı, metinden çıktı; kapsam daraldı, eski onaylar geçerli)
 export const historyConsent = (children: string, clinician: string) =>
-  `Çocuğum ${children} için daha önce çalıştığım uzman(lar)ın Moyo Uzman'a girdiği notların, hedeflerin, haftalık değerlendirmelerin, rutin ve adım önerilerinin, aile programının ve benim uygulama kayıtlarımın, takibin kesintisiz sürmesi amacıyla yeni uzmanım ${clinician} ile yalnız okunur olarak paylaşılmasına açık rıza veriyorum. Önceki uzmanın adı ve bilgileri yeni uzmana gösterilmez. Bu izni Uzmanım bölümünden istediğim an geri alabilirim; geri aldığımda erişim hemen sona erer.`;
+  `Çocuğum ${children} için daha önce çalıştığım uzman(lar)ın Moyo Uzman'a girdiği notların, hedeflerin, haftalık değerlendirmelerin ve rutin ve adım önerilerinin, takibin kesintisiz sürmesi amacıyla yeni uzmanım ${clinician} ile yalnız okunur olarak paylaşılmasına açık rıza veriyorum. Önceki uzmanın adı ve bilgileri yeni uzmana gösterilmez. Bu izni Uzmanım bölümünden istediğim an geri alabilirim; geri aldığımda erişim hemen sona erer.`;
 
 // Uzmanla paylaşımın onayı (ortak hukuk/30 §1.2, uzman-paylasim-v5 = shareConsent + shareDetails birlikte).
 // Ekranda yalnız cümle durur: ne için, hangi bilgiler (tanımlı terim), kiminle (KVKK md. 3/1-a). Cümledeki altı çizili
@@ -30,7 +30,6 @@ export const shareDetails = (clinician: string, invited: boolean): ShareDetail[]
     'Davranış kayıtları; uzmanının istediği hedef davranışlar için bildirdiğin olaylar ve "Bugün olmadı" işaretlerin',
     'Davranış kaydına senin eklediğin sesli notlar. Moyo kendiliğinden ses kaydetmez; mikrofon yalnız sen kayda bastığında açılır.',
     'Randevulara verdiğin yanıt ve notun',
-    'Takip planında uyguladığın günler, zorluk, engel ve notların; uzmanının önerdiği derslerde uyguladığın günler',
     'Uzmanının rutin ve adım önerilerine verdiğin kararlar',
     'Paylaşımdan önceki rutin ve davranış geçmişi',
   ] },
@@ -38,9 +37,9 @@ export const shareDetails = (clinician: string, invited: boolean): ShareDetail[]
     'Mesajlar, mesajlardaki fotoğraf ve sesler',
     'Çocuğunun profil fotoğrafı',
     'İnci hareketleri, Güneş Taşı bakiyesi ve harcamaları, ödüller; oyun kaydı',
-    'Tanışma yanıtların; kendi seçtiğin dersler',
+    'Tanışma yanıtların',
   ] },
-  { title: 'Uzman ne yapabilir', text: 'Bu kayıtları değiştiremez; sana öneri, takip planı, randevu ve rapor gönderebilir. Önerileri eklemek senin kararın.' },
+  { title: 'Uzman ne yapabilir', text: 'Bu kayıtları değiştiremez; sana öneri, randevu ve rapor gönderebilir. Önerileri eklemek senin kararın.' },
   { title: 'Paylaşımı durdurma', text: 'İstediğin an Uzmanım bölümünden durdurabilirsin; erişim hemen biter, uzmanın kendi notları onda kalır.' },
   { title: 'Uzmanın kimliği', text: `Moyo uzmanın kimliğini ve mesleki yetkisini doğrulamaz${invited ? '; davet edenin uzmanın olduğundan emin ol' : ''}.` },
   { title: 'Moyo ekibi', text: 'Uzmanının sana gönderdiği raporların senin kayıtlarından üretilen kısmını (sayılar, tablolar ve grafikler) en yetkili ekip üyemiz; senin ya da uzmanının destek talebini çözmek, hizmetin düzgün çalışması için bildirilen ya da sistemin bulduğu bir hatayı gidermek, güvenlik ya da kötüye kullanım incelemesi ve kanuni yükümlülük için, uzmanının talimatıyla ve gerekçe yazarak açabilir; her açılış silinemez bir kayda geçer. Uzmanının notları, seans kayıtları ve rapora yazdığı not ve yorum ekibimize gösterilmez. Bu bilgi rızanın parçası değildir; ayrıntısı Ebeveyn Aydınlatma Metni 5.9\'dadır.' },
@@ -51,7 +50,7 @@ export const shareDetails = (clinician: string, invited: boolean): ShareDetail[]
 export const MOYO_ACCESS = 'Moyo ekibi destek, hata giderme, güvenlik ve kanuni yükümlülük için uzmanının sana gönderdiği raporları açabilir; her açılış kayda geçer.';
 
 // Uzman bağla › "Hayır, kodum yok": ebeveyn uzmanına ClinicApp'i anlatır (paylaşım metni; kişisel veri içermez)
-export const TELL_CLINICIAN = 'Merhaba, çocuğumun günlük rutinlerini ve sorumluluklarını Moyo ile takip ediyorum. Uzman uygulaması Moyo Mercek ile (yalnız benim onayımla) ilerlemesini görebilir, eve program ve rutin önerisi gönderebilirsiniz. Klinik hesabınızı açınca bana bir davet kodu gönderebilir misiniz?';
+export const TELL_CLINICIAN = 'Merhaba, çocuğumun günlük rutinlerini ve sorumluluklarını Moyo ile takip ediyorum. Uzman uygulaması Moyo Mercek ile (yalnız benim onayımla) ilerlemesini görebilir, rutin ve adım önerisi gönderebilirsiniz. Klinik hesabınızı açınca bana bir davet kodu gönderebilir misiniz?';
 
 // Uzmandan ayırma / uzmanı kaldırma (ortak akislar.md 5, 8: revoke_clinic_link): uzman yeni veriyi göremez, aldığı notlar onda kalır
 export const unlinkText = (child: string, clinician: string) =>

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Modal, Platform, ScrollView, View, Text, Pressable, StyleSheet, useWindowDimensions, ViewStyle, StyleProp } from 'react-native';
+import { Platform, View, Text, Pressable, StyleSheet, useWindowDimensions, ViewStyle, StyleProp } from 'react-native';
+import { ScrollView } from './PageScroll';
 import Svg, { Path } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -10,6 +11,7 @@ import { useParentTasks } from '../parentTasks';
 import { useModalOpen } from '../lib/modal';
 import { useStore } from '../store';
 import { dative } from '../lib/tr';
+import { Modal } from './KeyboardSpace';
 
 // İlk kullanım rehberi (kullanıcı onayı 26 Ekim 2026, tasarım G1 "numaralı dokunuş yolu"):
 // gerçek ekranın sade kopyası karartılır, dokunulacak yerler altın halka + 1 → 2 → 3 sırasıyla gösterilir.
@@ -62,6 +64,7 @@ export default function Onboarding({ visible, onClose, mode = 'full', ask = fals
   const [asking, setAsking] = useState(ask);
   const { width, height, keepSize } = useGuideSize();
   const s = keepSize ? 1 : Math.min(width / W, height / H);
+  const roomy = keepSize && height > H + 80 && width > W + 80; // iPad: örnek ekran ortada, kendi çerçevesiyle; yoksa sayfanın dibinde asılı kalıyordu
   React.useEffect(() => {
     if (!visible) return;
     setStep(0);
@@ -82,7 +85,7 @@ export default function Onboarding({ visible, onClose, mode = 'full', ask = fals
   const Step = SCENES[steps[step] ?? 'task'];
 
   const board = (
-    <View style={{ width: W * s, height: H * s }}>
+    <View style={[{ width: W * s, height: H * s }, roomy && { borderRadius: 36, overflow: 'hidden', boxShadow: '0 18px 50px rgba(0,0,0,0.35)' }]}>
       <View style={{ position: 'absolute', left: (W * s - W) / 2, top: (H * s - H) / 2, width: W, height: H, transform: [{ scale: s }], overflow: 'hidden', backgroundColor: colors.bg }}>
         {asking ? <Ask total={total} onShow={show} onLater={later} />
           : <Step step={step} total={total} onNext={next} onBack={step > 0 ? () => setStep(step - 1) : undefined} onSkip={() => finish(false)} />}
@@ -93,11 +96,11 @@ export default function Onboarding({ visible, onClose, mode = 'full', ask = fals
   useModalOpen(visible); // açıkken modal ekran açılamaz (lib/modal whenNoModal)
   return (
     <Modal visible={visible} animationType="fade" presentationStyle="overFullScreen" transparent onRequestClose={() => (asking ? later() : finish(false))}>
-      <View style={{ flex: 1, backgroundColor: colors.bg, justifyContent: 'flex-end', alignItems: 'center' }}>
+      <View style={{ flex: 1, backgroundColor: colors.bg, justifyContent: roomy ? 'center' : 'flex-end', alignItems: 'center' }}>
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: DIM }]} />
         {keepSize && (height < H || width < W) ? (
-          <ScrollView style={{ width: '100%' }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end', alignItems: 'center' }}>
-            {width < W ? <ScrollView horizontal style={{ width }}>{board}</ScrollView> : board}
+          <ScrollView keyboardShouldPersistTaps="handled" style={{ width: '100%' }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end', alignItems: 'center' }}>
+            {width < W ? <ScrollView keyboardShouldPersistTaps="handled" horizontal style={{ width }}>{board}</ScrollView> : board}
           </ScrollView>
         ) : board}
       </View>
@@ -788,7 +791,6 @@ const SCENES: Record<StepId, (p: StepProps) => React.ReactElement> = {
 const st = StyleSheet.create({
   tabBar: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 84, backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.line, flexDirection: 'row', paddingTop: 10 },
   tabText: { fontSize: 11, fontWeight: '600', color: colors.muted },
-  avatar: { width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center' },
   card: { position: 'absolute', backgroundColor: colors.card, borderRadius: 22, padding: 18, gap: 10, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 20, shadowOffset: { width: 0, height: 16 }, elevation: 12 },
   counter: { fontSize: 12, fontWeight: '700', color: colors.muted, backgroundColor: colors.inset, borderRadius: 10, paddingVertical: 3, paddingHorizontal: 9, overflow: 'hidden' },
   title: { fontSize: 24, fontWeight: '800', color: colors.text },
@@ -801,15 +803,12 @@ const st = StyleSheet.create({
   previewRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   reviewPreview: { top: 232, bottom: 'auto', right: 20 },
   previewText: { fontSize: 13, fontWeight: '600', color: colors.text },
-  check: { width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
-  coin: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.amberBg, borderRadius: 999, paddingHorizontal: 10, height: 30 },
   coinDot: { width: 14, height: 14, borderRadius: 7, backgroundColor: colors.gold },
   fchip: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingLeft: 6, paddingRight: 12, borderRadius: 999, backgroundColor: colors.card, borderWidth: 1, borderColor: 'transparent' },
   fchipOn: { backgroundColor: colors.sel, borderColor: colors.sel, paddingLeft: 12 },
   fchipText: { fontSize: 13, fontWeight: '700', color: colors.text },
   tile: { flex: 1, borderRadius: 12, padding: 10, gap: 6, height: 70 },
   tileText: { fontSize: 12, fontWeight: '700', color: colors.text },
-  previewBtn: { height: 34, borderRadius: 999, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   quick: { flex: 1, height: 44, borderRadius: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
   quickText: { fontSize: 13, fontWeight: '700', color: colors.text },
   note: { fontSize: 12, lineHeight: 17, color: colors.muted },

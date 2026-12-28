@@ -1,0 +1,17 @@
+{
+ "İŞLEV|bos|child_family": "Yalnız çocuğun aile kimliğini (rastgele numara) verir; numara başka hiçbir işlevde yetki sağlamaz. Satır güvenliği kuralları kullanır.",
+ "İŞLEV|bos|task_family": "child_family ile aynı: yalnız aile kimliği.",
+ "İŞLEV|bos|clinic_member_respond": "Yanıt yalnız {\"error\":\"closed\"}; veri yok.",
+ "İŞLEV|cocuk|child_family": "Yalnız çocuğun aile kimliğini (rastgele numara) verir; numara başka hiçbir işlevde yetki sağlamaz. Satır güvenliği kuralları kullanır.",
+ "İŞLEV|cocuk|task_family": "child_family ile aynı: yalnız aile kimliği.",
+ "İŞLEV|cocuk|clinic_member_respond": "Yanıt yalnız {\"error\":\"closed\"}; veri yok.",
+ "İŞLEV|ebeveyn|child_family": "Yalnız çocuğun aile kimliğini (rastgele numara) verir; numara başka hiçbir işlevde yetki sağlamaz. Satır güvenliği kuralları kullanır.",
+ "İŞLEV|ebeveyn|task_family": "child_family ile aynı: yalnız aile kimliği.",
+ "İŞLEV|ebeveyn|clinic_member_respond": "Yanıt yalnız {\"error\":\"closed\"}; veri yok.",
+ "İŞLEV|uzman|child_family": "Yalnız çocuğun aile kimliğini (rastgele numara) verir; numara başka hiçbir işlevde yetki sağlamaz. Satır güvenliği kuralları kullanır.",
+ "İŞLEV|uzman|task_family": "child_family ile aynı: yalnız aile kimliği.",
+ "İŞLEV|uzman|clinic_member_respond": "Yanıt yalnız {\"error\":\"closed\"}; veri yok.",
+ "İŞLEV|ebeveyn|delete_account": "Kendi hesabını siler.",
+ "İŞLEV|uzman|delete_account": "Kendi hesabını siler.",
+ "İŞLEV|ebeveyn|family_accept_invite": "Yanlış kod iletisi; veri yok."
+}

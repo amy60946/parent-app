@@ -1,9 +1,9 @@
 import { useCallback, useRef, useSyncExternalStore } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { useAuth } from './auth';
-import { EMPTY, Snap, cacheOwner, cachedAge, hasCached, refreshCached, setCached, snapshot, subscribe } from './cacheCore';
+import { EMPTY, Snap, cacheOwner, cachedAge, hasCached, refreshCached, reloadCached, setCached, snapshot, subscribe } from './cacheCore';
 
-export { dropCached, fetchCached, mutateCached, peekCached, prefetch, refreshCached, setCached, staleCached } from './cacheCore';
+export { dropCached, fetchCached, mutateCached, peekCached, prefetch, refreshCached, reloadCached, setCached, staleCached } from './cacheCore';
 
 // Ekran kancası: önce eldeki veri, ekran her öne geldiğinde arkada yenileme ("Moyo Mercek: G2"; kurallar cacheCore.ts).
 // `key` null ise (ör. bayrak kapalı, kimlik henüz yok) hiçbir şey okunmaz. `data` undefined = henüz hiç okunmadı (ilk açılış);
@@ -20,8 +20,8 @@ export function useCached<T>(key: string | null, load: () => Promise<T>, o: { ma
   const sub = useCallback((f: () => void) => (k ? subscribe(k, f) : () => {}), [k]);
   const snap = useSyncExternalStore(sub, () => (k ? snapshot<T>(k) : (EMPTY as Snap<T>)));
 
-  // Hata çağırana fırlatılmaz: eldeki veri durur, `error` dolar
-  const reload = useCallback(async () => { if (k) await refreshCached(k, () => loadRef.current()).catch(() => {}); }, [k]);
+  // Yazmadan ya da bildirimden sonra: süren (yazmadan önce başlamış) okumaya katılmaz. Hata fırlatılmaz: eldeki veri durur, `error` dolar
+  const reload = useCallback(async () => { if (k) await reloadCached(k, () => loadRef.current()).catch(() => {}); }, [k]);
   const set = useCallback((v: T | ((x: T | undefined) => T)) => {
     if (k) setCached<T>(k, typeof v === 'function' ? (v as (x: T | undefined) => T)(snapshot<T>(k).data) : v);
   }, [k]);

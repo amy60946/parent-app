@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Keyboard, KeyboardEvent, Platform, useWindowDimensions } from 'react-native';
 
-// iOS'ta açık klavyenin yüksekliği (kapalıyken 0). Android pencereyi zaten
-// klavyeye göre küçülttüğü için orada her zaman 0 döner.
+// iOS'ta açık klavyenin yüksekliği (kapalıyken 0). Android'de ekranı components/KeyboardSpace
+// kısalttığı için orada her zaman 0 döner.
 export function useKeyboardHeight() {
   const { height: windowHeight } = useWindowDimensions();
   const [frame, setFrame] = useState<KeyboardEvent['endCoordinates'] | null>(null);

@@ -1,10 +1,12 @@
 import React from 'react';
-import { View, Text, Pressable, Modal, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, Text, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
+import { ScrollView } from './PageScroll';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, shadow } from '../theme';
 import { IconButton } from './ui';
 import { useKeyboardHeight } from '../lib/useKeyboardHeight';
 import { useModalOpen } from '../lib/modal';
+import { Modal, useAndroidKeyboard } from './KeyboardSpace';
 
 // Alttan açılan sayfa. Klavye açılınca sayfa klavyenin üstüne çıkar ve içerik
 // kaydırılabilir kalır; yazılan alan her zaman görünür.
@@ -15,7 +17,8 @@ export default function Sheet({ visible, title, onClose, children, header, foote
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const kb = useKeyboardHeight();
-  const maxScroll = Math.max(160, height - kb - insets.top - (footer ? 270 : 190));
+  const android = useAndroidKeyboard();
+  const maxScroll = Math.max(160, height - (kb || android) - insets.top - (footer ? 270 : 190));
 
   useModalOpen(visible); // açıkken modal ekran açılamaz (lib/modal whenNoModal)
   return (
@@ -23,7 +26,7 @@ export default function Sheet({ visible, title, onClose, children, header, foote
       <View style={{ flex: 1 }}>
         {/* Karartma bütün ekranı kaplar: iPad'de sayfa en çok 640 nokta olduğundan iki yanı karartılmadan kalıyordu
             (21 Kasım 2026, mağaza görselleri denetiminde görüldü). Üstteki boşluk dokunuşu arkadaki karartmaya bırakır. */}
-        <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]} onPress={onClose} accessibilityLabel="Kapat" />
+        <Pressable accessibilityRole="button" style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]} onPress={onClose} accessibilityLabel="Kapat" />
         <View style={{ flex: 1 }} pointerEvents="none" />
         <View style={[styles.sheet, { paddingBottom: kb ? kb + 12 : Math.max(insets.bottom, 20) + 14 }]}>
           <View style={styles.head}>

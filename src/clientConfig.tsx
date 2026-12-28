@@ -16,12 +16,13 @@ type Config = { minVersion?: string; maintenance: boolean; banner?: string; iosS
 const empty: Config = { maintenance: false, flags: {} };
 const version = Constants.expoConfig?.version ?? '0.0.0';
 const DISMISS_KEY = 'banner-dismissed';
-// iOS: App Store adresi uzaktan ayardan (app.ios_store_url, yalnız https://apps.apple.com/…); yayından önce yoksa TestFlight
+// iOS: App Store adresi uzaktan ayardan (app.ios_store_url, yalnız https://apps.apple.com/…); adres yoksa düğme
+// görünmez, metin App Store'dan güncellemeyi söyler. TestFlight'a bağlantı verilmez (App Review 2.2: mağaza sürümünde deneme izi olmaz)
 async function updateApp() {
   try {
     if (Platform.OS === 'web') return window.location.reload();
     if (Platform.OS === 'ios') {
-      await Linking.openURL(current.iosStoreUrl ?? 'itms-beta://');
+      if (current.iosStoreUrl) await Linking.openURL(current.iosStoreUrl);
       return;
     }
     const id = 'com.parentapp.ebeveyn';
@@ -43,9 +44,11 @@ export function compareVersions(a: string, b: string) {
   return 0;
 }
 
-async function fetchConfig(): Promise<Config> {
+// null: okunamadı (ağ / sunucu hatası): eldeki ayar kalır. Yoksa bakım ekranı kalkar, açık bayraklar kapanırdı.
+async function fetchConfig(): Promise<Config | null> {
   const { data, error } = await supabase.rpc('client_config', { p_app: 'parent' });
-  if (error || !data) return empty;
+  if (error?.code === 'PGRST202') return empty; // sunucuda işlev yok
+  if (error || !data) return null;
   const app = (data as any).app ?? {};
   const flags: Record<string, boolean> = {};
   for (const [k, v] of Object.entries((data as any).flags ?? {})) flags[k] = v === true;
@@ -62,7 +65,7 @@ async function fetchConfig(): Promise<Config> {
 const Ctx = createContext<Config>(empty);
 // Özellik bayrağı: sunucuda tanımlı değilse kapalı
 export const useFlag = (key: string) => useContext(Ctx).flags[key] === true;
-// Kanca dışında (ör. telefon bildirimine dokununca yönlendirme): son okunan ayar
+// Kanca dışında (mağaza bağlantısı): son okunan ayar
 let current: Config = empty;
 
 // Geri alınamayan işlemden önce bayrağı sunucudan taze okur; okunamazsa hata fırlatır (bilinmiyor ≠ kapalı).
@@ -73,16 +76,10 @@ export async function flagFresh(key: string): Promise<boolean> {
   if (error || !data) throw new Error('config');
   return (data as any).flags?.[key] === true;
 }
-export const flagOn = (key: string) => current.flags[key] === true;
-// İlk okuma bitti mi (başarılı ya da değil): soğuk açılışta bildirime dokunulunca bayraklar okunmadan yönlendirme yapılmasın
-let markLoaded: () => void = () => {};
-const loaded = new Promise<void>((r) => { markLoaded = r; });
-export const configLoaded = (ms = 3000) => Promise.race([loaded, new Promise<void>((r) => setTimeout(r, ms))]);
-
 export function ClientConfigProvider({ children }: { children: React.ReactNode }) {
   const [cfg, setCfg] = useState<Config>(empty);
   const [dismissed, setDismissed] = useState<string | null>(null);
-  const load = useCallback(() => { fetchConfig().then((c) => { current = c; setCfg(c); }).catch(() => {}).finally(() => markLoaded()); }, []);
+  const load = useCallback(() => { fetchConfig().then((c) => { if (c) { current = c; setCfg(c); } }).catch(() => {}); }, []);
   useEffect(() => {
     load();
     AsyncStorage.getItem(DISMISS_KEY).then(setDismissed).catch(() => {});
@@ -97,7 +94,8 @@ export function ClientConfigProvider({ children }: { children: React.ReactNode }
     if (Platform.OS === 'web') {
       return <Blocker icon="refresh-outline" title="Güncelleme gerekli" body="Moyo’nun yeni sürümüne geçmek için sayfayı yenile." action="Sayfayı yenile" onAction={updateApp} />;
     }
-    return <Blocker icon="cloud-download-outline" title="Güncelleme gerekli" body={`Devam etmek için Moyo'nun yeni sürümünü yükle (en az ${cfg.minVersion}; sende ${version}).`} action="Güncelle" onAction={updateApp} />;
+    const noLink = Platform.OS === 'ios' && !cfg.iosStoreUrl;
+    return <Blocker icon="cloud-download-outline" title="Güncelleme gerekli" body={`Devam etmek için Moyo'nun yeni sürümünü yükle (en az ${cfg.minVersion}; sende ${version}).${noLink ? " App Store'u aç, Moyo'yu bul ve Güncelle'ye dokun." : ''}`} action={noLink ? undefined : 'Güncelle'} onAction={updateApp} />;
   }
   const showBanner = !!cfg.banner && cfg.banner !== dismissed;
   return (
@@ -108,13 +106,13 @@ export function ClientConfigProvider({ children }: { children: React.ReactNode }
   );
 }
 
-function Blocker({ icon, title, body, action, onAction }: { icon: keyof typeof Ionicons.glyphMap; title: string; body: string; action: string; onAction: () => void }) {
+function Blocker({ icon, title, body, action, onAction }: { icon: keyof typeof Ionicons.glyphMap; title: string; body: string; action?: string; onAction: () => void }) {
   return (
     <View style={styles.blocker}>
       <View style={styles.blockIcon}><Ionicons name={icon} size={30} color={colors.ink} /></View>
       <Text style={styles.title}>{title}</Text>
       <Text style={styles.body}>{body}</Text>
-      <Pressable style={styles.cta} onPress={onAction}><Text style={styles.ctaText}>{action}</Text></Pressable>
+      {!!action && <Pressable accessibilityRole="button" style={styles.cta} onPress={onAction}><Text style={styles.ctaText}>{action}</Text></Pressable>}
     </View>
   );
 }
@@ -126,7 +124,7 @@ function Banner({ text, onClose }: { text: string; onClose: () => void }) {
     <View style={[styles.banner, { top: insets.top + 6 }]} accessibilityRole="alert">
       <Ionicons name="megaphone-outline" size={18} color={colors.ink} />
       <Text style={{ flex: 1, fontSize: 13, lineHeight: 18, color: colors.text }}>{text}</Text>
-      <Pressable onPress={onClose} hitSlop={10} accessibilityLabel="Duyuruyu kapat">
+      <Pressable accessibilityRole="button" onPress={onClose} hitSlop={10} accessibilityLabel="Duyuruyu kapat">
         <Ionicons name="close" size={18} color={colors.ink} />
       </Pressable>
     </View>

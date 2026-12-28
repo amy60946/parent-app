@@ -1,4 +1,4 @@
-import type { ReportSection } from './reports';
+import type { ReportSection } from './reportContent';
 import type { ReportGroup } from './reportLayout';
 import { isColumns } from './seriesLayout.ts';
 import { DASH, SHADE, fmtNum, seriesDraw } from './seriesDraw.ts';

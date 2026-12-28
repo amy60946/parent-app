@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { View, Text, Pressable, Alert, StyleSheet } from 'react-native';
 import { colors, radius, difficultyMeta, glass } from '../theme';
 import { useStore, Task } from '../store';
 import { formatTR, todayISO } from '../dates';
-import { Suggestion, decideSuggestion, linkSuggestionTask, suggestionsDecided } from '../lib/clinic';
+import { DECIDED, Suggestion, decideSuggestion, linkSuggestionTask, pendingIds, suggestionsDecided } from '../lib/clinic';
 import { errorText } from '../lib/errors';
 import { Pearl } from './ui';
 import { tap } from '../lib/haptics';
@@ -23,17 +23,23 @@ export function suggestionTask(s: Suggestion, override?: Pick<Suggestion, 'recur
 }
 
 // Uzmanın tek görev önerisi: "Görevlere ekle" ya da "Şimdilik değil" (öneriyi kapatır; uzman görür).
-export default function SuggestionCard({ s, childName, goal, onDecided }: { s: Suggestion; childName: string; goal?: string; onDecided: (id: string) => void }) {
-  const { addTasks } = useStore();
+export default function SuggestionCard({ s, childName, onDecided }: { s: Suggestion; childName: string; onDecided: (id: string) => void }) {
+  const { addTasks, tasks, refresh } = useStore();
   const [busy, setBusy] = useState(false);
+  // Adım yazıldı ama karar uzmana gitmedi: yalnız yeniden iletme kalır (eklenen adım "eklenmedi" sayılamaz)
+  // Adımın kimliği önerinin kimliğidir: ekran kapanıp açılsa da eklendiği bilinir, yeniden denemede ya da iki ebeveyn birden kabul edince çoğalmaz
+  const added = tasks.some((t) => t.id === s.id);
   const decide = async (accept: boolean) => {
     setBusy(true);
     try {
-      await decideSuggestion(s.id, accept);
-      suggestionsDecided();
       const task = suggestionTask(s);
       const start = task.startDate;
-      if (accept) addTasks([task], ([taskId]) => { if (taskId) linkSuggestionTask(s.id, taskId).catch(() => {}); });
+      // Önce adım yazılır, sonra öneri "kabul edildi" olur: yazılamayan adım uzmana eklenmiş görünmesin. İkinci denemede adım yinelenmez.
+      if (!(await pendingIds([s.id])).size) { Alert.alert(DECIDED.title, DECIDED.body); refresh(); onDecided(s.id); return; }
+      if (accept && !added && !(await addTasks([task], undefined, { ids: [s.id] }))) return;
+      if (accept) await linkSuggestionTask(s.id, s.id);
+      await decideSuggestion(s.id, accept);
+      suggestionsDecided();
       onDecided(s.id);
       if (accept) Alert.alert('Adım eklendi', `"${s.title}" ${start === todayISO() ? 'bugünden' : formatTR(start) + ' tarihinden'} itibaren ${childName} için Rutinler'de.`);
     } catch (e) {
@@ -57,15 +63,17 @@ export default function SuggestionCard({ s, childName, goal, onDecided }: { s: S
         </View>
       </View>
       <Text style={styles.cap}>{scheduleText(s)}</Text>
-      {!!goal && <Text style={[styles.cap, { color: colors.teal, fontWeight: '600' }]}>Davranış hedefi: {goal}</Text>}
       {!!s.description && <Text style={styles.body}>{s.description}</Text>}
       {!!s.note && <Text style={[styles.body, { fontStyle: 'italic' }]}>Uzmanın notu: {s.note}</Text>}
+      {added && !busy && <Text style={styles.cap}>Adım Rutinler'e eklendi ama uzmanına henüz iletilemedi.</Text>}
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Pressable style={[styles.ghost, { flex: 1 }]} disabled={busy} onPress={() => decide(false)} accessibilityRole="button">
-          <Text style={{ color: colors.text, fontWeight: '600' }}>Şimdilik değil</Text>
-        </Pressable>
-        <Pressable style={[styles.cta, { flex: 1 }, busy && { opacity: 0.6 }]} disabled={busy} onPress={() => { tap(); decide(true); }} accessibilityRole="button">
-          <Text style={styles.ctaText}>Rutinlere ekle</Text>
+        {!added && (
+          <Pressable style={[styles.ghost, { flex: 1 }]} disabled={busy} onPress={() => decide(false)} accessibilityRole="button">
+            <Text style={{ color: colors.text, fontWeight: '600' }}>Şimdilik değil</Text>
+          </Pressable>
+        )}
+        <Pressable needsOffscreenAlphaCompositing style={[styles.cta, { flex: 1 }, busy && { opacity: 0.6 }]} disabled={busy} onPress={() => { tap(); decide(true); }} accessibilityRole="button">
+          <Text style={styles.ctaText}>{!added ? 'Rutinlere ekle' : 'Yeniden ilet'}</Text>
         </Pressable>
       </View>
     </View>

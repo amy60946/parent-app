@@ -30,9 +30,9 @@ export const PALETTE = {
   // "moyo" yazısı: marka kiti açık zeminde lacivert der; siyah seçeneği önizlemede (karar bekliyor)
   brand: ['#16113A', '#FFFFFF'],
   // veri renkleri (yalnız veride: durum, etiket, grafik)
-  ok: ['#2F7D4A', '#6CC790'],
+  ok: ['#2C7846', '#6CC790'],
   okBg: ['#E6F4EA', '#15301F'],
-  amber: ['#9A6B00', '#E5B64A'],
+  amber: ['#8F6300', '#E5B64A'],
   amberBg: ['#FFF3D6', '#372B0E'],
   amberEdge: ['#F1DFAE', '#5A4A1C'],
   danger: ['#B3263E', '#F27E90'],

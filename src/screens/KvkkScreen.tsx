@@ -1,6 +1,8 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, TextInput, Pressable, ScrollView, StyleSheet, ActivityIndicator, Alert } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { View, Text, TextInput, Pressable, StyleSheet, ActivityIndicator, Alert } from 'react-native';
+import { ScrollView } from '../components/PageScroll';
+import { stateProps } from '../lib/a11y';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, glass } from '../theme';
 import { Avatar, IconButton, Segmented } from '../components/ui';
@@ -18,6 +20,7 @@ const MAX = 2000;
 const fmt = (iso: string) => formatTR(toISO(new Date(iso)));
 
 export default function KvkkScreen({ navigation, route }: any) {
+  const insets = useSafeAreaInsets();
   const { children } = useStore();
   const { session } = useAuth();
   const email = session?.user.email ?? '';
@@ -28,7 +31,14 @@ export default function KvkkScreen({ navigation, route }: any) {
   const [busy, setBusy] = useState(false);
   const [list, setList] = useState<KvkkRequest[] | null | undefined>();
 
-  const load = useCallback(() => { myKvkk().then(setList).catch(() => setList([])); }, []);
+  const [failed, setFailed] = useState(false);
+  const reads = useRef(0);
+  const load = useCallback(() => {
+    setFailed(false);
+    const mine = ++reads.current; // başvuru gönderilince ikinci okuma başlar: geç dönen ilk okuma yeni başvuruyu listeden silmesin
+    myKvkk().then((l) => { if (mine === reads.current) setList(l); })
+      .catch(() => { if (mine === reads.current) setFailed(true); }); // okunamadı: "başvurun yok" denmez
+  }, []);
   useEffect(() => { load(); }, [load]);
   const meta = kvkkKinds.find((k) => k.kind === kind);
   const can = !!kind && (!meta?.needsDetail || detail.trim().length >= 5) && !busy;
@@ -47,7 +57,7 @@ export default function KvkkScreen({ navigation, route }: any) {
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <View style={styles.top}>
         <IconButton name="chevron-back" label="Geri" onPress={() => navigation.goBack()} />
         <Text style={styles.topTitle}>KVKK başvurusu</Text>
@@ -57,7 +67,7 @@ export default function KvkkScreen({ navigation, route }: any) {
         <Segmented options={[{ id: 'new', label: 'Yeni başvuru' }, { id: 'list', label: 'Başvurularım' }]} value={tab} onChange={setTab} />
       </View>
       {tab === 'new' ? (
-        <ScrollView contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 40 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+        <ScrollView resetKey={tab} contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 40 + insets.bottom }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
           <Text style={styles.text}>
             Kişisel verilerinle ilgili taleplerini buradan iletebilirsin. En geç 30 gün içinde, ücretsiz yanıt veririz. Yanıt {email} adresine gelir.{' '}
             <Text style={styles.link} onPress={() => navigation.navigate('LegalText', { key: 'kvkk-basvuru' })}>Başvuru usulü</Text>
@@ -75,7 +85,7 @@ export default function KvkkScreen({ navigation, route }: any) {
             <Text style={styles.h}>Ne istiyorsun?</Text>
             <View style={styles.list}>
               {kvkkKinds.map((k, i) => (
-                <Pressable key={k.kind} onPress={() => { if (kind !== k.kind) tick(); setKind(k.kind); }} style={[styles.opt, i > 0 && styles.sep]} accessibilityRole="radio" accessibilityState={{ selected: kind === k.kind }}>
+                <Pressable key={k.kind} onPress={() => { if (kind !== k.kind) tick(); setKind(k.kind); }} style={[styles.opt, i > 0 && styles.sep]} accessibilityRole="radio" {...stateProps({ selected: kind === k.kind }, 'radio')}>
                   <Ionicons name={kind === k.kind ? 'radio-button-on' : 'radio-button-off'} size={20} color={kind === k.kind ? colors.sel : colors.faint} />
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text style={styles.optText}>{k.label}</Text>
@@ -87,19 +97,24 @@ export default function KvkkScreen({ navigation, route }: any) {
           </View>
           <View style={{ gap: 6 }}>
             <Text style={styles.h}>Açıklama{meta?.needsDetail ? '' : ' (isteğe bağlı)'}</Text>
-            <TextInput value={detail} onChangeText={(v) => setDetail(v.slice(0, MAX))} multiline
+            <TextInput accessibilityLabel="Açıklama" value={detail} onChangeText={(v) => setDetail(v.slice(0, MAX))} multiline
               placeholder="Talebini kısaca yaz. Gerekmedikçe sağlık bilgisi ya da başka birinin kişisel bilgisini yazma."
               placeholderTextColor={colors.muted} style={styles.input} />
             <Text style={[styles.cap, { alignSelf: 'flex-end' }]}>{detail.length}/{MAX}</Text>
           </View>
           <Text style={styles.cap}>Başvurun hesabına bağlıdır; kimliğini ayrıca kanıtlaman gerekmez. Bazı taleplerde e-posta adresine bir doğrulama bağlantısı gönderebiliriz.</Text>
-          <Pressable onPress={() => { tap(); send(); }} disabled={!can} style={[styles.cta, !can && { opacity: 0.45 }]} accessibilityRole="button">
+          <Pressable needsOffscreenAlphaCompositing onPress={() => { tap(); send(); }} disabled={!can} style={[styles.cta, !can && { opacity: 0.45 }]} accessibilityRole="button">
             {busy ? <ActivityIndicator color={colors.onCta} /> : <Text style={styles.ctaText}>Başvuruyu gönder</Text>}
           </Pressable>
         </ScrollView>
       ) : (
-        <ScrollView contentContainerStyle={{ padding: 20, gap: 10 }}>
-          {list === undefined ? <ActivityIndicator color={colors.ink} /> : list === null ? (
+        <ScrollView resetKey={tab} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, gap: 10, paddingBottom: 20 + insets.bottom }}>
+          {failed && (
+            <Pressable onPress={load} accessibilityRole="button" hitSlop={8}>
+              <Text style={[styles.cap, { textAlign: 'center', marginTop: 20 }]}>Başvuruların yüklenemedi. Yeniden denemek için dokun.</Text>
+            </Pressable>
+          )}
+          {failed && !list ? null : list === undefined ? <ActivityIndicator color={colors.ink} /> : list === null ? (
             <Text style={styles.cap}>Başvurular sunucu güncellenince burada görünecek.</Text>
           ) : list.length === 0 ? (
             <Text style={[styles.cap, { textAlign: 'center', marginTop: 20 }]}>Henüz başvurun yok.</Text>
@@ -127,9 +142,9 @@ export default function KvkkScreen({ navigation, route }: any) {
 
 function Chip({ label, on, onPress, avatar }: { label: string; on: boolean; onPress: () => void; avatar?: string }) {
   return (
-    <Pressable onPress={() => { if (!on) tick(); onPress(); }} style={[styles.chip, on && styles.chipOn]} accessibilityRole="radio" accessibilityState={{ selected: on }}>
+    <Pressable onPress={() => { if (!on) tick(); onPress(); }} style={[styles.chip, on && styles.chipOn]} accessibilityRole="radio" {...stateProps({ selected: on }, 'radio')}>
       {avatar && <Avatar id={avatar} size={22} />}
-      <Text style={{ fontSize: 14, fontWeight: '600', color: on ? colors.onSel : colors.text }}>{label}</Text>
+      <Text numberOfLines={1} style={{ flexShrink: 1, fontSize: 14, fontWeight: '600', color: on ? colors.onSel : colors.text }}>{label}</Text>
     </Pressable>
   );
 }
@@ -152,6 +167,6 @@ const styles = StyleSheet.create({
   card: { backgroundColor: colors.card, borderRadius: radius.md, padding: 16, gap: 8, ...glass.card },
   badge: { backgroundColor: colors.medium.bg, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
   badgeText: { fontSize: 12, fontWeight: '700', color: colors.text },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 36, borderRadius: radius.pill, backgroundColor: colors.card, borderWidth: 1, borderColor: 'transparent' },
+  chip: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 36, borderRadius: radius.pill, backgroundColor: colors.card, borderWidth: 1, borderColor: 'transparent' },
   chipOn: { backgroundColor: colors.sel, borderColor: colors.sel },
 });
