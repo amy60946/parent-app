@@ -8,7 +8,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { BEHAVIOR_TABLES, seedBehaviors } from './demo-behaviors';
 
 type Row = Record<string, any>;
-type Err = { message: string; code?: string } | null;
+type Err = { message: string; code?: string; hint?: string } | null;
 type Db = { users: Row[]; blobs: Record<string, string>; sessions: Record<string, Row | null> } & Record<string, any>;
 
 // ParentApp ve ClinicApp önizlemeleri aynı sayfada (aynı tarayıcı deposunda) birlikte çalışabilir:
@@ -879,6 +879,18 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
     }
     save();
     return { data: { family_id: inv.family_id }, error: null };
+  }
+  // Aileden ayrıl: yalnız kendi üyeliği; tek ebeveyn ayrılamaz, kullanılmamış davet kodları kapanır
+  if (name === 'family_leave') {
+    const old = me?.family_id;
+    const rest = db.profiles.filter((p: Row) => p.family_id === old && p.id !== uid);
+    if (!old || !rest.length) return { data: null, error: { message: 'Ailedeki tek ebeveyn sensin, bu yüzden ayrılamazsın.', hint: 'last_parent' } };
+    const fam = { id: `fam-${Date.now()}`, name: null, created_at: now() };
+    db.families.push(fam);
+    me.family_id = fam.id; me.setup_completed_at = null;
+    db.invite_codes = db.invite_codes.filter((i: Row) => !(i.family_id === old && !i.used_at)); // geri dönüş yolu kalmasın
+    save();
+    return { data: { family_id: fam.id }, error: null };
   }
   if (name === 'delete_account') {
     const fid = me?.family_id;

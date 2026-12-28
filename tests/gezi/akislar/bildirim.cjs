@@ -14,7 +14,7 @@ module.exports = ({ akis, git, bekle, esit, dogru, db, metin, yerel }) => {
     ['clinic_suggestion', { suggestion_ids: ['yok'] }, /Uzman/, 'uzman kimliği yok'], ['nudge', { nudge: 'done_none' }, /Rutinler/, 'hiç adım yapılmamış'], ['nudge', { nudge: 'review_waiting' }, /İnceleme/, 'onay bekliyor'], ['nudge', { nudge: 'inactive' }, /Merhaba/, 'uzun süredir açılmamış'],
     ...['session_scheduled', 'session_changed', 'session_cancelled', 'session_offer', 'session_change_kept', 'session_change_expired', 'session_note'].map((k) => [k, { session_id: 'demo-ses-3' }, /Elif Örnek/, 'randevu']), ['session_note', {}, null, 'randevu kimliği yok'],
     // Yalnız bilgi veren bildirimler: okundu olur, ekran değişmez
-    ...['clinic_revoked', 'device_linked', 'parent_joined', 'reward_given', 'reward_decided', 'stones_deducted'].map((k) => [k, N, null, 'yalnız bilgi']),
+    ...['clinic_revoked', 'device_linked', 'parent_joined', 'parent_left', 'reward_given', 'reward_decided', 'stones_deducted'].map((k) => [k, N, null, 'yalnız bilgi']),
     ...['guest_pass_used', 'referral_reward', 'trial_ending', 'lesson_assigned', 'training_assigned', 'training_mastered', 'training_reminder', 'hic_bilinmeyen_tur'].map((k) => [k, { id: 'x' }, null, 'çıkan özellik ya da tanınmayan']),
   ];
   for (const [tur, veri, beklenen, not] of TURLER) {
