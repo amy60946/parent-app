@@ -144,7 +144,7 @@ export async function decideSuggestion(id: string, accepted: boolean) {
 
 // Onay metinlerinin sürümleri: metin değişirse sürüm de değişir (hukuk_notlari.md 3B, 3F)
 export const SHARE_CONSENT = 'uzman-paylasim-v4';
-export const HISTORY_CONSENT = 'uzman-gecis-v1';
+export const HISTORY_CONSENT = 'uzman-gecis-v2';
 
 export type InviteAgeGroup = 'K' | 'A' | 'B' | 'C';
 export type PendingInvite = {

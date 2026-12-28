@@ -328,7 +328,7 @@ export default function InviteScreen({ navigation, route }: any) {
                 </View>
               );
             }}><Details items={shareDetails(titled, !add)} /></Info>
-            {/* Uzman değişimi: önceki uzmanın kayıtları (adı gizlenir), ayrı açık rıza (uzman-gecis-v1) */}
+            {/* Uzman değişimi: önceki uzmanın kayıtları (adı gizlenir), ayrı açık rıza (uzman-gecis-v2) */}
             {pastPicked.length > 0 && (
               <Pressable {...rowProps} style={[styles.checkRow, styles.sep]} onPress={() => { tick(); setHistory(!history); }}>
                 <RowTarget onPress={() => { tick(); setHistory(!history); }} role="checkbox" state={{ checked: history }} label="Önceki uzmanın kayıtlarını da paylaş (adı gizlenir)" />
