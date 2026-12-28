@@ -37,6 +37,6 @@ test('uygulama içi pencere iPhone ve iPad\'de kendi güvenli alanını ölçer'
 test('kaydırma alanları PageScroll\'dan gelir, genişlik içerik kabına maxWidth ile verilmez', () => {
   const rn = dosyalar('src').filter((f) => !f.endsWith('PageScroll.tsx') && /import \{[^}]*\b(ScrollView|FlatList|SectionList)\b[^}]*\} from 'react-native'/.test(fs.readFileSync(f, 'utf8')));
   assert.deepEqual(rn, []);
-  const dar = dosyalar('src').filter((f) => /contentContainerStyle=\{\{[^}]*maxWidth/.test(fs.readFileSync(f, 'utf8')));
+  const dar = dosyalar('src').filter((f) => /contentContainerStyle=\{(\{[^}]*maxWidth|[^\n]*styles\.narrow)/.test(fs.readFileSync(f, 'utf8')));
   assert.deepEqual(dar, []);
 });

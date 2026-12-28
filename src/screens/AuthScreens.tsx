@@ -48,7 +48,8 @@ export function Layout({ title, subtitle, onBack, logo, children }: {
     <SafeAreaView style={styles.safe}>
       <StatusBar style="dark" />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={[styles.scroll, styles.narrow]} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+          <View style={styles.form}>
           <View style={{ height: 36, justifyContent: 'center' }}>
             {onBack && <IconButton name="chevron-back" label="Geri" onPress={onBack} />}
           </View>
@@ -58,6 +59,7 @@ export function Layout({ title, subtitle, onBack, logo, children }: {
           <Text style={styles.title}>{title}</Text>
           {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
           <View style={{ gap: 12, marginTop: 24 }}>{children}</View>
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -554,6 +556,7 @@ export const styles = StyleSheet.create({
   safe: { flex: 1 },
   error: { fontSize: 13, fontWeight: '600', color: colors.danger },
   scroll: { padding: 24, paddingTop: 8, flexGrow: 1 },
+  form: { width: '100%', maxWidth: 372, alignSelf: 'center', flexGrow: 1 }, // kaydırma alanının içinde (420 - iki yanda 24 boşluk)
   narrow: { width: '100%', maxWidth: 420, alignSelf: 'center' }, // geniş ekranda form ve düğmeler ortada (24 Kasım 2026)
   brand: { fontSize: 13, fontWeight: '700', color: colors.muted, letterSpacing: 1, marginTop: 28 },
   title: { fontSize: 24, fontWeight: '700', color: colors.text, marginTop: 6 },
