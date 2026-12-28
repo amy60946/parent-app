@@ -31,6 +31,7 @@ Bunlarla birlikte `app.json` gizlilik bildiriminden **telefon numarası** ve **s
 
 1. Yeni dalda ilgili kaydı ters çevir: `git revert <kayıt>`. Aradan zaman geçtiyse arşiv etiketindeki dosyalar elle taşınır.
 2. M1 için `react-native-purchases` paketi, RevenueCat anahtarı (`EXPO_PUBLIC_REVENUECAT_IOS_KEY`), `app.json`'da satın alma geçmişi bildirimi ve mağaza etiketi; M2 için telefon numarası bildirimi, aydınlatma metni ve SMS sağlayıcısı gerekir.
-3. `npm test`, `tests/gezi/gezgin.cjs`, `akislar.cjs`, `karsilastir.cjs`; ardından Oguz'un onayı. Özellik kapalıyken mağazaya gönderilmez.
+3. Takip planı ya da dersler dönerse uzman paylaşım onayının listesine (`src/data/clinicTexts.ts`, `shareDetails`) yeniden yazılır, `SHARE_CONSENT` yeni ad alır ve onay yeniden istenir (28 Aralık 2026'da listeden çıktı, `uzman-paylasim-v4`; `v3` sunucuda tanışma yanıtlarına ayrılmış, kullanılmaz).
+4. `npm test`, `tests/gezi/gezgin.cjs`, `akislar.cjs`, `karsilastir.cjs`; ardından Oguz'un onayı. Özellik kapalıyken mağazaya gönderilmez.
 
 Ücretli planın ekrandaki bütün yerleri: `docs/UYELIK_ENVANTERI.md` (30 Kasım 2026 dökümü; satır numaraları arşiv etiketine göredir).
