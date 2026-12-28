@@ -46,6 +46,7 @@ const childPushOn = (c: Row): Row => ({ child_id: c.id, family_id: c.family_id, 
 // önizlemesiyle ortak (demo-behaviors.ts kopya); alan yoksa burada bir kez eklenir, ClinicApp önizlemesi bilinmeyen alanı yok sayar.
 function seedBehaviorOptions(x: Db) {
   x.behavior_none_days = x.behavior_none_days ?? [];
+  for (const i of (x.behavior_incidents ?? []) as Row[]) if (i.behavior_id && !i.behavior_title) i.behavior_title = (x.clinic_target_behaviors ?? []).find((b: Row) => b.id === i.behavior_id)?.title ?? '';
   // "Bugün olmadı" örnek günleri (ana ekrandaki şerit boş, ✓ ve ● üçünü de göstersin); bir kez
   if (!x.noneSeeded) {
     x.noneSeeded = true;
@@ -1240,21 +1241,24 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
     if (Date.parse(at) > Date.now() + 5 * 60e3 || Date.parse(at) < Date.now() - 30 * 864e5) return err('date_out_of_range');
     const b = args.p_behavior ? db.clinic_target_behaviors.find((x: Row) => x.id === args.p_behavior && x.link_id === l.id && !x.archived && x.parent_logging) : null;
     if (args.p_behavior && !b) return err('behavior_not_found');
-    if (b?.log_type === 'frequency' && !(args.p_count >= 1)) return err('count_required');
+    const asks = (k: string) => !!b && (Array.isArray(b.log_types) && b.log_types.length ? b.log_types : [b.log_type]).includes(k); // seçili her tür zorunlu
+    if (asks('frequency') && !(args.p_count >= 1)) return err('count_required');
+    if (args.p_count != null && !(args.p_count >= 1 && args.p_count <= 1000)) return err('new row violates check constraint "behavior_incidents_count_check"');
+    if (args.p_duration_min != null && !(args.p_duration_min >= 0 && args.p_duration_min <= 1440)) return err('new row violates check constraint "behavior_incidents_duration_min_check"');
     // Seçim: uzmanın listesindeki metin ya da "Diğer"; ABC'de her biri için Diğer dışı seçim ya da serbest metin yeter (öneri 20261202110000)
     const ac = String(args.p_antecedent_choice ?? '').trim(), cc = String(args.p_consequence_choice ?? '').trim();
     const okChoice = (v: string, list: unknown) => !v || (!!b && (v === 'Diğer' ? Array.isArray(list) && list.length > 0 : Array.isArray(list) && list.includes(v)));
     if (!okChoice(ac, b?.antecedent_options)) return err('antecedent_choice_invalid');
     if (!okChoice(cc, b?.consequence_options)) return err('consequence_choice_invalid');
     const filled = (choice: string, text: unknown) => (!!choice && choice !== 'Diğer') || !!String(text ?? '').trim();
-    if (b?.log_type === 'abc' && (!filled(ac, args.p_antecedent) || !filled(cc, args.p_consequence))) return err('abc_required');
-    if (b?.log_type === 'duration' && args.p_duration_min == null) return err('duration_required');
+    if (asks('abc') && (!filled(ac, args.p_antecedent) || !filled(cc, args.p_consequence))) return err('abc_required');
+    if (asks('duration') && args.p_duration_min == null) return err('duration_required');
     if (!b && !String(args.p_other_behavior ?? '').trim()) return err('behavior_required');
     const id = uuid(), t = b?.log_type ?? null;
-    db.behavior_incidents.push({ id, link_id: l.id, family_id: fam, child_id: l.child_id, behavior_id: b?.id ?? null, log_type: t,
+    db.behavior_incidents.push({ id, link_id: l.id, family_id: fam, child_id: l.child_id, behavior_id: b?.id ?? null, log_type: t, log_types: b ? b.log_types ?? [t] : null, behavior_title: b?.title ?? '',
       other_behavior: b ? '' : String(args.p_other_behavior).trim().slice(0, 120), occurred_at: at,
-      count: !b || t === 'frequency' ? args.p_count ?? null : null, duration_min: !b || t === 'duration' ? args.p_duration_min ?? null : null,
-      antecedent: !b || t === 'abc' ? String(args.p_antecedent ?? '').trim() : '', consequence: !b || t === 'abc' ? String(args.p_consequence ?? '').trim() : '',
+      count: !b || asks('frequency') ? args.p_count ?? null : null, duration_min: !b || asks('duration') ? args.p_duration_min ?? null : null,
+      antecedent: !b || asks('abc') ? String(args.p_antecedent ?? '').trim() : '', consequence: !b || asks('abc') ? String(args.p_consequence ?? '').trim() : '',
       strategy: String(args.p_strategy ?? '').trim().slice(0, 200), response: args.p_response ?? null, reporter_id: uid,
       antecedent_choice: ac || null, consequence_choice: cc || null,
       reporter_name: (String(me?.name ?? '').trim() || me?.nickname) ?? '', created_at: now() });

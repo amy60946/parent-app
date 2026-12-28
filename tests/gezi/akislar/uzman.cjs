@@ -1,5 +1,5 @@
 // Uzman tarafı: davet ve izin, randevu, davranış olayı, davranış kaydı, rapor, paylaşımı durdurma
-module.exports = ({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, yerel, dugmeler }) => {
+module.exports = ({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, yerel, dugmeler, metin }) => {
   const davet = `d.clinic_invites.push({ code: 'UZM4N8', token: 'abcd'.repeat(8), kind: 'family', clinic_id: d.clinics.at(-2).id, clinician_id: d.clinicians.at(-1).id, label: '', child_name: 'Arven', child_age_group: 'K', created_at: new Date().toISOString(), expires_at: new Date(Date.now() + 48 * 3600e3).toISOString(), used_at: null, used_by: null, claimed_at: null, claimed_family: null, revoked_at: null });`;
   const uzmanim = async (p) => { await git(p, 'Tabs', { screen: 'Uzmanım' }); await bekle(p, 1500); };
   const etkin = async (p) => (await db(p)).clinic_links.filter((l) => l.status === 'active').length;
@@ -34,6 +34,45 @@ module.exports = ({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, yerel,
     await bas(p, /^Randevuyu iptal et$/, { ms: 900 }); esit(await say(), once, 'onaylanmadan iptal olmamalı'); // ana düğme -> onay penceresi
     await bas(p, /^(Randevuyu iptal et|İptal et)$/, { ms: 1200 }); esit(await say(), once + 1, 'iptal edilen'); esit((await db(p)).clinic_sessions.find((s) => /cancel/.test(s.status) && s.cancelled_by === 'family')?.cancelled_by, 'family', 'kim iptal etti');
   });
+  // Bir davranışa iki kayıt türü (28 Aralık 2026): b-iki sayı + süre, b-uc sayı + önce/sonra + süre
+  const IKI = `const b = d.clinic_target_behaviors.find((x) => x.log_type === 'frequency' && x.link_id === 'demo-link'); d.clinic_target_behaviors.push({ ...b, id: 'b-iki', title: 'Kapı çarpma', log_type: 'frequency', log_types: ['frequency', 'duration'], strategies: ['Mola ver'] }, { ...b, id: 'b-uc', title: 'Eşya fırlatma', log_type: 'frequency', log_types: ['frequency', 'abc', 'duration'], strategies: ['Mola ver'] });`;
+  const kes = (p, v) => p.evaluate((x) => { window.__kes = x; }, v);
+  const degis = (p, src) => p.evaluate(([k, s]) => { const d = JSON.parse(localStorage.getItem(k)); new Function('d', s)(d); localStorage.setItem(k, JSON.stringify(d)); }, [require('../ortak.cjs').DEPO, src]);
+  const olay = async (p, ad) => { await git(p, 'Incident'); await bekle(p, 1200); await bas(p, new RegExp(`^${ad}`), { ms: 600 }); await bas(p, 'İleri', { ms: 700 }); };
+  const bitir = async (p) => { await bas(p, 'İleri', { ms: 700 }); await bas(p, 'Hiçbiri'); await bas(p, /^4: İyi/); await bas(p, 'Gönder', { ms: 1500 }); };
+  akis('olay: iki kayıt türü sorulur, kaydedilir, geçmişte görünür', async (p) => {
+    await olay(p, 'Kapı çarpma'); await yaz(p, /Kaç kez oldu/, '3'); await gorunur(p, /Her biri yaklaşık kaç dakika sürdü/, 'süre sorusu tek olay için');
+    await yaz(p, /Her biri/, '15'); await bitir(p); await gorunur(p, /teşekkürler/, 'teşekkür');
+    const x = (await db(p)).behavior_incidents.at(-1); esit([x.behavior_id, x.count, x.duration_min], ['b-iki', 3, 15], 'sayı ve süre birlikte');
+    await bas(p, 'Başka bir olay bildir', { ms: 900 }); await bas(p, 'Bildirilen olaylar', { ms: 1200 }); await gorunur(p, /3 kez, 15 dakika/, 'geçmiş satırı');
+    dogru(/Kapı çarpma/.test(await metin(p)), 'geçmişte davranışın adı');
+  }, { veri: IKI });
+  akis('olay: üç kayıt türü ve sınır dışı sayılar', async (p) => {
+    await olay(p, 'Eşya fırlatma'); await yaz(p, /Kaç kez oldu/, '1001'); await gorunur(p, /1 ile 1000 arasında/, 'sayı uyarısı'); await yaz(p, /Kaç kez oldu/, '1');
+    await yaz(p, /Ne kadar sürdü/, '1500'); await gorunur(p, /En çok 1440 dakika/, 'süre uyarısı'); await yaz(p, /Ne kadar sürdü/, '20');
+    await yaz(p, /Bu olaydan önce/, 'Oyun bitti'); await yaz(p, /Bu olaydan sonra/, 'Sakinleşti'); await bitir(p); await gorunur(p, /teşekkürler/, 'teşekkür');
+    const x = (await db(p)).behavior_incidents.at(-1); esit([x.count, x.duration_min, x.antecedent, x.consequence], [1, 20, 'Oyun bitti', 'Sakinleşti'], 'üç türün alanları');
+  }, { veri: IKI });
+  akis('olay: uzman form açıkken türü değiştirince form takılmaz', async (p) => {
+    await olay(p, 'Kapı çarpma'); await yaz(p, /Kaç kez oldu/, '2'); await yaz(p, /Her biri/, '5');
+    await degis(p, `d.clinic_target_behaviors.find((x) => x.id === 'b-iki').log_types = ['frequency', 'abc', 'duration'];`);
+    await bitir(p); await gorunur(p, /istediği bilgileri değiştirmiş/, 'açıklama'); await bekle(p, 600);
+    await yaz(p, /Bu olaydan önce/, 'Kardeşi geldi'); await yaz(p, /Bu olaydan sonra/, 'Konuştuk'); await bas(p, 'İleri', { ms: 700 }); await bas(p, 'Gönder', { ms: 1500 }); await gorunur(p, /teşekkürler/, 'teşekkür');
+    const x = (await db(p)).behavior_incidents.at(-1); esit([x.count, x.duration_min, x.antecedent], [2, 5, 'Kardeşi geldi'], 'yazılanlar korunur, yeni alan eklenir');
+  }, { veri: IKI });
+  akis('olay: uzman form açıkken davranışı kaldırınca listeye dönülür', async (p) => {
+    const once = (await db(p)).behavior_incidents.length; await olay(p, 'Kapı çarpma'); await yaz(p, /Kaç kez oldu/, '2'); await yaz(p, /Her biri/, '5');
+    await degis(p, `d.clinic_target_behaviors.find((x) => x.id === 'b-iki').archived = true;`);
+    await bitir(p); await gorunur(p, /listeden kaldırmış/, 'açıklama'); await gorunur(p, /Hangi davranış oldu/, 'liste'); esit((await db(p)).behavior_incidents.length, once, 'kayıt oluşmaz');
+  }, { veri: IKI });
+  akis('olay: yanıtı kaybolan gönderim ikinci kez kaydedilmez', async (p) => {
+    const once = (await db(p)).behavior_incidents.length; await olay(p, 'Kapı çarpma'); await yaz(p, /Kaç kez oldu/, '2'); await yaz(p, /Her biri/, '5');
+    await kes(p, ['~family_incident_report']); await bitir(p); await bas(p, /^Tamam$/); esit((await db(p)).behavior_incidents.length, once + 1, 'sunucu yazdı');
+    await kes(p, null); await bas(p, 'Gönder', { ms: 1500 }); await gorunur(p, /teşekkürler/, 'teşekkür'); esit((await db(p)).behavior_incidents.length, once + 1, 'ikinci kayıt yok');
+  }, { veri: IKI });
+  akis('olay: Bugün kartında noktaya dokununca ne bildirildiği görünür', async (p) => {
+    await git(p, 'Tabs', { screen: 'Ben' }); await bekle(p, 1500); await bas(p, /^Bugün: olay bildirildi/, { ms: 1500 }); await gorunur(p, /Son 7 günde bildirilen olaylar/, 'başlık'); await gorunur(p, /4 kez, 10 dakika/, 'satır');
+  }, { veri: `${IKI} const o = d.behavior_incidents[0]; const s = new Date(); s.setMinutes(s.getMinutes() - 1); d.behavior_incidents.push({ ...o, id: 'o-iki', link_id: 'demo-link', behavior_id: 'b-iki', behavior_title: 'Kapı çarpma', occurred_at: s.toISOString(), count: 4, duration_min: 10, antecedent: '', consequence: '', antecedent_choice: null, consequence_choice: null });` });
   akis('uzman: davranış olayı bildir', async (p) => {
     const once = (await db(p)).behavior_incidents.length; await git(p, 'Incident'); await bekle(p, 1200); await bas(p, /^Kardeşine vurma/, { ms: 700 }); await bas(p, 'İleri', { ms: 700 });
     const alan = async (ad, v) => { const k = p.getByLabel(ad).or(p.getByPlaceholder(ad)).locator('visible=true').last(); await k.fill(v); await bekle(p, 300); };
