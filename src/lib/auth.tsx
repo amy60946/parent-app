@@ -6,7 +6,7 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import * as Crypto from 'expo-crypto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Session, User } from '@supabase/supabase-js';
-import { supabase, isSupabaseConfigured } from './supabase';
+import { supabase, isSupabaseConfigured, probeClient } from './supabase';
 import { unregisterPush } from './notifications';
 import { cacheOwner } from './cacheCore';
 import { cancelSessionReminderSync } from './sessions';
@@ -107,6 +107,7 @@ export function authErrorText(e: unknown): string {
     case 'weak_password': return ((e as { reasons?: string[] }).reasons ?? []).includes('pwned')
       ? 'Bu şifre başka sitelerdeki sızıntı listelerinde var. Güvenliğin için başka bir şifre seç.'
       : 'Şifre en az 8 karakter olmalı, harf ve rakam içermeli.';
+    case 'insufficient_aal': return 'Önce doğrulama kodunu gir.';
     case 'same_password': return 'Yeni şifre eskisiyle aynı olamaz.';
     // Şifre değiştirmede mevcut şifre (akislar.md 31; Supabase "Require current password when updating")
     case 'current_password_mismatch':
@@ -439,7 +440,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const changePassword = useCallback(async (current: string, password: string) => {
     const email = (await supabase.auth.getSession()).data.session?.user.email;
     if (!email) throw new Error('Oturum bulunamadı. Çıkış yapıp yeniden gir.');
-    const check = await supabase.auth.signInWithPassword({ email, password: current });
+    // Ayrı oturumla: açık oturumun iki adımlı doğrulaması düşmesin (ortak uzman-guvenligi.md §1)
+    const probe = probeClient();
+    const check = await probe.auth.signInWithPassword({ email, password: current });
     if (check.error) {
       if (check.error.code === 'invalid_credentials' || /invalid login credentials/i.test(check.error.message ?? '')) {
         throw Object.assign(new Error(CURRENT_PASSWORD_WRONG), { code: 'current_password_mismatch' });
@@ -447,7 +450,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       throw check.error;
     }
     const { error } = await supabase.auth.updateUser({ password, current_password: current });
-    if (error) throw error;
+    if (error) { probe.auth.signOut({ scope: 'local' }).catch(() => {}); throw error; }
     const others = await supabase.auth.signOut({ scope: 'others' }).catch((e) => ({ error: e }));
     return !others.error;
   }, []);

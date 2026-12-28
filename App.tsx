@@ -61,6 +61,8 @@ import { clearPendingClinicInvite, getPendingClinicInvite, onClinicInvite, parse
 import Onboarding, { markOnboardingSeen, shouldShowOnboarding } from './src/components/Onboarding';
 import CodeStep from './src/components/CodeStep';
 import AccountGate from './src/components/AccountGate';
+import MfaGate from './src/components/MfaGate';
+import SecurityScreen from './src/screens/SecurityScreen';
 import { FinishSignUpScreen } from './src/screens/SocialSignUpScreens';
 import SetupScreen from './src/screens/SetupScreen';
 import DeviceSetupScreen from './src/screens/DeviceSetupScreen';
@@ -336,6 +338,7 @@ function Main() {
       <Stack.Screen name="Kvkk" component={KvkkScreen} />
       <Stack.Screen name="DeleteAccount" component={DeleteAccountScreen} />
       <Stack.Screen name="PasswordChange" component={PasswordChangeScreen} />
+      <Stack.Screen name="Security" component={SecurityScreen} />
       <Stack.Screen name="Chat" component={ChatScreen} />
       <Stack.Screen name="Notifications" component={NotificationsScreen} />
       <Stack.Screen name="NotificationSettings" component={NotificationSettingsScreen} />
@@ -399,7 +402,7 @@ function Root() {
   if (pendingLink) return <LinkConfirmScreen />;
   // Eski sürümden kalan çocuk (anonim) oturumu ebeveyn paneline giremez; bilgi ekranı + ebeveyn girişine geçiş
   if (session?.user.is_anonymous) return <ChildHomeScreen />;
-  if ((recovery || passwordChange) && session) return <NewPasswordScreen />;
+  if ((recovery || passwordChange) && session) return <MfaGate key={`p-${session.user.id}`} mode="password"><NewPasswordScreen /></MfaGate>;
   // Bağlantıyla e-posta onaylandı: hesabın e-postası görünür (akislar.md 30, satır 3)
   if (confirmedEmail !== null && session) return <EmailConfirmedScreen />;
   // Gösterge giriş ekranlarının yerine geçmez, üstünü örter: hata olursa kişi aynı ekranda, yazdıklarıyla kalır
@@ -410,6 +413,7 @@ function Root() {
     </View>
   );
   return (
+    <MfaGate key={session.user.id}>
     <AccountGate finish={<FinishFlow />}>
     <ClientConfigProvider>
     <StoreProvider userId={session?.user.id ?? null}>
@@ -429,6 +433,7 @@ function Root() {
     </StoreProvider>
     </ClientConfigProvider>
     </AccountGate>
+    </MfaGate>
   );
 }
 

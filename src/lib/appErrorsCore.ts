@@ -10,7 +10,7 @@ export type Seen = { cls: string; place: string };
 const SCREENS = new Set(['Abc', 'Aile', 'Ben', 'Chat', 'Clinician', 'CreateTask', 'DeleteAccount', 'DeviceSetup', 'ExpertAsk',
   'ExpertCode', 'FinishSignUp', 'Forgot', 'Gelisim', 'GiftShop', 'Incident', 'Intake', 'Invite', 'Kvkk', 'LegalDocs', 'LegalText',
   'LegalUpdate', 'Login', 'Maceralar', 'NotificationSettings', 'Notifications', 'PasswordChange', 'Report', 'Review', 'Rewards',
-  'Routine', 'RoutineChart', 'Setup', 'SignUp', 'Stones', 'Tabs', 'TaskDetails',
+  'Routine', 'RoutineChart', 'Security', 'Setup', 'SignUp', 'Stones', 'Tabs', 'TaskDetails',
   'Uzmanim', 'Welcome']);
 export const screenOf = (route?: string) => {
   const s = (route ?? '').replace(/ı/g, 'i').replace(/ş/g, 's');

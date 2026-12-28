@@ -29,6 +29,7 @@ import { AgeBand, ageBands, ageBandLabel, suggestAgeBand } from '../data/ageBand
 import { useStore } from '../store';
 import { useAuth } from '../lib/auth';
 import { isPasswordless } from '../lib/socialAccount';
+import { useMfa } from '../lib/mfa';
 import { formatTR, toISO, todayISO } from '../dates';
 import { IssuedCode } from '../store';
 import { PendingInvite, pendingInvites } from '../lib/clinic';
@@ -415,7 +416,7 @@ function Mail() {
 
 /* ---------- Hesap ---------- */
 
-type AccountRow = 'manage' | 'password' | 'join' | 'clinic' | 'notifications' | 'notifSettings' | 'guide' | 'legal' | 'feedback' | 'other' | 'consent' | 'suggestions';
+type AccountRow = 'manage' | 'password' | 'security' | 'join' | 'clinic' | 'notifications' | 'notifSettings' | 'guide' | 'legal' | 'feedback' | 'other' | 'consent' | 'suggestions';
 
 // Moyo ücretsiz (8 Aralık 2026): Üyelik satırı yok; App Store aboneliği olan aile iOS Ayarlar › Abonelikler'den yönetir.
 // "Yakında" satırları (Uygulamayı puanla, Ebeveyn kaynakları, Ebeveyn topluluğu, Yardım merkezi) 1.0.0'da yok: App Review
@@ -423,6 +424,7 @@ type AccountRow = 'manage' | 'password' | 'join' | 'clinic' | 'notifications' | 
 const accountRows: { icon: keyof typeof Ionicons.glyphMap; label: string; id: AccountRow }[] = [
   { icon: 'person-outline', label: 'Hesabı yönet', id: 'manage' },
   { icon: 'key-outline', label: 'Şifre değiştir', id: 'password' }, // ortak akislar.md 31
+  { icon: 'lock-closed-outline', label: 'İki adımlı doğrulama', id: 'security' }, // ortak uzman-guvenligi.md §1: yalnız özellik bu hesapta açıkken
   { icon: 'keypad-outline', label: 'Kod gir', id: 'join' },
   { icon: 'notifications-outline', label: 'Bildirimler', id: 'notifications' },
   { icon: 'options-outline', label: 'Bildirim ayarları', id: 'notifSettings' },
@@ -441,14 +443,16 @@ function Account({ onLogout }: { onLogout?: () => void }) {
   const { session } = useAuth();
   const consented = !!useIntakeConsents().data?.children.length;
   const suggestions = showSuggestions(useSupportSuggestions().data);
+  const mfa = !!useMfa().data;
   const passwordless = isPasswordless(session?.user); // yalnız Google / Apple: şifre yok
-  const rows = accountRows.filter((r) => (r.id !== 'password' || !passwordless) && (r.id !== 'consent' || consented)
+  const rows = accountRows.filter((r) => (r.id !== 'password' || !passwordless) && (r.id !== 'consent' || consented) && (r.id !== 'security' || mfa)
     && (r.id !== 'suggestions' || suggestions || open === 'suggestions'));
   const pick = (id: AccountRow) => (id === 'notifications' ? navigation.navigate('Notifications')
     : id === 'notifSettings' ? navigation.navigate('NotificationSettings')
     : id === 'clinic' ? navigation.navigate('Uzmanım')
     : id === 'legal' ? navigation.navigate('LegalDocs')
     : id === 'password' ? navigation.navigate('PasswordChange')
+    : id === 'security' ? navigation.navigate('Security')
     : id === 'feedback' ? (track('settings.feedback'), Linking.openURL(SUPPORT_URL).catch(() => Alert.alert('Açılamadı', SUPPORT_URL)))
     : setOpen(id));
   return (
