@@ -22,9 +22,11 @@ test('ayrıntılı liste kapsamı eksik söylemez', () => {
   const d = shareDetails('Deniz Ak', true);
   const part = (t) => { const x = d.find((y) => y.title === t); return [x?.text, ...(x?.items ?? [])].join(' '); };
   assert.ok(part('Kim görür').includes('klinik sahibi ve görevlendirdiği ekip'));
-  for (const w of ['ebeveynlerin adı', 'değişiklik geçmişiyle', '"Yapamam" yanıtları', 'Onay ve ret kararların', 'Güneş Taşı sayısı', 'senin eklediğin sesli notlar', 'kendiliğinden ses kaydetmez', '"Bugün olmadı"', 'Randevulara', 'Takip planında', 'Paylaşımdan önceki']) assert.ok(part('Uzman görür').includes(w), w);
+  for (const w of ['ebeveynlerin adı', 'değişiklik geçmişiyle', '"Yapamam" yanıtları', 'Onay ve ret kararların', 'Güneş Taşı sayısı', 'senin eklediğin sesli notlar', 'kendiliğinden ses kaydetmez', '"Bugün olmadı"', 'Randevulara', 'Paylaşımdan önceki']) assert.ok(part('Uzman görür').includes(w), w);
   for (const w of ['mesajlardaki fotoğraf ve sesler', 'profil fotoğrafı', 'ödüller', 'oyun kaydı', 'Tanışma yanıtların']) assert.ok(part('Uzman görmez').includes(w), w);
   assert.ok(!part('Uzman görmez').includes('sesli not'));
+  // Koddan çıkan özellikler (28 Aralık 2026) paylaşım listesinde anılmaz: olmayan bir şey için onay alınmaz
+  assert.doesNotMatch(d.map((x) => [x.text, ...(x.items ?? [])].join(' ')).join(' '), /[Tt]akip planı|ders|eğitim|[Pp]rogram/);
   assert.ok(part(SHARE_TERM).includes('Yalnız aşağıda "Uzman görür" altında yazanları kapsar')); // kapalı tanım
   assert.ok(!JSON.stringify(d).includes('sınırlı olma'));
   assert.ok(part('Paylaşımı durdurma').includes('İstediğin an'));

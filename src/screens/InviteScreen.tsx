@@ -315,7 +315,7 @@ export default function InviteScreen({ navigation, route }: any) {
             </Card>
           </View>
 
-          {/* Onay (uzman-paylasim-v2): tek cümle açık durur, aşağıdaki düğme onun onayıdır; geri kalan her şey cümledeki altı çizili "açık rıza"ya
+          {/* Onay (uzman-paylasim-v4): tek cümle açık durur, aşağıdaki düğme onun onayıdır; geri kalan her şey cümledeki altı çizili "açık rıza"ya
               dokununca açılır (Oguz, 24 Aralık 2026: ayrı "Ayrıntılı liste" bağlantısı yok; cümlenin tamamı aynı yazı tipi ve renkte).
               Aydınlatma burada yinelenmez: kayıt ekranında gösterilir (Oguz, 24 Aralık 2026; KVKK md. 10, İlke Kararı 2026/347) */}
           <Card style={{ paddingVertical: 4 }}>
