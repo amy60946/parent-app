@@ -28,3 +28,7 @@ Sıklık yanıtları eklenince adımlar 17 çocukta daha iyi, 8'inde aynı, 3'ü
 | Rutin (14 yeni) | 3,6 | 3,8 | 3,9 |
 
 Sıklık yanıtlarıyla adımlar 6 çocukta daha iyi, 7'sinde aynı, 1'inde (geçiş zorluğu, 8 yaş: ekran kapatma adımı) bir puan daha düşüktü; geçişler için ilk adım "Yarını planla" yapıldı, bu son değişiklik ayrıca puanlanmadı. Eski dört örnekten üçü düzeldi; birinde ikinci hedefin rutini hâlâ üçüncü sıraya iniyor (bir puan). Örnekler kurgusal, hakem tek: sonuç yön gösterir, gerçek ailelerle ölçüm yerine geçmez.
+
+## Karar (28 Aralık 2026, Oguz)
+
+İlk mağaza sürümünde yalnız hedefler ve günlük düzen kullanılır; dokuz soru uygulamadan çıkarıldı (`docs/KAPALI_OZELLIKLER.md`).

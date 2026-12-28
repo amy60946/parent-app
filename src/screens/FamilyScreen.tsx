@@ -13,7 +13,6 @@ import { colors, radius, glass } from '../theme';
 import { Avatar, Segmented, Card } from '../components/ui';
 import DateField from '../components/DateField';
 import Sheet from '../components/Sheet';
-import { IntakeConsentSheet, useIntakeConsents } from '../components/IntakeConsent';
 import { SupportSuggestionsSheet, useSupportSuggestions } from '../components/SupportSuggestions';
 import { showSuggestions } from '../lib/supportSuggestionsRule';
 import { CodeBox } from '../components/CodeBox';
@@ -427,7 +426,6 @@ const accountRows: { icon: keyof typeof Ionicons.glyphMap; label: string; id: Ac
   { icon: 'notifications-outline', label: 'Bildirimler', id: 'notifications' },
   { icon: 'options-outline', label: 'Bildirim ayarları', id: 'notifSettings' },
   { icon: 'briefcase-outline', label: 'Uzmanım', id: 'clinic' },
-  { icon: 'sparkles-outline', label: 'Kişisel öneri izni', id: 'consent' }, // ortak akislar.md 36: yalnız geçerli izin varken
   { icon: 'heart-outline', label: 'Destek önerileri', id: 'suggestions' }, // ortak admin.md "1B kapatma": metin yayımlanınca
   { icon: 'compass-outline', label: 'Nasıl kullanılır?', id: 'guide' },
   { icon: 'shield-checkmark-outline', label: 'Yasal ve gizlilik', id: 'legal' },
@@ -439,10 +437,9 @@ function Account({ onLogout }: { onLogout?: () => void }) {
   const navigation = useNavigation<any>();
   const bar = useTabBarScroll();
   const { session } = useAuth();
-  const consented = !!useIntakeConsents().data?.children.length;
   const suggestions = showSuggestions(useSupportSuggestions().data);
   const passwordless = isPasswordless(session?.user); // yalnız Google / Apple: şifre yok
-  const rows = accountRows.filter((r) => (r.id !== 'password' || !passwordless) && (r.id !== 'consent' || consented)
+  const rows = accountRows.filter((r) => (r.id !== 'password' || !passwordless)
     && (r.id !== 'suggestions' || suggestions || open === 'suggestions'));
   const pick = (id: AccountRow) => (id === 'notifications' ? navigation.navigate('Notifications')
     : id === 'notifSettings' ? navigation.navigate('NotificationSettings')
@@ -476,7 +473,6 @@ function Account({ onLogout }: { onLogout?: () => void }) {
       </Pressable>
       <ManageSheet visible={open === 'manage'} onClose={() => setOpen(null)} />
       <CodeSheet visible={open === 'join'} onClose={() => setOpen(null)} />
-      <IntakeConsentSheet visible={open === 'consent'} onClose={() => setOpen(null)} />
       <SupportSuggestionsSheet visible={open === 'suggestions'} onClose={() => setOpen(null)} />
       <Onboarding visible={open === 'guide'} mode="full" onClose={() => setOpen(null)} />
     </ScrollView>

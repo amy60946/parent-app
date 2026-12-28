@@ -1,16 +1,17 @@
 // Tanışma soruları (kullanıcı kararları 27 Ekim 2026; anahtarlar ortak/sozlesme/durumlar.md P16, sürüm v2).
 // v2 (14 Kasım 2026, ortak hukuk_notlari M): tanı ve ilaç soruları ile sağlık rızası çıkarıldı; "Geçen hafta…" bloğuna iki soru eklendi.
+// 28 Aralık 2026 (Oguz): çocuğun çalıştığı uzman ve sekiz sıklık sorusu ilk mağaza sürümünde yok (docs/KAPALI_OZELLIKLER.md).
 // Metinler referans uygulamadan çevrilmedi; ana fikir korunarak yeniden yazıldı. Hiçbir yanıt tanı ya da puan değildir.
 // Değişince ortak/veri/tanisma_sorulari.json yeniden üretilir: bash tools/intake_json.sh ../ortak/veri/tanisma_sorulari.json
 // {ad}: çocuğun adı (eksiz kullanılır: "Efe için", "Efe nelerden…" — Türkçe ek uyumu gerekmesin).
 
 export const INTAKE_VERSION = 'v2';
 
-export type Option = { key: string; label: string; exclusive?: boolean };
+export type Option = { key: string; label: string };
 export type Step =
   | { kind: 'intro'; icon: string; title: string; text: string; points?: { icon: string; text: string }[]; foot?: string; cta?: string }
   | { kind: 'note'; icon: string; title: string; text: string; source?: string } // source: verinin kaynağı (küçük yazılır)
-  | { kind: 'question'; key: string; title: string; prefix?: string; multi?: boolean; options: Option[];
+  | { kind: 'question'; key: string; title: string; multi?: boolean; options: Option[];
       exclude?: string }; // exclude: bu sorunun yanıtları seçeneklerden çıkarılır (ana hedef, "başka neler" sorusunda tekrar edilmez)
 
 const FREQ: Option[] = [
@@ -74,21 +75,6 @@ export const childSteps = (name: string): Step[] => [
     { key: 'struggle', label: 'Var ama sürdürmekte zorlanıyoruz' },
     { key: 'not_really', label: 'Pek yok' },
   ] },
-  { kind: 'question', key: 'child_therapists', title: `${name} şu uzmanlardan biriyle çalışıyor mu?`, multi: true, options: [
-    { key: 'behavior', label: 'Davranış terapisti' },
-    { key: 'speech_ot', label: 'Dil-konuşma terapisti ya da ergoterapist' },
-    { key: 'psych', label: 'Psikolog ya da psikiyatrist' },
-    { key: 'other', label: 'Başka bir uzman' },
-    { key: 'none', label: 'Bir uzmanla çalışmıyor', exclusive: true },
-  ] },
-  { kind: 'question', key: 'child_organizing', prefix: `Geçen hafta ${name} ne sıklıkla…`, title: 'işlerini sıraya koymakta zorlandı?', options: FREQ },
-  { kind: 'question', key: 'child_effort_avoid', prefix: `Geçen hafta ${name} ne sıklıkla…`, title: 'uzun dikkat isteyen işlerden kaçındı?', options: FREQ },
-  { kind: 'question', key: 'child_waiting', prefix: `Geçen hafta ${name} ne sıklıkla…`, title: 'yerinde durmakta ya da sırasını beklemekte zorlandı?', options: FREQ },
-  { kind: 'question', key: 'child_rules_argue', prefix: `Geçen hafta ${name} ne sıklıkla…`, title: 'kurallara itiraz etti ya da büyüklerle tartıştı?', options: FREQ },
-  { kind: 'question', key: 'child_tantrums', prefix: `Geçen hafta ${name} ne sıklıkla…`, title: 'öfke nöbeti geçirdi ya da çabuk sinirlendi?', options: FREQ },
-  { kind: 'question', key: 'child_feelings', prefix: `Geçen hafta ${name} ne sıklıkla…`, title: 'duygularını anlamakta ya da anlatmakta zorlandı?', options: FREQ },
-  { kind: 'question', key: 'child_worry', prefix: `Geçen hafta ${name} ne sıklıkla…`, title: 'olmadan önce bir şeyler için endişelendi?', options: FREQ },
-  { kind: 'question', key: 'child_transitions', prefix: `Geçen hafta ${name} ne sıklıkla…`, title: 'plan değişince ya da bir işten ötekine geçerken zorlandı?', options: FREQ },
   { kind: 'question', key: 'child_goals', title: `${name} için hedeflerin neler?`, multi: true, options: [
     { key: 'chores', label: 'Sorumluluklarını düzenli tamamlamak' },
     { key: 'focus', label: 'Yaptığı işe odaklanmak' },

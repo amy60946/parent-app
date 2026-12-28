@@ -644,17 +644,6 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
     try { cfg = JSON.parse(localStorage.getItem('demo-client-config') || 'null') ?? cfg; } catch {}
     return { data: cfg, error: null };
   }
-  // Kişisel öneriler (ortak migrations/20261224190000): bayrak kapalıysa null; açıkken yalnız `often` taklit edilir
-  if (name === 'child_recommendation_profile') {
-    let on = false;
-    try { on = JSON.parse(localStorage.getItem('demo-client-config') || 'null')?.flags?.intake_recommendations === true; } catch {}
-    if (!on || !db.children.some((c: Row) => c.id === args.p_child && c.family_id === me?.family_id)) return { data: null, error: null };
-    const level: Record<string, number> = { every_day: 3, most_days: 2 };
-    const often = ['organizing', 'effort_avoid', 'waiting', 'rules_argue', 'tantrums', 'feelings', 'worry', 'transitions']
-      .map((k) => [k, level[db.intake_answers.find((a: Row) => a.child_id === args.p_child && a.question_key === `child_${k}`)?.answer?.[0]] ?? 0] as const)
-      .filter((x) => x[1] >= 2).sort((x, y) => y[1] - x[1]).map((x) => x[0]);
-    return { data: { often }, error: null };
-  }
   // Ebeveyn kararlarının uzmana toplu bildirimi (ortak öneri 20261201110000): önizlemede bildirim yok
   if (name === 'family_suggestions_decided') return { data: 0, error: null };
   // Çocuğa bildirim (ortak migrations/20261102200000_child_push.sql): ayar tabloya yazılır, gönderim yok
@@ -723,26 +712,6 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
     const KEY = `demo-support-off:${sess()?.user.id}`;
     if (name === 'support_suggestions_set') { if (args.p_on) localStorage.removeItem(KEY); else localStorage.setItem(KEY, '1'); }
     return { data: { available: localStorage.getItem('demo-support') === '1', on: !localStorage.getItem(KEY), other_off: false }, error: null };
-  }
-  // Tanışmadaki dokuz sorunun izni (ortak öneri 20261224200000): önizlemede bayrak localStorage 'demo-intake-consent' = '1' iken açık
-  if (name === 'intake_consents' || name === 'intake_consent_set') {
-    const uid = sess()?.user.id;
-    if (!uid || !myProfile()?.family_id) return { data: null, error: { message: 'Yalnız ebeveyn', code: '42501' } };
-    const KEY = 'demo-intake-consents', flag = localStorage.getItem('demo-intake-consent') === '1';
-    let all: Row[] = [];
-    try { all = JSON.parse(localStorage.getItem(KEY) ?? '[]'); } catch {}
-    if (name === 'intake_consent_set') {
-      if (args.p_on && !flag) return { data: null, error: { message: 'Bu ayar şu an kullanılamıyor' } };
-      const had = all.some((c) => c.user_id === uid && c.child_id === args.p_child);
-      if (args.p_on && !had) all.push({ user_id: uid, child_id: args.p_child, version: args.p_version, at: now() });
-      if (!args.p_on) {
-        all = all.filter((c) => !(c.user_id === uid && c.child_id === args.p_child));
-        db.intake_answers = db.intake_answers.filter((a: Row) => !(a.user_id === uid && a.child_id === args.p_child && /^child_(therapists|organizing|effort_avoid|waiting|rules_argue|tantrums|feelings|worry|transitions)$/.test(a.question_key)));
-        save();
-      }
-      localStorage.setItem(KEY, JSON.stringify(all));
-    }
-    return { data: { available: flag, children: all.filter((c) => c.user_id === uid) }, error: null };
   }
   // Uzmandan gelen raporlar (ortak öneri 20261123100000): önizlemede kurgusal iki örnek, ilk açılışta "görüldü".
   // demo-report-2 içerik biçimi v2 (rapor Aşama 1b, öneri 20261202100000): haftalık sütun, rutin çizgisi, pay çubukları, önce / sonra.
