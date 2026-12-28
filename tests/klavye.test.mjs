@@ -21,3 +21,15 @@ test('yazı alanı yaması: karşılaştırma işlevi ve alanın adı React Nati
   assert.match(s, /- \(BOOL\)_textOf:\(NSAttributedString \*\)newText equals:\(NSAttributedString \*\)oldText/);
   assert.match(s, /\*_backedTextInputView;/); assert.match(s, /if \(\[self _textOf:attributedString equals:_backedTextInputView\.attributedText\]\) \{\s*return;/);
 });
+// iPhone'da klavye açılınca yazı alanı ve alttaki düğme klavyenin arkasında kalmasın: yazı alanı ve kaydırma alanı olan her dosya
+// ya kaydırma payı verir (automaticallyAdjustKeyboardInsets), ya KeyboardAvoidingView / Sheet içindedir, ya da listede nedeniyle yazılıdır.
+test('yazı alanı olan her ekranda klavye payı var', () => {
+  const muaf = { 'src/screens/CreateTaskScreen.tsx': 'arama kutusu üstte, liste kaydırınca klavye kapanır' };
+  const eksik = dosyalar('src').filter((f) => { const t = fs.readFileSync(f, 'utf8'); return /<TextInput\b/.test(t) && /<(ScrollView|FlatList)\b/.test(t) && !/automaticallyAdjustKeyboardInsets|<KeyboardAvoidingView|<Sheet\b|useKeyboardHeight\(/.test(t) && !muaf[f]; });
+  assert.deepEqual(eksik, []);
+});
+test('uygulama içi pencere iPhone ve iPad\'de kendi güvenli alanını ölçer', () => {
+  assert.match(fs.readFileSync('src/components/KeyboardSpace.tsx', 'utf8'), /Platform\.OS === 'ios'\) return <RNModal \{\.\.\.props\}><SafeAreaProvider>/);
+  const dogrudan = dosyalar('src').filter((f) => !f.endsWith('KeyboardSpace.tsx') && /import \{[^}]*\bModal\b[^}]*\} from 'react-native'/.test(fs.readFileSync(f, 'utf8')));
+  assert.deepEqual(dogrudan, []);
+});

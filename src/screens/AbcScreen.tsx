@@ -241,7 +241,7 @@ function AbcForm({ onDone, defaultChild, links }: { onDone: () => void; defaultC
   const recMs = useMemo(() => rec.durationMillis ?? 0, [rec.durationMillis]);
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
+    <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 60 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets>
       <View>
         <Text style={styles.section}>Kimlerle ilgili? (birden çok seçebilirsin)</Text>
         <View style={{ flexDirection: 'row', gap: 16, flexWrap: 'wrap', marginTop: 8 }}>

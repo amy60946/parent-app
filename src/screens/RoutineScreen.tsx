@@ -103,7 +103,7 @@ export default function RoutineScreen({ navigation, route }: any) {
         <Text style={styles.topTitle}>Hazır rutin</Text>
         <IconButton name="close" label="Kapat" onPress={() => navigation.popToTop()} />
       </View>
-      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 140, gap: 16 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 140, gap: 16 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets>
         <View style={[styles.hero, { backgroundColor: colors.card }]}>
           <Ionicons name={r.icon} size={30} color={colors.ink} />
           <View style={{ flex: 1 }}>
