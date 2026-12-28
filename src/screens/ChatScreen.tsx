@@ -1,6 +1,7 @@
 import { clock } from '../lib/trCase';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, TextInput, Pressable, FlatList, Image, Alert, StyleSheet } from 'react-native';
+import { View, Text, TextInput, Pressable, Image, Alert, StyleSheet } from 'react-native';
+import { FlatList } from '../components/PageScroll';
 import * as ImagePicker from 'expo-image-picker';
 import {
   useAudioRecorder, useAudioRecorderState, useAudioPlayer, useAudioPlayerStatus,

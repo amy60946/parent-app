@@ -33,3 +33,10 @@ test('uygulama içi pencere iPhone ve iPad\'de kendi güvenli alanını ölçer'
   const dogrudan = dosyalar('src').filter((f) => !f.endsWith('KeyboardSpace.tsx') && /import \{[^}]*\bModal\b[^}]*\} from 'react-native'/.test(fs.readFileSync(f, 'utf8')));
   assert.deepEqual(dogrudan, []);
 });
+// iPad ve geniş tarayıcı: sayfa ortadaki sütunda dursa da kenar boşluğundan sürükleyince kaymalı; bunu PageScroll sağlar.
+test('kaydırma alanları PageScroll\'dan gelir, genişlik içerik kabına maxWidth ile verilmez', () => {
+  const rn = dosyalar('src').filter((f) => !f.endsWith('PageScroll.tsx') && /import \{[^}]*\b(ScrollView|FlatList|SectionList)\b[^}]*\} from 'react-native'/.test(fs.readFileSync(f, 'utf8')));
+  assert.deepEqual(rn, []);
+  const dar = dosyalar('src').filter((f) => /contentContainerStyle=\{\{[^}]*maxWidth/.test(fs.readFileSync(f, 'utf8')));
+  assert.deepEqual(dar, []);
+});

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, View, Text, ScrollView, StyleSheet, ActivityIndicator, Pressable, useWindowDimensions } from 'react-native';
+import { Alert, View, Text, StyleSheet, ActivityIndicator, Pressable, useWindowDimensions } from 'react-native';
+import { ScrollView } from '../components/PageScroll';
 import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';

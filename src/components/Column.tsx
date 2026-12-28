@@ -1,8 +1,9 @@
-import React from 'react';
-import { Platform, View } from 'react-native';
+import React, { useState } from 'react';
+import { Platform, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { colors, pageBg } from '../theme';
 import ScreenGuard from './ScreenGuard';
+import { Gutter } from './PageScroll';
 
 // iPad ve geniş ekran (kullanıcı isteği 3 Kasım 2026): ekran içeriği ortada en çok COLUMN nokta genişlikte bir sütunda;
 // telefonda etkisiz (ekran zaten dar). Ağaç her genişlikte aynı kalır: iPad döndürülünce ekran yeniden kurulmaz, durum kaybolmaz.
@@ -11,9 +12,12 @@ export const COLUMN = 720;
 export const WIDE_COLUMN = 1100;
 
 export default function Column({ children, max = COLUMN, card }: { children: React.ReactNode; max?: number; card?: boolean }) {
+  const { width: win } = useWindowDimensions();
+  const [own, setOwn] = useState<number | null>(null); // pencere olarak açılan ekran iPad'de uygulama penceresinden dardır
+  const gutter = Math.max(0, Math.floor(((own ?? win) - max) / 2));
   return (
-    <View style={[{ flex: 1, alignItems: 'center' }, card ? { backgroundColor: colors.card } : pageBg]}>
-      <View style={{ flex: 1, width: '100%', maxWidth: max }}>{children}</View>
+    <View onLayout={(e) => setOwn(e.nativeEvent.layout.width)} style={[{ flex: 1, alignItems: 'center' }, card ? { backgroundColor: colors.card } : pageBg]}>
+      <View style={{ flex: 1, width: '100%', maxWidth: max }}><Gutter.Provider value={gutter}>{children}</Gutter.Provider></View>
     </View>
   );
 }

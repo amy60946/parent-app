@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, Pressable, ScrollView, StyleSheet, Alert, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Alert, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
+import { ScrollView } from '../components/PageScroll';
 import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -244,7 +245,7 @@ export default function IncidentScreen({ navigation, route }: any) {
         {!!link?.childName && <Text style={[p.tiny, { fontSize: 13, fontWeight: '600', color: colors.text }]}>{link.childName} için</Text>}
       </View>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={{ padding: 20, gap: 12, flexGrow: 1 }} keyboardShouldPersistTaps="handled">{content}</ScrollView>
+        <ScrollView resetKey={step} contentContainerStyle={{ padding: 20, gap: 12, flexGrow: 1 }} keyboardShouldPersistTaps="handled">{content}</ScrollView>
         {/* Ortak Footer 14 pt içeride; düğmeler sayfa içeriğiyle (20) aynı hizada olsun */}
         <View style={{ paddingHorizontal: 6 }}>{footer}</View>
       </KeyboardAvoidingView>

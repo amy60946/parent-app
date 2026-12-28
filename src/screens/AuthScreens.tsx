@@ -1,8 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import {
-  View, Text, TextInput, Pressable, Image, ScrollView, Alert, StyleSheet, KeyboardAvoidingView, Platform, ActivityIndicator,
-  TextInputProps,
-} from 'react-native';
+import { View, Text, TextInput, Pressable, Image, Alert, StyleSheet, KeyboardAvoidingView, Platform, ActivityIndicator, TextInputProps } from 'react-native';
+import { ScrollView } from '../components/PageScroll';
 import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';

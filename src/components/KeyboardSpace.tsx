@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { Keyboard, Modal as RNModal, Platform, View, type ModalProps } from 'react-native';
+import { Gutter } from './PageScroll';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 // Android'de uygulama ekranın kenarına kadar çizilir; sistem bu düzende pencereyi klavyeye göre küçültmez ve klavye
@@ -35,7 +36,8 @@ export const useAndroidKeyboard = () => useContext(Height);
 
 // Pencerenin (RN Modal) içi ayrı bir Android penceresidir, yukarıdaki kısaltma oraya ulaşmaz; burada yeniden yapılır.
 // Uygulamada RN'nin Modal'ı yerine bu kullanılır.
-export function Modal({ children, ...props }: ModalProps) {
+export function Modal({ children: inner, ...props }: ModalProps) {
+  const children = <Gutter.Provider value={0}>{inner}</Gutter.Provider>; // pencerenin içi sayfa sütununda değil
   const space = useAndroidKeyboard();
   // iOS'ta pencere, uygulamanın güvenli alan sağlayıcısının dışındadır: SafeAreaView ölçüyü yalnız bir kez, pencere yerleşmeden
   // okur ve tam ekran / saydam pencerede 0 bulur (başlık saatin altına, alttaki düğme ana ekran çizgisine girer). Kendi sağlayıcısı ölçer.

@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Alert, Animated, Easing, FlatList, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Alert, Animated, Easing, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { FlatList, ScrollView, usePageScroll } from '../components/PageScroll';
 import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -152,6 +153,7 @@ export default function TasksScreen({ navigation, route }: any) {
   // "quick return" deseni). Süzgeçler listenin üstünde ayrı katmanda durur, liste aynı yükseklikte boşlukla başlar: gizlenip
   // açılmak listeyi yeniden ölçtürmez, hareket yerel sürücüde akar. Başlık hep görünür; gizliyken seçili gün başlıkta yazar.
   const [filtersH, setFiltersH] = useState(0);
+  const page = usePageScroll({ flex: 1 }, { paddingHorizontal: 20, paddingTop: filtersH + 4, paddingBottom: bar.contentInsetBottom + 80 });
   const [collapsed, setCollapsed] = useState(false);
   const shift = useRef(new Animated.Value(0)).current; // 0 açık, 1 gizli
   const lastY = useRef(0);
@@ -320,8 +322,8 @@ export default function TasksScreen({ navigation, route }: any) {
         renderItem={renderItem}
         onDragEnd={({ data }) => reorderTasks(data.map((x) => x.task.id))}
         activationDistance={12}
-        containerStyle={{ flex: 1 }}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: filtersH + 4, paddingBottom: bar.contentInsetBottom + 80 }}
+        containerStyle={page.style}
+        contentContainerStyle={page.contentContainerStyle}
         onScrollOffsetChange={onListScroll}
         scrollEventThrottle={16}
         ListHeaderComponent={

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { ScrollView } from 'react-native';
+import { ScrollView } from '../components/PageScroll';
 import ChartFrame, { ChartData, READY } from '../components/ChartFrame';
 import pictures from '../chart/pictures';
 import duzenleyici from '../chart/editor';

@@ -1,6 +1,7 @@
 import { clock, trLower } from '../lib/trCase';
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, TextInput, Pressable, ScrollView, Alert, StyleSheet, ActivityIndicator, Linking } from 'react-native';
+import { View, Text, TextInput, Pressable, Alert, StyleSheet, ActivityIndicator, Linking } from 'react-native';
+import { ScrollView } from '../components/PageScroll';
 import { stateProps } from '../lib/a11y';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import NotificationBell from '../components/NotificationBell';

@@ -1,5 +1,6 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { View, Text, Pressable, ScrollView, StyleSheet, Alert, Platform, Linking, ActivityIndicator, AppState } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Alert, Platform, Linking, ActivityIndicator, AppState } from 'react-native';
+import { ScrollView } from '../components/PageScroll';
 import { stateProps } from '../lib/a11y';
 import { Toggle } from '../components/Toggle';
 import { SafeAreaView } from 'react-native-safe-area-context';

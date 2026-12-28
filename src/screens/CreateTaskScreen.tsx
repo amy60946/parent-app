@@ -1,6 +1,7 @@
 import { trLower } from '../lib/trCase';
 import React, { useMemo, useRef, useState } from 'react';
-import { View, Text, TextInput, Pressable, ScrollView, StyleSheet, Animated } from 'react-native';
+import { View, Text, TextInput, Pressable, StyleSheet, Animated } from 'react-native';
+import { ScrollView, usePageScroll } from '../components/PageScroll';
 import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -65,6 +66,7 @@ export default function CreateTaskScreen({ navigation, route }: any) {
   // listenin başında durur ve listeyle birlikte doğal kayar (yerleşim değişmez, takılma olmaz). Kartlar görünümden çıkınca
   // üstte rutin başlıklarından oluşan ince bir şerit belirir; geri kaydırınca kartlar yeniden görünür ve şerit kaybolur.
   // Şeridin görünürlüğü kaydırmaya bağlı yerel animasyondur (JS beklemez).
+  const page = usePageScroll(undefined, { paddingBottom: 200 });
   const scrollY = useRef(new Animated.Value(0)).current;
   const [cardsEnd, setCardsEnd] = useState(170); // rutin kartlarının listedeki alt kenarı
   const [stripOn, setStripOn] = useState(false);
@@ -170,7 +172,7 @@ export default function CreateTaskScreen({ navigation, route }: any) {
         onScroll={onScroll}
         scrollEventThrottle={16}
         ListHeaderComponent={header}
-        contentContainerStyle={{ paddingBottom: 200 }}
+        {...page}
         ItemSeparatorComponent={Gap}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"

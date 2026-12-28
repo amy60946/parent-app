@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { View, Text, ScrollView, StyleSheet, ActivityIndicator, Pressable, Linking } from 'react-native';
+import { View, Text, StyleSheet, ActivityIndicator, Pressable, Linking } from 'react-native';
+import { ScrollView } from './PageScroll';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius } from '../theme';
 import { legalJson } from '../lib/legal';

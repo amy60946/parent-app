@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { Pressable, Text, View, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { Pressable, Text, View, StyleSheet, useWindowDimensions } from 'react-native';
+import { ScrollView } from './PageScroll';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, shadow } from '../theme';
 import { useModalOpen } from '../lib/modal';

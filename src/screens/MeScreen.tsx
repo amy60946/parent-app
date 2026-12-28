@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, Pressable, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, Text, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
+import { ScrollView } from '../components/PageScroll';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import NotificationBell from '../components/NotificationBell';
@@ -40,7 +41,8 @@ export default function MeScreen({ navigation }: any) {
   const { session } = useAuth();
   const { care } = useCare(familyId);
   const today = useToday();
-  const wide = Math.min(useWindowDimensions().width, WIDE_COLUMN) >= 900;
+  const col = Math.min(useWindowDimensions().width, WIDE_COLUMN); const wide = col >= 900;
+  const side = wide ? 20 : 20 + Math.max(0, (col - COLUMN) / 2); // dar sütun dolguyla: kenar boşluğundan da kaydırılır
   const bar = useTabBarScroll(); // yüzen sekme çubuğu: kaydırınca küçülür; alt boşluk
   const [guide, setGuide] = useState(false);
   // Davranış olayı (ortak akislar.md 24).
@@ -114,7 +116,7 @@ export default function MeScreen({ navigation }: any) {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScrollView keyboardShouldPersistTaps="handled" {...bar.scrollProps} contentContainerStyle={{ padding: 20, paddingBottom: bar.contentInsetBottom, gap: 18, width: '100%', maxWidth: wide ? undefined : COLUMN, alignSelf: 'center' }}>
+      <ScrollView keyboardShouldPersistTaps="handled" {...bar.scrollProps} contentContainerStyle={{ paddingTop: 20, paddingHorizontal: side, paddingBottom: bar.contentInsetBottom, gap: 18 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <View style={{ flex: 1 }}>
             <Text style={styles.hello} accessibilityRole="header">{hello}</Text>
