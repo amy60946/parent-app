@@ -57,8 +57,9 @@ export const RULES: Record<Topic, Rule> = {
   transitions: { why: 'Bir işten ötekine geçişi kolaylaştırır', steps: ['gs_focus_058', 'gs_focus_053', 'gs_focus_015', 'gs_focus_051'], themes: ['evening', 'morning'] },
 };
 
-// Katalogda yaşa uygun görünse de bu öneride verilmeyenler: "oyuncak" sözü 11–13 yaşa, 5–10 dakikalık ara 7 yaşa, "duygularını konuş" 4–5 yaşa uymuyor
-const NOT_FOR: Record<string, readonly string[]> = { gs_home_045: ['C'], gs_mind_014: ['A'], gs_mind_015: ['K'] };
+// Katalogda yaşa uygun görünse de bu öneride verilmeyenler: "oyuncak", yapboz ve sıra bekleme oyunu 11–13 yaşa, 5–10 dakikalık ara
+// 7 yaşa, "duygularını konuş" 4–5 yaşa uymuyor
+const NOT_FOR: Record<string, readonly string[]> = { gs_home_045: ['C'], gs_focus_012: ['C'], gs_relation_047: ['C'], gs_mind_014: ['A'], gs_mind_015: ['K'] };
 
 const GOAL_TOPICS: Record<string, Topic> = {
   chores: 'chores', focus: 'focus', impulses: 'impulses', bedtime: 'bedtime', siblings: 'siblings', emotions: 'emotions',
