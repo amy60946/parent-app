@@ -54,7 +54,7 @@ export const RULES: Record<Topic, Rule> = {
   tantrums: { why: 'Kızınca sakinleşmenin bir yolu', steps: ['gs_mind_029', 'gs_relation_019', 'gs_mind_014'], themes: ['evening'] },
   feelings: { why: 'Ne hissettiğini söze döker', steps: ['gs_mind_015', 'gs_mind_009', 'gs_mind_010'], themes: ['family', 'evening'] },
   worry: { why: 'İçi sıkıldığında yapabileceği bir şey', steps: ['gs_mind_001', 'gs_mind_015', 'gs_focus_055', 'gs_mind_013'], themes: ['evening', 'morning'] },
-  transitions: { why: 'Bir işten ötekine geçişi kolaylaştırır', steps: ['gs_focus_058', 'gs_focus_053', 'gs_focus_015', 'gs_focus_051'], themes: ['evening', 'morning'] },
+  transitions: { why: 'Bir işten ötekine geçişi kolaylaştırır', steps: ['gs_focus_055', 'gs_focus_058', 'gs_focus_053', 'gs_focus_015'], themes: ['evening', 'morning'] },
 };
 
 // Katalogda yaşa uygun görünse de bu öneride verilmeyenler: "oyuncak", yapboz ve sıra bekleme oyunu 11–13 yaşa, 5–10 dakikalık ara
