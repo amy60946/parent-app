@@ -1,5 +1,5 @@
 // Dayanıklılık: bağlantı kopması, öteki ebeveynin aynı anda yaptığı değişiklik, çok kayıt, yarıda kalan işlem (27 Aralık 2026 incelemesi)
-module.exports = ({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, yerel, metin, dugmeler }) => {
+module.exports = ({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, yerel, metin, dugmeler, cagrilar }) => {
   const { KEY } = require('../ortak.cjs'); const kes = (p, v) => p.evaluate((v) => { window.__kes = v; }, v);
   const baskasi = (p, src) => p.evaluate(([k, src]) => { const d = JSON.parse(localStorage.getItem(k)); new Function('d', src)(d); localStorage.setItem(k, JSON.stringify(d)); }, [KEY, src]);
   const adlar = async (p) => (await dugmeler(p)).map((x) => x.ad || x.yazi);
@@ -101,5 +101,10 @@ module.exports = ({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, yerel,
   });
   akis('saglam: Gelişimdeki onay bağlantısı yalnız o çocuğu açar', async (p) => {
     await git(p, 'Tabs', { screen: 'Gelişim' }); await bekle(p, 1000); await varsa(p, /^Nazlı$/); await bas(p, /adım onayını bekliyor/, { ms: 1200 }); const l = await dugmeler(p); dogru(l.some((x) => /^Nazlı/.test(x.ad || x.yazi) && x.secili !== false), 'süzgeç'); dogru(!l.some((x) => /^Onayla.*Arven|Arven.*onayla/i.test(x.ad || '')), 'Arven listede olmamalı');
+  });
+  // 28 Aralık 2026: işaret geri alınınca sohbet aynı isteği yeniden yolluyor, ekran "Maximum update depth" ile çöküyordu
+  akis('saglam: bağlantı yokken açılan sohbet okundu isteğini yinelemez', async (p) => {
+    await git(p, 'Notifications'); await bekle(p, 900); await kes(p, true); await bas(p, /mesaj gönderdi/, { ms: 3500 });
+    const n = (await cagrilar(p)).filter((x) => x.ad === 'mark_notifications_read').length; dogru(n >= 1 && n <= 4, `istek sayısı ${n}`); await gorunur(p, /Nazlı/, 'sohbet açık kalmalı'); await kes(p, null);
   });
 };

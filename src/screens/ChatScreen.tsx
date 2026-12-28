@@ -52,6 +52,7 @@ function Chat({ navigation, route }: any) {
   const childId: string = route.params.childId;
   const { children, messages, sendMessage, sendSticker, sendPhoto, sendVoice, markThreadRead } = useStore();
   const { items: notes, markRead } = useNotifications();
+  const triedNotes = useRef(new Set<number>());
   const [picker, setPicker] = useState(false);
   const child = children.find((c) => c.id === childId);
   const insets = useSafeAreaInsets();
@@ -89,7 +90,9 @@ function Chat({ navigation, route }: any) {
   const unreadCount = messages.filter((m) => m.childId === childId && m.sender === 'child' && !m.readAt).length;
   useEffect(() => { markThreadRead(childId); }, [childId, unreadCount, markThreadRead]);
   useEffect(() => {
-    const ids = notes.filter((n) => !n.readAt && n.kind === 'message' && n.data?.child_id === childId).map((n) => n.id);
+    // Her bildirim bir kez denenir: istek başarısız olunca işaret geri alınır ve liste değişir, yeniden denemek sonsuz döngü olurdu
+    const ids = notes.filter((n) => !n.readAt && n.kind === 'message' && n.data?.child_id === childId && !triedNotes.current.has(n.id)).map((n) => n.id);
+    ids.forEach((id) => triedNotes.current.add(id));
     if (ids.length) markRead(ids);
   }, [notes, childId, markRead]);
   useModalOpen(!!viewer); // açıkken modal ekran açılamaz (lib/modal whenNoModal)
