@@ -45,7 +45,7 @@ export const shareDetails = (clinician: string, invited: boolean): ShareDetail[]
 ];
 
 // Uzman bağla › "Hayır, kodum yok": ebeveyn uzmanına ClinicApp'i anlatır (paylaşım metni; kişisel veri içermez)
-export const TELL_CLINICIAN = 'Merhaba, çocuğumun günlük rutinlerini ve sorumluluklarını Leikki ile takip ediyorum. Uzman uygulaması Leikki Mercek ile (yalnız benim onayımla) ilerlemesini görebilir, rutin ve adım önerisi gönderebilirsiniz. Klinik hesabınızı açınca bana bir davet kodu gönderebilir misiniz?';
+export const TELL_CLINICIAN = 'Merhaba, çocuğumun günlük rutinlerini ve sorumluluklarını Leikki ile takip ediyorum. Uzman uygulaması Leikki Uzman ile (yalnız benim onayımla) ilerlemesini görebilir, rutin ve adım önerisi gönderebilirsiniz. Klinik hesabınızı açınca bana bir davet kodu gönderebilir misiniz?';
 
 // Uzmandan ayırma / uzmanı kaldırma (ortak akislar.md 5, 8: revoke_clinic_link): uzman yeni veriyi göremez, aldığı notlar onda kalır
 export const unlinkText = (child: string, clinician: string) =>
