@@ -5,7 +5,7 @@
 export const historyConsent = (children: string, clinician: string) =>
   `Çocuğum ${children} için daha önce çalıştığım uzman(lar)ın Moyo Uzman'a girdiği notların, hedeflerin, haftalık değerlendirmelerin, rutin ve adım önerilerinin, aile programının ve benim uygulama kayıtlarımın, takibin kesintisiz sürmesi amacıyla yeni uzmanım ${clinician} ile yalnız okunur olarak paylaşılmasına açık rıza veriyorum. Önceki uzmanın adı ve bilgileri yeni uzmana gösterilmez. Bu izni Uzmanım bölümünden istediğim an geri alabilirim; geri aldığımda erişim hemen sona erer.`;
 
-// Uzmanla paylaşımın onayı (ortak hukuk/30 §1.2, uzman-paylasim-v3 = shareConsent + shareDetails birlikte).
+// Uzmanla paylaşımın onayı (ortak hukuk/30 §1.2, uzman-paylasim-v5 = shareConsent + shareDetails birlikte).
 // Ekranda yalnız cümle durur: ne için, hangi bilgiler (tanımlı terim), kiminle (KVKK md. 3/1-a). Cümledeki altı çizili
 // "açık rıza"ya (SHARE_LINK) dokununca tanım açılır, onay kutusundan önce (Oguz, 24 Aralık 2026). Tanım KAPALI listedir:
 // "bunlarla sınırlı olmamak üzere" yazılmaz (Kurul 20.05.2020, 2020/404: kapsam muğlak kalır, açık rıza geçersiz). Yeni bir kayıt türü
