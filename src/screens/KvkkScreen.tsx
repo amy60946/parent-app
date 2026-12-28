@@ -67,7 +67,7 @@ export default function KvkkScreen({ navigation, route }: any) {
         <Segmented options={[{ id: 'new', label: 'Yeni başvuru' }, { id: 'list', label: 'Başvurularım' }]} value={tab} onChange={setTab} />
       </View>
       {tab === 'new' ? (
-        <ScrollView contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 40 + insets.bottom }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+        <ScrollView resetKey={tab} contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 40 + insets.bottom }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
           <Text style={styles.text}>
             Kişisel verilerinle ilgili taleplerini buradan iletebilirsin. En geç 30 gün içinde, ücretsiz yanıt veririz. Yanıt {email} adresine gelir.{' '}
             <Text style={styles.link} onPress={() => navigation.navigate('LegalText', { key: 'kvkk-basvuru' })}>Başvuru usulü</Text>
@@ -108,7 +108,7 @@ export default function KvkkScreen({ navigation, route }: any) {
           </Pressable>
         </ScrollView>
       ) : (
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, gap: 10, paddingBottom: 20 + insets.bottom }}>
+        <ScrollView resetKey={tab} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, gap: 10, paddingBottom: 20 + insets.bottom }}>
           {failed && (
             <Pressable onPress={load} accessibilityRole="button" hitSlop={8}>
               <Text style={[styles.cap, { textAlign: 'center', marginTop: 20 }]}>Başvuruların yüklenemedi. Yeniden denemek için dokun.</Text>

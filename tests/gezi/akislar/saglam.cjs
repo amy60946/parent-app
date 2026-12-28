@@ -107,4 +107,20 @@ module.exports = ({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, yerel,
     await git(p, 'Notifications'); await bekle(p, 900); await kes(p, true); await bas(p, /mesaj gönderdi/, { ms: 3500 });
     const n = (await cagrilar(p)).filter((x) => x.ad === 'mark_notifications_read').length; dogru(n >= 1 && n <= 4, `istek sayısı ${n}`); await gorunur(p, /Nazlı/, 'sohbet açık kalmalı'); await kes(p, null);
   });
+  // 28 Aralık 2026: sütunun dışındaki boşluktan sayfa kaymıyordu; sekme ya da adım değişince sayfa eski yerinde açılıyordu
+  const kayan = (p) => p.evaluate(() => Math.max(0, ...[...document.querySelectorAll('div')].filter((x) => x.checkVisibility() && x.scrollHeight > x.clientHeight + 20 && /auto|scroll/.test(getComputedStyle(x).overflowY)).map((x) => x.scrollTop)));
+  if (!process.env.CIHAZ) akis('saglam: geniş ekranda kenar boşluğundan sayfa kayar', async (p) => {
+    await p.setViewportSize({ width: 1194, height: 620 });
+    for (const [e, q] of [['Tabs', { screen: 'Aile' }], ['Tabs', { screen: 'Gelişim' }], ['Abc'], ['CreateTask'], ['Rewards']]) {
+      await git(p, e, q); await bekle(p, 1200); const once = await kayan(p);
+      await p.mouse.move(60, 420); await p.mouse.wheel(0, 300); await bekle(p, 500); dogru(await kayan(p) > once, `${e} ${q?.screen ?? ''} kenardan kaymıyor`);
+      await p.mouse.wheel(0, -900); await bekle(p, 200);
+    }
+  });
+  if (!process.env.CIHAZ) akis('saglam: KVKK sekmesi değişince sayfa baştan başlar', async (p) => {
+    await p.setViewportSize({ width: 390, height: 430 });
+    await baskasi(p, `const u = d.sessions.parent.user.id, t = new Date().toISOString(); for (let i = 0; i < 12; i++) d.kvkk_requests.push({ id: 'kaydir-' + i, user_id: u, app: 'parent', kind: 'access', detail: '', child_id: null, status: 'received', received_at: t, due_at: t, answered_at: null });`);
+    await git(p, 'Kvkk'); await bekle(p, 1200); await p.mouse.move(200, 330); await p.mouse.wheel(0, 400); await bekle(p, 400);
+    dogru(await kayan(p) > 100, 'form kaymadı'); await bas(p, /^Başvurularım$/); await bekle(p, 500); esit(await kayan(p), 0, 'yeni sekmenin yeri');
+  });
 };
