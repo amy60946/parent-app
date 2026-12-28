@@ -76,7 +76,7 @@ export const s = StyleSheet.create({
   footer: { flexDirection: 'row', gap: 10, padding: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   primary: { height: 50, borderRadius: radius.pill, backgroundColor: colors.cta, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18 },
   primaryText: { color: colors.onCta, fontSize: 15, fontWeight: '700' },
-  ghost: { height: 50, borderRadius: radius.pill, borderWidth: 1, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18, backgroundColor: colors.inset },
+  ghost: { height: 50, borderRadius: radius.pill, borderWidth: 1, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18, backgroundColor: colors.card },
   ghostText: { color: colors.text, fontSize: 15, fontWeight: '600' },
   opt: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: 'transparent', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, backgroundColor: colors.card },
   optOn: { backgroundColor: colors.selSoft },

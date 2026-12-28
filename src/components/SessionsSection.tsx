@@ -367,7 +367,7 @@ const styles = StyleSheet.create({
   link: { fontSize: 13, fontWeight: '700', color: colors.link },
   ics: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingVertical: 10 },
   tap: { paddingVertical: 6 },
-  btnRow: { flexDirection: 'row', gap: 8, marginTop: 4, width: '100%', maxWidth: 420 }, // iPad'de iki düğme kart boyunca yayılmasın
+  btnRow: { flexDirection: 'row', gap: 8, marginTop: 4, width: '100%' },
   btn: { height: 46, borderRadius: radius.pill, backgroundColor: colors.cta, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   btnText: { color: colors.onCta, fontSize: 15, fontWeight: '700' },
   small: { flex: 1, height: 46, borderRadius: radius.pill, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
