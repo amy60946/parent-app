@@ -88,6 +88,7 @@ ParentApp, ebeveynin kullandığı uygulama (Expo / React Native, TypeScript). �
   - **Yazma ve okuma:** form, sunucu yazmayı onaylayana dek kapanmaz; olmazsa ekrandaki değişiklik geri alınır ve kısa uyarı çıkar. Yeniden denemede kayıt kimliği değişmez. Kayıttan sonra `reloadCached` (süren eski okuma yeniyi ezmesin). Okunamayan liste boş liste gibi gösterilmez. Ekran açılınca kendiliğinden giden yazma isteği hata alırsa yinelenmez (sohbette sonsuz istek, 28 Aralık).
   - **Hediye:** `send_gift` beklenen fiyatı ve sabit hediye kimliğini taşır; ikinci dokunuş ikinci hediye olmaz.
   - **Mağaza:** uygulamada TestFlight ya da deneme sürümü izi yok; Apple ile girişte ad zorunlu değil.
+  - **Aile ya da oturum baştan okunurken (29 Aralık 2026):** store `ready` false olunca `App.tsx` kurulum kararını sıfırlar; yoksa ayrılan ebeveyn kurulum yerine boş sekmeleri görür. Yanıtı kaybolan geri alınamaz işlemde önce sonuç okunur, okunamıyorsa "olmadı" denmez. Sunucu `mfa_required` derse `askMfa()` kod ekranını açar (testler `akislar/hesap.cjs`).
 - **Sessiz başarısızlık yok:** sunucu işlemi yapılamıyorsa kullanıcıya kısa uyarı (ör. aile bilgisi yüklenmediyse `noFamily`), `return` ile sessizce çıkılmaz.
 - İlk TestFlight yüklemesi: 19 Ekim 2026.
 - Durum ve geçmiş: `docs/DURUM.md`.

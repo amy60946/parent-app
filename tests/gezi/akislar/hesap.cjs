@@ -1,5 +1,5 @@
 // Hesap: giriş, kayıt, şifre, KVKK başvurusu, yasal güncelleme, izinler, hesap silme
-module.exports = ({ akis, git, bas, yaz, yazGonder, bekle, esit, dogru, gorunur, db, dugmeler }) => {
+module.exports = ({ akis, git, bas, yaz, yazGonder, bekle, esit, dogru, gorunur, db, metin, dugmeler }) => {
   const POSTA = 'demo@parentapp.app', SIFRE = '12345678';
   const aile = async (p, sekme) => { await git(p, 'Tabs', { screen: 'Aile' }); await bekle(p, 1000); await bas(p, sekme, { ms: 900 }); };
   const adlar = async (p) => (await dugmeler(p)).map((x) => x.ad || x.yazi);
@@ -84,6 +84,11 @@ module.exports = ({ akis, git, bas, yaz, yazGonder, bekle, esit, dogru, gorunur,
     await aile(p, 'Hesap'); await bas(p, 'Hesabı yönet', { ms: 900 }); dogru(!(await adlar(p)).includes('Aileden ayrıl'), 'tek ebeveynde düğme olmamalı');
     await git(p, 'LeaveFamily'); await bekle(p, 900); await gorunur(p, /tek ebeveyn sensin/, 'tek ebeveyn açıklaması');
   });
+  // Ayrılınca boş sekmeler değil, kurulum açılır (28 Aralık 2026 güvenlik incelemesi 4-11)
+  const kurulum = async (p) => { await gorunur(p, /özel planı hazırlayalım/, 'ayrılınca kurulum açılmalı'); dogru(!(await adlar(p)).some((x) => /^(Bugün|Rutinler|Gelişim)$/.test(x)), 'sekmeler görünmemeli'); };
+  const ES = { veri: `d.profiles.push({ ...d.profiles.find((x) => x.family_id === 'demo-family'), id: 'demo-es', name: 'Can', nickname: 'Can' });` };
+  const ayril = async (p, ms) => { await git(p, 'LeaveFamily'); await bekle(p, 900); await bas(p, 'Aileden ayrıl', { ms }); };
+  const kes = (p, v) => p.evaluate((v) => { window.__kes = v; }, v);
   akis('hesap: iki ebeveynden biri aileden ayrılır', async (p) => {
     const once = await db(p);
     await aile(p, 'Hesap'); await bas(p, 'Hesabı yönet', { ms: 900 }); await bas(p, 'Aileden ayrıl', { ms: 1200 }); await bas(p, 'Vazgeç', { ms: 900 });
@@ -92,7 +97,32 @@ module.exports = ({ akis, git, bas, yaz, yazGonder, bekle, esit, dogru, gorunur,
     const d = await db(p); esit(d.profiles.filter((x) => x.family_id === 'demo-family').map((x) => x.id).join(), 'demo-es', 'ailede kalan');
     esit(d.children.filter((c) => c.family_id === 'demo-family').length, once.children.filter((c) => c.family_id === 'demo-family').length, 'çocuklar ailede kalır');
     dogru(!d.invite_codes.some((c) => c.family_id === 'demo-family' && !c.used_at && c.kind === 'parent'), 'açık davet kodu kalmamalı'); esit(await oturum(p), POSTA, 'oturum açık kalır');
-  }, { veri: `d.profiles.push({ ...d.profiles.find((x) => x.family_id === 'demo-family'), id: 'demo-es', name: 'Can', nickname: 'Can' });` });
+    await kurulum(p);
+  }, ES);
+  akis('hesap: ayrılma yanıtı kaybolur, üyelik okunur', async (p) => {
+    await kes(p, ['~family_leave']); await ayril(p, 2500); await gorunur(p, /Aileden ayrıldın/, 'ayrıldığı söylenmeli'); await kes(p, null); await bas(p, 'Tamam', { ms: 900 }); await kurulum(p);
+  }, ES);
+  akis('hesap: ayrılma sonucu okunamaz, ayrılamadın denmez', async (p) => {
+    await git(p, 'LeaveFamily'); await bekle(p, 1200); await kes(p, ['~family_leave', 'profiles:select']); await bas(p, 'Aileden ayrıl', { ms: 6000 }); await gorunur(p, /Sonuç okunamadı/, 'belirsiz sonuç'); dogru(!/ayrılamadın/.test(await metin(p)), 'ayrılamadın denmemeli');
+    await kes(p, null); await bas(p, 'Tamam', { ms: 6000 }); await kurulum(p);
+  }, ES);
+  akis('hesap: ayrılma isteği hiç gitmez, aile durur', async (p) => {
+    await kes(p, ['family_leave']); await ayril(p, 5000); await gorunur(p, /ayrılamadın/, 'uyarı'); await kes(p, null); await bas(p, 'Tamam', { ms: 900 });
+    esit((await db(p)).profiles.filter((x) => x.family_id === 'demo-family').length, 2, 'aile durur'); await bas(p, 'Aileden ayrıl', { ms: 2500 }); await gorunur(p, /Aileden ayrıldın/, 'ikinci deneme'); await bas(p, 'Tamam', { ms: 900 }); await kurulum(p);
+  }, ES);
+  akis('hesap: uzman paylaşımı okunmadan ayrılma düğmesi çıkmaz', async (p) => {
+    await kes(p, ['clinic_links:select']); await git(p, 'LeaveFamily'); await bekle(p, 1500); const once = await adlar(p);
+    if (!once.includes('Aileden ayrıl')) await gorunur(p, /şu an okuyamadık/, 'neden');
+    await kes(p, null); if (!once.includes('Aileden ayrıl')) await bas(p, 'Tekrar dene', { ms: 1500 });
+    await gorunur(p, /Uzman paylaşımı sürer/, 'paylaşım bilgisi'); dogru((await adlar(p)).includes('Aileden ayrıl'), 'düğme gelmeli');
+  }, ES);
+  akis('hesap: doğrulama başka cihazda açıldıysa ayrılma kod ister', async (p) => {
+    await git(p, 'LeaveFamily'); await bekle(p, 1200);
+    await p.evaluate((k) => { const d = JSON.parse(localStorage.getItem(k)); d.users.find((x) => x.id === d.sessions.parent.user.id).totp = [{ id: 'baska', factor_type: 'totp', status: 'verified' }]; localStorage.setItem(k, JSON.stringify(d)); }, require('../ortak.cjs').DEPO);
+    await bas(p, 'Aileden ayrıl', { ms: 1500 }); await gorunur(p, /Doğrulama kodu gerekli/, 'uyarı'); await bas(p, 'Tamam', { ms: 700 });
+    await yaz(p, '6 haneli doğrulama kodu', '123456'); await bas(p, 'Devam et', { ms: 1500 }); esit((await db(p)).profiles.filter((x) => x.family_id === 'demo-family').length, 2, 'kod girilmeden ayrılmaz');
+    dogru(!(await adlar(p)).includes('Devam et'), 'kod ekranı kapanmalı');
+  }, { ...ES, yerel: { 'demo-mfa': '1' } });
   // İki adımlı doğrulama (ortak uzman-guvenligi.md §1). Önizlemede geçerli kod 123456. Kodsuz oturumda hiçbir aile verisi istenmez.
   const mfaAc = async (p) => {
     await aile(p, 'Hesap'); await bas(p, 'İki adımlı doğrulama', { ms: 900 }); await bas(p, 'Aç', { ms: 900 });

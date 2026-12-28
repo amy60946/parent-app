@@ -9,13 +9,14 @@ import { errorText, hintOf } from '../lib/errors';
 import { tap } from '../lib/haptics';
 import { useLive } from '../lib/useLive';
 import { useCare } from '../lib/care';
+import { askMfa, needsCode } from '../lib/mfa';
 
 // Aileden ayrıl (Oguz, 28 Aralık 2026: "App içinde kullanıcı kendi yapabilsin"; ortak sozlesme/aileden-ayrilma.md, sunucu family_leave()).
 // Yalnız kendi üyeliğini bitirir; öteki ebeveyni çıkarmak yok. Bu ekran onayın kendisidir: ad yazdırma ya da şifre yok, çünkü
 // yeni davet koduyla geri dönülür. Tek ebeveyn ayrılamaz: çocuklar ebeveynsiz kalmaz.
 export default function LeaveFamilyScreen({ navigation }: any) {
   const { isOnlyParent, leaveFamily, familyId } = useStore();
-  const { care } = useCare(familyId);
+  const { care, reload, failed } = useCare(familyId);
   const [only, setOnly] = useState<boolean | null>(null);
   const [unknown, setUnknown] = useState(false);
   const [busy, setBusy, busyNow] = useLive(false);
@@ -27,10 +28,12 @@ export default function LeaveFamilyScreen({ navigation }: any) {
     tap();
     setBusy(true);
     try {
-      await leaveFamily(); // başarılı olunca uygulama başlangıca döner, bu ekran kapanır
-      Alert.alert('Aileden ayrıldın', 'Yeni bir başlangıç yapabilir ya da davet koduyla bir aileye katılabilirsin.');
+      // Başarılı olunca uygulama başlangıca döner, bu ekran kapanır
+      if (await leaveFamily()) Alert.alert('Aileden ayrıldın', 'Yeni bir başlangıç yapabilir ya da davet koduyla bir aileye katılabilirsin.');
+      else Alert.alert('Sonuç okunamadı', 'Bağlantı koptu, aileden ayrılıp ayrılmadığını henüz bilmiyoruz. Bağlantın gelince güncel durumunu göreceksin.');
     } catch (e) {
       setBusy(false);
+      if (needsCode(e)) { askMfa(); Alert.alert('Doğrulama kodu gerekli', 'Kodu girdikten sonra aileden ayrılmayı yeniden dene.'); return; }
       Alert.alert('Aileden ayrılamadın', errorText(e));
       if (hintOf(e) === 'last_parent') read();
     }
@@ -49,7 +52,12 @@ export default function LeaveFamilyScreen({ navigation }: any) {
             <Text style={styles.text}>Aile bilgini şu an okuyamadık. İnternet bağlantını kontrol edip yeniden dene.</Text>
             <Text style={styles.link} onPress={read} accessibilityRole="button">Tekrar dene</Text>
           </View>
-        ) : only === null ? <ActivityIndicator color={colors.ink} /> : only ? (
+        ) : failed && only === false ? (
+          <View style={styles.card}>
+            <Text style={styles.text}>Uzman paylaşımın olup olmadığını şu an okuyamadık. Ayrılmadan önce bilmen gerekir.</Text>
+            <Text style={styles.link} onPress={() => { reload(); }} accessibilityRole="button">Tekrar dene</Text>
+          </View>
+        ) : only === null || (!only && !care) ? <ActivityIndicator color={colors.ink} /> : only ? (
           <View style={styles.card}>
             <Text style={styles.h}>Ailedeki tek ebeveyn sensin, bu yüzden ayrılamazsın.</Text>
             <Text style={styles.text}>Leikki'yi bırakmak istersen hesabını silebilirsin.</Text>
@@ -62,7 +70,7 @@ export default function LeaveFamilyScreen({ navigation }: any) {
               <Text style={styles.text}>Çocukların kayıtlarını, rutinlerini ve bildirimlerini artık görmezsin. Kayıtlar silinmez, ailedeki diğer ebeveynde kalır. Hesabın açık kalır.</Text>
               <Text style={styles.text}>Fikrini değiştirirsen diğer ebeveynin göndereceği yeni davet koduyla geri katılabilirsin.</Text>
             </View>
-            {!!care?.links.length && (
+            {!!care!.links.length && (
               <View style={styles.card}>
                 <Text style={styles.text}>Uzman paylaşımı sürer ve diğer ebeveyn yönetir. Durdurmak istersen ayrılmadan önce yap.</Text>
                 <Text style={styles.link} onPress={() => navigation.popTo('Tabs', { screen: 'Uzmanım' })} accessibilityRole="button">Uzman paylaşımını aç</Text>

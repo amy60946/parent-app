@@ -367,10 +367,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const clearConfirmed = useCallback(() => setConfirmedEmail(null), []);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setLoading(false);
-    });
+    // Okuma hata verirse açılış ekranında kalınmaz: bir kez daha denenir, olmazsa giriş ekranı açılır
+    const read = (again: boolean) => {
+      supabase.auth.getSession().then(({ data }) => { setSession(data.session); setLoading(false); })
+        .catch(() => { if (again) setTimeout(() => read(false), 700); else setLoading(false); });
+    };
+    read(true);
     const { data } = supabase.auth.onAuthStateChange((event, s) => {
       setSession(s);
       if (event === 'PASSWORD_RECOVERY') setRecovery(true);

@@ -27,8 +27,10 @@ export default function MfaGate({ mode = 'app', children }: { mode?: 'app' | 'pa
     const n = ++turn.current;
     const put = (g: Gate) => { if (n === turn.current) setGate(g); };
     // Anahtar o an okunur: kod az önce girildiyse bu işlevin kurulduğu andaki değer eskidir
-    const { data } = await supabase.auth.getSession();
-    if (tokenAal(data.session?.access_token) === 'aal2') return put('open');
+    let token: string | undefined;
+    try { token = (await supabase.auth.getSession()).data.session?.access_token; }
+    catch { return n === turn.current ? setGate((g) => (g === 'open' ? g : 'error')) : undefined; }
+    if (tokenAal(token) === 'aal2') return put('open');
     if (mode === 'password') {
       try { return put((await hasTotp()) ? 'code' : 'open'); } catch { return put('error'); }
     }

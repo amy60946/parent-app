@@ -85,6 +85,8 @@ let holds = 0;
 const waiting = new Set<() => void>();
 export const mfaHeld = () => holds > 0;
 export const onMfaRelease = (f: () => void) => { waiting.add(f); return () => { waiting.delete(f); }; };
+// Sunucu bir işlemi "önce kodu gir" diye reddetti (doğrulama başka cihazda açılmış): kapı hemen yeniden bakar, kod ekranı açılır
+export const askMfa = () => { if (!holds) waiting.forEach((f) => f()); };
 export function holdMfa() {
   holds += 1;
   let done = false;

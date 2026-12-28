@@ -6,7 +6,7 @@ import { Difficulty, difficultyMeta } from './theme';
 import { flagFresh } from './clientConfig';
 import { Template, Category, templates as baseTemplates, toCategory, categorySkill, skillLabels } from './data/templates';
 import { fromISO, toISO, todayISO } from './dates';
-import { dropCached } from './lib/cacheCore';
+import { dropCached, staleCached } from './lib/cacheCore';
 import { cancelSessionReminderSync, refreshSessions } from './lib/sessions';
 import { supabase, MAIL_BUCKET } from './lib/supabase';
 import { uuid } from './lib/uuid';
@@ -134,7 +134,7 @@ type Store = {
   joinFamily: (code: string) => Promise<void>;
   refresh: () => Promise<void>;
   isOnlyParent: () => Promise<boolean>;
-  leaveFamily: () => Promise<void>;
+  leaveFamily: () => Promise<boolean>;
   deleteAccount: (uid: string) => Promise<void>;
 };
 
@@ -954,6 +954,7 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
     // Ret yanıtı 400 ile gelir; gövdeyle dönerse de başarı sayılmaz
     const r = data as { family_id?: string; message?: string; hint?: string } | null;
     if (!r?.family_id) throw toAppError({ message: r?.message ?? 'Aileye katılamadın. Yeni kod iste ve yeniden dene.', hint: r?.hint });
+    staleCached(''); // dersler, taşlar ve tanışma yanıtları yeni aileyle birlikte gelir; eldeki eski okuma kalmasın
     await refresh();
   }, [refresh]);
 
@@ -967,24 +968,37 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
   }, []);
 
   // Aileden ayrıl: yalnız kendi üyeliği biter, sunucu yeni boş aile verir. Tek ebeveynse sunucu reddeder.
+  // true = ayrıldı; false = yanıt yolda kayboldu, sonuç da okunamadı ("ayrılamadın" denmez, ayrılmış olabilir)
   const leaveFamily = useCallback(async () => {
     track('family.leave');
     const before = fid.current;
     const { data, error } = await supabase.rpc('family_leave');
-    if (!error && !(data as { family_id?: string } | null)?.family_id) throw toAppError({ message: 'Aileden ayrılamadın. Birazdan yeniden dene.' });
-    if (error) {
-      // Yanıt yolda kaybolmuş olabilir: üyelik okunur, aile değiştiyse işlem olmuştur
-      const { data: p } = await supabase.from('profiles').select('family_id').eq('id', userId!).maybeSingle();
-      if (!p?.family_id || p.family_id === before) throw toAppError(error);
+    let left = !error && !!(data as { family_id?: string } | null)?.family_id;
+    if (!left) {
+      const refused = toAppError(error ?? { message: 'Aileden ayrılamadın. Birazdan yeniden dene.' });
+      if (refused.hint === 'mfa_required') throw refused;
+      // Üyelik okunur: aile değiştiyse işlem olmuştur (kaybolan yanıt ya da ikinci deneme). Sunucu hiç yanıt vermediyse iş
+      // sürüyor olabilir, birkaç kez bakılır.
+      const lost = !refused.code;
+      let family: string | null | undefined;
+      for (let n = 0; n < (lost ? 3 : 1) && !left; n++) {
+        if (n) await new Promise((r) => setTimeout(r, 1500));
+        const { data: p } = await supabase.from('profiles').select('family_id').eq('id', userId!).maybeSingle();
+        family = p?.family_id;
+        left = !!family && family !== before;
+      }
+      if (!left && (family || !lost)) throw refused;
     }
     // Eski ailenin verisi ekranda bir an bile kalmasın
     dropCached('');
     cancelSessionReminderSync(); // telefona kurulmuş seans hatırlatmaları hemen silinir; ardından yeni (boş) liste okunur
     refreshSessions().catch(() => {});
-    setReady(false); setSetupCompleted(null); // kurulum baştan: App, profili yeniden okuyunca başlangıcı açar
+    setReady(false); setSetupCompleted(null); // App, profili yeniden okuyunca başlangıcı (ayrılmadıysa sekmeleri) açar
     setChildren([]); setTasks([]); setCompletions({}); setMessages([]); setSavedRows([]); setInviteCodes([]);
     sync.current!.reset(); mediaUrls.clear();
-    await refresh();
+    // Ayrılma bitti: buradaki okuma hatası "ayrılamadın" diye görünmez, birazdan yeniden okunur
+    try { await refresh(); } catch { clearTimeout(retry.current); retry.current = setTimeout(() => refreshRef.current(), 4000); }
+    return left;
   }, [refresh, userId]);
 
   // Hesabı ve (tek ebeveynse) ailenin tüm verisini kalıcı olarak sil

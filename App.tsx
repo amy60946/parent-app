@@ -155,7 +155,9 @@ function Main() {
   const [setup, setSetup] = React.useState<'loading' | 'needed' | 'done'>('loading');
   const afterDevice = React.useRef(false);
   React.useEffect(() => {
-    if (!ready || !session) return;
+    // Veri baştan okunuyor (ör. aileden ayrıldı): eski karar kalmaz, yoksa kurulum yerine boş sekmeler açılır
+    if (!ready) { setSetup('loading'); return; }
+    if (!session) return;
     // Açılışta store profili zaten okudu: ikinci istek yok ("Moyo Mercek: G2"); okunmadıysa eskisi gibi sor
     if (setupCompleted != null) { setSetup(setupCompleted ? 'done' : 'needed'); return; }
     // Okunamazsa kurulum bitmiş sayılmaz: birkaç saniyede bir yeniden denenir
