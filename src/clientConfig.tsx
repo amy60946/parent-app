@@ -16,12 +16,13 @@ type Config = { minVersion?: string; maintenance: boolean; banner?: string; iosS
 const empty: Config = { maintenance: false, flags: {} };
 const version = Constants.expoConfig?.version ?? '0.0.0';
 const DISMISS_KEY = 'banner-dismissed';
-// iOS: App Store adresi uzaktan ayardan (app.ios_store_url, yalnız https://apps.apple.com/…); yayından önce yoksa TestFlight
+// iOS: App Store adresi uzaktan ayardan (app.ios_store_url, yalnız https://apps.apple.com/…); adres yoksa düğme
+// görünmez, metin App Store'dan güncellemeyi söyler. TestFlight'a bağlantı verilmez (App Review 2.2: mağaza sürümünde deneme izi olmaz)
 async function updateApp() {
   try {
     if (Platform.OS === 'web') return window.location.reload();
     if (Platform.OS === 'ios') {
-      await Linking.openURL(current.iosStoreUrl ?? 'itms-beta://');
+      if (current.iosStoreUrl) await Linking.openURL(current.iosStoreUrl);
       return;
     }
     const id = 'com.parentapp.ebeveyn';
@@ -93,7 +94,8 @@ export function ClientConfigProvider({ children }: { children: React.ReactNode }
     if (Platform.OS === 'web') {
       return <Blocker icon="refresh-outline" title="Güncelleme gerekli" body="Moyo’nun yeni sürümüne geçmek için sayfayı yenile." action="Sayfayı yenile" onAction={updateApp} />;
     }
-    return <Blocker icon="cloud-download-outline" title="Güncelleme gerekli" body={`Devam etmek için Moyo'nun yeni sürümünü yükle (en az ${cfg.minVersion}; sende ${version}).`} action="Güncelle" onAction={updateApp} />;
+    const noLink = Platform.OS === 'ios' && !cfg.iosStoreUrl;
+    return <Blocker icon="cloud-download-outline" title="Güncelleme gerekli" body={`Devam etmek için Moyo'nun yeni sürümünü yükle (en az ${cfg.minVersion}; sende ${version}).${noLink ? " App Store'u aç, Moyo'yu bul ve Güncelle'ye dokun." : ''}`} action={noLink ? undefined : 'Güncelle'} onAction={updateApp} />;
   }
   const showBanner = !!cfg.banner && cfg.banner !== dismissed;
   return (
@@ -104,13 +106,13 @@ export function ClientConfigProvider({ children }: { children: React.ReactNode }
   );
 }
 
-function Blocker({ icon, title, body, action, onAction }: { icon: keyof typeof Ionicons.glyphMap; title: string; body: string; action: string; onAction: () => void }) {
+function Blocker({ icon, title, body, action, onAction }: { icon: keyof typeof Ionicons.glyphMap; title: string; body: string; action?: string; onAction: () => void }) {
   return (
     <View style={styles.blocker}>
       <View style={styles.blockIcon}><Ionicons name={icon} size={30} color={colors.ink} /></View>
       <Text style={styles.title}>{title}</Text>
       <Text style={styles.body}>{body}</Text>
-      <Pressable accessibilityRole="button" style={styles.cta} onPress={onAction}><Text style={styles.ctaText}>{action}</Text></Pressable>
+      {!!action && <Pressable accessibilityRole="button" style={styles.cta} onPress={onAction}><Text style={styles.ctaText}>{action}</Text></Pressable>}
     </View>
   );
 }

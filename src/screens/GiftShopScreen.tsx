@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, TextInput, Pressable, FlatList, StyleSheet, Alert, ActivityIndicator } from 'react-native';
 import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -15,6 +15,7 @@ import { track } from '../lib/track';
 import { errorText } from '../lib/errors';
 import { tick, tap } from '../lib/haptics';
 import { useKeyboardHeight } from '../lib/useKeyboardHeight';
+import { uuid } from '../lib/uuid';
 
 // Hediye dükkânı (kullanıcı isteği 27 Ekim 2026; ortak akislar.md 18): ebeveyn görevlerinden kazanılan taşla çocuğa oyunda eşya.
 // Liste ve fiyat sunucudan (gift_items), ad ve simge uygulamada (data/giftItems). Gönderilen hediye oyunda posta kutusuna düşer.
@@ -50,24 +51,42 @@ export default function GiftShopScreen({ navigation }: any) {
   const chosen = items?.find((i) => i.id === pick);
   const child = children.find((c) => c.id === kid);
 
+  // Aynı çocuk ve eşya için yeniden denemede kimlik aynı kalır: yanıt yolda kaybolduysa ikinci hediye gitmez, ikinci kez taş düşmez
+  const gift = useRef({ key: '', id: '' });
+  const priceChanged = (price: number) => Alert.alert('Fiyat değişti', `${giftName(chosen!.id)} artık ${price} Güneş Taşı. Göndermek istersen yeniden dokun.`);
+
   const send = async () => {
     if (!chosen || !child) return;
     setBusy(true); // yanıt gelene kadar çocuk, eşya ve not kilitli: ikinci hediyenin seçimi silinmesin
-    // Fiyat bu arada değiştiyse gösterilen fiyatla onay alınmış sayılmaz
-    const now = await read();
-    if (!now) { setBusy(false); return Alert.alert('Gönderilemedi', 'Fiyat doğrulanamadı. İnternet bağlantını kontrol edip yeniden dene.'); }
-    const price = now.find((i) => i.id === chosen.id)?.stones;
-    if (price !== chosen.stones) {
-      setBusy(false); setItems(now);
-      if (price === undefined) { setPick(null); return Alert.alert('Gönderilemedi', 'Bu eşya artık dükkânda yok.'); }
-      return Alert.alert('Fiyat değişti', `${giftName(chosen.id)} artık ${price} Güneş Taşı. Göndermek istersen yeniden dokun.`);
+    const key = `${child.id}|${chosen.id}`;
+    if (gift.current.key !== key) gift.current = { key, id: uuid() };
+    // Fiyat bu arada değiştiyse gösterilen fiyatla onay alınmış sayılmaz: sunucu gösterilen fiyatı denetler (price_changed).
+    const base = { p_child_id: child.id, p_item_id: chosen.id, p_note: note.trim() || null };
+    let { data, error } = await supabase.rpc('send_gift', { ...base, p_expected_stones: chosen.stones, p_gift_id: gift.current.id });
+    if (error?.code === 'PGRST202') { // eski sunucu iki alanı tanımıyor, istek hiç çalışmadı: fiyatı önce kendimiz okuruz
+      const now = await read();
+      if (!now) { setBusy(false); return Alert.alert('Gönderilemedi', 'Fiyat doğrulanamadı. İnternet bağlantını kontrol edip yeniden dene.'); }
+      const price = now.find((i) => i.id === chosen.id)?.stones;
+      if (price !== chosen.stones) {
+        setBusy(false); setItems(now);
+        if (price === undefined) { setPick(null); return Alert.alert('Gönderilemedi', 'Bu eşya artık dükkânda yok.'); }
+        return priceChanged(price);
+      }
+      ({ data, error } = await supabase.rpc('send_gift', base));
     }
-    const { data, error } = await supabase.rpc('send_gift', { p_child_id: child.id, p_item_id: chosen.id, p_note: note.trim() || null });
     setBusy(false);
     if (error) return Alert.alert('Gönderilemedi', errorText(error));
-    const r = data as { ok: boolean; error?: string };
+    const r = data as { ok: boolean; error?: string; price?: number };
+    if (r.error === 'price_changed' && typeof r.price === 'number') {
+      const price = r.price;
+      setItems((l) => (l ?? []).map((i) => (i.id === chosen.id ? { ...i, stones: price } : i)));
+      read().then((l) => { if (l) setItems(l); });
+      return priceChanged(price);
+    }
+    if (!r.ok && r.error === 'unknown_item') { setPick(null); read().then((l) => { if (l) setItems(l); }); }
     if (!r.ok) return Alert.alert(r.error === 'not_enough_stones' ? 'Güneş Taşı yetmiyor' : 'Gönderilemedi',
       r.error === 'not_enough_stones' ? 'Sana atanan adımlarda "Yaptım" diyerek Güneş Taşı kazanabilirsin.' : 'Bu eşya artık dükkânda yok.');
+    gift.current = { key: '', id: '' };
     track('gift.send', { item: chosen.id, stones: chosen.stones });
     pt.reload();
     setSent(`${child.name} Moyo Oyun'u açınca ${giftName(chosen.id)} posta kutusunda olacak.`);

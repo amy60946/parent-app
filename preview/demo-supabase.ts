@@ -517,7 +517,7 @@ function newFamilyFor(userId: string, name: string) {
 }
 
 const googleSess = (u: any) => ({ access_token: `x.${btoa(JSON.stringify({ amr: [{ method: 'oauth', timestamp: Math.floor(Date.now() / 1000) }] }))}.x`,
-  user: { id: u.id, email: u.email, app_metadata: u.google ? (u.email.endsWith('appleid.com') ? { provider: 'apple', providers: ['apple'] } : { provider: 'google', providers: ['google'] }) : { provider: 'email', providers: ['email', 'google'] }, user_metadata: u.meta ?? {} } });
+  user: { id: u.id, email: u.email, app_metadata: u.google ? (/(appleid|icloud)\.com$/.test(u.email) ? { provider: 'apple', providers: ['apple'] } : { provider: 'google', providers: ['google'] }) : { provider: 'email', providers: ['email', 'google'] }, user_metadata: u.meta ?? {} } });
 
 const auth = {
   async getSession() { sync(); return { data: { session: sess() }, error: null }; },
@@ -571,13 +571,13 @@ const auth = {
     const pick = o?.pick ?? ((typeof localStorage !== 'undefined' && localStorage.getItem('demo-google')) || 'yeni');
     const email = pick === 'yeni' ? 'yeni.ebeveyn@gmail.com' : pick === 'uzman' ? 'yeni.uzman@gmail.com' : pick;
     let u = db.users.find((x) => x.email.toLowerCase() === email.toLowerCase());
-    if (!u) { u = { id: uuid(), email, password: '', google: true, meta: { full_name: 'Deniz Yılmaz' } } as any; db.users.push(u as any); }
+    if (!u) { u = { id: uuid(), email, password: '', google: true, meta: o?.adsiz ? {} : { full_name: 'Deniz Yılmaz' } } as any; db.users.push(u as any); }
     if (pick === 'uzman' && !db.clinicians.some((m: Row) => m.id === u!.id)) db.clinicians.push({ id: u!.id, clinic_id: db.clinics[0]?.id, name: 'Uzman', title: '', role: 'owner', created_at: now() });
     setSess(googleSess(u));
     save(); emit('SIGNED_IN');
     return { data: { url: '', user: { id: u!.id, email } }, error: null };
   },
-  async signInWithIdToken(o?: any): Promise<any> { return o?.token === 'demo-apple' ? this.signInWithOAuth({ pick: 'yeni.apple@privaterelay.appleid.com' }) : fail('Apple önizlemede yok'); },
+  async signInWithIdToken(o?: any): Promise<any> { return o?.token === 'demo-apple' ? this.signInWithOAuth(localStorage.getItem('demo-apple') === 'adsiz' ? { pick: 'yeni.apple@private.icloud.com', adsiz: true } : { pick: 'yeni.apple@privaterelay.appleid.com' }) : fail('Apple önizlemede yok'); },
   async refreshSession() {
     const u: any = db.users.find((x) => x.id === sess()?.user.id);
     if (u?.google) setSess(googleSess(u));
@@ -619,7 +619,7 @@ const makeCode = () => Array.from({ length: 6 }, () => CODE_CHARS[Math.floor(Mat
 
 async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Err }> {
   // `demo-eski-sunucu` = 1: bu işlevler yokmuş gibi (uygulama eski yola düşer)
-  if ((name === 'family_tasks_save' || name === 'parent_stone_balance') && localStorage.getItem('demo-eski-sunucu') === '1') return { data: null, error: { message: `Could not find the function public.${name}`, code: 'PGRST202' } as Err };
+  if ((name === 'family_tasks_save' || name === 'parent_stone_balance' || (name === 'send_gift' && 'p_gift_id' in args)) && localStorage.getItem('demo-eski-sunucu') === '1') return { data: null, error: { message: `Could not find the function public.${name}`, code: 'PGRST202' } as Err };
   await new Promise((r) => setTimeout(r, 120));
   sync();
   const me = myProfile();
@@ -1326,10 +1326,13 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
   }
   if (name === 'send_gift') {
     if (!myChild(args.p_child_id)) return err('Yetki yok');
+    const eskiHediye = args.p_gift_id && (db.child_gifts ?? []).find((x: Row) => x.id === args.p_gift_id);
+    if (eskiHediye) return eskiHediye.child_id === args.p_child_id && eskiHediye.item_id === args.p_item_id ? { data: { ok: true, balance: pbal(), gift_id: eskiHediye.id, error: null }, error: null } : err('Hediye kimliği geçersiz');
     const g = db.gift_items.find((x: Row) => x.item_id === args.p_item_id);
     if (!g) return { data: { ok: false, balance: pbal(), gift_id: null, error: 'unknown_item' }, error: null };
+    if (args.p_expected_stones != null && args.p_expected_stones !== g.stones) return { data: { ok: false, balance: pbal(), gift_id: null, error: 'price_changed', price: g.stones }, error: null };
     if (pbal() < g.stones) return { data: { ok: false, balance: pbal(), gift_id: null, error: 'not_enough_stones' }, error: null };
-    const id = uuid();
+    const id = args.p_gift_id ?? uuid();
     db.child_gifts.push({ id, family_id: me.family_id, child_id: args.p_child_id, item_id: g.item_id, from_user: uid, from_name: me.nickname, note: args.p_note ?? null, stones: g.stones, created_at: now(), claimed_at: null });
     db.parent_stone_ledger.push({ id: db.parent_stone_ledger.reduce((m: number, l: Row) => Math.max(m, l.id), 0) + 1, family_id: me.family_id, user_id: uid, amount: -g.stones, reason: 'gift', ref: id, item_id: g.item_id, child_id: args.p_child_id, created_at: now() });
     save();

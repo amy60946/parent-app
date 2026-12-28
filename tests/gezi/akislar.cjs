@@ -35,7 +35,7 @@ require('./akislar/rutin.cjs')({ akis, git, bas, yaz, yazGonder, bekle, esit, do
 for (const f of ['odul', 'uzman', 'aile', 'hesap', 'diger', 'bildirim', 'saglam', 'kapsam']) { try { require.resolve(`./akislar/${f}.cjs`); } catch { continue; } require(`./akislar/${f}.cjs`)({ akis, git, bas, yaz, yazGonder, bekle, esit, dogru, gorunur, db, yerel, metin, dugmeler }); }
 
 // Toplu kayıt işlevi olmayan (eski) sunucu yolu da aynı denemelerden geçer
-for (const ad of ['rutin: hazır rutin ekle', 'rutin: yeni adım, düzenle, sil', 'rutin: farklı zorlukta şablonlar kendi incisiyle eklenir'])
+for (const ad of ['rutin: hazır rutin ekle', 'rutin: yeni adım, düzenle, sil', 'rutin: farklı zorlukta şablonlar kendi incisiyle eklenir', 'odul: çocuğa oyunda hediye', 'saglam: hediyenin fiyatı değişince gönderilmez, yeni fiyat söylenir'])
   AKISLAR[`eski sunucu ${ad}`] = { f: AKISLAR[ad].f, secenek: { ...AKISLAR[ad].secenek, yerel: { ...AKISLAR[ad].secenek.yerel, 'demo-eski-sunucu': '1' } } };
 
 (async () => {

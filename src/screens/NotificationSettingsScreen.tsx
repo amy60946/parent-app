@@ -149,7 +149,7 @@ export default function NotificationSettingsScreen({ navigation }: any) {
             <Ionicons name="notifications-off-outline" size={20} color={colors.ink} />
             <View style={{ flex: 1, gap: 8 }}>
               <Text style={styles.h}>Telefon bildirimleri kapalı</Text>
-              <Text style={styles.cap}>Açmak için {Platform.OS === 'android' ? ANDROID_SETTINGS : 'iPhone Ayarları › Moyo › Bildirimler'}.</Text>
+              <Text style={styles.cap}>Açmak için {Platform.OS === 'android' ? ANDROID_SETTINGS : 'Ayarlar › Moyo › Bildirimler'}.</Text>
               <Pressable onPress={() => Linking.openSettings()} style={styles.bannerBtn} accessibilityRole="button">
                 <Text style={styles.bannerBtnText}>Ayarları aç</Text>
               </Pressable>

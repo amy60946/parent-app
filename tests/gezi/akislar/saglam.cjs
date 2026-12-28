@@ -88,6 +88,11 @@ module.exports = ({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, yerel,
   });
   akis('saglam: fiyat okunamazsa hediye gitmez', async (p) => {
     const say = async () => (await db(p)).parent_stone_ledger.length; const once = await say(); await git(p, 'GiftShop'); await bekle(p, 1200); await bas(p, (await adlar(p)).find((x) => /2 Güneş Taşı/.test(x)), { sira: 0 }); await kes(p, ['gift_items:select']); await bas(p, /gönder/i, { ms: 1200 }); esit(await say(), once, 'taş düşmemeli');
+  }, { yerel: { 'demo-eski-sunucu': '1' } });
+  akis('saglam: yanıtı kaybolan hediye yeniden gönderilince çoğalmaz', async (p) => {
+    const say = async () => { const d = await db(p); return [d.parent_stone_ledger.length, (d.child_gifts ?? []).length]; }; const [t, h] = await say(); await git(p, 'GiftShop'); await bekle(p, 1200); const ad = (await adlar(p)).find((x) => /2 Güneş Taşı/.test(x)); await bas(p, ad, { sira: 0 });
+    await kes(p, ['~send_gift']); await bas(p, /gönder/i, { ms: 1200 }); esit(await say(), [t + 1, h + 1], 'sunucu ilk isteği işledi'); await kes(p, null); const tamam = (await adlar(p)).find((x) => /^Tamam$/.test(x)); if (tamam) await bas(p, tamam, { ms: 500 });
+    await bas(p, /gönder/i, { ms: 1500 }); esit(await say(), [t + 1, h + 1], 'ikinci hediye ve ikinci taş düşmesi olmamalı'); await gorunur(p, /posta kutusunda olacak/, 'gönderildi bilgisi');
   });
   akis('saglam: geç gelen ödül yanıtı yeni açılan formu kapatmaz', async (p) => {
     await oduller(p); await bas(p, /^Film gecesi(?!.*için ver)/); await bekle(p, 700); await yaz(p, 'Ödül adı', 'Film akşamı'); await kes(p, ['rewards:update@3500']); await bas(p, 'Kaydet', { ms: 400 }); await bas(p, 'Vazgeç', { ms: 900 });

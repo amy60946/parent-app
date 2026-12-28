@@ -22,4 +22,10 @@ module.exports = ({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, dugmel
     const t = (await db(p)).tasks.find((x) => x.title === 'Birlikte kitap'); dogru(t, `adım yazılmadı: ${(await adlar(p)).slice(-12).join(' · ')}`); esit(await benim(t.id), 1, 'ebeveyn ataması');
     await git(p, 'TaskDetails', { taskId: t.id }); await bekle(p, 1300); await bas(p, 'Bana da ekle', { ms: 500 }); await bas(p, /^Kaydet/, { ms: 1800 }); esit(await benim(t.id), 0, 'atama kalkmalı'); dogru((await db(p)).tasks.some((x) => x.id === t.id), 'adım durmalı');
   });
+  akis('kapsam: eski sürüm güncelleme ekranında durur', async (p) => {
+    await gorunur(p, /Güncelleme gerekli/, 'güncelleme ekranı'); const l = await adlar(p), c = process.env.CIHAZ ?? 'web', t = await metin(p);
+    if (/iphone|ipad/.test(c)) { dogru(!l.includes('Güncelle'), 'mağaza adresi yokken çalışmayan düğme görünmemeli'); dogru(/App Store'u aç/.test(t), 'nereden güncelleneceği yazmalı'); }
+    else dogru(l.includes(c === 'web' ? 'Sayfayı yenile' : 'Güncelle'), `güncelleme düğmesi yok: ${l.join(' · ')}`);
+    dogru(!/TestFlight/.test(t), 'deneme sürümü izi');
+  }, { yerel: { 'demo-client-config': '{"app":{"min_version":"9.9.9"},"flags":{}}' } });
 };

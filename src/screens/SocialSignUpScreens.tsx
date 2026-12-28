@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Alert } from 'react-native';
 import { useAuth } from '../lib/auth';
-import { suggestedName } from '../lib/socialAccount';
+import { NAMELESS, isHiddenEmail, signedUpWithApple, suggestedName } from '../lib/socialAccount';
 import { errorText } from '../lib/errors';
 import { getPendingClinicInvite } from '../lib/clinicInvite';
 import { acceptSignupConsent, markSignupConsent } from '../lib/legal';
@@ -13,19 +13,21 @@ import { Cta, Input, Layout, LinkText } from './AuthScreens';
 export function FinishSignUpScreen({ navigation, onDone }: any) {
   const { session, completeSignUp, cancelSignUp } = useAuth();
   const email = session?.user.email ?? '';
-  const hidden = email.endsWith('@privaterelay.appleid.com');
+  const hidden = isHiddenEmail(email);
+  const apple = signedUpWithApple(session?.user);
   const [name, setName] = useState(suggestedName(session?.user));
   const [terms, setTerms] = useState(false);
   const [busy, setBusy] = useState(false);
   // Apple adı oturumdan hemen sonra yazılır: ekran önce açıldıysa boş alan dolsun, kişinin yazdığı değişmesin
   const late = suggestedName(session?.user);
   useEffect(() => { if (late) setName((v) => v || late); }, [late]);
+  const askName = !(apple && late && name === late); // Apple adı verdiyse alan yok; kişi önce kendisi yazdıysa kalır
 
   const submit = async () => {
-    if (!name.trim()) return Alert.alert('Adını yaz.');
+    if (!apple && !name.trim()) return Alert.alert('Adını yaz.');
     setBusy(true);
     try {
-      await completeSignUp(name, (await getPendingClinicInvite()) ?? undefined);
+      await completeSignUp(name.trim() || NAMELESS, (await getPendingClinicInvite()) ?? undefined);
       await markSignupConsent(email); // sunucuya yazılamazsa açılışta yeniden denenir (App.tsx)
       await acceptSignupConsent();
       onDone?.();
@@ -41,7 +43,7 @@ export function FinishSignUpScreen({ navigation, onDone }: any) {
 
   return (
     <Layout title="Kaydını tamamla" subtitle={hidden || !email ? 'Son bir adım kaldı.' : `${email} ile hesabını açıyorsun.`}>
-      <Input value={name} onChangeText={setName} placeholder="Adın" maxLength={80} autoComplete="name" textContentType="name" />
+      {askName && <Input value={name} onChangeText={setName} placeholder={apple ? 'Adın (isteğe bağlı)' : 'Adın'} maxLength={80} autoComplete="name" textContentType="name" />}
       <TermsCheck on={terms} onChange={setTerms} navigation={navigation} />
       <Cta label="Hesabımı aç" onPress={submit} busy={busy} disabled={!terms} />
       <LinkText onPress={() => { if (!busy) cancel(); }}>Vazgeç</LinkText>
