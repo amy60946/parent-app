@@ -53,7 +53,7 @@ module.exports = ({ akis, git, bas, yaz, yazGonder, bekle, esit, dogru, gorunur,
   if (/iphone|ipad/.test(process.env.CIHAZ ?? '')) akis('hesap: Apple ile yeni kişi, ad ve e-posta gizli', async (p) => {
     await girisEkrani(p); await p.evaluate(() => localStorage.setItem('demo-apple', 'adsiz')); await bas(p, 'Apple ile devam et', { ms: 2000 }); await gorunur(p, /Son bir adım kaldı/, 'gizli adres gösterilmez'); const u = (await db(p)).users.find((x) => /private\.icloud/.test(x.email));
     esit(await p.getByPlaceholder('Adın (isteğe bağlı)').count(), 1, 'ad isteğe bağlı'); await p.getByRole('checkbox').locator('visible=true').last().click({ position: { x: 12, y: 11 }, force: true }); await bekle(p, 300); await bas(p, (await adlar(p)).filter((x) => /^Hesabımı aç/.test(x)).at(-1), { ms: 1800 });
-    esit((await db(p)).profiles.find((x) => x.id === u.id)?.name, 'Ebeveyn', 'adsız kayıt açılır'); await p.evaluate(() => localStorage.removeItem('demo-apple'));
+    esit((await db(p)).profiles.find((x) => x.id === u.id)?.name, 'Ebeveyn', 'adsız kayıt açılır');
   });
   akis('hesap: Google kaydından vazgeç', async (p) => {
     await girisEkrani(p); await bas(p, 'Google ile devam et', { ms: 2000 }); const u = (await db(p)).users.find((x) => x.google); const k = (await adlar(p)).find((x) => /^Vazgeç/.test(x)); await bas(p, k, { ms: 1200 }); const l = (await adlar(p)).filter((x) => /^(Evet|Kaydı sil|Sil|Vazgeç ve çık|Çık)/.test(x)).at(-1); if (l) await bas(p, l, { ms: 1200 });
