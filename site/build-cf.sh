@@ -91,6 +91,8 @@ PY
 printf '/d/*  /davet/  200\n' > "$OUT/_redirects"
   # Moyo Ebeveyn fiyat sayfası kalktı (8 Aralık 2026, ürün ücretsiz): eski adres boşa düşmesin, Moyo Ebeveyn sayfasına
   printf '/ebeveyn/fiyat/  /ebeveyn/  301\n/ebeveyn/fiyat  /ebeveyn/  301\n' >> "$OUT/_redirects"
+  # Ad geçişi (28 Aralık 2026): yazının adresi değişti
+  printf '/blog/moyo-nedir/  /blog/leikki-nedir/  301\n/blog/moyo-nedir  /blog/leikki-nedir/  301\n' >> "$OUT/_redirects"
   # Çerezsiz ziyaret sayımı (11 Aralık 2026; ortak sozlesme/admin.md "Tanıtım siteleri"): site/olcum.js, clinic-app
   # site/assets/olcum.js'in kopyası (eşit tutulur). Davet sayfasına eklenmez (adreste davet anahtarı var).
   # Çerez bandı (ortak hukuk/47): site/cerez.js = clinic-app site/assets/cerez.js'in kopyası. Google Analytics ve Meta kimlikleri
