@@ -11,10 +11,11 @@ import { categories, Category, TemplateAge, templateAges, categoryLabel, skillLa
 import { useStore } from '../store';
 import { routineTasks } from '../data/routines';
 import { familyAge, usePlan } from '../lib/plan';
+import { useRecommendInputs } from '../lib/recommend';
+import SuggestedSteps from '../components/SuggestedSteps';
 import { tick } from '../lib/haptics';
 import RowTarget, { rowProps } from '../components/RowTarget';
 
-// Akıllı öneri (smart recommendation) sonra eklenecek: ortak/DURUM.md hatırlatıcı
 type Filter = 'all' | 'saved' | 'popular' | Category;
 
 const POPULAR_COUNT = 20;
@@ -25,7 +26,8 @@ export default function CreateTaskScreen({ navigation, route }: any) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [age, setAge] = useState<TemplateAge | 'all'>(() => familyAge(children)); // kişisel plan: çocukların yaş grubu
-  const plan = usePlan(age); // tanışma yanıtlarına göre rutin sırası; rutinin yaş sürümü seçili yaş grubundan (lib/plan.ts)
+  const inputs = useRecommendInputs(children.map((c) => c.id)); // kişisel öneriler; bayrak kapalıyken undefined
+  const plan = usePlan(age, inputs); // tanışma yanıtlarına göre rutin sırası; rutinin yaş sürümü seçili yaş grubundan (lib/plan.ts)
   const [menu, setMenu] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
   const isCategory = filter !== 'all' && filter !== 'saved' && filter !== 'popular';
@@ -106,6 +108,8 @@ export default function CreateTaskScreen({ navigation, route }: any) {
           </ScrollView>
         </View>
       )}
+
+      {showRoutines && inputs && <SuggestedSteps inputs={inputs} picked={picked} onToggle={toggle} />}
 
       {/* Açılır filtre: bütün seçenekler tek bakışta */}
       <View style={{ paddingHorizontal: 20, marginTop: 12 }}>

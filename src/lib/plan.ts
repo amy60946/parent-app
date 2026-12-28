@@ -6,6 +6,7 @@ import { Routine, routinesForAge, themeOf } from '../data/routines';
 import { TemplateAge } from '../data/templates';
 import { suggestAgeBand } from '../data/ageBands';
 import type { Child } from '../store';
+import { themeScores, type RecommendInput } from './recommendCore';
 
 // Ailene özel plan (kurulumdaki tanışma yanıtlarından; kullanıcı isteği 28 Ekim 2026): hedeflere uyan hazır rutinler öne çıkar,
 // görev önerileri çocukların yaş grubuna göre süzülür. Yanıt yoksa sıra ve süzgeç bugünkü gibi kalır. Sağlık yanıtları kullanılmaz.
@@ -52,15 +53,17 @@ export function familyAge(children: Pick<Child, 'ageBand' | 'birthday'>[]): Temp
 }
 
 // age: rutinlerin yaş sürümü (katalog sürüm 2; konu başına bir rutin). Puan konuya göre (GOAL_ROUTINES konu adlarıdır).
-export function usePlan(age: TemplateAge | 'all' = 'all') {
+// inputs: kişisel öneriler açıksa çocukların yanıtları (lib/recommend.ts); puan o kuralla, bütün çocuklar toplanarak. Kapalıyken undefined.
+export function usePlan(age: TemplateAge | 'all' = 'all', inputs?: Record<string, RecommendInput>) {
   // Hesaba bağlı bellek: çıkışta silinir, başka hesaba kalmaz (cached.ts)
   const uid = useAuth().session?.user.id;
   const { data: rows, error } = useCached(uid ? `plan:${uid}` : null, loadRows, { maxAgeMs: 10 * 60e3 });
   return useMemo(() => {
-    const scores = routineScores(rows ?? []);
+    const scores: Record<string, number> = inputs ? {} : routineScores(rows ?? []);
+    for (const p of Object.values(inputs ?? {})) for (const [k, n] of Object.entries(themeScores(p))) scores[k] = (scores[k] ?? 0) + n;
     const score = (r: Routine) => scores[themeOf(r)] ?? 0;
     const ordered = [...routinesForAge(age)].sort((a, b) => score(b) - score(a)); // eşitlikte katalog sırası (sort kararlı)
     const top = ordered[0] && score(ordered[0]) > 0 ? ordered[0].id : undefined;
     return { routines: ordered, recommended: top, ready: rows !== undefined || !!error };
-  }, [rows, error, age]);
+  }, [rows, error, age, inputs]);
 }

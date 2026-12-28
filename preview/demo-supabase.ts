@@ -644,6 +644,17 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
     try { cfg = JSON.parse(localStorage.getItem('demo-client-config') || 'null') ?? cfg; } catch {}
     return { data: cfg, error: null };
   }
+  // Kişisel öneriler (ortak migrations/20261224190000): bayrak kapalıysa null; açıkken yalnız `often` taklit edilir
+  if (name === 'child_recommendation_profile') {
+    let on = false;
+    try { on = JSON.parse(localStorage.getItem('demo-client-config') || 'null')?.flags?.intake_recommendations === true; } catch {}
+    if (!on || !db.children.some((c: Row) => c.id === args.p_child && c.family_id === me?.family_id)) return { data: null, error: null };
+    const level: Record<string, number> = { every_day: 3, most_days: 2 };
+    const often = ['organizing', 'effort_avoid', 'waiting', 'rules_argue', 'tantrums', 'feelings', 'worry', 'transitions']
+      .map((k) => [k, level[db.intake_answers.find((a: Row) => a.child_id === args.p_child && a.question_key === `child_${k}`)?.answer?.[0]] ?? 0] as const)
+      .filter((x) => x[1] >= 2).sort((x, y) => y[1] - x[1]).map((x) => x[0]);
+    return { data: { often }, error: null };
+  }
   // Ebeveyn kararlarının uzmana toplu bildirimi (ortak öneri 20261201110000): önizlemede bildirim yok
   if (name === 'family_suggestions_decided') return { data: 0, error: null };
   // Çocuğa bildirim (ortak migrations/20261102200000_child_push.sql): ayar tabloya yazılır, gönderim yok
