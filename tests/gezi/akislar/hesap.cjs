@@ -79,6 +79,20 @@ module.exports = ({ akis, git, bas, yaz, yazGonder, bekle, esit, dogru, gorunur,
   akis('hesap: tanıtım izni', async (p) => {
     await p.evaluate(() => localStorage.setItem('demo-marketing', '1')); await git(p, 'NotificationSettings'); await bekle(p, 1200); const oku = () => p.evaluate(() => localStorage.getItem('demo-marketing-consent')); const s = p.getByRole('switch').locator('visible=true').last(); esit(await s.isChecked(), false, 'kapalı başlamalı'); await s.click(); await bekle(p, 1000); const a = await oku(); dogru(a && a !== 'null', 'izin kaydı'); await s.click(); await bekle(p, 1000); dogru((await oku()) !== a, 'geri alma kaydı');
   });
+  // Aileden ayrılma: ikinci ebeveyn yokken yol yok; varken yalnız kendi üyeliği biter, çocuklar ve kayıtlar ailede kalır
+  akis('hesap: aileden ayrıl', async (p) => {
+    await aile(p, 'Hesap'); await bas(p, 'Hesabı yönet', { ms: 900 }); dogru(!(await adlar(p)).includes('Aileden ayrıl'), 'tek ebeveynde düğme olmamalı');
+    await git(p, 'LeaveFamily'); await bekle(p, 900); await gorunur(p, /tek ebeveyn sensin/, 'tek ebeveyn açıklaması');
+    await p.evaluate(() => { const k = Object.keys(localStorage).find((x) => { try { return !!JSON.parse(localStorage.getItem(x)).profiles; } catch { return false; } });
+      const d = JSON.parse(localStorage.getItem(k)); d.profiles.push({ ...d.profiles.find((x) => x.family_id === 'demo-family'), id: 'demo-es', name: 'Can', nickname: 'Can' }); localStorage.setItem(k, JSON.stringify(d)); });
+    await p.reload(); await bekle(p, 2500); const once = await db(p);
+    await aile(p, 'Hesap'); await bas(p, 'Hesabı yönet', { ms: 900 }); await bas(p, 'Aileden ayrıl', { ms: 1200 }); await bas(p, 'Vazgeç', { ms: 900 });
+    esit((await db(p)).profiles.filter((x) => x.family_id === 'demo-family').length, 2, 'vazgeçince ayrılmaz');
+    await git(p, 'LeaveFamily'); await bekle(p, 900); await bas(p, 'Aileden ayrıl', { ms: 2500 });
+    const d = await db(p); esit(d.profiles.filter((x) => x.family_id === 'demo-family').map((x) => x.id).join(), 'demo-es', 'ailede kalan');
+    esit(d.children.filter((c) => c.family_id === 'demo-family').length, once.children.filter((c) => c.family_id === 'demo-family').length, 'çocuklar ailede kalır');
+    dogru(!d.invite_codes.some((c) => c.family_id === 'demo-family' && !c.used_at && c.kind === 'parent'), 'açık davet kodu kalmamalı'); esit(await oturum(p), POSTA, 'oturum açık kalır');
+  });
   akis('hesap: hesabı sil', async (p) => {
     await git(p, 'DeleteAccount'); await bekle(p, 900); const kapali = async () => (await dugmeler(p)).find((x) => /Hesabımı kalıcı olarak sil/.test(x.ad || x.yazi)).kapali; dogru(await kapali(), 'SİL yazmadan düğme kapalı olmalı'); await yaz(p, /SİL/, 'sıl'); dogru(await kapali(), 'yanlış yazıda kapalı'); await yaz(p, /SİL/, 'sil'); dogru(!(await kapali()), 'sil yazınca açık');
     await bas(p, /Hesabımı kalıcı olarak sil/, { ms: 1000 }); await gorunur(p, /şifre/i, 'şifre sorusu'); const alan = p.locator('input[type=password]').locator('visible=true').last(); await alan.fill('yanlis123'); await bas(p, 'Hesabımı sil', { ms: 1200 }); dogru((await db(p)).users.some((u) => u.email === POSTA), 'yanlış şifreyle silinmemeli'); if ((await adlar(p)).includes('Tamam')) await bas(p, 'Tamam', { ms: 600 }); await alan.fill(SIFRE); await bas(p, 'Hesabımı sil', { ms: 1800 });

@@ -6,6 +6,7 @@ import { Difficulty, difficultyMeta } from './theme';
 import { flagFresh } from './clientConfig';
 import { Template, Category, templates as baseTemplates, toCategory, categorySkill, skillLabels } from './data/templates';
 import { fromISO, toISO, todayISO } from './dates';
+import { dropCached } from './lib/cacheCore';
 import { supabase, MAIL_BUCKET } from './lib/supabase';
 import { uuid } from './lib/uuid';
 import { fetchAll } from './lib/fetchAll';
@@ -132,6 +133,7 @@ type Store = {
   joinFamily: (code: string) => Promise<void>;
   refresh: () => Promise<void>;
   isOnlyParent: () => Promise<boolean>;
+  leaveFamily: () => Promise<void>;
   deleteAccount: (uid: string) => Promise<void>;
 };
 
@@ -963,6 +965,25 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
     return (count ?? 0) <= 1;
   }, []);
 
+  // Aileden ayrıl: yalnız kendi üyeliği biter, sunucu yeni boş aile verir. Tek ebeveynse sunucu reddeder.
+  const leaveFamily = useCallback(async () => {
+    track('family.leave');
+    const before = fid.current;
+    const { data, error } = await supabase.rpc('family_leave');
+    if (!error && !(data as { family_id?: string } | null)?.family_id) throw toAppError({ message: 'Aileden ayrılamadın. Birazdan yeniden dene.' });
+    if (error) {
+      // Yanıt yolda kaybolmuş olabilir: üyelik okunur, aile değiştiyse işlem olmuştur
+      const { data: p } = await supabase.from('profiles').select('family_id').eq('id', userId!).maybeSingle();
+      if (!p?.family_id || p.family_id === before) throw toAppError(error);
+    }
+    // Eski ailenin verisi ekranda bir an bile kalmasın
+    dropCached('');
+    setReady(false); setSetupCompleted(null); // kurulum baştan: App, profili yeniden okuyunca başlangıcı açar
+    setChildren([]); setTasks([]); setCompletions({}); setMessages([]); setSavedRows([]); setInviteCodes([]);
+    sync.current!.reset(); mediaUrls.clear();
+    await refresh();
+  }, [refresh, userId]);
+
   // Hesabı ve (tek ebeveynse) ailenin tüm verisini kalıcı olarak sil
   // Klasörü alt klasörleriyle birlikte boşalt (Storage listesinde klasörlerin id'si yoktur)
   const removeFolder = async (bucketName: string, prefix: string): Promise<void> => {
@@ -1029,7 +1050,7 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
     parent, children, tasks, completions, messages, savedIds, customTemplates, inviteCodes,
     addChild, renameChild, setChildAvatar, setChildAgeBand, childBalance, unlinkChildDevice, updateParent, addTasks, reorderTasks, updateTask, deleteTask, review,
     toggleSaved, addCustomTemplate, allTemplates, sendMessage, sendSticker, markThreadRead, sendPhoto, sendVoice, createInviteCode, createChildCode, joinFamily, refresh,
-    isOnlyParent, deleteAccount,
+    isOnlyParent, leaveFamily, deleteAccount,
   };
   return <Ctx.Provider value={value}>{kids}</Ctx.Provider>;
 }

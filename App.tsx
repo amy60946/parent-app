@@ -40,6 +40,7 @@ import LegalUpdateScreen from './src/screens/LegalUpdateScreen';
 import LegalDocsScreen from './src/screens/LegalDocsScreen';
 import KvkkScreen from './src/screens/KvkkScreen';
 import DeleteAccountScreen from './src/screens/DeleteAccountScreen';
+import LeaveFamilyScreen from './src/screens/LeaveFamilyScreen';
 import LegalTextScreen from './src/screens/LegalTextScreen';
 import { afterModal, SCREEN_MODAL_GAP } from './src/lib/modal';
 import { resetPlan } from './src/lib/plan';
@@ -335,6 +336,7 @@ function Main() {
       <Stack.Screen name="LegalText" component={LegalTextScreen} options={{ presentation: 'modal' }} />
       <Stack.Screen name="Kvkk" component={KvkkScreen} />
       <Stack.Screen name="DeleteAccount" component={DeleteAccountScreen} />
+      <Stack.Screen name="LeaveFamily" component={LeaveFamilyScreen} />
       <Stack.Screen name="PasswordChange" component={PasswordChangeScreen} />
       <Stack.Screen name="Chat" component={ChatScreen} />
       <Stack.Screen name="Notifications" component={NotificationsScreen} />

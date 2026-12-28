@@ -513,6 +513,9 @@ function ManageSheet({ visible, onClose }: { visible: boolean; onClose: () => vo
   const navigation = useNavigation<any>();
   // Silme ayrı ekranda (hukuk/50 §5.1: abonelik uyarısı, aile durumuna göre metin, "SİL" yazarak onay)
   const toDelete = () => { onClose(); afterModal(() => navigation.navigate('DeleteAccount')); };
+  // Yalnız ailede başka ebeveyn varken: tek ebeveyn ayrılamaz
+  const canLeave = useParentTasks().members.length > 1;
+  const toLeave = () => { onClose(); afterModal(() => navigation.navigate('LeaveFamily')); };
   return (
     <Sheet visible={visible} title="Hesabı yönet" onClose={onClose}>
       <View style={{ gap: 14 }}>
@@ -520,6 +523,11 @@ function ManageSheet({ visible, onClose }: { visible: boolean; onClose: () => vo
           <Text style={styles.cap}>E-posta</Text>
           <Text style={{ fontSize: 15, color: colors.text, marginTop: 4 }}>{session?.user.email}</Text>
         </View>
+        {canLeave && (
+          <Pressable accessibilityRole="button" onPress={toLeave} style={styles.logout} accessibilityLabel="Aileden ayrıl">
+            <Text style={{ color: colors.text, fontWeight: '700' }}>Aileden ayrıl</Text>
+          </Pressable>
+        )}
         <Pressable accessibilityRole="button" onPress={toDelete} style={styles.logout} accessibilityLabel="Hesabımı sil">
           <Text style={{ color: colors.danger, fontWeight: '700' }}>Hesabımı sil</Text>
         </Pressable>
