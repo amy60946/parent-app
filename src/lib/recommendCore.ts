@@ -1,6 +1,6 @@
 // Kişisel öneriler, saf kural (Oguz, 28 Aralık 2026; ortak durumlar.md P16.1, akislar.md 24.2 ilkeleri; testi tests/recommend.test.mjs).
 // Tanışma yanıtlarından her çocuğa hazır rutin sırası ve en çok üç adım önerir. Hiçbiri kendiliğinden eklenmez.
-// Bayrak intake_recommendations kapalıyken bu dosya çağrılmaz: öneriler lib/plan.ts'teki gibi kalır.
+// Birinci kaynak herkeste çalışır; ikincisi yalnız intake_recommendations bayrağı açıkken gelir (lib/recommend.ts).
 //
 // Konu = ebeveynin söylediği ihtiyaç. İki kaynaktan gelir:
 //   1) hedefler ve günlük düzen (hassas değil): child_goals, main_goal, other_goals, child_routine, *_freq
@@ -70,13 +70,15 @@ const FAMILY_TOPICS: Record<string, Topic[]> = {
 const OFTEN = new Set(['every_day', 'most_days']);
 const HARD: readonly string[] = ['organizing', 'effort_avoid', 'waiting', 'rules_argue', 'tantrums', 'feelings', 'worry', 'transitions'];
 
+const FAMILY_WEIGHT = 2; // aile genelindeki ana istek; çocuğun hedefi 3, zorluk 2,8'den başlar
+
 // Konu ağırlıkları: ebeveynin o çocuk için seçtiği hedef en ağır, sık görülen zorluk ona yakın, ailenin genel hedefi daha hafif
 export function topicWeights(p: RecommendInput): [Topic, number][] {
   const w = new Map<Topic, number>();
   const add = (t: Topic | undefined, n: number) => { if (t) w.set(t, Math.max(w.get(t) ?? 0, n) + (w.has(t) ? 0.5 : 0)); };
   p.goals.forEach((g, i) => add(GOAL_TOPICS[g], 3 - Math.min(i, 3) * 0.25));
   p.often.filter((t) => HARD.includes(t)).forEach((t, i) => add(t as Topic, 2.8 - Math.min(i, 5) * 0.3));
-  (FAMILY_TOPICS[p.family.main_goal ?? ''] ?? []).forEach((t) => add(t, 2));
+  (FAMILY_TOPICS[p.family.main_goal ?? ''] ?? []).forEach((t) => add(t, FAMILY_WEIGHT));
   if (p.routine && p.routine !== 'yes') add('routine', 1.5);
   if (OFTEN.has(p.family.reminder_freq ?? '') && p.routine !== 'yes') add('routine', 1);
   if (OFTEN.has(p.family.task_conflict_freq ?? '')) add('chores', 1);
@@ -87,24 +89,35 @@ export function topicWeights(p: RecommendInput): [Topic, number][] {
 export type CatalogStep = { id: string; title: string; ages: readonly string[] };
 export type StepSuggestion = { id: string; topic: Topic; why: string };
 
-// En çok `max` adım, konu başına bir tane; konu bitince ikinci tura geçilir. Ailede aynı adlı adım varsa önerilmez.
+// En çok `max` adım. Sıra ağırlığa göre, konu başına önce bir adım. İki ince ayar (28 örnek çocukta kötüleşen durumlar, 28 Aralık 2026):
+//   - konunun ilk adımı zaten öneriliyorsa konu karşılanmış sayılır, zayıf ikinci adımıyla yer kaplamaz (uyku hedefi + geçiş zorluğu);
+//   - çocuğun tek hedefi varsa ikinci adımı aile genelindeki isteklerden önce gelir.
+// Ailede aynı adlı adım varsa önerilmez.
 export function suggestSteps(p: RecommendInput, age: TemplateAge | 'all', catalog: CatalogStep[], existing: string[] = [], max = 3): StepSuggestion[] {
   const norm = (s: string) => trLower(s.trim());
   const taken = new Set(existing.map(norm));
   const byId = new Map(catalog.map((c) => [c.id, c]));
-  const topics = topicWeights(p).map(([t]) => t);
+  const fits = (k: string) => {
+    const c = byId.get(k);
+    return !!c && (age === 'all' || (c.ages.includes(age) && !NOT_FOR[k]?.includes(age))) && !taken.has(norm(c.title));
+  };
+  const weights = topicWeights(p);
+  const goals = p.goals.map((g) => GOAL_TOPICS[g]).filter(Boolean);
+  const queue = weights.map(([topic, w]) => ({ topic, w, again: false }));
+  if (goals.length === 1) queue.push({ topic: goals[0], w: FAMILY_WEIGHT + 0.1, again: true });
+  queue.sort((a, b) => b.w - a.w);
   const out: StepSuggestion[] = [];
-  for (let round = 0; round < 2 && out.length < max; round++) {
-    for (const topic of topics) {
-      if (out.length >= max) break;
-      if (out.filter((s) => s.topic === topic).length > round) continue;
-      const id = RULES[topic].steps.find((k) => {
-        const c = byId.get(k);
-        return !!c && (age === 'all' || (c.ages.includes(age) && !NOT_FOR[k]?.includes(age))) && !taken.has(norm(c.title)) && !out.some((s) => s.id === k);
-      });
-      if (id) out.push({ id, topic, why: RULES[topic].why });
-    }
+  const has = (id: string) => out.some((s) => s.id === id);
+  const push = (topic: Topic) => {
+    const id = RULES[topic].steps.find((k) => fits(k) && !has(k));
+    if (id) out.push({ id, topic, why: RULES[topic].why });
+  };
+  for (const { topic, again } of queue) {
+    if (out.length >= max) break;
+    const first = RULES[topic].steps.find(fits);
+    if (again || (first && !has(first))) push(topic);
   }
+  for (const [topic] of weights) { if (out.length >= max) break; push(topic); }
   return out;
 }
 
@@ -112,5 +125,13 @@ export function suggestSteps(p: RecommendInput, age: TemplateAge | 'all', catalo
 export function themeScores(p: RecommendInput): Record<string, number> {
   const s: Record<string, number> = {};
   for (const [t, n] of topicWeights(p)) (RULES[t].themes ?? []).forEach((id, i) => { s[id] = (s[id] ?? 0) + n / (i + 1); });
+  // Ebeveynin yazdığı ilk hedefin rutini, hiçbir hedefinin istemediği bir rutinin altına düşmez
+  const goals = p.goals.map((g) => GOAL_TOPICS[g]).filter(Boolean);
+  const main = goals.length ? RULES[goals[0]].themes?.[0] : undefined;
+  if (main) {
+    const wanted = new Set(goals.flatMap((g) => RULES[g].themes ?? []));
+    const others = Object.keys(s).filter((id) => !wanted.has(id)).map((id) => s[id]);
+    s[main] = Math.max(s[main], Math.max(0, ...others) + 0.01);
+  }
   return s;
 }

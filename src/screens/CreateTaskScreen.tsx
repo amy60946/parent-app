@@ -26,7 +26,7 @@ export default function CreateTaskScreen({ navigation, route }: any) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [age, setAge] = useState<TemplateAge | 'all'>(() => familyAge(children)); // kişisel plan: çocukların yaş grubu
-  const inputs = useRecommendInputs(children.map((c) => c.id)); // kişisel öneriler; bayrak kapalıyken undefined
+  const inputs = useRecommendInputs(children.map((c) => c.id)); // kişisel öneriler (lib/recommend.ts); okunana kadar undefined
   const plan = usePlan(age, inputs); // tanışma yanıtlarına göre rutin sırası; rutinin yaş sürümü seçili yaş grubundan (lib/plan.ts)
   const [menu, setMenu] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);

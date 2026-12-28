@@ -118,7 +118,7 @@ module.exports = ({ akis, yerel, git, bas, yaz, yazGonder, bekle, esit, dogru, g
     await git(p, 'Abc', { new: true }); await bekle(p, 1000); const once = (await db(p)).abc_events.length; esit((await dugmeler(p)).filter((x) => /^(Nazlı|Arven)$/.test(x.ad || x.yazi)).length, 2, 'çocuk seçenekleri'); await bas(p, /^Kaydet/, { ms: 900 });
     await gorunur(p, /Hangi çocuk/, 'çocuk sorusu'); esit((await db(p)).abc_events.length, once, 'kayıt');
   });
-  // Kişisel öneriler (lib/recommend.ts): bayrak yokken bölüm ve ek istek yok; açıkken en çok üç adım, seçilen adım listedeki gibi eklenir
+  // Kişisel öneriler (lib/recommend.ts): hedeflerden en çok üç adım; sıklık yanıtı yalnız bayrakla; seçilen adım listedeki gibi eklenir
   akis('öneri: yanıtlardan adım önerisi', async (p) => {
     const kur = (flags) => p.evaluate((flags) => {
       const k = Object.keys(localStorage).find((x) => { try { return !!JSON.parse(localStorage.getItem(x)).profiles; } catch { return false; } });
@@ -129,9 +129,8 @@ module.exports = ({ akis, yerel, git, bas, yaz, yazGonder, bekle, esit, dogru, g
     }, flags);
     const ac = async (flags) => { const ad = await kur(flags); await p.reload(); await bekle(p, 2500); await git(p, 'CreateTask'); await bekle(p, 1500); return ad; };
     const nefes = async () => (await dugmeler(p)).some((x) => /derin nefes.*İçi sıkıldığında/.test(x.ad || ''));
-    const cocuk = await ac({}); dogru(!(await dugmeler(p)).some((x) => /Hedefin: rahat bir uyku saati/.test(x.ad || '')), 'bayrak yokken öneri görünmemeli');
-    await ac({ personal_steps: true }); await gorunur(p, new RegExp(`${cocuk} için öneriler`), 'öneri başlığı'); dogru(!(await nefes()), 'izin ve bayrak yokken sıklık yanıtı etkilememeli');
-    await ac({ personal_steps: true, intake_recommendations: true }); dogru(await nefes(), 'sıklık yanıtından öneri');
+    const cocuk = await ac({}); await gorunur(p, new RegExp(`${cocuk} için öneriler`), 'öneri başlığı'); dogru(!(await nefes()), 'bayrak yokken sıklık yanıtı etkilememeli');
+    await ac({ intake_recommendations: true }); dogru(await nefes(), 'sıklık yanıtından öneri');
     const once = (await db(p)).tasks.length; await bas(p, /Yatmadan 20 dakika.*Hedefin/, { ms: 600 }); await bas(p, /Devam · 1 adım/, { ms: 1200 }); await bas(p, /Adımı ekle|Ekle/, { ms: 1500 });
     esit((await db(p)).tasks.length, once + 1, 'eklenen adım');
   });

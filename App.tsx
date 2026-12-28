@@ -42,7 +42,7 @@ import KvkkScreen from './src/screens/KvkkScreen';
 import DeleteAccountScreen from './src/screens/DeleteAccountScreen';
 import LegalTextScreen from './src/screens/LegalTextScreen';
 import { afterModal, SCREEN_MODAL_GAP } from './src/lib/modal';
-import { resetPlan } from './src/lib/plan';
+import { resetPlan } from './src/lib/recommend';
 import { acceptSignupConsent, legalPending } from './src/lib/legal';
 import ChatScreen from './src/screens/ChatScreen';
 import NotificationsScreen, { openNotification } from './src/screens/NotificationsScreen';

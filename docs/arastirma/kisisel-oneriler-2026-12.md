@@ -16,4 +16,4 @@ Sıklık yanıtları eklenince adımlar 17 çocukta daha iyi, 8'inde aynı, 3'ü
 
 **Sınır.** Çocuklar kurgusal, değerlendirici tek ve insan değil; bugünkü liste hiç değişmediği için tanınabiliyor. 1 puanlık farklar kesin sayılmaz. Gerçek ailelerde ölçü: önerilen adımın eklenme ve bir hafta sonra sürme oranı.
 
-**Uygulama.** Kural `src/lib/recommendCore.ts`, okuma `src/lib/recommend.ts`, ekran `src/components/SuggestedSteps.tsx`. Bayraklar `personal_steps` ve `intake_recommendations`, ikisi de yoksa kapalı. Değerlendirmede yaşa uymayan dört adım ilgili yaşta öneriden çıkarıldı (`NOT_FOR`).
+**Uygulama.** Kural `src/lib/recommendCore.ts`, okuma `src/lib/recommend.ts`, ekran `src/components/SuggestedSteps.tsx`. Hedefler ve günlük düzen herkeste çalışır (Oguz, 28 Aralık 2026); sekiz sıklık `intake_recommendations` açılana kadar okunmaz. Değerlendirmede yaşa uymayan dört adım ilgili yaşta öneriden çıkarıldı (`NOT_FOR`).

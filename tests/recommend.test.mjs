@@ -50,6 +50,21 @@ test('yaşa uymayan özel durumlar: 11–13 yaşa "oyuncak", 6–7 yaşa uzun ar
   assert.ok(!all({ ...base, goals: ['emotions'], often: ['feelings'] }, 'K').includes('gs_mind_015'));
 });
 
+test('hedefle aynı adımı isteyen zorluk, zayıf ikinci adımıyla hedefin yerini almaz', () => {
+  const p = { ...base, goals: ['bedtime'], routine: 'struggle', family: { main_goal: 'structure' } };
+  assert.deepEqual(suggestSteps({ ...p, often: ['transitions'] }, 'K', catalog).map((x) => x.id), suggestSteps(p, 'K', catalog).map((x) => x.id));
+});
+
+test('tek hedefte ikinci adım aile genelindeki istekten önce gelir', () => {
+  const s = suggestSteps({ ...base, goals: ['siblings'], family: { main_goal: 'motivation' } }, 'B', catalog);
+  assert.deepEqual(s.map((x) => x.topic), ['siblings', 'siblings', 'chores']);
+});
+
+test('ilk hedefin rutini, hedeflerde olmayan bir zorluğun rutininden önce gelir', () => {
+  const s = themeScores({ ...base, routine: 'struggle', goals: ['siblings', 'bedtime'], often: ['organizing'] });
+  assert.equal(Object.entries(s).sort((a, b) => b[1] - a[1])[0][0], 'family');
+});
+
 test('yanıt yoksa öneri yok', () => {
   assert.deepEqual(suggestSteps(base, 'B', catalog), []);
   assert.deepEqual(themeScores(base), {});
