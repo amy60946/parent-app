@@ -15,7 +15,7 @@ Yazdığı dosyalar (depo kökünden):
   assets/android-icon-foreground.png  1024 × 1024 saydam, yeşil işaret %46
   assets/android-icon-monochrome.png  1024 × 1024 saydam, beyaz işaret %46
   assets/splash-icon.png              1024 × 1024 saydam; beyaz "leikki" tuvalin %52,7'si: harf boyu eski "moyo" ile aynı (zemin app.json'da #16113A)
-  assets/brand-wordmark.png           444 × 156 saydam, lacivert "leikki" (açık zeminli karşılama ekranı; ekranda 148 × 52)
+  assets/brand-wordmark.png           444 × 156 saydam, siyah #171717 "leikki" (açık zeminli karşılama ekranı; ekranda 148 × 52)
   site/public/img/parentapp-simge.png 256 × 256 (tanıtım sitesi; sitenin geri kalanı Moyo Mercek penceresinde)
 Depodaki PNG'ler Marketing setinin piksel denetiminden geçmiş dosyalarıdır (birebir kopya); bu betik aynı SVG'lerden üretir,
 fark yalnız kenar yumuşatmasındadır (%0,4'ten az piksel).
@@ -142,7 +142,7 @@ def main():
         save(m1(1024, 46, base=False), 'assets/android-icon-foreground.png'),
         save(png(svg('moyo-android-tek-renk.svg'), 1024), 'assets/android-icon-monochrome.png'),
         save(wordmark_on_canvas(1024, 52.7), 'assets/splash-icon.png'),
-        save(png(svg('leikki-yazi-lacivert.svg'), 444, 156), 'assets/brand-wordmark.png'),
+        save(png(svg('leikki-yazi-siyah.svg'), 444, 156), 'assets/brand-wordmark.png'),
         # Tanıtım sitesinin simgesi şimdilik eski işaretle (tanıtım sayfaları en son; M1'e geçince: m1(256, 60).convert('RGB'))
         save(flat(png(svg('moyo-simge-1024.svg'), 256)), 'site/public/img/parentapp-simge.png'),
     ]
