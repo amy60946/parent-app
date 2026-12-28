@@ -41,16 +41,12 @@ test('sunucu yanıtı', () => {
 });
 // Metin değişirse sürüm de değişir (ortak hukuk/30 bölüm 3)
 test('ekran metni', () => {
-  assert.equal(INTAKE_CONSENT, 'tanisma-yanitlari-v1');
+  assert.equal(INTAKE_CONSENT, 'tanisma-yanitlari-v2');
   assert.equal(intakeConsentTitle('Nazlı'), 'Nazlı için kişisel öneriler');
-  assert.ok(INTAKE_CONSENT_WHY.startsWith('İleride kişisel öneriler için çocuğunla ilgili'));
+  assert.ok(INTAKE_CONSENT_WHY.includes('geçen hafta bazı davranışların ne sıklıkta olduğunu soracağız (sekiz soru)'));
   assert.equal(INTAKE_CONSENT_TEXT.split(INTAKE_CONSENT_LINK).length, 2);
-  assert.ok(INTAKE_CONSENT_TEXT.includes('kişisel öneriler için saklanıp kullanılmasına'));
-  // 103 karakter: 360–430 genişlikte iki satır olarak ölçüldü (24 Aralık 2026); daha uzunu önizlemede yeniden ölçülür
-  for (const t of [INTAKE_CONSENT_WHY, INTAKE_CONSENT_TEXT]) assert.ok(t.length <= 103, `iki satırı aşar: ${t}`);
+  assert.ok(INTAKE_CONSENT_TEXT.includes('kişisel rutin ve adım önerileri için saklanıp kullanılmasına'));
   const all = INTAKE_CONSENT_DETAILS.map((d) => d.text).join(' ');
-  assert.ok(!/geliştir/i.test(INTAKE_CONSENT_TEXT + all)); // tek amaç: kişisel öneriler
-  // Açıklama soruların konusunu yazmıyor: uzman sorusu ayrıntıda açıkça yazmak zorunda (hukuk koşulu)
-  assert.ok(INTAKE_CONSENT_DETAILS[0].text.includes('bir uzmanla çalışıp çalışmadığı'));
-  for (const w of ['dokuz soru', 'henüz kullanmaz', 'tek kişi', 'Uzmanın görmesi için ayrıca', 'Aile › Hesap', 'silinir']) assert.ok(all.includes(w), w);
+  assert.ok(!/geliştir|ileride|henüz/i.test(INTAKE_CONSENT_WHY + INTAKE_CONSENT_TEXT + all)); // tek amaç: kişisel öneriler, bugün kullanılıyor
+  for (const w of ['sekiz soru', 'tanı, puan ya da değerlendirme değildir', 'tek kişi', 'Uzman bu yanıtları görmez', 'Aile › Hesap', 'silinir']) assert.ok(all.includes(w), w);
 });

@@ -86,7 +86,7 @@ export function IntakeConsentSheet({ visible, onClose }: { visible: boolean; onC
     }
   };
   const ask = (id: string, name: string) => Alert.alert(`${name} için izin geri alınsın mı?`,
-    'Dokuz sorunun yanıtları silinir. Öteki yanıtların ve bugünkü önerilerin aynı kalır.',
+    'Bu soruların yanıtları silinir. Öneriler hedeflerine göre devam eder.',
     [{ text: 'Vazgeç', style: 'cancel' }, { text: 'Geri al ve sil', style: 'destructive', onPress: () => { withdraw(id); } }]);
   return (
     <Sheet visible={visible} title="Kişisel öneri izni" onClose={close}>
