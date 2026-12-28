@@ -79,15 +79,15 @@ function ChildConsent({ visible, name, docs, onDone, onDismiss }: {
       ) : (
       <View style={styles.backdrop}>
         <View style={styles.card} accessibilityViewIsModal>
-          <Text style={styles.title} accessibilityRole="header">Moyo Oyun'u bağlamadan önce</Text>
+          <Text style={styles.title} accessibilityRole="header">Leikki Oyun'u bağlamadan önce</Text>
           {/* "izleme aracı" = üçüncü taraf reklam/analiz takibi; oyunun aileye raporladığı ilerleme ayrı (hukuk/50 §1.3, 28 Ekim).
               Kısa metin (kullanıcı isteği 28 Ekim 2026); ayrıntı bağlantılı metinlerde. */}
           <Text style={styles.text}>Oyunda reklam, satın alma ve dışarıdan izleme aracı yok. {genitive(name)} ilerlemesini yalnız ailesi, izin verirsen uzmanı görür.</Text>
           <Pressable {...rowProps} onPress={() => setOn(!on)} style={styles.row}>
-            <RowTarget onPress={() => setOn(!on)} role="checkbox" state={{ checked: on }} label={`Velisi olarak Moyo Oyun Kullanım Koşulları'nı ${name} adına kabul ediyorum`} />
+            <RowTarget onPress={() => setOn(!on)} role="checkbox" state={{ checked: on }} label={`Velisi olarak Leikki Oyun Kullanım Koşulları'nı ${name} adına kabul ediyorum`} />
             <Ionicons name={on ? 'checkbox' : 'square-outline'} size={20} color={on ? colors.sel : colors.muted} />
             <Text style={[styles.cap, { flex: 1, color: colors.muted, fontSize: 13, lineHeight: 19 }]}>
-              Velisi olarak <Text style={styles.link} onPress={() => setDoc('kosullar-gameapp')}>Moyo Oyun Kullanım Koşulları</Text>'nı {name} adına kabul ediyorum.{' '}
+              Velisi olarak <Text style={styles.link} onPress={() => setDoc('kosullar-gameapp')}>Leikki Oyun Kullanım Koşulları</Text>'nı {name} adına kabul ediyorum.{' '}
               <Text style={styles.link} onPress={() => setDoc('aydinlatma-cocuk')}>Aydınlatma</Text>
             </Text>
           </Pressable>

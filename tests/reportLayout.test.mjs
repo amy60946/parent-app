@@ -70,7 +70,7 @@ test('yazdırılan sayfa dış adrese çıkmaz, betik taşımaz; bozuk sayı çi
   assert.ok(!/@page\{size:A4;margin/.test(html) && /@page\{size:A4;margin:14mm\}/.test(reportPage(doc(all), 1, true)));
 });
 
-test('dosya adında yalnız tarih var', () => assert.equal(pdfName('2026-12-26'), 'moyo-rapor-2026-12-26'));
+test('dosya adında yalnız tarih var', () => assert.equal(pdfName('2026-12-26'), 'leikki-rapor-2026-12-26'));
 
 test('grafik: kayıtsız hafta kısa çizgi, sıfır nokta, notu altta', () => {
   const g = seriesDraw(series('frequency', 't', 'n', [null, 0, 2, 2]), 320);

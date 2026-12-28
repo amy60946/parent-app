@@ -55,7 +55,7 @@ export function FinishSignUpScreen({ navigation, onDone }: any) {
 export function ClinicianAccountScreen() {
   const { session, signOut } = useAuth();
   return (
-    <Layout title="Bu bir uzman hesabı" subtitle={`${session?.user.email ?? 'Bu hesap'} Moyo Uzman'da kullanılıyor. Moyo'ya ebeveyn olarak girmek için başka bir e-posta ya da Google hesabı kullan.`}>
+    <Layout title="Bu bir uzman hesabı" subtitle={`${session?.user.email ?? 'Bu hesap'} Leikki Uzman'da kullanılıyor. Leikki'ye ebeveyn olarak girmek için başka bir e-posta ya da Google hesabı kullan.`}>
       <Cta label="Başka hesapla gir" onPress={signOut} />
     </Layout>
   );

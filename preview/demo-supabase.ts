@@ -141,10 +141,10 @@ function seed(): Db {
     ['decor_sandcastle', 3], ['decor_palm', 5]] as [string, number][]).forEach(([item_id, stones], sort) => db.gift_items.push({ item_id, stones, sort }));
   // Yasal metinler (ortak 20261027200000_legal.sql; başlıklar canlıdaki 20261123220000_legal_seed.sql ile aynı; taslaklar). Demo ebeveyn henüz onaylamadı: açılışta onay ekranı görünür.
   ([
-    ['kosullar-parentapp', 'Moyo Ebeveyn Kullanım Koşulları', ['parent'], true],
-    ['aydinlatma-ebeveyn', 'Moyo Ebeveyn Aydınlatma Metni', ['parent'], true],
-    ['kosullar-gameapp', 'Moyo Oyun Kullanım Koşulları', ['child'], true],
-    ['aydinlatma-cocuk', 'Moyo Oyun Aydınlatma Metni (Veli ve Çocuk)', ['child'], true],
+    ['kosullar-parentapp', 'Leikki Ebeveyn Kullanım Koşulları', ['parent'], true],
+    ['aydinlatma-ebeveyn', 'Leikki Ebeveyn Aydınlatma Metni', ['parent'], true],
+    ['kosullar-gameapp', 'Leikki Oyun Kullanım Koşulları', ['child'], true],
+    ['aydinlatma-cocuk', 'Leikki Oyun Aydınlatma Metni (Veli ve Çocuk)', ['child'], true],
     ['gizlilik', 'Gizlilik Politikası', ['parent', 'child', 'web'], false],
     ['alt-isleyenler', 'Hizmet Sağlayıcılar (Alt İşleyenler) Listesi', ['parent', 'web'], false],
     ['kvkk-basvuru', 'KVKK Başvuru Usulü', ['parent', 'child', 'web'], false],
@@ -334,7 +334,7 @@ function deriveParentNotifications(x: Db): boolean {
         open.data = { ...open.data, behavior_ids: ids, count: ids.length };
       } else {
         x.notifications.push({ id: nextId++, user_id: p.id, app: 'parent', kind: 'target_behavior_added',
-          title: `Uzmanın ${child} için bir hedef davranış ekledi`, body: "Olay olduğunda Moyo'dan bildirebilirsin.",
+          title: `Uzmanın ${child} için bir hedef davranış ekledi`, body: "Olay olduğunda Leikki'den bildirebilirsin.",
           data: { behavior_id: b.id, behavior_ids: [b.id], link_id: b.link_id, count: 1 }, family_id: l.family_id, child_id: l.child_id,
           created_at: now(), read_at: null });
       }
@@ -771,7 +771,7 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
           lines: [{ name: title, kind, style: 'solid', values, hollow: [] }], phases: [], medians: false, sessions: [0, 2],
           alt: `${title}, haftalık: ${values.map((v) => v ?? 'kayıt yok').join(', ')}.` },
       ];
-      return { data: { ...row, content: { v: 2, ...head, footer: "Sizin Moyo'da bıraktığınız kayıtların özetidir; tanı ya da değerlendirme değildir.", sections: [
+      return { data: { ...row, content: { v: 2, ...head, footer: "Sizin Leikki'de bıraktığınız kayıtların özetidir; tanı ya da değerlendirme değildir.", sections: [
         { type: 'list', title: 'Kısaca', items: ["Son 4 haftada planlanan rutin adımlarının %70'i tamamlandı.", '4 hedef davranış için kayıt girdiniz.', 'Değişimi görmek için en az 6 haftalık rapor gerekiyor.'] },
         ...beh('Ekranı kapatırken ağlama', 'Sıklık, ABC', 'abc', [4, 4, 3, 1], '4 haftada 12 olay kaydettiniz; son hafta 1.'),
         ...beh('Kardeşine vurma', 'Sıklık', 'frequency', [4, 5, 4, 3], '4 haftada 16 olay kaydettiniz; son hafta 3.'),
@@ -1151,7 +1151,7 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
   if (name === 'legal_documents_for') return { data: legalFor(args.p_app), error: null };
   if (name === 'legal_pending') return { data: legalPend(args.p_app), error: null };
   if (name === 'legal_accept') {
-    if (args.p_app === 'child' && !me) return err('Moyo Oyun koşullarını veli Moyo\'da onaylar');
+    if (args.p_app === 'child' && !me) return err('Leikki Oyun koşullarını veli Leikki\'de onaylar');
     for (const x of args.p_docs ?? []) {
       if (!db.legal_acceptances.some((a: Row) => a.user_id === uid && a.doc_key === x.key && a.version === x.version))
         db.legal_acceptances.push({ user_id: uid, doc_key: x.key, version: x.version, app: args.p_app, accepted_at: now() });

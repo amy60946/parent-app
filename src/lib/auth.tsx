@@ -20,9 +20,9 @@ import { noResponse } from './oneTimeFetch';
 import { APP_AUTH_URL, AUTH_WEB_URL, LINK_EXPIRED, LINK_INVALID, appLinkFor, createRepeatGuard, isMobileBrowser, parseAuthLink, type GoogleLink, type LinkSource, type OtpLink } from './authLink';
 
 // E-postadaki bağlantıların dönüş adresi (ortak akislar.md 30, 14 Aralık 2026): platformdan bağımsız sabit https adresi
-// (ebeveyn.moyoapp.com.tr/auth). Bilgisayarda web sayfası açılır, iPhone / iPad'de Moyo yüklüyse Universal Link uygulamayı
+// (ebeveyn.leikki.com.tr/auth). Bilgisayarda web sayfası açılır, iPhone / iPad'de Moyo yüklüyse Universal Link uygulamayı
 // açar. Web sürümü kendi adresinin /auth yoluna döner (önizleme ve yerel deneme dahil). Supabase Redirect URLs'te
-// https://ebeveyn.moyoapp.com.tr/** ve parentapp://** var. 14 Aralık 2026'ya kadar uygulamada parentapp://auth idi
+// https://ebeveyn.leikki.com.tr/** ve parentapp://** var. 14 Aralık 2026'ya kadar uygulamada parentapp://auth idi
 // (bağlantı yalnız isteği yapan telefonda açılıyordu; bilgisayarda boş sayfa).
 export const authRedirectUrl = () =>
   Platform.OS === 'web' && typeof window !== 'undefined' ? `${window.location.origin}/auth` : AUTH_WEB_URL;
@@ -462,7 +462,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // Ağ yoksa bile yerel oturumu kapat
     if (error) await supabase.auth.signOut({ scope: 'local' });
     leaveAccount();
-    if (pushLeft) Alert.alert('Bildirimler kapatılamadı', 'Bu hesabın bildirimleri bir süre bu telefona gelmeye devam edebilir. Telefonun Ayarlar › Bildirimler › Moyo bölümünden kapatabilirsin.');
+    if (pushLeft) Alert.alert('Bildirimler kapatılamadı', 'Bu hesabın bildirimleri bir süre bu telefona gelmeye devam edebilir. Telefonun Ayarlar › Bildirimler › Leikki bölümünden kapatabilirsin.');
   }, []);
 
   const signOutLocal = useCallback(async () => {

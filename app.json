@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Moyo",
+    "name": "Leikki",
     "slug": "parentapp",
     "owner": "amy60946",
     "scheme": "parentapp",
@@ -141,6 +141,8 @@
         ]
       },
       "associatedDomains": [
+        "applinks:leikki.com.tr",
+        "applinks:ebeveyn.leikki.com.tr",
         "applinks:moyoapp.com.tr",
         "applinks:ebeveyn.moyoapp.com.tr"
       ]
@@ -171,6 +173,11 @@
           "data": [
             {
               "scheme": "https",
+              "host": "leikki.com.tr",
+              "pathPrefix": "/d/"
+            },
+            {
+              "scheme": "https",
               "host": "moyoapp.com.tr",
               "pathPrefix": "/d/"
             }
@@ -184,6 +191,11 @@
           "action": "VIEW",
           "autoVerify": true,
           "data": [
+            {
+              "scheme": "https",
+              "host": "ebeveyn.leikki.com.tr",
+              "pathPrefix": "/auth"
+            },
             {
               "scheme": "https",
               "host": "ebeveyn.moyoapp.com.tr",

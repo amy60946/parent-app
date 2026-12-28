@@ -131,7 +131,7 @@ export default function DeleteAccountScreen({ navigation }: any) {
             ].map((t) => (
               <View key={t} style={{ flexDirection: 'row', gap: 8 }}><Text style={styles.text}>•</Text><Text style={[styles.text, { flex: 1 }]}>{t}</Text></View>
             ))}
-            <Text style={styles.text}>Çocuğunun cihazındaki Moyo Oyun'un aileyle bağlantısı kapanır.</Text>
+            <Text style={styles.text}>Çocuğunun cihazındaki Leikki Oyun'un aileyle bağlantısı kapanır.</Text>
           </View>
         ) : (
           <View style={styles.card}>

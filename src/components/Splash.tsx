@@ -22,7 +22,7 @@ export default function Splash() {
     return () => { f.stop(); l.stop(); };
   }, [fade, line, reduce]);
   return (
-    <View style={styles.root} accessibilityLabel="Moyo açılıyor">
+    <View style={styles.root} accessibilityLabel="Leikki açılıyor">
       <StatusBar style="light" />
       <Image source={require('../../assets/splash-icon.png')} style={{ width: SIZE, height: SIZE }} resizeMode="contain" accessibilityIgnoresInvertColors />
       <Animated.View style={[styles.foot, { opacity: fade }]}>

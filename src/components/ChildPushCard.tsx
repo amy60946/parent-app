@@ -73,7 +73,7 @@ export function ChildPushCard({ childId, linked }: { childId: string; linked: bo
           <InfoTitle
             title="Çocuğa bildirim"
             style={styles.h}
-            info="Moyo Oyun çocuğuna kısa ve sakin haberler, seçtiğin saatte de hatırlatma gönderir; görev adı ya da not içermez. Bildirim gelmesi için çocuğunun telefonunda da izin verilmiş olmalı. Sessiz saatlerde bildirim gitmez, haber oyunu açınca görünür. Kapatırsan çocuğuna hiç bildirim gitmez."
+            info="Leikki Oyun çocuğuna kısa ve sakin haberler, seçtiğin saatte de hatırlatma gönderir; görev adı ya da not içermez. Bildirim gelmesi için çocuğunun telefonunda da izin verilmiş olmalı. Sessiz saatlerde bildirim gitmez, haber oyunu açınca görünür. Kapatırsan çocuğuna hiç bildirim gitmez."
           />
         </View>
         {data === undefined ? (
