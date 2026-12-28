@@ -65,7 +65,7 @@ def build_files():
         'renkler': {var: {'ad': ad, 'deger': val, 'kullanim': use} for ad, var, val, use in kit.PALETTE},
         'yazi': {'aile': 'Outfit', 'lisans': 'SIL OFL 1.1', 'secilen': kit.SELECTED['yazi'], 'baslik': 800, 'ara': 600, 'govde': 400, 'ince': 300,
                  'olcek_px': {'h1': 58, 'h2': 50, 'h3': 32, 'giris': 24, 'govde': 18, 'kucuk': 14}},
-        'moyo': {'yazi': 'seçenek 6 (svg/moyo/moyo-yazi-*.svg)', 'isaret': '1E (svg/moyo/moyo-isaret-*.svg; yalnız simge ve profil)', 'oran_yuzde': kit.MOYO_SET['oran'], 'karar': '18 Kasım 2026'},
+        'moyo': {'yazi': '"leikki", seçenek 6 harfleri (svg/moyo/leikki-yazi-*.svg)', 'isaret': '1E (svg/moyo/moyo-isaret-*.svg; yalnız simge ve profil)', 'oran_yuzde': kit.MOYO_SET['oran'], 'karar': '18 Kasım 2026'},
         'logo': {'harfler': 'Poppins ExtraBold (SIL OFL 1.1) dış çizgisi; "y" özgün', 'alternatifler': kit.VARIANTS, 'secilen': kit.SELECTED['logo'], 'kapsam': 'Moyo Mercek ve Moyo Oyun kilitleri'},
         'icon': {'aileler': kit.FAMILIES, 'urunler': {k: {x: p[x] for x in ('ad', 'bg', 'fg', 'accent')} for k, p in kit.PRODUCTS.items()}, 'secilen': kit.SELECTED['icon']},
     }, ensure_ascii=False, indent=2) + '\n')

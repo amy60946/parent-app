@@ -5,7 +5,7 @@ import { colors } from '../theme';
 import { useReduceMotion } from '../lib/motion';
 
 // Açılış ekranı (kullanıcı isteği 28 Ekim 2026: "bizim görsellerimizle, ParentApp olduğu için çocukça olmasın"; görünen ad 9 Kasım 2026'dan beri Moyo):
-// yerel açılış görseliyle birebir aynı yerleşim (marka laciverti #16113A zemin, "moyo" sözcük logosu; assets/splash-icon.png,
+// yerel açılış görseliyle birebir aynı yerleşim (marka laciverti #16113A zemin, "leikki" sözcük logosu (28 Aralık 2026); assets/splash-icon.png,
 // app.json imageWidth 260; 13 Kasım 2026'dan beri brand/app_assets.py üretir), geçiş fark edilmesin diye. Yükleme sürerken altta kısa bir söz ve ince ilerleme çizgisi belirir.
 const SIZE = 260;
 const BRAND_BG = '#16113A'; // app.json splash backgroundColor ile aynı (brand/tokens.css --moyo-lacivert)

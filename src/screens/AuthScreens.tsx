@@ -211,7 +211,7 @@ export function WelcomeScreen({ navigation }: any) {
           eski slogan kalktı. Geniş ekranda (web, iPad) içerik ve düğmeler ortada, en çok 420 nokta. */}
       <View style={[styles.narrow, { flex: 1, padding: 24, justifyContent: 'center', alignItems: 'center', gap: 16 }]}>
         <AppIcon />
-        <Image source={require('../../assets/brand-wordmark.png')} style={{ width: 180, height: 66, tintColor: colors.wordmark }} resizeMode="contain"
+        <Image source={require('../../assets/brand-wordmark.png')} style={{ width: 148, height: 52, marginVertical: 6, tintColor: colors.wordmark }} resizeMode="contain"
           accessibilityRole="image" accessibilityLabel="Leikki" accessibilityIgnoresInvertColors />
         <Text style={[styles.subtitle, { fontSize: 16, lineHeight: 23, textAlign: 'center', marginTop: 0 }]}>{MOYO_DEFINITION}</Text>
       </View>

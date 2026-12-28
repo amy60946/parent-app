@@ -12,13 +12,13 @@ Kitin tek sahibi bu depodur (Ebeveyn penceresi); Moyo Mercek ve Oyun pencereleri
 |---|---|
 | `build.py` | Hepsini üretir. `python3 brand/build.py` → `svg/`, `tokens.css`, `tokens.json`. `python3 brand/build.py <klasör>` → ayrıca önizleme sayfası. |
 | `kit.py`, `geom.py` | Çizim: sözcük logo, "y" kuyruğu, kilitler, iconlar, renk listesi. |
-| `svg/moyo/` | **Moyo'nun güncel seti (18 Kasım 2026):** `moyo-yazi-{lacivert,beyaz,yesil}.svg` (sıkı kutu), `moyo-isaret-{yesil,lacivert}.svg` (200 × 180), `moyo-simge-1024.svg`, `moyo-android-{on-plan,tek-renk}.svg`, `moyo-favicon.svg`, `moyo-profil.svg`. Hazır set, `build.py` dokunmaz. |
+| `svg/moyo/` | **Güncel set (18 Kasım 2026; yazı 28 Aralık 2026'dan beri "leikki", aynı harf biçimi, çizim clinic-app `tools/logo/kaynak/leikki-yazi.svg`):** `leikki-yazi-{lacivert,beyaz}.svg` (sıkı kutu), `moyo-isaret-{yesil,lacivert}.svg` (200 × 180), `moyo-simge-1024.svg`, `moyo-android-{on-plan,tek-renk}.svg`, `moyo-favicon.svg`, `moyo-profil.svg`. Hazır set, `build.py` dokunmaz. |
 | `svg/logo/` | `moyo-<a\|b\|c>-<renk>.svg`, `moyo-mercek-…`, `moyo-oyun-…`. Renk: `lacivert` (açık zemin), `yesil` (koyu zemin), `beyaz`. |
 | `svg/icon/` | `<moyo\|mercek\|oyun>-<aile><logo>.svg` (ör. `moyo-3a.svg`). 1024 × 1024, köşesiz, saydam alan yok. |
 | `tokens.css`, `tokens.json` | Renk ve yazı değişkenleri (`--moyo-…`). Üretilir, elle düzenlenmez. |
 | `fonts/` | Outfit (sayfa ve uygulama yazısı) ve Poppins 300 / 800 (yalnız logo çizimi için). İkisi de SIL OFL 1.1 (`OFL-*.txt`). |
 | `onizleme.html` | Önizleme sayfasının kalıbı. |
-| `app_assets.py` | Uygulama ve site görselleri: `assets/icon.png` (1024, saydamlıksız), `favicon.png`, Android katmanları, `splash-icon.png`, `brand-mark.png`, `site/public/img/parentapp-simge.png`. `python3 brand/app_assets.py` (cairosvg gerekir). |
+| `app_assets.py` | Uygulama ve site görselleri: `assets/icon.png` (1024, saydamlıksız), `favicon.png`, Android katmanları, `splash-icon.png`, `brand-wordmark.png`, `site/public/img/parentapp-simge.png`. `python3 brand/app_assets.py` (cairosvg gerekir). |
 
 Gerekenler: `pip install fonttools brotli uharfbuzz cairosvg`.
 
