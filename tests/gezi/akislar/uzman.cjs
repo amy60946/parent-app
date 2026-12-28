@@ -1,6 +1,6 @@
 // Uzman tarafı: davet ve izin, randevu, davranış olayı, davranış kaydı, rapor, paylaşımı durdurma
 module.exports = ({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, yerel, dugmeler }) => {
-  const davet = `d.clinic_invites.push({ code: 'UZM4N8', token: 'fedcba9876543210fedcba9876543210', kind: 'family', clinic_id: d.clinics.at(-2).id, clinician_id: d.clinicians.at(-1).id, label: '', child_name: 'Arven', child_age_group: 'K', created_at: new Date().toISOString(), expires_at: new Date(Date.now() + 48 * 3600e3).toISOString(), used_at: null, used_by: null, claimed_at: null, claimed_family: null, revoked_at: null });`;
+  const davet = `d.clinic_invites.push({ code: 'UZM4N8', token: 'fedcba9876543210'.repeat(2), kind: 'family', clinic_id: d.clinics.at(-2).id, clinician_id: d.clinicians.at(-1).id, label: '', child_name: 'Arven', child_age_group: 'K', created_at: new Date().toISOString(), expires_at: new Date(Date.now() + 48 * 3600e3).toISOString(), used_at: null, used_by: null, claimed_at: null, claimed_family: null, revoked_at: null });`;
   const uzmanim = async (p) => { await git(p, 'Tabs', { screen: 'Uzmanım' }); await bekle(p, 1500); };
   const etkin = async (p) => (await db(p)).clinic_links.filter((l) => l.status === 'active').length;
   const kod = async (p, k) => { await uzmanim(p); await bas(p, 'Yeni uzman bağla', { ms: 900 }); await yaz(p, 'Uzman kodu', k); if ((await dugmeler(p)).some((x) => (x.ad || x.yazi) === 'Devam')) await bas(p, 'Devam'); await bekle(p, 1600); };

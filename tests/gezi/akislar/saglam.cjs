@@ -1,7 +1,7 @@
 // Dayanıklılık: bağlantı kopması, öteki ebeveynin aynı anda yaptığı değişiklik, çok kayıt, yarıda kalan işlem (27 Aralık 2026 incelemesi)
 module.exports = ({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, yerel, metin, dugmeler, cagrilar }) => {
-  const { KEY } = require('../ortak.cjs'); const kes = (p, v) => p.evaluate((v) => { window.__kes = v; }, v);
-  const baskasi = (p, src) => p.evaluate(([k, src]) => { const d = JSON.parse(localStorage.getItem(k)); new Function('d', src)(d); localStorage.setItem(k, JSON.stringify(d)); }, [KEY, src]);
+  const { DEPO } = require('../ortak.cjs'); const kes = (p, v) => p.evaluate((v) => { window.__kes = v; }, v);
+  const baskasi = (p, src) => p.evaluate(([k, src]) => { const d = JSON.parse(localStorage.getItem(k)); new Function('d', src)(d); localStorage.setItem(k, JSON.stringify(d)); }, [DEPO, src]);
   const adlar = async (p) => (await dugmeler(p)).map((x) => x.ad || x.yazi);
   const var_ = async (p, re) => (await adlar(p)).some((x) => re.test(x));
   const varsa = async (p, re) => { if (await var_(p, re)) await bas(p, re); };

@@ -41,8 +41,8 @@ module.exports = ({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, yerel,
   }, { veri: bekleyen });
 
   // Astra incelemesi (27 Aralık 2026): bağlantı kopması, iki ebeveynin aynı anda düzenlemesi, süzgeç sayısı
-  const { KEY } = require('../ortak.cjs'); const kes = (p, v) => p.evaluate((v) => { window.__kes = v; }, v);
-  const baskasi = (p, src) => p.evaluate(([k, src]) => { const d = JSON.parse(localStorage.getItem(k)); new Function('d', src)(d); localStorage.setItem(k, JSON.stringify(d)); }, [KEY, src]);
+  const { DEPO } = require('../ortak.cjs'); const kes = (p, v) => p.evaluate((v) => { window.__kes = v; }, v);
+  const baskasi = (p, src) => p.evaluate(([k, src]) => { const d = JSON.parse(localStorage.getItem(k)); new Function('d', src)(d); localStorage.setItem(k, JSON.stringify(d)); }, [DEPO, src]);
   const tekrarli = async (p) => { const d = await db(p); return d.tasks.find((t) => t.recurring && t.repeat_kind === 'daily' && t.reminder && !t.routine_id && d.task_assignments.some((a) => a.task_id === t.id)) || d.tasks.find((t) => t.recurring && t.reminder); };
   akis('rutin: bağlantı yokken adım eklenmez, form açık kalır, sonra bir kez eklenir', async (p) => {
     await git(p, 'TaskDetails', { custom: true }); await bekle(p); await yaz(p, 'Örn. Çantanı hazırla', 'Balıkları besle'); await kes(p, true); await bas(p, 'Adımı ekle', { ms: 1500 });

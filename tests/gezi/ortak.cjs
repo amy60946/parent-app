@@ -4,7 +4,7 @@ const path = require('path');
 const { chromium } = (() => { try { return require('playwright-core'); } catch { return require('playwright'); } })();
 const { prep } = require('../../store/capture/prep.js');
 const HTML = process.env.PREVIEW_APP_HTML || path.resolve(__dirname, '../../preview/out/app.html');
-const KEY = 'pofi-onizleme-v14';
+const DEPO = 'pofi-onizleme-v14';
 
 // Uygulamanın gezinmesini çağırır (React ağacındaki ilk `navigation`)
 const git = (p, name, params) => p.evaluate(([name, params]) => {
@@ -21,7 +21,7 @@ const git = (p, name, params) => p.evaluate(([name, params]) => {
   return false;
 }, [name, params]);
 
-const db = (p) => p.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
+const db = (p) => p.evaluate((k) => JSON.parse(localStorage.getItem(k)), DEPO);
 const metin = (p) => p.evaluate(() => document.body.innerText);
 
 async function tarayici() { return chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }); }
@@ -31,7 +31,7 @@ async function temizHal(b, { clinic = true, veri } = {}) {
   const c = await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'Europe/Istanbul', locale: 'tr-TR' });
   const p = await c.newPage();
   await prep(p, { clinic, oneri: true });
-  if (veri) await p.evaluate(([k, src]) => { const d = JSON.parse(localStorage.getItem(k)); new Function('d', src)(d); localStorage.setItem(k, JSON.stringify(d)); }, [KEY, veri]);
+  if (veri) await p.evaluate(([k, src]) => { const d = JSON.parse(localStorage.getItem(k)); new Function('d', src)(d); localStorage.setItem(k, JSON.stringify(d)); }, [DEPO, veri]);
   // İlk açılış tanıtımları kapatılır ki denemeler ekranların kendisine bassın
   await p.reload(); await p.waitForTimeout(1800);
   for (const t of ['Şimdi değil', 'Atla']) { await p.getByText(t, { exact: true }).first().click({ timeout: 900 }).catch(() => {}); await p.waitForTimeout(400); }
@@ -61,4 +61,4 @@ async function ac(b, depo, { viewport = { width: 390, height: 844 }, kes } = {})
   return p;
 }
 const cagrilar = (p) => p.evaluate(() => window.__cagrilar);
-module.exports = { git, db, metin, tarayici, temizHal, ac, cagrilar, KEY };
+module.exports = { git, db, metin, tarayici, temizHal, ac, cagrilar, DEPO };
