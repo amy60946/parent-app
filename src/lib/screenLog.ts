@@ -8,7 +8,7 @@ export const SCREEN_NAME: Record<string, string> = {
   Abc: 'observation', Incident: 'incident', Report: 'report', Clinician: 'clinician', Invite: 'invite',
   Setup: 'setup', DeviceSetup: 'device_setup', Intake: 'intake',
   LegalDocs: 'legal', LegalText: 'legal', LegalUpdate: 'legal', Kvkk: 'legal',
-  PasswordChange: 'password_change', DeleteAccount: 'delete_account', LeaveFamily: 'leave_family',
+  PasswordChange: 'password_change', Security: 'security', DeleteAccount: 'delete_account', LeaveFamily: 'leave_family',
 };
 // Sayılmayanlar: Tabs sekmelerin kabıdır; ötekiler oturum açılmadan görünür (olay hesaba yazıldığı için gönderilemez)
 export const NOT_COUNTED = ['Tabs', 'Welcome', 'ExpertAsk', 'ExpertCode', 'Login', 'SignUp', 'Forgot', 'FinishSignUp'];

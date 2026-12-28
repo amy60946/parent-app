@@ -18,6 +18,8 @@ import { clearPendingClinicInvite, getPendingClinicInvite, isInviteToken, setPen
 import { InviteInfo, inviteInfo } from '../lib/clinic';
 import { clearSignupConsent, markSignupConsent } from '../lib/legal';
 import { tap } from '../lib/haptics';
+import { mfaErrorText, needsCode, verifyCode } from '../lib/mfa';
+import { cleanCode } from '../lib/mfaCore';
 import { useLive } from '../lib/useLive';
 
 const MIN_PASSWORD = 8;
@@ -479,6 +481,7 @@ export function EmailConfirmedScreen() {
 
 // Mevcut şifre + yeni şifre (iki kez). Yeni şifre kuralı kayıttakiyle aynı (sunucu sızıntı listesini de denetler, akislar 28).
 // Başarıda bu cihazda oturum sürer, öteki cihazlarınki kapanır; "Şifren değişti" e-postasını sunucu gönderir.
+type Field = 'current' | 'new' | 'again' | 'code';
 export function PasswordChangeScreen({ navigation }: any) {
   const { changePassword, sendPasswordReset, session } = useAuth();
   const email = session?.user.email ?? '';
@@ -487,10 +490,13 @@ export function PasswordChangeScreen({ navigation }: any) {
   const [again, setAgain, againNow] = useLive('');
   const [busy, setBusy, busyNow] = useLive(false);
   // Hata, ilgili alanın altında görünür (mevcut şifre yanlışsa ilk alanın altında)
-  const [error, setErrorState] = useState<{ field: 'current' | 'new' | 'again'; text: string } | null>(null);
-  const setError = (field: 'current' | 'new' | 'again', text: string) => setErrorState({ field, text });
+  const [error, setErrorState] = useState<{ field: Field; text: string } | null>(null);
+  const setError = (field: Field, text: string) => setErrorState({ field, text });
+  // İki adımlı doğrulaması olan hesapta sunucu kod isterse alan aynı formda açılır (ortak uzman-guvenligi.md §1)
+  const [askCode, setAskCode, askCodeNow] = useLive(false);
+  const [code, setCode, codeNow] = useLive('');
   const clear = () => setErrorState(null);
-  const errorAt = (field: 'current' | 'new' | 'again') =>
+  const errorAt = (field: Field) =>
     error?.field === field ? <Text style={styles.error} accessibilityLiveRegion="polite">{error.text}</Text> : null;
 
   const submit = async () => {
@@ -500,12 +506,17 @@ export function PasswordChangeScreen({ navigation }: any) {
     if (!current) return setError('current', 'Mevcut şifreni yaz.');
     if (password.length < MIN_PASSWORD) return setError('new', `Yeni şifre en az ${MIN_PASSWORD} karakter olmalı.`);
     if (password !== again) return setError('again', 'Şifreler aynı değil.');
+    if (askCodeNow() && codeNow().length < 6) return setError('code', '6 haneli kodu yaz.');
     setBusy(true);
     try {
+      if (askCodeNow()) {
+        try { await verifyCode(codeNow()); setAskCode(false); } catch (e) { setCode(''); setError('code', mfaErrorText(e)); return; }
+      }
       const others = await changePassword(current, password);
       track('settings.password');
       Alert.alert(others ? PASSWORD_CHANGED : PASSWORD_CHANGED_ONLY, others ? undefined : OTHERS_LATER, [{ text: 'Tamam', onPress: () => navigation.goBack() }]);
     } catch (e) {
+      if (needsCode(e)) { setAskCode(true); return setError('code', 'Doğrulama uygulamandaki 6 haneli kodu yaz.'); }
       const text = authErrorText(e);
       setError(text === CURRENT_PASSWORD_WRONG ? 'current' : 'new', text);
     } finally {
@@ -531,6 +542,9 @@ export function PasswordChangeScreen({ navigation }: any) {
       <Input value={again} onChangeText={(v) => { setAgain(v); clear(); }} placeholder="Yeni şifre (tekrar)" secure
         autoComplete="new-password" textContentType="newPassword" onSubmitEditing={submit} />
       {errorAt('again')}
+      {askCode && <Input value={code} onChangeText={(v) => { setCode(cleanCode(v)); clear(); }} placeholder="6 haneli kod" accessibilityLabel="6 haneli doğrulama kodu"
+        keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" autoCorrect={false} onSubmitEditing={submit} />}
+      {errorAt('code')}
       <Cta label="Şifreyi değiştir" onPress={submit} busy={busy} />
       <LinkText onPress={forgot}>Şifreni mi unuttun?</LinkText>
     </Layout>

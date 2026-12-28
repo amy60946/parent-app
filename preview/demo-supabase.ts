@@ -347,6 +347,12 @@ function deriveParentNotifications(x: Db): boolean {
 }
 const sess = () => db.sessions[APP] ?? null;
 const setSess = (s: Row | null) => { db.sessions[APP] = s; };
+// İki adımlı doğrulama (ortak uzman-guvenligi.md §1): localStorage 'demo-mfa' = 1 iken ayar görünür. Geçerli kod 123456, kurtarma kodları
+// AAAAAAAAA2 … AAAAAAAAA9. Kodsuz oturumda sunucu gibi aile verisi boş döner; okuma denemesi window.__kodsuzOkuma'ya yazılır (testi: hesap.cjs)
+const mfaUser = () => db.users.find((x) => x.id === sess()?.user.id) as any;
+const mfaOn = () => !!mfaUser()?.totp?.some((f: Row) => f.status === 'verified');
+const mfaLocked = () => { try { return mfaOn() && JSON.parse(atob(String(sess()!.access_token).split('.')[1])).aal !== 'aal2'; } catch { return mfaOn(); } };
+const aalToken = (aal: string) => `x.${btoa(JSON.stringify({ aal }))}.x`;
 const save = () => {
   try { localStorage.setItem(KEY, JSON.stringify(db)); } catch { /* sığmazsa (ör. büyük fotoğraflar) yalnızca bu oturumda kalır */ }
 };
@@ -446,6 +452,7 @@ class Query implements PromiseLike<{ data: any; error: Err; count?: number }> {
   delete() { this.op = 'delete'; return this; }
 
   private run() {
+    if (mfaLocked()) { ((window as any).__kodsuzOkuma ??= []).push(this.table); return { data: this.one ? null : [], error: null }; }
     sync();
     const rows: Row[] = db[this.table] ?? (db[this.table] = []);
     const hit = (r: Row) => this.filters.every((f) => f(r));
@@ -521,6 +528,27 @@ const googleSess = (u: any) => ({ access_token: `x.${btoa(JSON.stringify({ amr: 
   user: { id: u.id, email: u.email, app_metadata: u.google ? (/(appleid|icloud)\.com$/.test(u.email) ? { provider: 'apple', providers: ['apple'] } : { provider: 'google', providers: ['google'] }) : { provider: 'email', providers: ['email', 'google'] }, user_metadata: u.meta ?? {} } });
 
 const auth = {
+  mfa: {
+    async listFactors() { sync(); const all = (mfaUser()?.totp ?? []) as Row[]; return { data: { all, totp: all.filter((f) => f.status === 'verified') }, error: null }; },
+    async enroll({ friendlyName }: Row) {
+      const u = mfaUser(); if (!u) return fail('Oturum yok');
+      const f = { id: uuid(), factor_type: 'totp', status: 'unverified', friendly_name: friendlyName, created_at: now() };
+      u.totp = [...(u.totp ?? []), f]; save();
+      return { data: { id: f.id, type: 'totp', totp: { qr_code: '', secret: 'JBSWY3DPEHPK3PXP', uri: 'otpauth://totp/Leikki:demo%40parentapp.app?secret=JBSWY3DPEHPK3PXP&issuer=Leikki' } }, error: null };
+    },
+    async challengeAndVerify({ factorId, code }: Row) {
+      const f = mfaUser()?.totp?.find((x: Row) => x.id === factorId);
+      if (!f || code !== '123456') return fail('Invalid TOTP code entered', 'mfa_verification_failed');
+      f.status = 'verified';
+      setSess({ ...sess()!, access_token: aalToken('aal2') }); save(); emit('MFA_CHALLENGE_VERIFIED');
+      return { data: {}, error: null };
+    },
+    async unenroll({ factorId }: Row) {
+      const u = mfaUser(); if (mfaLocked()) return fail('AAL2 required', 'insufficient_aal');
+      u.totp = (u.totp ?? []).filter((x: Row) => x.id !== factorId); save();
+      return { data: { id: factorId }, error: null };
+    },
+  },
   async getSession() { sync(); return { data: { session: sess() }, error: null }; },
   onAuthStateChange(cb: Listener) {
     listeners.push(cb);
@@ -598,6 +626,7 @@ const auth = {
     const u = db.users.find((x) => x.id === sess()?.user.id);
     // Supabase "Require current password when updating" açık (ortak akislar.md 31)
     if (u && password && current_password !== undefined && current_password !== u.password) return fail('Current password is incorrect', 'current_password_mismatch');
+    if (u && password && mfaLocked()) return fail('AAL2 session is required', 'insufficient_aal');
     if (u && password && u.password === password) return fail('New password should be different from the old password.', 'same_password');
     if (u && password) u.password = password;
     save();
@@ -607,7 +636,10 @@ const auth = {
   async resend() { return { data: {}, error: null }; },
   async setSession() { return { data: {}, error: null }; },
   // E-posta bağlantısı (akislar.md 30): önizlemede her anahtar geçerli; açık oturumun kullanıcısı döner
-  async verifyOtp() { return { data: { user: sess()?.user ?? null, session: sess() }, error: null }; },
+  async verifyOtp() {
+    if (mfaOn()) { setSess({ ...sess()!, access_token: 'demo' }); save(); emit('SIGNED_IN'); } // bağlantı yeni oturum açar: ikinci adım yok
+    return { data: { user: sess()?.user ?? null, session: sess() }, error: null };
+  },
   async exchangeCodeForSession(code?: string): Promise<any> { return code?.startsWith('demo-google') ? this.signInWithOAuth() : { data: {}, error: null }; },
   startAutoRefresh() {},
   stopAutoRefresh() {},
@@ -626,6 +658,23 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
   const me = myProfile();
   const uid = sess()?.user.id;
   if (!uid) return { data: null, error: { message: 'Önce giriş yapmalısın' } };
+  if (name === 'account_mfa_state') {
+    const u = mfaUser(), on = localStorage.getItem('demo-mfa') === '1' || mfaOn();
+    if (!on) return { data: null, error: { message: 'Could not find the function', code: 'PGRST202' } };
+    if (!mfaOn() && u.kodlar) { delete u.kodlar; save(); }
+    return { data: { available: true, enabled: mfaOn(), ok: !mfaLocked(), aal2: mfaOn() && !mfaLocked(), recovery_left: (u.kodlar ?? []).length }, error: null };
+  }
+  if (name === 'account_mfa_recover') {
+    const u = mfaUser();
+    if (!(u.kodlar ?? []).includes(args.p_code)) return { data: null, error: { message: 'Kurtarma kodu doğru değil', code: 'P0001' } };
+    delete u.kodlar; u.totp = []; save();
+    return { data: { ok: true }, error: null };
+  }
+  if (mfaLocked() && name !== 'track_events') { ((window as any).__kodsuzOkuma ??= []).push(name); return { data: null, error: { message: 'Önce doğrulama kodunu gir', code: '42501', hint: 'mfa_required' } }; }
+  if (name === 'account_mfa_recovery_create') {
+    const u = mfaUser(); u.kodlar = Array.from({ length: 8 }, (_, i) => `AAAAAAAAA${i + 2}`); save();
+    return { data: u.kodlar, error: null };
+  }
   if (name === 'account_kind') return { data: myClinician() ? 'clinician' : me ? 'parent' : 'none', error: null };
   if (name === 'parent_signup_complete') {
     if (!me) newFamilyFor(uid, String(args.p_name).trim());
@@ -1475,6 +1524,14 @@ function kaydet(tur: string, ad: string, hata?: string | null) {
 export const isSupabaseConfigured = true;
 export const MAIL_BUCKET = 'mail';
 // Uygulama kodu gerçek istemcinin tipleriyle derlensin diye SupabaseClient olarak sunulur
+// Şifre denetimi ayrı istemciyle: açık oturum değişmez (src/lib/supabase.ts probeClient)
+export const probeClient = () => ({ auth: {
+  async signInWithPassword({ email, password }: { email: string; password: string }) {
+    sync(); const u = db.users.find((x) => x.email.toLowerCase() === email.toLowerCase() && x.password === password);
+    return u ? { data: {}, error: null } : fail('Invalid login credentials', 'invalid_credentials');
+  },
+  async signOut(_?: unknown) { return { error: null }; },
+} });
 export const supabase = {
   auth,
   from: (t: string) => new Query(t),
