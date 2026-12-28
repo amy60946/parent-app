@@ -126,7 +126,8 @@ export default function DeleteAccountScreen({ navigation }: any) {
               'rutinler, onaylar, ödüller, inci ve Güneş Taşı geçmişi,',
               'mesajlar, fotoğraflar ve sesli mesajlar,',
               'davranış kayıtları (zor anlar) ve tanışma yanıtları,',
-              'uzman paylaşımları (uzmanın erişimi hemen biter) ve uzmanın bu çocuklar için tuttuğu notlar, davranış hedefleri ve öteki kayıtlar,',
+              // 30 gün: uzman kendi kayıtlarını salt okunur görür (Oguz, 28 Aralık 2026; ortak hukuk/50 bölüm 5.1). Sunucuda süre açılmadan yayına girmez.
+              'uzman paylaşımları (uzmanın erişimi hemen biter); uzmanın bu çocuklar için tuttuğu notlar ve hedefler 30 gün sonra silinir,',
               'oyun yedekleri.',
             ].map((t) => (
               <View key={t} style={{ flexDirection: 'row', gap: 8 }}><Text style={styles.text}>•</Text><Text style={[styles.text, { flex: 1 }]}>{t}</Text></View>
