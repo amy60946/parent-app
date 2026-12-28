@@ -125,7 +125,7 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, fai
   // Başka çocuk: davet ekranıyla aynı bilgi ve onay (ortak hukuk/30, uzman-paylasim-v4), o çocuk seçili açılır
   const add = (childId: string) => navigation.navigate('Invite', { add: { clinicId: c.clinicId, childId, clinician: c.name, clinic: c.clinic, title: c.title } });
 
-  // Önceki uzman kayıtlarının bu uzmana aktarımı: açarken açık rıza (uzman-gecis-v1), kapatınca erişim hemen biter
+  // Önceki uzman kayıtlarının bu uzmana aktarımı: açarken açık rıza (uzman-gecis-v2), kapatınca erişim hemen biter
   const history = (l: ClinicLink, on: boolean) => {
     const apply = async () => { try { await setHistoryShared(l.linkId, on); reload(); } catch (e) { Alert.alert('Kaydedilemedi', errorText(e)); } };
     if (!on) {
