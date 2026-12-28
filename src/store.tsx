@@ -7,6 +7,7 @@ import { flagFresh } from './clientConfig';
 import { Template, Category, templates as baseTemplates, toCategory, categorySkill, skillLabels } from './data/templates';
 import { fromISO, toISO, todayISO } from './dates';
 import { dropCached } from './lib/cacheCore';
+import { cancelSessionReminderSync, refreshSessions } from './lib/sessions';
 import { supabase, MAIL_BUCKET } from './lib/supabase';
 import { uuid } from './lib/uuid';
 import { fetchAll } from './lib/fetchAll';
@@ -978,6 +979,8 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
     }
     // Eski ailenin verisi ekranda bir an bile kalmasın
     dropCached('');
+    cancelSessionReminderSync(); // telefona kurulmuş seans hatırlatmaları hemen silinir; ardından yeni (boş) liste okunur
+    refreshSessions().catch(() => {});
     setReady(false); setSetupCompleted(null); // kurulum baştan: App, profili yeniden okuyunca başlangıcı açar
     setChildren([]); setTasks([]); setCompletions({}); setMessages([]); setSavedRows([]); setInviteCodes([]);
     sync.current!.reset(); mediaUrls.clear();
