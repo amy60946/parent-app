@@ -15,11 +15,11 @@ import DateField from '../components/DateField';
 import { useStore } from '../store';
 import { useAuth } from '../lib/auth';
 import { addDays, formatTR, toISO, todayISO } from '../dates';
-import { AbcEvent, addAbc, deleteAbc, listAbc } from '../lib/abc';
+import { AbcEvent, abcAudioUrl, addAbc, deleteAbc, listAbc } from '../lib/abc';
 import { ClinicLink } from '../lib/clinic';
 import { useCached } from '../lib/cached';
 import { DayPart, dayPartLabel, dayPartOf } from '../data/dayParts';
-import { Voice, mmss } from './ChatScreen';
+import { Voice, mmss } from '../components/Voice';
 import { useCare } from '../lib/care';
 import { errorText } from '../lib/errors';
 import { tick, tap } from '../lib/haptics';
@@ -108,7 +108,7 @@ export default function AbcScreen({ navigation, route }: any) {
                   {!!e.antecedent && <Line k="Öncesinde" v={e.antecedent} />}
                   <Line k="Ne oldu" v={e.behavior} />
                   {!!e.consequence && <Line k="Sonrasında" v={e.consequence} />}
-                  {!!e.audioPath && <Voice uri={e.audioUrl} durationMs={e.durationMs} color={colors.ink} />}
+                  {!!e.audioPath && <Voice uri={e.audioUrl} durationMs={e.durationMs} color={colors.ink} renew={() => abcAudioUrl(e.audioPath!)} />}
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 }}>
                     <Text style={[styles.cap, { flex: 1 }]}>
                       {to.length ? `🩺 Uzmana iletildi: ${to.join(', ')}` : care ? 'Yalnız ailede (uzmanla paylaşım yok)' : ''}

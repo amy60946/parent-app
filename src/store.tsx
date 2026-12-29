@@ -290,6 +290,13 @@ async function withMediaUrls(list: Message[]): Promise<Message[]> {
   });
 }
 
+// Açılamayan dosya için yeni bağlantı (süresi dolmuş olabilir)
+export async function renewMediaUrl(path: string): Promise<string | undefined> {
+  const { data } = await supabase.storage.from(MAIL_BUCKET).createSignedUrl(path, SIGNED_URL_SECONDS);
+  if (data?.signedUrl) mediaUrls.put(path, data.signedUrl);
+  return data?.signedUrl || undefined;
+}
+
 const extFor = (mime: string) =>
   ({ 'image/png': 'png', 'image/heic': 'heic', 'image/webp': 'webp' } as Record<string, string>)[mime] ?? 'jpg';
 

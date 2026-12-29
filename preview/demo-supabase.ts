@@ -1467,6 +1467,7 @@ const storage = {
       return { data: { path }, error: null };
     },
     async createSignedUrl(path: string) {
+      sync();
       return { data: { signedUrl: db.blobs[path] ?? '' }, error: null };
     },
     async createSignedUrls(paths: string[]) {
