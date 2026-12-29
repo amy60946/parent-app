@@ -103,7 +103,7 @@
       location.replace(url);
     } else {
       document.getElementById('yakinda').hidden = false;
-      if (android) {
+      if (android && MAGAZA.appStore) {
         document.getElementById('yakinda-baslik').textContent = 'Android sürümü yakında';
         document.getElementById('yakinda-metin').textContent = 'Leikki Oyun şimdilik iPhone ve iPad için. Android sürümü yayına girince bu bağlantı doğrudan Google Play\'i açar.';
       }
