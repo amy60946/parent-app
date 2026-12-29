@@ -36,6 +36,7 @@ const TECHNICAL = /_|\b(relation|constraint|column|table|function|violates|permi
 // Bizim sunucu işlevlerimizin bilerek yazdığı metin mi (ekranda gösterilir, hata kaydına girmez)
 export const isOurMessage = (m: string) => (LETTERS.test(m) || WORDS.test(m)) && !TECHNICAL.test(m) && m.length <= 300;
 export function errorText(e: unknown, fallback = GENERIC_ERROR): string {
+  if (hintOf(e) === 'tx_mismatch') return 'Bu işlem tamamlanamadı. Yeniden dene.'; // sunucunun metni kişiye bir şey söylemez
   const m = typeof e === 'string' ? e : (e as { message?: unknown } | null | undefined)?.message;
   if (typeof m !== 'string' || !m.trim()) return fallback;
   if (NETWORK.test(m)) return 'İnternet bağlantını kontrol et ve tekrar dene.';

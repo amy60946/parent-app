@@ -76,6 +76,11 @@ export async function listAbc(familyId: string): Promise<AbcEvent[]> {
   return list;
 }
 
+export async function abcAudioUrl(path: string): Promise<string | undefined> {
+  const { data } = await supabase.storage.from(BUCKET).createSignedUrl(path, 3600);
+  return data?.signedUrl || undefined;
+}
+
 export async function addAbc(familyId: string, userId: string | undefined, e: AbcInput) {
   track('observation.create');
   let audioPath: string | null = null;

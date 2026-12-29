@@ -31,6 +31,12 @@ export const supabase = createClient(url ?? 'https://ayarlanmadi.supabase.co', k
   },
 });
 
+// Şifreyi, açık oturuma dokunmadan denetlemek için ayrı istemci (auth.tsx changePassword): bellekte kalır, cihaza yazılmaz. Aynı oturumla
+// yeniden girilirse iki adımlı doğrulaması olan hesapta oturum ilk adıma düşer ve şifre değişmez.
+export const probeClient = () => createClient(url ?? 'https://ayarlanmadi.supabase.co', key ?? 'ayarlanmadi', {
+  global: { fetch: errorFetch }, auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'sifre-denetimi' },
+});
+
 // Uygulama ön plandayken oturum yenilemesi açık, arka planda kapalı.
 AppState.addEventListener('change', (state) => {
   if (state === 'active') supabase.auth.startAutoRefresh();
