@@ -83,6 +83,8 @@ PY
   if [ -f "$ROOT/site/moyo/index.html" ]; then
     cp -r "$ROOT/site/moyo/." "$OUT/"
     test -f "$OUT/ebeveyn/index.html" && test -d "$OUT/c/img" || { echo "site/moyo eksik"; exit 1; }
+    # Ad Leikki olunca her sayfa değişti: site haritasındaki daha eski günler o güne çekilir, arama motoru sayfaları yeniden okusun.
+    perl -pi -e 's#<lastmod>(\d{4}-\d\d-\d\d)#"<lastmod>" . ($1 lt "2026-12-29" ? "2026-12-29" : $1)#ge' "$OUT/sitemap.xml"
   fi
   # Universal Links: uzman → aile daveti uygulamada açılsın (uzantısız, yönlendirmesiz, application/json)
   printf '{\n  "applinks": {\n    "details": [\n      { "appIDs": ["%s.%s"], "components": [{ "/": "/d/*", "comment": "Uzman aile daveti" }] }\n    ]\n  }\n}\n' "$TEAM" "$BUNDLE_ID" > "$OUT/.well-known/apple-app-site-association"
