@@ -46,7 +46,7 @@ Bu bilgisayardaki ilk çalıştırma yalnız başlangıç kaydı alır (`~/.moyo
 4. Alt bilgideki `yasal/…` ve `destek` bağlantıları alan adındaki yasal metin ve destek sayfalarına gider (yönetim paneli `/yasal`, `/destek`); şirket unvanı, adres ve iletişim adresleri avukat onayından sonra eklenir.
 5. Yayın zamanı uygulamaların App Store yayınıyla aynı olmalı: web'den açılan hesapta 7 günlük deneme kayıt anında başlar.
 6. Fiyatlar (şimdilik "App Store yayınında yazacak"), App Store bağlantıları ("Yakında App Store'da" yerine), App Store ekran görüntüleri (GameApp penceresi, oyun yatay).
-7. Davet dışında çerez bandı kimlikler boşken de görünür. Tercih çerezde saklanır. Çerezsiz toplu sayım dışında Google Analytics ve Meta pikseli yalnız kimlik ve ilgili onay varsa çalışır.
+7. Davet dışında çerez bandı kimlikler boşken de görünür. Tercih çerezde saklanır. Çerezsiz toplu sayım dışında Google Analytics yalnız kimlik ve onay varsa çalışır; pazarlama seçeneği yok (Oguz, 29 Aralık 2026).
 
 ## Benchmark notu (Joon, 4 Kasım 2026; sayfa doğrudan incelendi)
 
