@@ -664,7 +664,7 @@ const makeCode = () => Array.from({ length: 6 }, () => CODE_CHARS[Math.floor(Mat
 
 async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Err }> {
   // `demo-eski-sunucu` = 1: bu işlevler yokmuş gibi (uygulama eski yola düşer)
-  if ((name === 'family_tasks_save' || name === 'parent_stone_balance' || (name === 'send_gift' && 'p_gift_id' in args) || (['give_reward', 'deduct_sun_stones'].includes(name) && 'p_request_id' in args)) && localStorage.getItem('demo-eski-sunucu') === '1') return { data: null, error: { message: `Could not find the function public.${name}`, code: 'PGRST202' } as Err };
+  if ((name === 'family_tasks_save' || name === 'parent_stone_balance' || name === 'family_links_revoke' || (name === 'send_gift' && 'p_gift_id' in args) || (['give_reward', 'deduct_sun_stones'].includes(name) && 'p_request_id' in args)) && localStorage.getItem('demo-eski-sunucu') === '1') return { data: null, error: { message: `Could not find the function public.${name}`, code: 'PGRST202' } as Err };
   await new Promise((r) => setTimeout(r, 120));
   sync();
   const me = myProfile();
@@ -1068,6 +1068,14 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
     Object.assign(l, { status: 'revoked', revoked_at: now(), revoked_by: uid });
     save();
     return { data: null, error: null };
+  }
+  if (name === 'family_links_revoke') {
+    const ids: string[] = args.p_link_ids ?? [], ls = db.clinic_links.filter((x: Row) => ids.includes(x.id) && x.family_id === me?.family_id);
+    if (!ids.length || ls.length !== ids.length) return err('Paylaşım bulunamadı');
+    const acik = ls.filter((l: Row) => l.status === 'active');
+    acik.forEach((l: Row) => Object.assign(l, { status: 'revoked', revoked_at: now(), revoked_by: uid }));
+    save();
+    return { data: acik.length, error: null };
   }
   if (name === 'family_clinic_links') {
     const rows = db.clinic_links.filter((l: Row) => l.family_id === me?.family_id && l.status === 'active').map((l: Row) => {

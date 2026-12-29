@@ -131,9 +131,9 @@ export const changedTotal = (e: unknown): number | null => {
 
 export async function deductStones(childId: string, amount: number, note: string) {
   track('stones.deduct', { n: amount, reason: !!note.trim() });
-  const base = { p_child_id: childId, p_amount: amount, p_note: note.trim() || null };
-  let { error } = await sendWithId(retry, `deduct|${childId}|${amount}|${base.p_note ?? ''}`, (id) => supabase.rpc('deduct_sun_stones', { ...base, p_request_id: id }));
-  if (error?.code === 'PGRST202') ({ error } = await supabase.rpc('deduct_sun_stones', base));
+  const penalty = { p_child_id: childId, p_amount: amount, p_note: note.trim() || null };
+  let { error } = await sendWithId(retry, `deduct|${childId}|${amount}|${penalty.p_note ?? ''}`, (id) => supabase.rpc('deduct_sun_stones', { ...penalty, p_request_id: id }));
+  if (error?.code === 'PGRST202') ({ error } = await supabase.rpc('deduct_sun_stones', penalty));
   fail(error);
 }
 

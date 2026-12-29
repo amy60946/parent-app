@@ -98,4 +98,14 @@ module.exports = ({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, yerel,
     const once = await etkin(p); await uzmanim(p); await bas(p, 'Uzmanı yönet', { ms: 900 }); await bas(p, 'Nazlı çocuğunu uzmandan ayır', { ms: 900 }); const g = (await dugmeler(p)).map((x) => x.ad || x.yazi).filter((x) => /^(Ayır|Paylaşımı durdur|Durdur|Evet)/.test(x)).at(-1); dogru(g, 'onay penceresi'); await bas(p, g, { ms: 1200 });
     esit(await etkin(p), once - 1, 'etkin paylaşım'); dogru((await db(p)).clinic_links.some((l) => l.child_id === 'c-nazli' && l.status === 'revoked' && l.revoked_at), 'durdurma kaydı');
   });
+  // Uzmanı kaldırma: iki çocuğun paylaşımı birlikte biter; eski sunucuda tek tek
+  const kaldir = async (p) => {
+    await uzmanim(p); await bas(p, 'Arven çocuğunu da paylaş', { ms: 1500 }); await p.getByRole('checkbox').locator('visible=true').last().click({ position: { x: 12, y: 11 }, force: true }); await bekle(p); await bas(p, /^Onayla ve paylaş/, { ms: 1500 });
+    const varMi = async (re) => (await dugmeler(p)).some((x) => re.test(x.ad || x.yazi)); if (await varMi(/^Tamam$/)) await bas(p, 'Tamam', { ms: 700 });
+    await uzmanim(p); const n = (await db(p)).clinic_links.filter((l) => l.status === 'active').length; dogru(n >= 2, `en az iki paylaşım gerekli, ${n}`);
+    await bas(p, 'Uzmanı yönet', { ms: 900 }); await bas(p, /uzmanını kaldır$/, { ms: 900 }); await bas(p, 'Uzmanı kaldır', { ms: 1600 });
+    const d = await db(p); esit(d.clinic_links.filter((l) => l.status === 'active' && l.family_id === d.clinic_links[0].family_id).length, 0, 'etkin paylaşım kalmamalı');
+  };
+  akis('uzman: uzmanı kaldırınca bütün çocukların paylaşımı biter', kaldir);
+  akis('uzman: uzmanı kaldırma eski sunucuda da biter', kaldir, { yerel: { 'demo-eski-sunucu': '1' } });
 };
