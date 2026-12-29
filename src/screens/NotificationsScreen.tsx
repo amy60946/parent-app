@@ -15,7 +15,7 @@ import { track } from '../lib/track';
 const icon: Record<string, keyof typeof Ionicons.glyphMap> = {
   task_done: 'checkmark-circle-outline', task_declined: 'close-circle-outline', retry_done: 'refresh-circle-outline', message: 'mail-outline',
   clinic_suggestion: 'briefcase-outline', clinic_revoked: 'briefcase-outline', device_linked: 'phone-portrait-outline',
-  parent_joined: 'person-add-outline', reward_request: 'gift-outline', reward_given: 'gift-outline',
+  parent_joined: 'person-add-outline', parent_left: 'person-remove-outline', reward_request: 'gift-outline', reward_given: 'gift-outline',
   reward_decided: 'gift-outline', stones_deducted: 'sunny-outline', guest_pass_used: 'gift-outline', referral_reward: 'gift-outline', care_plan_shared: 'clipboard-outline',
   lesson_assigned: 'school-outline', training_assigned: 'school-outline', training_mastered: 'ribbon-outline', training_reminder: 'alarm-outline',
   session_scheduled: 'calendar-outline', session_changed: 'calendar-outline', session_cancelled: 'calendar-outline', session_offer: 'calendar-outline',

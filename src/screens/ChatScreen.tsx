@@ -4,7 +4,7 @@ import { View, Text, TextInput, Pressable, Image, Alert, StyleSheet } from 'reac
 import { FlatList } from '../components/PageScroll';
 import * as ImagePicker from 'expo-image-picker';
 import {
-  useAudioRecorder, useAudioRecorderState, useAudioPlayer, useAudioPlayerStatus,
+  useAudioRecorder, useAudioRecorderState,
   requestRecordingPermissionsAsync, setAudioModeAsync,
 } from 'expo-audio';
 import { VOICE_PRESET, webVoiceProblem } from '../lib/voicePreset';
@@ -12,7 +12,8 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme';
 import { Avatar, IconButton } from '../components/ui';
-import { useStore, Message } from '../store';
+import { useStore, Message, renewMediaUrl } from '../store';
+import { Voice, mmss } from '../components/Voice';
 import { formatTR, todayISO, toISO, addDays } from '../dates';
 import { useKeyboardHeight } from '../lib/useKeyboardHeight';
 import { stickers, stickerOf } from '../data/stickers';
@@ -22,11 +23,6 @@ import { errorText } from '../lib/errors';
 import { tap } from '../lib/haptics';
 import { Modal } from '../components/KeyboardSpace';
 import { useToday } from '../lib/useToday';
-
-export const mmss = (ms: number) => {
-  const t = Math.max(0, Math.round(ms / 1000));
-  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
-};
 
 const hhmm = (iso: string) => clock(new Date(iso));
 
@@ -281,7 +277,7 @@ function Bubble({ m, onImage }: { m: Message; onImage: (uri: string) => void }) 
         </>
       ) : m.kind === 'audio' ? (
         <>
-          <Voice uri={m.mediaUrl} durationMs={m.durationMs} color={fg} />
+          <Voice uri={m.mediaUrl} durationMs={m.durationMs} color={fg} renew={m.mediaPath ? () => renewMediaUrl(m.mediaPath!) : undefined} />
           {time}
         </>
       ) : (
@@ -290,39 +286,6 @@ function Bubble({ m, onImage }: { m: Message; onImage: (uri: string) => void }) 
           {time}
         </>
       )}
-    </View>
-  );
-}
-
-export function Voice({ uri, durationMs, color }: { uri?: string; durationMs?: number; color: string }) {
-  const player = useAudioPlayer(uri ? { uri } : null);
-  const status = useAudioPlayerStatus(player);
-
-  useEffect(() => {
-    if (status.didJustFinish) {
-      player.pause();
-      player.seekTo(0);
-    }
-  }, [status.didJustFinish, player]);
-
-  const total = status.duration > 0 ? status.duration * 1000 : durationMs ?? 0;
-  const pos = status.currentTime * 1000;
-  const progress = total > 0 ? Math.min(1, pos / total) : 0;
-  const toggle = async () => {
-    if (status.playing) return player.pause();
-    await setAudioModeAsync({ playsInSilentMode: true });
-    player.play();
-  };
-
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, width: 190 }}>
-      <Pressable accessibilityRole="button" onPress={toggle} hitSlop={8} accessibilityLabel={status.playing ? 'Duraklat' : 'Oynat'}>
-        <Ionicons name={status.playing ? 'pause' : 'play'} size={22} color={color} />
-      </Pressable>
-      <View style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: color, opacity: 0.3 }}>
-        <View style={{ width: `${progress * 100}%`, height: 3, borderRadius: 2, backgroundColor: color }} />
-      </View>
-      <Text style={{ fontSize: 11, color, fontVariant: ['tabular-nums'] }}>{mmss(status.playing || pos > 0 ? pos : total)}</Text>
     </View>
   );
 }
