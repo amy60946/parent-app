@@ -664,7 +664,7 @@ const makeCode = () => Array.from({ length: 6 }, () => CODE_CHARS[Math.floor(Mat
 
 async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Err }> {
   // `demo-eski-sunucu` = 1: bu işlevler yokmuş gibi (uygulama eski yola düşer)
-  if ((name === 'family_tasks_save' || name === 'parent_stone_balance' || (name === 'send_gift' && 'p_gift_id' in args)) && localStorage.getItem('demo-eski-sunucu') === '1') return { data: null, error: { message: `Could not find the function public.${name}`, code: 'PGRST202' } as Err };
+  if ((name === 'family_tasks_save' || name === 'parent_stone_balance' || (name === 'send_gift' && 'p_gift_id' in args) || (['give_reward', 'deduct_sun_stones'].includes(name) && 'p_request_id' in args)) && localStorage.getItem('demo-eski-sunucu') === '1') return { data: null, error: { message: `Could not find the function public.${name}`, code: 'PGRST202' } as Err };
   await new Promise((r) => setTimeout(r, 120));
   sync();
   const me = myProfile();
@@ -966,7 +966,7 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
     return { data: null, error: null };
   }
   // Klinik (ClinicApp) fonksiyonları: sunucudaki 20261019000000_clinic.sql ile aynı kurallar
-  const err = (message: string) => ({ data: null, error: { message } });
+  const err = (message: string) => ({ data: null, error: { message, code: 'P0001' } }); // sunucunun her reddinde kod vardır
   const clinicActive = (id: string) => {
     const c = db.clinics.find((x: Row) => x.id === id);
     return !!c && (['small', 'business', 'custom'].includes(c.plan) || (c.plan === 'trial' && c.trial_ends_at > now()));
@@ -1191,10 +1191,10 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
 
   // Güneş Taşı ve ödüller (20261021160000_sun_stones_rewards.sql)
   const stones = (cid: string) => db.sun_stone_ledger.filter((l: Row) => l.child_id === cid).reduce((a: number, l: Row) => a + l.amount, 0);
-  const spend = (cid: string, amount: number, reason: string, note: string | null) => {
+  const spend = (cid: string, amount: number, reason: string, note: string | null, ref = uuid()) => {
     const bal = stones(cid);
-    if (bal < amount) return { data: null, error: { message: `Yeterli Güneş Taşı yok (bakiye ${bal}, gereken ${amount})`, hint: 'not_enough_stones' } };
-    db.sun_stone_ledger.push({ id: db.sun_stone_ledger.length + 1, family_id: me.family_id, child_id: cid, amount: -amount, reason, ref: uuid(), note, created_by: uid, created_at: now() });
+    if (bal < amount) return { data: null, error: { message: `Yeterli Güneş Taşı yok (bakiye ${bal}, gereken ${amount})`, hint: 'not_enough_stones', code: 'P0001' } };
+    db.sun_stone_ledger.push({ id: db.sun_stone_ledger.length + 1, family_id: me.family_id, child_id: cid, amount: -amount, reason, ref, note, created_by: uid, created_at: now() });
     return null;
   };
   // Yasal metinler ve KVKK başvurusu (ortak 20261027200000_legal.sql)
@@ -1401,6 +1401,9 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
   }
   if (name === 'give_reward') {
     if (!myChild(args.p_child_id)) return err('Çocuk bulunamadı');
+    const eskiOdul = args.p_request_id && db.reward_requests.find((x: Row) => x.id === args.p_request_id);
+    if (eskiOdul) return eskiOdul.child_id === args.p_child_id && eskiOdul.reward_id === args.p_reward_id && eskiOdul.quantity === (args.p_quantity ?? 1)
+      ? { data: { balance: stones(args.p_child_id) }, error: null } : err('Ödül kimliği geçersiz');
     if (!access().full) return premiumErr('ödül verme');
     const r = db.rewards.find((x: Row) => x.id === args.p_reward_id && x.family_id === me.family_id && x.active);
     if (!r || ((r.child_ids ?? []).length && !r.child_ids.includes(args.p_child_id))) return err('Ödül bulunamadı');
@@ -1408,15 +1411,18 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
     const label = r.unit ? `${r.title} · ${r.unit_amount * q} ${r.unit === 'minute' ? 'dakika' : 'TL'}` : r.title;
     const bad = spend(args.p_child_id, r.cost * q, 'reward', label);
     if (bad) return bad;
-    db.reward_requests.push({ id: uuid(), family_id: me.family_id, child_id: args.p_child_id, reward_id: r.id, title: r.title, quantity: q, cost: r.cost * q, unit: r.unit, amount: r.unit ? r.unit_amount * q : null, source: 'parent', status: 'approved', created_at: now(), decided_at: now() });
+    db.reward_requests.push({ id: args.p_request_id ?? uuid(), family_id: me.family_id, child_id: args.p_child_id, reward_id: r.id, title: r.title, quantity: q, cost: r.cost * q, unit: r.unit, amount: r.unit ? r.unit_amount * q : null, source: 'parent', status: 'approved', created_at: now(), decided_at: now() });
     save();
     return { data: { balance: stones(args.p_child_id) }, error: null };
   }
   if (name === 'deduct_sun_stones') {
     if (!myChild(args.p_child_id)) return err('Çocuk bulunamadı');
     if (!(args.p_amount >= 1 && args.p_amount <= 100)) return err('Düşülecek taş 1–100 arası olmalı');
+    const eskiDusme = args.p_request_id && db.sun_stone_ledger.find((x: Row) => x.reason === 'penalty' && x.ref === args.p_request_id);
+    if (eskiDusme) return eskiDusme.amount === -args.p_amount && (eskiDusme.note ?? null) === (args.p_note ?? null) && eskiDusme.child_id === args.p_child_id
+      ? { data: { balance: stones(args.p_child_id) }, error: null } : { data: null, error: { message: 'Bu işlem kimliği başka bir düşmede kullanıldı', hint: 'tx_mismatch', code: 'P0001' } as Err };
     if (!access().full) return premiumErr('Güneş Taşı düşme');
-    const bad = spend(args.p_child_id, args.p_amount, 'penalty', args.p_note ?? null);
+    const bad = spend(args.p_child_id, args.p_amount, 'penalty', args.p_note ?? null, args.p_request_id ?? undefined);
     if (bad) return bad;
     save();
     return { data: { balance: stones(args.p_child_id) }, error: null };
