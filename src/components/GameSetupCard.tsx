@@ -54,12 +54,12 @@ export function GameSetupCard({ name, linked, code, busy, onIssue }: {
   }
   return (
     <View style={styles.wrap}>
-      <Step n={1} title={`Moyo Oyun'u ${genitive(name)} cihazına indir`}>
+      <Step n={1} title={`Leikki Oyun'u ${genitive(name)} cihazına indir`}>
         {showDownload ? (
           <>
             <Text style={styles.text}>Tabletin ya da telefonun kamerasıyla bu kareyi okut. Bu kare yalnız indirmek içindir; oyuna giriş karesi 2. adımda çıkar.</Text>
             <View style={styles.qr}>
-              <QrCode value={GAME_LINK} size={152} label="Moyo Oyun indirme bağlantısının QR'ı" />
+              <QrCode value={GAME_LINK} size={152} label="Leikki Oyun indirme bağlantısının QR'ı" />
             </View>
           </>
         ) : (
@@ -81,7 +81,7 @@ export function GameSetupCard({ name, linked, code, busy, onIssue }: {
           <>
             <GameLoginSketch code={code.code} />
             <CodeBox code={code} busy={busy} onRenew={onIssue} qr={downloadQr ? undefined : `pofiadasi://baglan?kod=${code.code}`}
-              shareText={`${name} için Moyo Oyun giriş kodu: ${code.code} (15 dakika geçerli)`} />
+              shareText={`${name} için Leikki Oyun giriş kodu: ${code.code} (15 dakika geçerli)`} />
             {downloadQr && (
               <Pressable onPress={() => { setDownloadQr(false); track('device.code_qr'); }} hitSlop={8} style={{ alignSelf: 'center' }} accessibilityRole="button">
                 <Text style={styles.link}>Giriş karesini göster</Text>
@@ -89,7 +89,7 @@ export function GameSetupCard({ name, linked, code, busy, onIssue }: {
             )}
           </>
         ) : (
-          <Pressable style={[styles.cta, busy && { opacity: 0.6 }]} disabled={busy} onPress={() => { tap(); onIssue(); }} accessibilityRole="button">
+          <Pressable needsOffscreenAlphaCompositing style={[styles.cta, busy && { opacity: 0.6 }]} disabled={busy} onPress={() => { tap(); onIssue(); }} accessibilityRole="button">
             {busy ? <ActivityIndicator color={colors.onInk} /> : <Text style={styles.ctaText}>Giriş kodu üret</Text>}
           </Pressable>
         )}
@@ -130,7 +130,7 @@ function GameLoginSketch({ code }: { code: string }) {
   return (
     <View style={styles.sketchRow} accessible accessibilityLabel={`Oyunun giriş ekranında kutuya ${code.split('').join(' ')} yaz, Adaya gir'e dokun`}>
       <View style={styles.sketch}>
-        <Text style={styles.sketchTitle}>Moyo Oyun</Text>
+        <Text style={styles.sketchTitle}>Leikki Oyun</Text>
         <View style={styles.sketchInput}><Text style={styles.sketchCode}>{code}</Text></View>
         <View style={styles.sketchBtn}><Text style={styles.sketchBtnText}>Adaya gir</Text></View>
       </View>

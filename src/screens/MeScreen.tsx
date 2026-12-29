@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, Pressable, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, Text, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
+import { ScrollView } from '../components/PageScroll';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import NotificationBell from '../components/NotificationBell';
 import FirstSteps from '../components/FirstSteps';
 import Onboarding from '../components/Onboarding';
@@ -10,8 +10,6 @@ import Info from '../components/Info';
 import { COLUMN, WIDE_COLUMN } from '../components/Column';
 import { Avatar } from '../components/ui';
 import { colors, radius, glass } from '../theme';
-import { useFlag } from '../clientConfig';
-import { PARENT_PAYWALL_FLAG } from '../lib/billing';
 import { useStore, taskOccursOn } from '../store';
 import { useParentTasks, doneKey } from '../parentTasks';
 import { useAuth } from '../lib/auth';
@@ -19,7 +17,6 @@ import { useCare } from '../lib/care';
 import { intakeKey, intakeStatus } from '../lib/intake';
 import { useCached } from '../lib/cached';
 import { countSuggestions } from '../lib/clinic';
-import { KEPT_NOTE, openTaskCount, trainingPct, useTrainings } from '../lib/trainings';
 import { reportable, useBehaviorDays, useTargetBehaviors } from '../lib/incidents';
 import BehaviorDaysCard from '../components/BehaviorDaysCard';
 import { declinedCount, declinedParams } from '../lib/declined';
@@ -27,12 +24,12 @@ import { useToday } from '../lib/useToday';
 import { useTabBarScroll } from '../lib/tabBarScroll';
 import { pendingChildRequests, pendingRewardsKey } from '../lib/rewards';
 import { useNotifications } from '../notifications';
+import RowTarget, { rowProps } from '../components/RowTarget';
 
-// Ben (ana sayfa; kullanıcı isteği 28 Ekim 2026, Joon "Me" örneğinden): onay bekleyenler (İnceleme), aile davet et kartı (3 Kasım 2026),
-// seni bekleyenler (uzman davetleri, önerileri, uygulamalar, tanışma soruları; boşsa yok), programına devam et (program varsa),
+// Ben (ana sayfa; kullanıcı isteği 28 Ekim 2026, Joon "Me" örneğinden): onay bekleyenler (İnceleme),
+// seni bekleyenler (uzman davetleri, önerileri, uygulamalar, tanışma soruları; boşsa yok),
 // bugünün ilerlemesi, hızlı düğmeler, en altta "ParentApp'i tanı". Sekmede adı yok, yalnız ev simgesi (3 Kasım 2026).
-// Her satır ilgili ekranı açar. Misafir kartı kapatılınca sağ üstte hediye simgesi olarak kalır.
-const GUEST_HIDDEN = 'guest-pass-hidden';
+// Her satır ilgili ekranı açar.
 const DAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
 const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 
@@ -44,28 +41,17 @@ export default function MeScreen({ navigation }: any) {
   const { session } = useAuth();
   const { care } = useCare(familyId);
   const today = useToday();
-  const wide = Math.min(useWindowDimensions().width, WIDE_COLUMN) >= 900;
+  const col = Math.min(useWindowDimensions().width, WIDE_COLUMN); const wide = col >= 900;
+  const side = wide ? 20 : 20 + Math.max(0, (col - COLUMN) / 2); // dar sütun dolguyla: kenar boşluğundan da kaydırılır
   const bar = useTabBarScroll(); // yüzen sekme çubuğu: kaydırınca küçülür; alt boşluk
-  const [guestHidden, setGuestHidden] = useState<boolean | null>(null);
-  const referral = useFlag(PARENT_PAYWALL_FLAG); // kapalıyken "Aile davet et" kartı ve hediye simgesi yok (Moyo ücretsiz, 30 Kasım 2026)
   const [guide, setGuide] = useState(false);
-  // Ebeveyn eğitimi ve davranış olayı (ortak akislar.md 23–24; rakibin "Görevlerin" / "Derslere devam et" bölümleri).
+  // Davranış olayı (ortak akislar.md 24).
   // Sunucuda işlev yoksa (SQL uygulanmadı) ya da uzman bir şey vermediyse bölümler görünmez.
-  const trainings = useTrainings();
   const behaviors = useTargetBehaviors();
-  const taskCount = openTaskCount(trainings ?? []);
   const canReport = reportable(behaviors).length > 0;
   // "Bugün olmadı" kartı (rapor Aşama 2 adım 7; kullanıcı kararı 2 Aralık 2026). Sunucuda tablo yoksa days null: kart görünmez.
   const noneDays = useBehaviorDays(canReport);
-  const lessons = (trainings ?? []).filter((t) => !t.kept).sort((a, b) => (a.status === b.status ? 0 : a.status === 'active' ? -1 : 1));
-  const kept = (trainings ?? []).filter((t) => t.kept);
-  const [keptOpen, setKeptOpen] = useState(false);
-  const openTasks = () => {
-    const withTasks = (trainings ?? []).filter((t) => t.mine && t.status === 'active' && (t.tasks.length || t.todos.some((d) => !d.doneAt)));
-    navigation.navigate('Training', withTasks.length === 1 ? { trainingId: withTasks[0].id } : { list: 'tasks' });
-  };
 
-  useEffect(() => { AsyncStorage.getItem(GUEST_HIDDEN).then((v) => setGuestHidden(v === '1')).catch(() => setGuestHidden(false)); }, []);
   // Tanışma soruları atlandıysa (uzman davetiyle gelen aile) burada tamamlanır. Önce eldeki yanıt, öne gelişte arkada yenileme
   // ("Moyo Mercek: G2"); Tanışma ekranı kapanınca bu ekran öne gelir ve yanıt yeniden okunur.
   const uid = session?.user.id;
@@ -78,11 +64,9 @@ export default function MeScreen({ navigation }: any) {
   const reloadRewardReqs = rewardReqs.reload;
   useEffect(() => { if (lastRewardNote) reloadRewardReqs(); }, [lastRewardNote, reloadRewardReqs]);
   const rewardWaiting = rewardReqs.data ?? 0;
-  const hideGuest = () => { setGuestHidden(true); AsyncStorage.setItem(GUEST_HIDDEN, '1').catch(() => {}); };
 
   const declined = declinedCount(completions, today);
   const pending = Object.values(completions).filter((s) => s === 'pending').length;
-  const childName = (id: string) => children.find((c) => c.id === id)?.name ?? '';
 
   // Bugünün ilerlemesi: ebeveyn (kendine atananlar) + her çocuk; çocukta "Yaptım" denmiş (onay bekleyen dahil) sayılır
   const progress = useMemo(() => {
@@ -106,14 +90,6 @@ export default function MeScreen({ navigation }: any) {
   for (const inv of care?.invites ?? []) {
     todo.push({ key: `inv-${inv.code}`, icon: 'mail-unread-outline', title: `${inv.clinician || inv.clinic} seni bekliyor`,
       sub: inv.childName ? `${inv.childName} için bilgileri kontrol et ve paylaş` : 'Daveti kontrol et ve paylaş', onPress: () => navigation.navigate('Invite', { invite: inv }) });
-  }
-  // Uzmanın programındaki bugünkü uygulamalar tek satır (ayrıntısı aşağıda "Programına devam et" ve uzman sayfasında)
-  const openToday = (care?.todos ?? []).filter((x) => !x.doneToday);
-  if (openToday.length) {
-    const clinics = [...new Set(openToday.map((t) => care!.links.find((l) => l.linkId === t.linkId)?.clinicId).filter(Boolean))] as string[];
-    const who = [...new Set(openToday.map((t) => t.clinician))].join(', ');
-    todo.push({ key: 'mods', icon: 'briefcase-outline', title: `Bugün ${openToday.length} uygulama seni bekliyor`, sub: `${who} · uyguladıysan işaretle`,
-      onPress: () => navigation.navigate('Uzmanım', clinics.length === 1 ? { clinicId: clinics[0] } : undefined) });
   }
   // Uzmanın önerileri: yeni görev/rutin ve ekli görevlerde değişiklik (akislar.md 12.1); Uzmanım sekmesi o uzmanla açılır
   const openSug = (kind: 'new' | 'change') => {
@@ -140,17 +116,12 @@ export default function MeScreen({ navigation }: any) {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScrollView {...bar.scrollProps} contentContainerStyle={{ padding: 20, paddingBottom: bar.contentInsetBottom, gap: 18, width: '100%', maxWidth: wide ? undefined : COLUMN, alignSelf: 'center' }}>
+      <ScrollView keyboardShouldPersistTaps="handled" {...bar.scrollProps} contentContainerStyle={{ paddingTop: 20, paddingHorizontal: side, paddingBottom: bar.contentInsetBottom, gap: 18 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <View style={{ flex: 1 }}>
             <Text style={styles.hello} accessibilityRole="header">{hello}</Text>
             <Text style={styles.cap}>{d.getDate()} {MONTHS[d.getMonth()]}, {DAYS[d.getDay()]}</Text>
           </View>
-          {referral && guestHidden && (
-            <Pressable onPress={() => navigation.navigate('GuestPass')} hitSlop={8} style={styles.gift} accessibilityRole="button" accessibilityLabel="Aile davet et">
-              <Ionicons name="gift-outline" size={20} color={colors.ink} />
-            </Pressable>
-          )}
           <NotificationBell />
         </View>
 
@@ -178,22 +149,7 @@ export default function MeScreen({ navigation }: any) {
           </Pressable>
         )}
 
-        {referral && guestHidden === false && (
-          <View style={styles.guest}>
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <Text style={[styles.h, { flex: 1 }]}>Aile davet et: onlara +1 hafta, sana 1 ay</Text>
-              <Pressable onPress={hideGuest} hitSlop={10} accessibilityRole="button" accessibilityLabel="Kapat">
-                <Ionicons name="close" size={20} color={colors.ink} />
-              </Pressable>
-            </View>
-            <Text style={styles.text}>Davet ettiğin ailenin ücretsiz denemesi 7 gün uzar. Abone olurlarsa sen 1 ay ücretsiz kazanırsın.</Text>
-            <Pressable onPress={() => navigation.navigate('GuestPass')} style={styles.guestBtn} accessibilityRole="button">
-              <Text style={styles.guestBtnText}>Davet kodunu paylaş</Text>
-            </Pressable>
-          </View>
-        )}
-
-        {/* Seni bekleyenler (eski "Senin görevlerin"; kullanıcı isteği 3 Kasım 2026): yalnız uzman davetleri, önerileri, uygulamalar ve
+        {/* Seni bekleyenler (eski "Senin görevlerin"; kullanıcı isteği 3 Kasım 2026): yalnız uzman davetleri, önerileri ve
             tanışma soruları. Sana atanan görevler ve "Kendine de görev ver" Bugünün ilerlemesi › Kendim satırında; boşsa bölüm görünmez. */}
         {todo.length > 0 && <Section title="Seni bekleyenler">
           {todo.map((r, i) => (
@@ -208,99 +164,28 @@ export default function MeScreen({ navigation }: any) {
           ))}
         </Section>}
 
-        {/* Ebeveyn eğitimi kapalıyken (23 Kasım 2026) yalnız olay bildirme satırı kalır: başlık ona göre */}
-        {(taskCount > 0 || canReport) && <Section title={taskCount > 0 ? 'Görevlerin' : 'Uzmanına bildir'}>
-          {taskCount > 0 && (
-            <Pressable onPress={openTasks} style={styles.row} accessibilityRole="button">
-              <View style={styles.rowIcon}><Ionicons name="clipboard-outline" size={18} color={colors.ink} /></View>
-              <Text style={[styles.rowTitle, { flex: 1 }]} numberOfLines={2}>Uzmanından {taskCount} görev</Text>
-              <Ionicons name="chevron-forward" size={16} color={colors.faint} />
-            </Pressable>
-          )}
-          {canReport && (
-            <Pressable onPress={() => navigation.navigate('Incident')} style={[styles.row, taskCount > 0 && styles.sep]} accessibilityRole="button">
-              <View style={styles.rowIcon}><Ionicons name="pulse-outline" size={18} color={colors.ink} /></View>
-              <Text style={[styles.rowTitle, { flex: 1 }]} numberOfLines={2}>Çocuğunun davranış olayını bildir</Text>
-              <Ionicons name="chevron-forward" size={16} color={colors.faint} />
-            </Pressable>
-          )}
+        {canReport && <Section title="Uzmanına bildir">
+          <Pressable onPress={() => navigation.navigate('Incident')} style={styles.row} accessibilityRole="button">
+            <View style={styles.rowIcon}><Ionicons name="pulse-outline" size={18} color={colors.ink} /></View>
+            <Text style={[styles.rowTitle, { flex: 1 }]} numberOfLines={2}>Çocuğunun davranış olayını bildir</Text>
+            <Ionicons name="chevron-forward" size={16} color={colors.faint} />
+          </Pressable>
         </Section>}
 
         {canReport && !!noneDays.days && (
-          <BehaviorDaysCard links={reportable(behaviors)} days={noneDays.days} mark={noneDays.mark}
+          <BehaviorDaysCard naming={children.length > 1} links={reportable(behaviors)} days={noneDays.days} mark={noneDays.mark}
             onReport={(linkId, behaviorId) => navigation.navigate('Incident', { linkId, behaviorId })} />
         )}
 
         </View>
         <View style={wide ? styles.col : styles.stack}>
-        {lessons.length > 0 && <Section title="Derslere devam et">
-          {lessons.map((t, i) => {
-            const pct = trainingPct(t);
-            return (
-              <Pressable key={t.id} onPress={() => navigation.navigate('Training', { trainingId: t.id })} style={[styles.row, i > 0 && styles.sep]}
-                accessibilityRole="button" accessibilityLabel={`${t.title}, yüzde ${pct}`}>
-                <View style={{ flex: 1, gap: 6 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <Text style={[styles.rowTitle, { flex: 1 }]} numberOfLines={2}>{t.title}</Text>
-                    <Text style={[styles.pct, { minWidth: 0 }]}>%{pct}</Text>
-                  </View>
-                  <View style={styles.bar}><View style={[styles.barFill, { width: `${pct}%` }]} /></View>
-                  {(t.status === 'mastered' || !t.mine) && (
-                    <Text style={styles.cap}>{t.status === 'mastered' ? 'Tamamlandı' : `${t.parentName || 'Öteki ebeveyn'} için`}</Text>
-                  )}
-                </View>
-                <Ionicons name="chevron-forward" size={16} color={colors.faint} />
-              </Pressable>
-            );
-          })}
-        </Section>}
-
-        {/* Uzmanla paylaşım silinince ailede kalan eğitimler (kullanıcı kararı 20 Kasım 2026; ortak akislar.md 23,
-            family_kept_trainings): açılıp kapanan ayrı bölüm, uzman adı yok, salt okunur (benchmark: Google Classroom arşivi) */}
-        {kept.length > 0 && <View style={{ gap: 8 }}>
-          <Pressable onPress={() => setKeptOpen((v) => !v)} style={styles.keptHead} accessibilityRole="button"
-            accessibilityState={{ expanded: keptOpen }} accessibilityLabel={`Önceki eğitimlerin, ${kept.length}`}>
-            <Text style={[styles.section, { flex: 1 }]}>Önceki eğitimlerin</Text>
-            <Text style={styles.cap}>{kept.length}</Text>
-            <Ionicons name={keptOpen ? 'chevron-up' : 'chevron-down'} size={16} color={colors.muted} />
-          </Pressable>
-          {keptOpen && <View style={styles.card}>
-            <Text style={[styles.cap, { paddingVertical: 12 }]}>{KEPT_NOTE}</Text>
-            {kept.map((t) => (
-              <Pressable key={t.id} onPress={() => navigation.navigate('Training', { trainingId: t.id })} style={[styles.row, styles.sep]}
-                accessibilityRole="button" accessibilityLabel={`${t.title}, yalnızca görüntülenebilir`}>
-                <View style={styles.rowIcon}><Ionicons name="archive-outline" size={18} color={colors.ink} /></View>
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={styles.rowTitle} numberOfLines={2}>{t.title}</Text>
-                  <Text style={styles.cap}>{[t.childName, t.status === 'mastered' ? 'Tamamlandı' : `%${trainingPct(t)}`].filter(Boolean).join(' · ')}</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={16} color={colors.faint} />
-              </Pressable>
-            ))}
-          </View>}
-        </View>}
-
-        {/* Uzmanın programı varsa (kullanıcı isteği 3 Kasım 2026: program yokken başlık görünmez; rehber satırı en altta) */}
-        {!!care?.todos.length && <Section title="Programına devam et">
-          {care.todos.map((t, i) => (
-            <Pressable key={t.module.id} onPress={() => navigation.navigate('CarePlan', { linkId: t.linkId, childName: childName(t.childId), clinician: t.clinician })}
-              style={[styles.row, i > 0 && styles.sep]} accessibilityRole="button">
-              <View style={{ flex: 1, gap: 6 }}>
-                <Text style={styles.rowTitle} numberOfLines={2}>{t.module.title}</Text>
-                <View style={styles.bar}><View style={[styles.barFill, { width: `${Math.round((Math.min(t.module.practicedWeek, 7) / 7) * 100)}%` }]} /></View>
-                <Text style={styles.cap}>{t.clinician} · {childName(t.childId)} · bu hafta {Math.min(t.module.practicedWeek, 7)}/7 gün</Text>
-              </View>
-              {t.doneToday ? <Ionicons name="checkmark-circle" size={22} color={colors.easy.fg} /> : <Ionicons name="chevron-forward" size={16} color={colors.faint} />}
-            </Pressable>
-          ))}
-        </Section>}
-
         <Section title="Bugünün ilerlemesi">
           {progress.map((r, i) => {
             const pct = r.total ? Math.round((r.done / r.total) * 100) : 0;
+            const open = () => (r.total ? navigation.navigate('Maceralar', { filter: r.id, date: today }) : navigation.navigate('CreateTask', { date: today }));
             return (
-              <Pressable key={r.id} onPress={() => (r.total ? navigation.navigate('Maceralar', { filter: r.id, date: today }) : navigation.navigate('CreateTask', { date: today }))}
-                style={[styles.row, i > 0 && styles.sep]} accessibilityRole="button" accessibilityLabel={`${r.name}: ${r.total ? `bugün ${r.total} adım, ${r.done} yapıldı` : 'bugün adım yok'}`}>
+              <Pressable key={r.id} {...rowProps} onPress={open} style={[styles.row, i > 0 && styles.sep]}>
+                <RowTarget onPress={open} label={`${r.name}: ${r.total ? `bugün ${r.total} adım, ${r.done} yapıldı` : 'bugün adım yok'}`} />
                 <Avatar id={r.avatar} size={34} />
                 <View style={{ flex: 1, gap: 5 }}>
                   {r.id === 'me' ? (
@@ -339,7 +224,7 @@ export default function MeScreen({ navigation }: any) {
         <Pressable onPress={() => setGuide(true)} style={[styles.card, styles.row]} accessibilityRole="button">
           <View style={styles.rowIcon}><Ionicons name="compass-outline" size={18} color={colors.ink} /></View>
           <View style={{ flex: 1, gap: 1 }}>
-            <Text style={styles.rowTitle}>Moyo'yu tanı</Text>
+            <Text style={styles.rowTitle}>Leikki'yi tanı</Text>
             <Text style={styles.cap}>Adım adım rehber · 1 dakika</Text>
           </View>
           <Ionicons name="chevron-forward" size={16} color={colors.faint} />
@@ -366,13 +251,9 @@ const styles = StyleSheet.create({
   cols: { flexDirection: 'row', alignItems: 'flex-start', gap: 20 },
   col: { flex: 1, gap: 18 },
   stack: { gap: 18 },
-  keptHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   hello: { fontSize: 26, fontWeight: '800', color: colors.text },
   cap: { fontSize: 12, lineHeight: 16, color: colors.muted },
-  text: { fontSize: 14, lineHeight: 20, color: colors.muted },
-  h: { fontSize: 16, fontWeight: '800', color: colors.text },
   section: { fontSize: 16, fontWeight: '800', color: colors.text },
-  gift: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
   declined: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.dangerBg, borderRadius: radius.lg, paddingHorizontal: 18, paddingVertical: 12 },
   catch: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.okBg, borderRadius: radius.lg, padding: 18, ...glass.cardEdge },
   catchLabel: { fontSize: 12, fontWeight: '700', color: colors.ok },
@@ -380,9 +261,6 @@ const styles = StyleSheet.create({
   catchIdle: { backgroundColor: colors.card, ...glass.card },
   catchTitleIdle: { fontSize: 17, fontWeight: '700', color: colors.text },
   catchGo: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
-  guest: { backgroundColor: colors.card, borderRadius: radius.lg, padding: 16, gap: 10, ...glass.card },
-  guestBtn: { height: 46, borderRadius: radius.pill, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
-  guestBtnText: { color: colors.onInk, fontSize: 15, fontWeight: '700' },
   card: { backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 16, ...glass.card },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13 },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },

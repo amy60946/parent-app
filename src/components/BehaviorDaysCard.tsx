@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, Alert, ActivityIndicator } from 'react-native';
+import { stateProps } from '../lib/a11y';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, glass } from '../theme';
 import { BehaviorDays, BehaviorLink, DayMark, noneError, stripDays } from '../lib/incidents';
@@ -19,6 +20,7 @@ type Props = {
   days: BehaviorDays;
   mark: (linkId: string, behaviorId: string, day: string, on: boolean) => Promise<void>;
   onReport: (linkId: string, behaviorId: string) => void;
+  naming?: boolean; // ailede birden çok çocuk var: kartın kimin için olduğu başlıkta yazar
 };
 type Mark = DayMark | undefined;
 type Row = { l: BehaviorLink; b: BehaviorLink['behaviors'][number] };
@@ -38,7 +40,7 @@ const previous = (row: Record<string, DayMark>, prev: string[]) => {
   return `Önceki ${prev.length} gün: ${none} gün olmadı, ${inc} gün olay bildirildi, ${prev.length - none - inc} gün kayıt yok`;
 };
 
-export default function BehaviorDaysCard({ links, days, mark, onReport }: Props) {
+export default function BehaviorDaysCard({ links, days, mark, onReport, naming }: Props) {
   const strip = stripDays();
   const today = strip[strip.length - 1];
   const [busy, setBusy] = useState<string | null>(null); // "davranış:gün"
@@ -55,7 +57,7 @@ export default function BehaviorDaysCard({ links, days, mark, onReport }: Props)
   return (
     <View style={{ gap: 12 }}>
       <View style={styles.head}>
-        <Text style={styles.section}>Hedef davranışlar</Text>
+        <Text style={styles.section}>Hedef davranışlar{naming && links.length === 1 && links[0].childName ? ` · ${links[0].childName}` : ''}</Text>
         <Info title="İşaretler">
           <Legend column />
           <Text style={styles.infoText}>Bugünün dairesine dokunarak "olmadı" diye işaretlersin; yeniden dokununca geri alınır. Önceki günler küçük işaretlerle görünür; satıra dokununca son 7 gün açılır.</Text>
@@ -110,7 +112,7 @@ function DayStrip({ r, c }: { r: Row; c: Ctx }) {
         return (
           <Pressable key={d} onPress={() => { tick(); c.toggle(r.l.linkId, r.b.id, d, m !== 'none'); }} disabled={m === 'incident' || !!c.busy}
             style={styles.cell} hitSlop={4} accessibilityRole="button" accessibilityLabel={dayLabel(d, c.today, m)} accessibilityHint={hintOf(m)}
-            accessibilityState={{ disabled: m === 'incident', selected: m === 'none' }}>
+            {...stateProps({ disabled: m === 'incident', selected: m === 'none' })}>
             <Text style={[styles.day, isToday && styles.dayToday]}>{isToday ? 'Bugün' : dayName(d)}</Text>
             <Big m={m} strong={isToday} busy={c.busy === `${r.b.id}:${d}`} />
           </Pressable>
@@ -181,7 +183,7 @@ function CardK1(c: Ctx) {
             </Pressable>
             <Pressable onPress={() => { if (now !== 'none') tap(); else tick(); c.toggle(r.l.linkId, r.b.id, c.today, now !== 'none'); }} disabled={now === 'incident' || !!c.busy}
               style={styles.hit} accessibilityRole="button" accessibilityLabel={dayLabel(c.today, c.today, now)} accessibilityHint={hintOf(now)}
-              accessibilityState={{ disabled: now === 'incident', selected: now === 'none' }}>
+              {...stateProps({ disabled: now === 'incident', selected: now === 'none' })}>
               <Big m={now} strong busy={c.busy === `${r.b.id}:${c.today}`} />
             </Pressable>
           </View>

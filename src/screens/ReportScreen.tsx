@@ -1,12 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, View, Text, ScrollView, StyleSheet, ActivityIndicator, Pressable, useWindowDimensions } from 'react-native';
+import { Alert, View, Text, StyleSheet, ActivityIndicator, Pressable, useWindowDimensions } from 'react-native';
+import { ScrollView } from '../components/PageScroll';
+import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useCached } from '../lib/cached';
 import { colors, radius, glass } from '../theme';
 import { IconButton } from '../components/ui';
 import { COLUMN } from '../components/Column';
-import { Report, ReportSection, familyReport } from '../lib/reports';
+import { Report, familyReport } from '../lib/reports';
+import { ReportSection } from '../lib/reportContent';
 import { BarsChart, DumbbellChart, SeriesChart } from '../components/ReportCharts';
 import Sheet from '../components/Sheet';
 import { errorText } from '../lib/errors';
@@ -62,13 +65,13 @@ export default function ReportScreen({ navigation, route }: any) {
       <View style={styles.header}><IconButton name="chevron-back" label="Geri" onPress={() => navigation.goBack()} />
         {ready && (
           <Pressable onPress={() => { tap(); if (CAN_SHARE) setAsk(true); else print('print'); }} disabled={making} style={styles.print}
-            accessibilityRole="button" accessibilityLabel="Yazdır ya da PDF olarak kaydet" accessibilityState={{ disabled: making, busy: making }}>
+            accessibilityRole="button" accessibilityLabel="Yazdır ya da PDF olarak kaydet" {...stateProps({ disabled: making, busy: making })}>
             {making ? <ActivityIndicator size="small" color={colors.ink} /> : <Ionicons name="print-outline" size={18} color={colors.ink} />}
             <Text style={styles.printText}>Yazdır / PDF</Text>
           </Pressable>
         )}
       </View>
-      <ScrollView contentContainerStyle={styles.pad}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.pad}>
         {report === undefined && <ActivityIndicator color={colors.ink} style={{ marginTop: 40 }} />}
         {!!error && (
           <View style={{ gap: 12, alignItems: 'flex-start' }}>
@@ -83,7 +86,7 @@ export default function ReportScreen({ navigation, route }: any) {
               {lines.map((l, i) => !!l && <Text key={i} style={styles.meta}>{l}</Text>)}
             </View>
             {!c || c.v < 1 ? (
-              <Text style={styles.body}>Bu rapor Moyo'nun yeni bir sürümünde açılabiliyor. Uygulamayı güncelleyip yeniden dene.</Text>
+              <Text style={styles.body}>Bu rapor Leikki'nin yeni bir sürümünde açılabiliyor. Uygulamayı güncelleyip yeniden dene.</Text>
             ) : (
               <>
                 {groups.map((g, i) => (
@@ -148,7 +151,7 @@ function Section({ s, wide }: { s: ReportSection; wide: boolean }) {
       {s.type === 'unknown' && (
         <>
           {!!s.alt && <Text style={styles.body}>{s.alt}</Text>}
-          <Text style={styles.label}>Bu bölümün görseli Moyo'nun yeni bir sürümünde görünür.</Text>
+          <Text style={styles.label}>Bu bölümün görseli Leikki'nin yeni bir sürümünde görünür.</Text>
         </>
       )}
       {s.type === 'table' && (wide ? <Table s={s} /> : s.rows.map((r, i) => (

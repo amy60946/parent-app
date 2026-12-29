@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Pressable, Image, StyleSheet } from 'react-native';
+import { View, Pressable, Image, StyleSheet, Alert } from 'react-native';
+import { stateProps } from '../lib/a11y';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme';
@@ -7,15 +8,21 @@ import { Avatar } from './ui';
 import { childAvatars } from '../data/avatars';
 import { isPhoto } from '../lib/avatarPhoto';
 import { tick } from '../lib/haptics';
+import { errorText } from '../lib/errors';
 
 // Çocuğun avatarı: ebeveynin fotoğraflarından kare kırpılmış bir fotoğraf ya da hazır simge.
 // photo: seçilen yerel fotoğraf (kaydedilince yüklenir); avatar: hazır simge ya da kayıtlı fotoğraf ('photo:…').
 export type LocalPhoto = { uri: string; mime?: string };
 
 export async function pickChildPhoto(): Promise<LocalPhoto | null> {
-  const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.6 });
-  if (r.canceled || !r.assets?.[0]) return null;
-  return { uri: r.assets[0].uri, mime: r.assets[0].mimeType ?? undefined };
+  try {
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.6 });
+    if (r.canceled || !r.assets?.[0]) return null;
+    return { uri: r.assets[0].uri, mime: r.assets[0].mimeType ?? undefined };
+  } catch (e) {
+    Alert.alert('Fotoğraf açılamadı', errorText(e));
+    return null;
+  }
 }
 
 // gender verilirse o cinsiyetin Okti'leri önce gelir (12 Okti: 6 kız, 6 erkek)
@@ -36,7 +43,7 @@ export default function ChildAvatarPicker({ avatar, photo, onAvatar, onPhoto, si
       </Pressable>
       {list.map((a) => (
         <Pressable key={a.id} onPress={() => { if (photo || avatar !== a.id) tick(); onAvatar(a.id); onPhoto(null); }} accessibilityLabel={a.name}
-          accessibilityState={{ selected: !photo && avatar === a.id }}>
+          accessibilityRole="button" {...stateProps({ selected: !photo && avatar === a.id })}>
           <Avatar id={a.id} size={size} ring={!photo && avatar === a.id} />
         </Pressable>
       ))}

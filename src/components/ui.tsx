@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, Image, Pressable, StyleSheet, ViewStyle } from 'react-native';
+import { stateProps } from '../lib/a11y';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, Difficulty, difficultyMeta, glass } from '../theme';
 import { findAvatar } from '../data/avatars';
@@ -45,6 +46,7 @@ export function IconButton({
   return (
     <Pressable
       onPress={onPress}
+      accessibilityRole="button"
       accessibilityLabel={label}
       hitSlop={8}
       style={[{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' }, style]}
@@ -83,11 +85,11 @@ export function Card({ children, style }: { children: React.ReactNode; style?: V
 
 export function Segmented<T extends string>({
   options, value, onChange,
-}: { options: { id: T; label: string }[]; value: T; onChange: (v: T) => void }) {
+}: { options: { id: T; label: string }[]; value: T | undefined; onChange: (v: T) => void }) {
   return (
     <View style={styles.seg}>
       {options.map((o) => (
-        <Pressable key={o.id} onPress={() => { if (o.id !== value) tick(); onChange(o.id); }} style={[styles.segItem, value === o.id && styles.segActive]}>
+        <Pressable accessibilityRole="button" {...stateProps({ selected: value === o.id })} key={o.id} onPress={() => { if (o.id !== value) tick(); onChange(o.id); }} style={[styles.segItem, value === o.id && styles.segActive]}>
           <Text style={{ fontSize: 13, fontWeight: value === o.id ? '700' : '500', color: value === o.id ? colors.text : colors.muted }}>
             {o.label}
           </Text>
@@ -97,12 +99,13 @@ export function Segmented<T extends string>({
   );
 }
 
-export function Toggle({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) {
+// label: ekran okuyucunun okuduğu ad; yanındaki yazı düğmeye bağlı olmadığı için zorunlu
+export function Toggle({ value, onChange, label }: { value: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
     <Pressable
       onPress={() => { tick(); onChange(!value); }}
       style={{ width: 46, height: 28, borderRadius: 14, backgroundColor: value ? colors.sel : colors.faint, padding: 3, justifyContent: 'center' }}
-      accessibilityRole="switch" accessibilityState={{ checked: value }}
+      accessibilityRole="switch" accessibilityLabel={label} {...stateProps({ checked: value })}
     >
       <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: value ? colors.onSel : colors.white, alignSelf: value ? 'flex-end' : 'flex-start' }} />
     </Pressable>

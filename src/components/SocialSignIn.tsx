@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { stateProps } from '../lib/a11y';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import Svg, { Path } from 'react-native-svg';
 import { colors, radius } from '../theme';
@@ -39,8 +40,8 @@ export default function SocialSignIn() {
           buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE} buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK} />
       )}
       {on.google && (
-        <Pressable onPress={() => run(() => signInWithGoogle())} disabled={busy} style={[styles.btn, busy && { opacity: 0.7 }]} accessibilityRole="button"
-          accessibilityState={{ disabled: busy }} accessibilityLabel="Google ile devam et">
+        <Pressable needsOffscreenAlphaCompositing onPress={() => run(() => signInWithGoogle())} disabled={busy} style={[styles.btn, busy && { opacity: 0.7 }]} accessibilityRole="button"
+          {...stateProps({ disabled: busy })} accessibilityLabel="Google ile devam et">
           {busy ? <ActivityIndicator color="#1F1F1F" /> : <><GoogleLogo /><Text style={styles.text}>Google ile devam et</Text></>}
         </Pressable>
       )}

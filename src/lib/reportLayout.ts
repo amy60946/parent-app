@@ -1,4 +1,4 @@
-import type { ReportSection } from './reports';
+import type { ReportSection } from './reportContent';
 import { isColumns } from './seriesLayout.ts';
 
 // Uzman raporunun sayfa düzeni (ekran ve yazdırma ortak; testi tests/reportLayout.test.mjs). Grafikli rapor (v2) uzmanın Mercek'te

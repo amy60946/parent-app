@@ -1,5 +1,6 @@
 // Uygulamadaki adımlardan yazdırılabilir rutin çizelgesi (saf; testi tests/routineChart.test.mjs). Yalnız okunan veriyi gruplar, sunucuya bir şey yazmaz.
 // Rutine bağlı adımlar kendi rutin adıyla, ötekiler günün bölümüyle ayrı çizelge olur; bir çizelge en çok MAX adım (kâğıda sığan).
+import { trLower } from './trCase.ts';
 export type ChartStep = { r: string; ad: string; ilk: string; gunler?: number[] }; // gunler: 1 = Pzt … 7 = Paz; yoksa her gün
 export type ChartGroup = { key: string; title: string; steps: ChartStep[] };
 export type ChartTask = {
@@ -12,7 +13,7 @@ const PARTS: [Part | undefined, string][] = [['morning', 'Sabah'], ['noon', 'Ö�
 
 // Yazıdaki sözcükten resim (editor.js `bul` ile aynı kural: yalnız sözcük başında)
 export function pictureFor(title: string, pictures: Record<string, { ara: RegExp | null }>) {
-  const t = title.toLocaleLowerCase('tr');
+  const t = trLower(title);
   return Object.keys(pictures).find((k) => pictures[k].ara && new RegExp(`(^|[^a-zçğıöşüâîû])(?:${pictures[k].ara!.source})`).test(t));
 }
 // Gün seçilmemiş haftalık adım başladığı günde yapılır (taskSchedule.ts taskOccursOn ile aynı kural)

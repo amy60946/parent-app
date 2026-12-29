@@ -1,6 +1,9 @@
+import { clock } from '../lib/trCase';
 import React, { useEffect, useRef, useState } from 'react';
 import Info from '../components/Info';
-import { View, Text, TextInput, Pressable, ScrollView, StyleSheet, Alert } from 'react-native';
+import { View, Text, TextInput, Pressable, StyleSheet, Alert } from 'react-native';
+import { ScrollView } from '../components/PageScroll';
+import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -11,6 +14,7 @@ import Dialog from '../components/Dialog';
 import PushAsk from '../components/PushAsk';
 import { useStore, Task, Child, ReviewDecision, ReviewExtra, CompletionStatus } from '../store';
 import { formatTR, todayISO } from '../dates';
+import { useToday } from '../lib/useToday';
 import { supabase } from '../lib/supabase';
 import { shouldAskPush } from '../lib/notifications';
 import { isFirstApproval } from '../lib/firsts';
@@ -81,11 +85,19 @@ export default function ReviewScreen({ navigation, route }: any) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openKey, completions, tasks, children]);
 
+  // Ekrandaki değil, o andaki durum: izin sorusu açıkken öteki ebeveyn karar verdiyse o karar ezilmez
+  const latest = useRef(completions);
+  latest.current = completions;
+  const openIfPending = (x: Item) => {
+    if (!mounted.current) return;
+    if (latest.current[x.key] === 'pending') setOpen(x);
+    else Alert.alert('Adımın durumu değişti', 'Bu adıma az önce karar verildi. Güncel hâli listede.');
+  };
   const openDetail = async (x: Item) => {
     if (busyRef.current[x.key] || completions[x.key] !== 'pending') return;
     if (tip) hideTip();
     if (await shouldAskPush()) setAsk(x);
-    else setOpen(x);
+    else openIfPending(x);
   };
 
   const setRowBusy = (key: string, on: boolean) => {
@@ -143,7 +155,7 @@ export default function ReviewScreen({ navigation, route }: any) {
     tap();
     let first: string | null = null; // sonradan gelen adım onaylanmaz: yalnız pencere açıldığı andakiler
     for (const x of items) {
-      if (completions[x.key] !== 'pending' || busyRef.current[x.key]) continue;
+      if (latest.current[x.key] !== 'pending' || busyRef.current[x.key]) continue; // bu arada karar verildiyse atlanır
       const ok = await approveInPlace(x);
       if (!ok) break; // hata uyarısı store'dan geldi; kalanlar bekler
       first ??= x.child.name;
@@ -158,7 +170,7 @@ export default function ReviewScreen({ navigation, route }: any) {
     const seen = seenAtOpen.current?.key === x.key ? seenAtOpen.current.status : completions[x.key] ?? 'none';
     const ok = await review(x.key, decision, { ...extra, expected: seen as CompletionStatus | 'none' });
     if (!ok) return false;
-    setOpen(null);
+    setOpen((o) => (o?.key === x.key ? null : o)); // yanıt gecikirken başka adım açıldıysa o açık kalır
     // Sayfa kapanırken ikinci pencere açılamaz (iOS): kapanış bitince kutlama
     if (decision === 'approved' && (await isFirstApproval())) afterModal(() => setParty(x.child.name));
     return true;
@@ -171,14 +183,14 @@ export default function ReviewScreen({ navigation, route }: any) {
         <Text style={styles.title} accessibilityRole="header">İnceleme</Text>
         <Info title="İnceleme" text="Adıma dokun: motive etmek ne kadar zordu, Güneş Taşı, not; ardından Onayla, Tekrar dene ya da Reddet. Sağdaki ✓ hızlı onaydır (Güneş Taşı zorluğa göre); onaylanan adım yerinde kalır, Geri al ile geri alınır." />
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 16, gap: 16 }}>
-        <Pressable onPress={() => { if (filter !== 'all') tick(); setFilter('all'); }} style={{ alignItems: 'center', gap: 4 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 16, gap: 16 }}>
+        <Pressable accessibilityRole="button" onPress={() => { if (filter !== 'all') tick(); setFilter('all'); }} style={{ alignItems: 'center', gap: 4 }}>
           <View style={[styles.all, filter === 'all' && { borderWidth: 2, borderColor: colors.sel }]}>
             <Text style={{ color: colors.onInk, fontWeight: '700', fontSize: 12 }}>Tümü</Text>
           </View>
         </Pressable>
         {children.map((c) => (
-          <Pressable key={c.id} onPress={() => { if (filter !== c.id) tick(); setFilter(c.id); }} style={{ alignItems: 'center', gap: 4, opacity: filter === 'all' || filter === c.id ? 1 : 0.5 }}>
+          <Pressable accessibilityRole="button" {...stateProps({ selected: filter === c.id })} key={c.id} onPress={() => { if (filter !== c.id) tick(); setFilter(c.id); }} style={{ alignItems: 'center', gap: 4, opacity: filter === 'all' || filter === c.id ? 1 : 0.5 }}>
             <Avatar id={c.avatar} size={48} ring={filter === c.id} />
             <Text style={{ fontSize: 11, color: colors.text, fontWeight: '600' }}>{c.name}</Text>
           </Pressable>
@@ -198,7 +210,7 @@ export default function ReviewScreen({ navigation, route }: any) {
         </View>
       )}
 
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40, gap: 14 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40, gap: 14 }}>
         {rows.length === 0 ? (
           <View style={styles.empty}>
             <Text style={{ color: colors.muted, textAlign: 'center', fontSize: 13 }}>
@@ -242,6 +254,7 @@ export default function ReviewScreen({ navigation, route }: any) {
                       <PopIn style={{ flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 2, alignSelf: 'flex-start' }}>
                         <Ionicons name="checkmark-circle" size={13} color={colors.ok} />
                         <Text style={{ fontSize: 12, color: colors.ok, fontWeight: '700' }}>Onaylandı</Text>
+                        <Text numberOfLines={1} style={{ fontSize: 12, color: colors.muted, flexShrink: 1 }}>· {x.child.name} · {formatTR(x.date)}</Text>
                       </PopIn>
                     ) : (
                       <Text style={{ fontSize: 12, color: colors.muted, marginTop: 2 }}>
@@ -254,11 +267,11 @@ export default function ReviewScreen({ navigation, route }: any) {
                 </Pressable>
                 </FadeTo>
                 {approved ? (
-                  <Pressable onPress={() => undo(x)} disabled={!undoOn} style={[styles.undoBtn, !undoOn && { opacity: 0.4 }]} accessibilityRole="button" accessibilityLabel={`${x.task.title} onayını geri al`} accessibilityState={{ disabled: !undoOn }} hitSlop={6}>
+                  <Pressable needsOffscreenAlphaCompositing onPress={() => undo(x)} disabled={!undoOn} style={[styles.undoBtn, !undoOn && { opacity: 0.4 }]} accessibilityRole="button" accessibilityLabel={`Onayı geri al: ${x.task.title}, ${x.child.name}, ${formatTR(x.date)}`} {...stateProps({ disabled: !undoOn })} hitSlop={6}>
                     <Text style={styles.undoText}>Geri al</Text>
                   </Pressable>
                 ) : (
-                  <Pressable onPress={() => quickApprove(x)} disabled={rowBusy} style={[styles.btn, { backgroundColor: colors.ink }, rowBusy && { opacity: 0.4 }]} accessibilityRole="button" accessibilityLabel="Hızlı onayla" accessibilityState={{ disabled: rowBusy }} hitSlop={6}>
+                  <Pressable needsOffscreenAlphaCompositing onPress={() => quickApprove(x)} disabled={rowBusy} style={[styles.btn, { backgroundColor: colors.ink }, rowBusy && { opacity: 0.4 }]} accessibilityRole="button" accessibilityLabel={`Hızlı onayla: ${x.task.title}, ${x.child.name}, ${formatTR(x.date)}`} {...stateProps({ disabled: rowBusy })} hitSlop={6}>
                     <Ionicons name="checkmark" size={20} color={colors.onInk} />
                   </Pressable>
                 )}
@@ -269,7 +282,7 @@ export default function ReviewScreen({ navigation, route }: any) {
         )}
       </ScrollView>
       {open && <ReviewSheet item={open} onClose={() => setOpen(null)} onDecide={(d, e) => decide(open, d, e)} />}
-      <PushAsk visible={!!ask} childName={ask?.child.name} onDone={() => { const x = ask; setAsk(null); if (x) afterModal(() => setOpen(x)); }} />
+      <PushAsk visible={!!ask} childName={ask?.child.name} onDone={() => { const x = ask; setAsk(null); if (x) afterModal(() => openIfPending(x)); }} />
       <PushAsk visible={!!askAfter} childName={askAfter ?? undefined} onDone={() => setAskAfter(null)} />
       <Dialog
         visible={!!bulk}
@@ -286,7 +299,7 @@ export default function ReviewScreen({ navigation, route }: any) {
         icon="trophy-outline"
         badge="sparkles"
         title="İlk onayın tamam!"
-        text={`${party ?? ''} Moyo Oyun: Pofi Adası'nı açınca onayı kutlamayla görecek; inciler ve Güneş Taşları hesabına geçer.`}
+        text={`${party ?? ''} Leikki Oyun: Pofi Adası'nı açınca onayı kutlamayla görecek; inciler ve Güneş Taşları hesabına geçer.`}
         primary="Harika"
         onPrimary={() => setParty(null)}
       />
@@ -305,7 +318,7 @@ function ReviewSheet({ item, onClose, onDecide }: {
   const [note, setNote] = useState('');
   const [doneAt, setDoneAt] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const today = date === todayISO();
+  const today = date === useToday(); // gece yarısı ekran açıkken de güncellenir
 
   useEffect(() => {
     supabase.from('completions').select('child_done_at').match({ task_id: task.id, child_id: child.id, date }).maybeSingle()
@@ -313,7 +326,7 @@ function ReviewSheet({ item, onClose, onDecide }: {
   }, [task.id, child.id, date]);
 
   const go = async (d: ReviewDecision) => {
-    if (d === 'retry' && !today) {
+    if (d === 'retry' && date !== todayISO()) {
       Alert.alert('Yalnız bugünün adımı', 'Geçmiş günün adımı oyunda kapanmış olur; tekrar denenemez. Onaylayabilir ya da reddedebilirsin.');
       return;
     }
@@ -323,7 +336,7 @@ function ReviewSheet({ item, onClose, onDecide }: {
     setBusy(false);
   };
 
-  const time = doneAt ? new Date(doneAt).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) : null;
+  const time = doneAt ? clock(new Date(doneAt)) : null;
   return (
     <Sheet
       visible
@@ -333,7 +346,7 @@ function ReviewSheet({ item, onClose, onDecide }: {
         <View style={styles.actions}>
           <ActionButton icon="thumbs-down-outline" label="Reddet" color={colors.danger} onPress={() => go('rejected')} disabled={busy} />
           <ActionButton icon="refresh" label="Tekrar dene" color={colors.text} onPress={() => go('retry')} disabled={busy} dim={!today} />
-          <Pressable onPress={() => go('approved')} disabled={busy} style={[styles.approve, busy && { opacity: 0.6 }]} accessibilityRole="button" accessibilityLabel="Onayla">
+          <Pressable needsOffscreenAlphaCompositing onPress={() => go('approved')} disabled={busy} style={[styles.approve, busy && { opacity: 0.6 }]} accessibilityRole="button" accessibilityLabel="Onayla">
             <Ionicons name="thumbs-up" size={20} color={colors.onCta} />
             <Text style={{ color: colors.onCta, fontSize: 15, fontWeight: '700' }}>Onayla</Text>
           </Pressable>
@@ -357,7 +370,7 @@ function ReviewSheet({ item, onClose, onDecide }: {
         <View style={styles.scale} accessibilityRole="adjustable" accessibilityLabel="Motive etme zorluğu" accessibilityValue={{ text: motivation ? `${motivation} / 5` : 'seçilmedi' }}>
           <View style={styles.track} />
           {[1, 2, 3, 4, 5].map((n) => (
-            <Pressable key={n} onPress={() => { if (motivation !== n) tick(); setMotivation(n); }} hitSlop={10} accessibilityLabel={`${n}`}
+            <Pressable accessibilityRole="button" key={n} onPress={() => { if (motivation !== n) tick(); setMotivation(n); }} hitSlop={10} accessibilityLabel={`${n}`}
               style={[styles.dot, motivation != null && n <= motivation && styles.dotOn, motivation === n && styles.dotSel]} />
           ))}
         </View>
@@ -366,7 +379,7 @@ function ReviewSheet({ item, onClose, onDecide }: {
           <Text style={styles.cap}>Çok zor</Text>
         </View>
         {motivation != null && (
-          <Pressable onPress={() => setMotivation(null)} hitSlop={8} style={{ alignSelf: 'flex-end' }}>
+          <Pressable accessibilityRole="button" onPress={() => setMotivation(null)} hitSlop={8} style={{ alignSelf: 'flex-end' }}>
             <Text style={{ fontSize: 12, fontWeight: '600', color: colors.danger }}>Temizle</Text>
           </Pressable>
         )}
@@ -378,14 +391,14 @@ function ReviewSheet({ item, onClose, onDecide }: {
           <Info title="Güneş Taşı" text={`Onaylayınca ${child.name} bu kadar Güneş Taşı kazanır. Varsayılan zorluğa göre: Kolay 1, Orta 2, Zor 3. Özenle yaptıysa artır, eksik kaldıysa azalt (0–${MAX_STONES}). İnci ödülü değişmez.`} />
         </View>
         <View style={styles.stepper}>
-          <Pressable onPress={() => { tick(); setStones((n) => Math.max(0, n - 1)); }} disabled={stones <= 0} style={[styles.step, stones <= 0 && { opacity: 0.35 }]} accessibilityLabel="Azalt">
+          <Pressable accessibilityRole="button" needsOffscreenAlphaCompositing onPress={() => { tick(); setStones((n) => Math.max(0, n - 1)); }} disabled={stones <= 0} style={[styles.step, stones <= 0 && { opacity: 0.35 }]} accessibilityLabel="Azalt">
             <Ionicons name="remove" size={20} color={colors.onInk} />
           </Pressable>
           <View style={styles.stepVal}>
             <View style={styles.stone} />
             <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text }}>{stones}</Text>
           </View>
-          <Pressable onPress={() => { tick(); setStones((n) => Math.min(MAX_STONES, n + 1)); }} disabled={stones >= MAX_STONES} style={[styles.step, stones >= MAX_STONES && { opacity: 0.35 }]} accessibilityLabel="Artır">
+          <Pressable accessibilityRole="button" needsOffscreenAlphaCompositing onPress={() => { tick(); setStones((n) => Math.min(MAX_STONES, n + 1)); }} disabled={stones >= MAX_STONES} style={[styles.step, stones >= MAX_STONES && { opacity: 0.35 }]} accessibilityLabel="Artır">
             <Ionicons name="add" size={20} color={colors.onInk} />
           </Pressable>
         </View>
@@ -397,7 +410,7 @@ function ReviewSheet({ item, onClose, onDecide }: {
           <Text style={[styles.h, { flex: 1 }]}>{child.name} için not</Text>
           <Info title="Not" text="Not, kararla birlikte çocuğun oyununda görünür. Tekrar dene ya da Reddet seçersen ne yapması gerektiğini kısaca yaz." />
         </View>
-        <TextInput
+        <TextInput accessibilityLabel="Çocuğuna not"
           value={note}
           onChangeText={(v) => setNote(v.slice(0, NOTE_MAX))}
           placeholder="Örn. Yatağı da toplarsan tamam"
@@ -415,7 +428,7 @@ function ActionButton({ icon, label, color, onPress, disabled, dim }: {
   icon: keyof typeof Ionicons.glyphMap; label: string; color: string; onPress: () => void; disabled?: boolean; dim?: boolean;
 }) {
   return (
-    <Pressable onPress={onPress} disabled={disabled} style={[styles.action, dim && { opacity: 0.45 }]} accessibilityRole="button" accessibilityLabel={label}>
+    <Pressable needsOffscreenAlphaCompositing onPress={onPress} disabled={disabled} style={[styles.action, dim && { opacity: 0.45 }]} accessibilityRole="button" accessibilityLabel={label}>
       <Ionicons name={icon} size={20} color={color} />
       <Text style={{ fontSize: 12, fontWeight: '700', color }}>{label}</Text>
     </Pressable>
@@ -448,7 +461,6 @@ const styles = StyleSheet.create({
   input: { letterSpacing: 0, backgroundColor: colors.inset, borderRadius: radius.sm, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: colors.text, minHeight: 64, textAlignVertical: 'top' },
   actions: { flexDirection: 'row', gap: 8, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, marginTop: 10 },
   action: { flex: 1, height: 56, borderRadius: radius.pill, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center', gap: 2 },
-  rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
   rowMainIn: { flexDirection: 'row', alignItems: 'center', gap: 12 }, // FadeTo (flex: 1) içinde
   undoBtn: { minWidth: 38, height: 38, paddingHorizontal: 12, borderRadius: 19, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
   undoText: { fontSize: 13, fontWeight: '700', color: colors.text },

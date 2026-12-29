@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { ScrollView } from 'react-native';
+import { ScrollView } from '../components/PageScroll';
 import ChartFrame, { ChartData, READY } from '../components/ChartFrame';
 import pictures from '../chart/pictures';
 import duzenleyici from '../chart/editor';
@@ -56,7 +56,7 @@ export default function RoutineChartScreen(props: any) {
   return (
     <ChartFrame {...props}>
       {(data: ChartData) => (
-        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 48 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: 48 }}>
           <style>{STYLE + PRINT}</style>
           <Editor data={data} />
         </ScrollView>

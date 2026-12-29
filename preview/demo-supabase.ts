@@ -5,7 +5,6 @@
 // gerçek sürümünde kullanılmaz.
 
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { TRAINING_TABLES, seedTraining } from './demo-training';
 import { BEHAVIOR_TABLES, seedBehaviors } from './demo-behaviors';
 
 type Row = Record<string, any>;
@@ -26,8 +25,8 @@ const TABLES = ['profiles', 'families', 'children', 'tasks', 'task_assignments',
   'care_modules', 'care_module_logs', 'clinic_link_history', 'intake_answers',
   'parent_assignments', 'parent_completions', 'parent_stone_ledger', 'gift_items', 'child_gifts',
   'legal_documents', 'legal_acceptances', 'kvkk_requests',
-  'parent_lessons', 'parent_lesson_assignments', 'parent_lesson_progress', 'parent_lesson_practice', 'clinic_sessions',
-  'behavior_none_days', ...TRAINING_TABLES, ...BEHAVIOR_TABLES];
+  'clinic_sessions',
+  'behavior_none_days', ...BEHAVIOR_TABLES];
 
 const uuid = () =>
   'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
@@ -38,22 +37,10 @@ const now = () => new Date().toISOString();
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const day = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
 const ago = (min: number) => new Date(Date.now() - min * 60e3).toISOString();
+// Çocuğa bildirim açık gelir (ortak öneri 20261227100000_child_push_default_on.sql): çocuk eklenince satırı yazılır
+const childPushOn = (c: Row): Row => ({ child_id: c.id, family_id: c.family_id, enabled: true, quiet_from: '20:30:00', quiet_to: '07:00:00',
+  school_quiet: true, reminder_cap: 2, reminders_paused_until: null, updated_by: null, updated_at: now() });
 
-/* ---------- Örnek ebeveyn dersleri (yalnız önizleme; gerçek içerik sonra, ortak akislar.md 22) ---------- */
-const DEMO_LESSONS = [
-  { key: 'fark_et', title: 'Fark et ve söyle', summary: 'İstediğin davranışı görünce adıyla söyle.', minutes: 4, position: 1,
-    try_text: 'Bu hafta günde üç kez, çocuğun istediğin bir şeyi yaptığı anı yakala ve ne yaptığını söyle: "Ayakkabılarını rafa koymuşsun."',
-    body_md: '## Neden işe yarar?\nÇocuklar en çok ilgi gören davranışı tekrar eder. "Aferin" yerine **ne yaptığını** söylemek, hangi davranışı beğendiğini açıkça gösterir.\n\n## Nasıl?\n- Davranışı gördüğün anda söyle, sonraya bırakma.\n- Kısa ve somut ol: "Kardeşine sıra verdin."\n- Abartma; sakin ve içten bir ses yeter.\n\n## Dikkat\nÖvgüyü bir istekle bitirme ("…ama keşke hep böyle yapsan"). Övgü kendi başına kalsın.' },
-  { key: 'kisa_net', title: 'Kısa ve net iste', summary: 'Tek adımlı, yakından ve olumlu cümleyle iste.', minutes: 3, position: 2,
-    try_text: 'Bir isteği çocuğunun yanına gidip göz hizasında, tek cümleyle söyle: "Çantanı kapının yanına koy."',
-    body_md: '## Neden işe yarar?\nUzak, uzun ya da soru biçimindeki istekler ("Odanı toplar mısın artık?") kolayca duyulmaz.\n\n## Nasıl?\n- Yanına git, adını söyle, göz göze gel.\n- **Ne yapmasını** istediğini söyle; ne yapmamasını değil.\n- Bir seferde tek adım.\n- Sonra birkaç saniye bekle.' },
-  { key: 'once_sonra', title: 'Önce–sonra', summary: 'Sevdiği etkinliği yapılacak işin arkasına koy.', minutes: 4, position: 3,
-    try_text: 'Günün zor bir geçişinde dene: "Önce dişlerini fırçala, sonra masal okuyalım."',
-    body_md: '## Neden işe yarar?\nSıra açık olunca pazarlık azalır; çocuk ne olacağını bilir.\n\n## Nasıl?\n- "Sonra"yı gerçekten olacak, küçük bir şey seç.\n- Önce gelen işi kısa tut.\n- İş bitince sözünü hemen tut.' },
-  { key: 'sakin_bekle', title: 'Sakin kal, kısa konuş', summary: 'Zor anda az söz, sakin ses.', minutes: 5, position: 4,
-    try_text: 'Bu hafta zor bir anda konuşmayı tek cümleye indir ve önce kendi nefesini yavaşlat.',
-    body_md: '## Neden işe yarar?\nZor anda uzun açıklama çocuğa ulaşmaz; sakin bir yetişkin ortamı da sakinleştirir.\n\n## Nasıl?\n- Önce dur, bir nefes al.\n- Tek cümle: "Kızgınsın. Yanındayım."\n- Konuşmayı sakinleşince yap.' },
-];
 // Örnek randevular (öneri 20261105100000_sessions.sql; ParentApp yalnız family_* işlevleriyle görür)
 // Rapor Aşama 2 (ortak öneri 20261202110000_report_phase2): ABC davranışına uzmanın tetikleyici / sonuç listesi. Davranış verisi ClinicApp
 // önizlemesiyle ortak (demo-behaviors.ts kopya); alan yoksa burada bir kez eklenir, ClinicApp önizlemesi bilinmeyen alanı yok sayar.
@@ -95,14 +82,6 @@ function seedSessions(x: Db) {
     { ...base, id: 'demo-ses-5', starts_at: at(3, 11), status: 'offered', series: false, offer_expires_at: at(2, 12), kind: 'parent', mode: 'online', room: null, location: null },
   );
 }
-function seedLessons(x: Db) {
-  if (x.lessons_seeded) return;
-  x.lessons_seeded = true;
-  x.parent_lessons = DEMO_LESSONS.map((l) => ({ ...l, domain: 'general', sources: '', status: 'published', updated_at: now() }));
-  const link = (x.clinic_links ?? []).find((l: Row) => l.id === 'demo-link' && l.status === 'active');
-  if (link) x.parent_lesson_assignments.push({ id: 'demo-lesson-asg', clinic_id: link.clinic_id, link_id: link.id, family_id: link.family_id,
-    lesson_key: 'kisa_net', note: 'Sabah hazırlığında deneyelim; haftaya konuşuruz.', status: 'active', assigned_by: link.clinician_id, created_at: ago(1440) });
-}
 
 /* ---------- Örnek aile ---------- */
 
@@ -119,6 +98,7 @@ function seed(): Db {
     { id: 'c-nazli', family_id: F, name: 'Nazlı', avatar: 'flamingo', gender: 'kız', birthday: '2018-04-12', age_band: 'A', user_id: 'demo-child', coins_spent: 15, created_at: ago(9000) },
     { id: 'c-arven', family_id: F, name: 'Arven', avatar: 'keçi', gender: 'erkek', birthday: '2020-09-03', user_id: null, created_at: ago(8000) },
   );
+  db.child_push_settings = db.children.map(childPushOn);
   const task = (id: string, title: string, emoji: string, skill: string, start: number, recurring: boolean, reminder: string | null, review: boolean, kids: [string, string, number][]) => {
     db.tasks.push({
       id, family_id: F, title, emoji, skill, description: '', start_date: day(start), recurring, end_date: null, reminder,
@@ -161,10 +141,10 @@ function seed(): Db {
     ['decor_sandcastle', 3], ['decor_palm', 5]] as [string, number][]).forEach(([item_id, stones], sort) => db.gift_items.push({ item_id, stones, sort }));
   // Yasal metinler (ortak 20261027200000_legal.sql; başlıklar canlıdaki 20261123220000_legal_seed.sql ile aynı; taslaklar). Demo ebeveyn henüz onaylamadı: açılışta onay ekranı görünür.
   ([
-    ['kosullar-parentapp', 'Moyo Ebeveyn Kullanım Koşulları', ['parent'], true],
-    ['aydinlatma-ebeveyn', 'Moyo Ebeveyn Aydınlatma Metni', ['parent'], true],
-    ['kosullar-gameapp', 'Moyo Oyun Kullanım Koşulları', ['child'], true],
-    ['aydinlatma-cocuk', 'Moyo Oyun Aydınlatma Metni (Veli ve Çocuk)', ['child'], true],
+    ['kosullar-parentapp', 'Leikki Ebeveyn Kullanım Koşulları', ['parent'], true],
+    ['aydinlatma-ebeveyn', 'Leikki Ebeveyn Aydınlatma Metni', ['parent'], true],
+    ['kosullar-gameapp', 'Leikki Oyun Kullanım Koşulları', ['child'], true],
+    ['aydinlatma-cocuk', 'Leikki Oyun Aydınlatma Metni (Veli ve Çocuk)', ['child'], true],
     ['gizlilik', 'Gizlilik Politikası', ['parent', 'child', 'web'], false],
     ['alt-isleyenler', 'Hizmet Sağlayıcılar (Alt İşleyenler) Listesi', ['parent', 'web'], false],
     ['kvkk-basvuru', 'KVKK Başvuru Usulü', ['parent', 'child', 'web'], false],
@@ -295,10 +275,8 @@ function seed(): Db {
     // created_at: Ben › İlk adımlar yalnız yeni hesapta (ilk 30 gün) görünür
     parent: { user: { id: U, email: 'demo@parentapp.app', created_at: now() }, access_token: 'demo' },
   };
-  seedLessons(db);
   seedSessions(db);
-  TRAINING_TABLES.concat(BEHAVIOR_TABLES).forEach((t) => { db[t] = db[t] ?? []; });
-  seedTraining(db);
+  BEHAVIOR_TABLES.forEach((t) => { db[t] = db[t] ?? []; });
   seedBehaviors(db);
   seedBehaviorOptions(db);
   return db;
@@ -310,9 +288,7 @@ function load(): Db {
     if (raw) {
       const x = JSON.parse(raw);
       TABLES.forEach((t) => { x[t] = x[t] ?? []; });
-      seedLessons(x);
       seedSessions(x);
-      seedTraining(x);
       seedBehaviors(x);
       seedBehaviorOptions(x);
       // Veriyi ClinicApp önizlemesi kurduysa (eski kopya) örnek ebeveynin ilk kurulumu tamam sayılır; yoksa kurulum ekranı açılır
@@ -358,7 +334,7 @@ function deriveParentNotifications(x: Db): boolean {
         open.data = { ...open.data, behavior_ids: ids, count: ids.length };
       } else {
         x.notifications.push({ id: nextId++, user_id: p.id, app: 'parent', kind: 'target_behavior_added',
-          title: `Uzmanın ${child} için bir hedef davranış ekledi`, body: "Olay olduğunda Moyo'dan bildirebilirsin.",
+          title: `Uzmanın ${child} için bir hedef davranış ekledi`, body: "Olay olduğunda Leikki'den bildirebilirsin.",
           data: { behavior_id: b.id, behavior_ids: [b.id], link_id: b.link_id, count: 1 }, family_id: l.family_id, child_id: l.child_id,
           created_at: now(), read_at: null });
       }
@@ -437,10 +413,13 @@ class Query implements PromiseLike<{ data: any; error: Err; count?: number }> {
   private head = false;
   private conflict?: string[];
   private rng?: [number, number];
+  private sira: [string, boolean][] = [];
+  private en?: number;
 
   constructor(private table: string) {}
 
-  select(cols = '*', opts?: { head?: boolean }) { this.cols = cols; if (opts?.head) this.head = true; return this; }
+  private yazilan: Row[] | null = null; // yazmadan sonra .select(): sunucu gibi etkilenen satırlar döner (sıfır satır = boş dizi)
+  select(cols = '*', opts?: { head?: boolean }) { this.cols = cols; if (this.op !== 'select') this.yazilan = []; if (opts?.head) this.head = true; return this; }
   eq(k: string, v: any) { this.filters.push((r) => r[k] === v); return this; }
   match(m: Row) { Object.entries(m).forEach(([k, v]) => this.eq(k, v)); return this; }
   lt(k: string, v: any) { this.filters.push((r) => r[k] < v); return this; }
@@ -449,14 +428,15 @@ class Query implements PromiseLike<{ data: any; error: Err; count?: number }> {
   is(k: string, v: any) { this.filters.push((r) => (v === null ? r[k] == null : r[k] === v)); return this; }
   gte(k: string, v: any) { this.filters.push((r) => String(r[k] ?? '') >= String(v)); return this; }
   lte(k: string, v: any) { this.filters.push((r) => String(r[k] ?? '') <= String(v)); return this; }
-  limit() { return this; }
+  limit(n: number) { this.en = n; return this; }
   not(k: string, op: string, list: string | null) {
     if (op === 'is') { this.filters.push((r) => r[k] != null); return this; } // .not(k, 'is', null)
     const vals = String(list).replace(/[()]/g, '').split(',');
     this.filters.push((r) => !vals.includes(String(r[k])));
     return this;
   }
-  order() { return this; }
+  // Gerçek sunucudaki gibi sıralar: sıralanmamış okuma önizlemede de belli olsun
+  order(k: string, o?: { ascending?: boolean }) { this.sira.push([k, o?.ascending !== false]); return this; }
   range(from: number, to: number) { this.rng = [from, to]; return this; } // sayfa sayfa okuma (lib/fetchAll)
   maybeSingle() { this.one = true; return this; }
   insert(p: any) { this.op = 'insert'; this.payload = p; return this; }
@@ -473,10 +453,13 @@ class Query implements PromiseLike<{ data: any; error: Err; count?: number }> {
       if (this.table === 'tasks' && this.cols.includes('task_assignments(')) {
         out = out.map((t) => ({ ...t, task_assignments: db.task_assignments.filter((a: Row) => a.task_id === t.id) }));
       }
-      out.sort((a, b) => String(a.created_at ?? '').localeCompare(String(b.created_at ?? '')));
+      const sira = this.sira.length ? this.sira : [['created_at', true] as [string, boolean]];
+      const kiyas = (x: any, y: any) => (typeof x === 'number' && typeof y === 'number' ? x - y : String(x ?? '') < String(y ?? '') ? -1 : String(x ?? '') > String(y ?? '') ? 1 : 0);
+      out.sort((a, b) => { for (const [k, artan] of sira) { const c = kiyas(a[k], b[k]); if (c) return artan ? c : -c; } return 0; });
       if (this.head) return { data: null, error: null, count: out.length };
       const count = out.length;
       if (this.rng) out = out.slice(this.rng[0], this.rng[1] + 1);
+      if (this.en !== undefined) out = out.slice(0, this.en);
       return { data: this.one ? out[0] ?? null : out, error: null, count };
     }
     if ((this.op === 'insert') && ['tasks', 'children', 'rewards', 'messages', 'abc_events'].includes(this.table)) {
@@ -495,20 +478,26 @@ class Query implements PromiseLike<{ data: any; error: Err; count?: number }> {
         if (i >= 0 && this.op === 'upsert') rows[i] = { ...rows[i], ...r };
         else if (i >= 0) return { data: null, error: { message: 'Bu kayıt zaten var.' } };
         else rows.push(r);
+        if (this.table === 'children' && i < 0) (db.child_push_settings ??= []).push(childPushOn(r));
       }
     }
-    if (this.op === 'update') rows.filter(hit).forEach((r) => Object.assign(r, this.payload));
+    if (this.op === 'update') { const l = rows.filter(hit); l.forEach((r) => Object.assign(r, this.payload)); if (this.yazilan) this.yazilan = l; }
     if (this.op === 'delete') {
       const removed = rows.filter(hit);
       db[this.table] = rows.filter((r) => !hit(r));
       cascade(this.table, removed);
     }
     save();
-    return { data: null, error: null };
+    return { data: this.yazilan && (this.one ? this.yazilan[0] ?? null : this.yazilan.map((r) => ({ ...r }))), error: null };
   }
 
   then<A = any, B = never>(ok?: ((v: any) => A | PromiseLike<A>) | null, fail?: ((e: any) => B | PromiseLike<B>) | null) {
-    return new Promise((r) => setTimeout(r, 60)).then(() => this.run()).then(ok, fail);
+    return new Promise((r) => setTimeout(r, 60)).then(async () => {
+      const ad = `${this.table}:${this.op}`;
+      const r: any = await agda(ad, () => this.run());
+      kaydet('tablo', ad, r.error?.message);
+      return r;
+    }).then(ok, fail);
   }
 }
 
@@ -528,7 +517,7 @@ function newFamilyFor(userId: string, name: string) {
 }
 
 const googleSess = (u: any) => ({ access_token: `x.${btoa(JSON.stringify({ amr: [{ method: 'oauth', timestamp: Math.floor(Date.now() / 1000) }] }))}.x`,
-  user: { id: u.id, email: u.email, app_metadata: u.google ? { provider: 'google', providers: ['google'] } : { provider: 'email', providers: ['email', 'google'] }, user_metadata: u.meta ?? {} } });
+  user: { id: u.id, email: u.email, app_metadata: u.google ? (/(appleid|icloud)\.com$/.test(u.email) ? { provider: 'apple', providers: ['apple'] } : { provider: 'google', providers: ['google'] }) : { provider: 'email', providers: ['email', 'google'] }, user_metadata: u.meta ?? {} } });
 
 const auth = {
   async getSession() { sync(); return { data: { session: sess() }, error: null }; },
@@ -575,18 +564,20 @@ const auth = {
   },
   // Google ile giriş (akislar.md 33): önizlemede Google sayfası açılmaz. localStorage 'demo-google': yeni (varsayılan) |
   // uzman | başka e-posta (o adresle kayıtlı hesap varsa ona bağlanır, sunucudaki kural)
-  async signInWithOAuth() {
+  // Telefonda (skipBrowserRedirect) önce adres, sonra dönüşteki kod: oturum exchangeCodeForSession'da açılır (tests/gezi/cihaz)
+  async signInWithOAuth(o?: any): Promise<any> {
+    if (o?.options?.skipBrowserRedirect) return { data: { url: 'https://deneme.invalid/google' }, error: null };
     sync();
-    const pick = (typeof localStorage !== 'undefined' && localStorage.getItem('demo-google')) || 'yeni';
+    const pick = o?.pick ?? ((typeof localStorage !== 'undefined' && localStorage.getItem('demo-google')) || 'yeni');
     const email = pick === 'yeni' ? 'yeni.ebeveyn@gmail.com' : pick === 'uzman' ? 'yeni.uzman@gmail.com' : pick;
     let u = db.users.find((x) => x.email.toLowerCase() === email.toLowerCase());
-    if (!u) { u = { id: uuid(), email, password: '', google: true, meta: { full_name: 'Deniz Yılmaz' } } as any; db.users.push(u as any); }
+    if (!u) { u = { id: uuid(), email, password: '', google: true, meta: o?.adsiz ? {} : { full_name: 'Deniz Yılmaz' } } as any; db.users.push(u as any); }
     if (pick === 'uzman' && !db.clinicians.some((m: Row) => m.id === u!.id)) db.clinicians.push({ id: u!.id, clinic_id: db.clinics[0]?.id, name: 'Uzman', title: '', role: 'owner', created_at: now() });
     setSess(googleSess(u));
     save(); emit('SIGNED_IN');
-    return { data: { url: '' }, error: null };
+    return { data: { url: '', user: { id: u!.id, email } }, error: null };
   },
-  async signInWithIdToken() { return fail('Apple önizlemede yok'); },
+  async signInWithIdToken(o?: any): Promise<any> { return o?.token === 'demo-apple' ? this.signInWithOAuth(localStorage.getItem('demo-apple') === 'adsiz' ? { pick: 'yeni.apple@private.icloud.com', adsiz: true } : { pick: 'yeni.apple@privaterelay.appleid.com' }) : fail('Apple önizlemede yok'); },
   async refreshSession() {
     const u: any = db.users.find((x) => x.id === sess()?.user.id);
     if (u?.google) setSess(googleSess(u));
@@ -616,7 +607,7 @@ const auth = {
   async setSession() { return { data: {}, error: null }; },
   // E-posta bağlantısı (akislar.md 30): önizlemede her anahtar geçerli; açık oturumun kullanıcısı döner
   async verifyOtp() { return { data: { user: sess()?.user ?? null, session: sess() }, error: null }; },
-  async exchangeCodeForSession() { return { data: {}, error: null }; },
+  async exchangeCodeForSession(code?: string): Promise<any> { return code?.startsWith('demo-google') ? this.signInWithOAuth() : { data: {}, error: null }; },
   startAutoRefresh() {},
   stopAutoRefresh() {},
 };
@@ -627,8 +618,8 @@ const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const makeCode = () => Array.from({ length: 6 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
 
 async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Err }> {
-  // Önizleme eski sunucu gibi davranır: bu işlevler yok, uygulama eski yola düşer
-  if (name === 'family_tasks_save' || name === 'parent_stone_balance') return { data: null, error: { message: `Could not find the function public.${name}`, code: 'PGRST202' } as Err };
+  // `demo-eski-sunucu` = 1: bu işlevler yokmuş gibi (uygulama eski yola düşer)
+  if ((name === 'family_tasks_save' || name === 'parent_stone_balance' || (name === 'send_gift' && 'p_gift_id' in args)) && localStorage.getItem('demo-eski-sunucu') === '1') return { data: null, error: { message: `Could not find the function public.${name}`, code: 'PGRST202' } as Err };
   await new Promise((r) => setTimeout(r, 120));
   sync();
   const me = myProfile();
@@ -659,7 +650,7 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
   if (name === 'parent_set_child_push') {
     const fam = me?.family_id;
     if (!db.children.some((c: Row) => c.id === args.p_child && c.family_id === fam)) return { data: null, error: { message: 'Çocuk bulunamadı' } };
-    const from = args.p_quiet_from ?? '20:30', to = args.p_quiet_to ?? '08:00';
+    const from = args.p_quiet_from ?? '20:30', to = args.p_quiet_to ?? '07:00';
     if (from === to) return { data: null, error: { message: 'Sessiz saat aralığı geçersiz' } };
     const rows: Row[] = (db.child_push_settings ??= []);
     const i = rows.findIndex((x) => x.child_id === args.p_child);
@@ -680,7 +671,7 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
     if (until && (until < today || until > max)) return { data: null, error: { message: 'Duraklatma bugünden en çok 90 gün sonrasına kadar olabilir' } };
     const rows: Row[] = (db.child_push_settings ??= []);
     const i = rows.findIndex((x) => x.child_id === args.p_child);
-    const r = { enabled: false, quiet_from: '20:30:00', quiet_to: '08:00:00', school_quiet: true, ...(rows[i] ?? {}),
+    const r = { enabled: false, quiet_from: '20:30:00', quiet_to: '07:00:00', school_quiet: true, ...(rows[i] ?? {}),
       child_id: args.p_child, family_id: fam, reminder_cap: cap, reminders_paused_until: until, updated_by: uid, updated_at: now() };
     if (i >= 0) rows[i] = r; else rows.push(r);
     save();
@@ -715,6 +706,12 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
       localStorage.setItem(KEY, on ? '1' : '0');
     }
     return { data: { on, available: on || flag, version: V, title: 'Kampanya ve yenilikler', body: 'Tanıtım ve kampanya e-postaları. İstediğin an kapatabilirsin.' }, error: null };
+  }
+  // Destek önerileri ayarı (ortak öneri 20261226160000): önizlemede localStorage 'demo-support' = '1' iken görünür
+  if (name === 'support_suggestions' || name === 'support_suggestions_set') {
+    const KEY = `demo-support-off:${sess()?.user.id}`;
+    if (name === 'support_suggestions_set') { if (args.p_on) localStorage.removeItem(KEY); else localStorage.setItem(KEY, '1'); }
+    return { data: { available: localStorage.getItem('demo-support') === '1', on: !localStorage.getItem(KEY), other_off: false }, error: null };
   }
   // Tanışmadaki dokuz sorunun izni (ortak öneri 20261224200000): önizlemede bayrak localStorage 'demo-intake-consent' = '1' iken açık
   if (name === 'intake_consents' || name === 'intake_consent_set') {
@@ -774,7 +771,7 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
           lines: [{ name: title, kind, style: 'solid', values, hollow: [] }], phases: [], medians: false, sessions: [0, 2],
           alt: `${title}, haftalık: ${values.map((v) => v ?? 'kayıt yok').join(', ')}.` },
       ];
-      return { data: { ...row, content: { v: 2, ...head, footer: "Sizin Moyo'da bıraktığınız kayıtların özetidir; tanı ya da değerlendirme değildir.", sections: [
+      return { data: { ...row, content: { v: 2, ...head, footer: "Sizin Leikki'de bıraktığınız kayıtların özetidir; tanı ya da değerlendirme değildir.", sections: [
         { type: 'list', title: 'Kısaca', items: ["Son 4 haftada planlanan rutin adımlarının %70'i tamamlandı.", '4 hedef davranış için kayıt girdiniz.', 'Değişimi görmek için en az 6 haftalık rapor gerekiyor.'] },
         ...beh('Ekranı kapatırken ağlama', 'Sıklık, ABC', 'abc', [4, 4, 3, 1], '4 haftada 12 olay kaydettiniz; son hafta 1.'),
         ...beh('Kardeşine vurma', 'Sıklık', 'frequency', [4, 5, 4, 3], '4 haftada 16 olay kaydettiniz; son hafta 3.'),
@@ -818,8 +815,6 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
       { type: 'text', title: 'Uzmanınızın notu', body: 'Uyarıyı aynı cümleyle sürdürelim. Akşam rutininde banyodan önceki adımı birlikte gözden geçireceğiz.' },
     ] } }, error: null };
   }
-  // Uzmanla paylaşım silinince ailede kalan eğitimler: deneme verisinde yok (bölüm görünmez)
-  if (name === 'family_kept_trainings') return { data: [], error: null };
   if (name === 'create_invite_code') {
     if (!me?.family_id) return { data: null, error: { message: 'Önce giriş yapmalısın' } };
     if (args.p_kind === 'child') db.invite_codes.forEach((i: Row) => { if (i.child_id === args.p_child_id && !i.used_at && i.expires_at > now()) i.expires_at = now(); });
@@ -891,6 +886,9 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
     if (bad) return bad;
     if (inv.family_id === me.family_id) return { data: null, error: { message: 'Zaten bu ailedesin' } };
     const old = me.family_id;
+    // sunucudaki join_family ile aynı: kendi ailesinde kayıt olan tek ebeveyn katılamaz (veri silinmez)
+    if (old && !db.profiles.some((x: Row) => x.family_id === old && x.id !== uid) && [...db.children, ...db.tasks].some((x: Row) => x.family_id === old))
+      return { data: null, error: { message: 'Kendi hesabında kayıtlı çocuk ya da görev var; katılırsan silinir. Önce onları sil ya da başka bir e-postayla katıl.', code: 'P0001' } };
     me.family_id = inv.family_id;
     inv.used_at = now(); inv.used_by = uid;
     if (old && !db.profiles.some((p: Row) => p.family_id === old)) {
@@ -1021,7 +1019,7 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
     const rows = db.clinic_links.filter((l: Row) => l.family_id === me?.family_id && l.status === 'active').map((l: Row) => {
       const m = db.clinicians.find((x: Row) => x.id === l.clinician_id);
       return { link_id: l.id, clinic_id: l.clinic_id, child_id: l.child_id, clinic: db.clinics.find((x: Row) => x.id === l.clinic_id)?.name ?? '', clinician: m?.name ?? '', title: m?.title ?? '', consent_at: l.consent_at,
-        history_shared: db.clinic_link_history.some((h: Row) => h.link_id === l.id), history_available: hasHistory(l), verified_as: m?.id === 'demo-clinician' ? 'Klinik psikolog' : null };
+        history_shared: db.clinic_link_history.some((h: Row) => h.link_id === l.id), history_available: hasHistory(l) };
     });
     return { data: rows, error: null };
   }
@@ -1033,7 +1031,7 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
   const inviteRow = (i: Row) => {
     const m = db.clinicians.find((x: Row) => x.id === i.clinician_id);
     return { code: i.code, clinic_id: i.clinic_id, clinic: db.clinics.find((x: Row) => x.id === i.clinic_id)?.name ?? '', clinician: m?.name ?? '', title: m?.title ?? '',
-      verified_as: null, child_name: i.child_name, child_age_group: i.child_age_group, claimed_at: i.claimed_at,
+      child_name: i.child_name, child_age_group: i.child_age_group, claimed_at: i.claimed_at,
       has_plan: db.care_modules.some((x: Row) => x.invite_code === i.code) };
   };
   if (name === 'parent_setup_complete') {
@@ -1107,26 +1105,6 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
     save();
     return { data: 1, error: null };
   }
-  if (name === 'family_care_plan') {
-    const l = db.clinic_links.find((x: Row) => x.id === args.p_link_id && x.family_id === me?.family_id && x.status === 'active');
-    if (!l) return { data: null, error: null };
-    const week = day(-6);
-    return { data: {
-      goals: db.clinic_goals.filter((g: Row) => g.link_id === l.id && g.shared && !g.archived)
-        .map((g: Row) => ({ id: g.id, title: g.title, description: g.description, target: g.target ?? '', home_support: g.home_support ?? '', status: g.status ?? 'active' })),
-      // Takip planı yeniden tasarımı (proposed/20261102100000_plan_redesign): programın hedefleri ve kabul edilen rutinler
-      modules: db.care_modules.filter((m: Row) => m.link_id === l.id && m.status !== 'planned').map((m: Row) => ({ ...m,
-        goal_ids: m.id === 'm-rutin' ? ['g-sabah'] : [],
-        practiced_week: db.care_module_logs.filter((x: Row) => x.module_id === m.id && x.practiced && x.day >= week).length })),
-      routines: Object.values(db.clinic_task_suggestions.filter((x: Row) => x.link_id === l.id && x.status === 'accepted' && (x.kind ?? 'new') === 'new')
-        .reduce((acc: Record<string, Row>, x: Row) => {
-          const k = x.routine_group ?? x.id;
-          const r = acc[k] ??= { id: k, title: x.routine_title ?? x.title, icon: x.routine_icon ?? x.emoji, single: !x.routine_group, goal_id: x.goal_id ?? null, task_ids: [] };
-          if (x.task_id) r.task_ids.push(x.task_id);
-          return acc;
-        }, {})),
-    }, error: null };
-  }
   if (name === 'family_premium') {
     const fid = args.p_family_id ?? me?.family_id;
     const own = db.family_subscriptions.some((s: Row) => s.family_id === fid && s.plan === 'premium');
@@ -1147,34 +1125,7 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
       limits: { max_tasks: cfg.free_max_tasks, max_children: cfg.free_max_children },
     };
   };
-  // Misafir kartı (ortak proposed/20261028120000_guest_pass.sql)
-  if (name === 'create_guest_pass') {
-    db.guest_passes = db.guest_passes ?? [];
-    const g = db.guest_passes.find((x: Row) => x.family_id === fam?.id && !x.redeemed_at && x.expires_at > now());
-    if (g) return { data: { code: g.code, expires_at: g.expires_at, new: false }, error: null };
-    const row = { code: Array.from({ length: 8 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join(''), family_id: fam?.id,
-      created_by: uid, created_at: now(), expires_at: new Date(Date.now() + 60 * 864e5).toISOString(), redeemed_family: null, redeemed_at: null };
-    db.guest_passes.push(row);
-    save();
-    return { data: { code: row.code, expires_at: row.expires_at, new: true }, error: null };
-  }
-  if (name === 'redeem_guest_pass') {
-    const g = (db.guest_passes ?? []).find((x: Row) => x.code === String(args.p_code ?? '').trim().toUpperCase());
-    const e = !g ? 'not_found' : g.redeemed_at ? 'used' : g.expires_at <= now() ? 'expired' : g.family_id === fam?.id ? 'own'
-      : fam?.trial_days ? 'already' : fam?.trial_started_at && fam.trial_started_at < ago(cfg.trial_days * 1440) ? 'not_new' : null;
-    if (e) return { data: { ok: false, error: e }, error: null };
-    fam.trial_days = cfg.trial_days + 7;
-    fam.trial_started_at = fam.trial_started_at ?? now();
-    Object.assign(g, { redeemed_family: fam.id, redeemed_at: now() });
-    save();
-    return { data: { ok: true, trial_ends_at: new Date(new Date(fam.trial_started_at).getTime() + 14 * 864e5).toISOString() }, error: null };
-  }
-  // Davet özeti (önizlemede örnek: 2 aile başladı, 1'i abone oldu → 1 ay)
-  if (name === 'my_referrals') {
-    return { data: { joined: 2, paid: 1, months: 1, year_left: 11, pending_codes: 0, codes: [], bonus_until: null }, error: null };
-  }
   const premiumErr = (what: string) => ({ data: null, error: { message: `Bu özellik Premium üyelikte: ${what}`, hint: 'premium_required', code: 'P0001' } });
-  if (name === 'family_access') return { data: access(), error: null };
 
   // Mesajlar (20261021150000_messages.sql)
   if (name === 'mark_messages_read') {
@@ -1200,7 +1151,7 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
   if (name === 'legal_documents_for') return { data: legalFor(args.p_app), error: null };
   if (name === 'legal_pending') return { data: legalPend(args.p_app), error: null };
   if (name === 'legal_accept') {
-    if (args.p_app === 'child' && !me) return err('Moyo Oyun koşullarını veli Moyo\'da onaylar');
+    if (args.p_app === 'child' && !me) return err('Leikki Oyun koşullarını veli Leikki\'de onaylar');
     for (const x of args.p_docs ?? []) {
       if (!db.legal_acceptances.some((a: Row) => a.user_id === uid && a.doc_key === x.key && a.version === x.version))
         db.legal_acceptances.push({ user_id: uid, doc_key: x.key, version: x.version, app: args.p_app, accepted_at: now() });
@@ -1220,21 +1171,11 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
   // Ebeveyn görevi işareti ve hediye (ortak 20261027140000_parent_tasks_gifts.sql)
   const pbal = () => Math.max(0, db.parent_stone_ledger.filter((l: Row) => l.user_id === uid).reduce((a: number, l: Row) => a + l.amount, 0));
   // Seans planlama (öneri 20261105100000_sessions.sql; akislar.md 20)
-  if (name.startsWith('family_session') || name === 'family_offer_respond' || name === 'family_booking_slots' || name === 'family_book_slot') {
+  if (name.startsWith('family_session') || name === 'family_offer_respond') {
     const fam = me?.family_id;
     const KIND: Row = { individual: 'Bireysel seans', family: 'Aile görüşmesi', parent: 'Ebeveyn görüşmesi', group: 'Grup seansı', intake: 'İlk görüşme' };
     const visible = (db.clinic_sessions as Row[]).filter((x) => db.clinic_links.some((l: Row) => l.id === x.link_id && l.status === 'active' && l.family_id === fam)
       && (x.status !== 'offered' || x.offer_expires_at > now()));
-    const slotsFor = () => {
-      const out: Row[] = [];
-      for (let d = 2; d <= 9; d++) for (const h of [10, 11, 16]) {
-        const t = new Date(); t.setDate(t.getDate() + d); t.setHours(h, 0, 0, 0);
-        if (t.getDay() === 0 || t.getDay() === 6) continue;
-        const iso2 = t.toISOString();
-        if (!(db.clinic_sessions as Row[]).some((x) => x.starts_at === iso2 && x.status === 'planned')) out.push({ starts_at: iso2, duration_min: 45 });
-      }
-      return out;
-    };
     const find = () => visible.find((x) => x.id === args.p_id);
     // Seans değişikliği (ortak öneri 20261201100000_session_changes.sql, akislar.md 20.1): önizlemede uzman yanıt vermez
     const reqs: Row[] = (db.session_requests ??= []);
@@ -1283,71 +1224,6 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
       const x = find(); if (!x || x.status !== 'offered') return err('offer_not_found');
       x.status = args.p_accept ? 'planned' : 'cancelled'; x.family_response = args.p_accept ? 'ok' : null; x.offer_expires_at = null; save();
       return { data: x.status, error: null };
-    }
-    if (name === 'family_booking_slots') return { data: db.clinic_links.some((l: Row) => l.id === args.p_link_id && l.family_id === fam && l.status === 'active') ? slotsFor() : [], error: null };
-    if (name === 'family_book_slot') {
-      if (!slotsFor().some((x) => x.starts_at === args.p_starts_at)) return err('slot_not_available');
-      if ((db.clinic_sessions as Row[]).filter((x) => x.link_id === args.p_link_id && x.booked_by === 'family' && x.status === 'planned' && x.starts_at > now()).length >= 2) return err('too_many_bookings');
-      const l = db.clinic_links.find((k: Row) => k.id === args.p_link_id);
-      const id = uuid();
-      db.clinic_sessions.push({ id, link_id: l.id, clinic_id: l.clinic_id, clinician_id: l.clinician_id, starts_at: args.p_starts_at, duration_min: 45,
-        kind: 'individual', mode: 'in_person', room: 'Oda 2', location: 'Kadıköy', status: 'planned', family_response: 'ok', family_note: null,
-        booked_by: 'family', offer_expires_at: null, series: false });
-      save(); return { data: id, error: null };
-    }
-  }
-  // Ebeveyn eğitimi (öneri 20261110100000_parent_trainings.sql, akislar.md 23): aile yalnız işlevlerle; taslak görünmez
-  if (name.startsWith('family_training')) {
-    const fam = me?.family_id;
-    if (!fam) return err('Önce ebeveyn olarak giriş yapmalısın');
-    const linkOk = (id: string) => db.clinic_links.some((l: Row) => l.id === id && l.family_id === fam && l.status === 'active');
-    const actor = (tid: string) => { const t = db.parent_trainings.find((x: Row) => x.id === tid);
-      return !!t && t.status === 'active' && linkOk(t.link_id) && (!t.parent_id || t.parent_id === uid); };
-    const trDay = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
-    if (name === 'family_trainings') {
-      const by = (a: Row, b: Row) => (a.position ?? 0) - (b.position ?? 0) || String(a.created_at).localeCompare(String(b.created_at));
-      const list = (db.parent_trainings as Row[]).filter((t) => t.status !== 'draft' && linkOk(t.link_id))
-        .sort((a, b) => String(b.started_at).localeCompare(String(a.started_at))).map((t) => {
-          const l = db.clinic_links.find((k: Row) => k.id === t.link_id);
-          return { id: t.id, link_id: t.link_id, child_id: l.child_id, child_name: db.children.find((c: Row) => c.id === l.child_id)?.name ?? null,
-            title: t.title, status: t.status, started_at: t.started_at, activated_at: t.activated_at ?? null, mastered_at: t.mastered_at ?? null,
-            parent_id: t.parent_id ?? null, parent_name: t.parent_name ?? '', mine: !t.parent_id || t.parent_id === uid,
-            modules: (db.parent_training_modules as Row[]).filter((m) => m.training_id === t.id && !m.archived).sort(by)
-              .map(({ id, item_key, position, completed_at, correct, total, answers }) => ({ id, item_key, position, completed_at, correct, total, answers })),
-            tasks: (db.parent_training_tasks as Row[]).filter((k) => k.training_id === t.id && !k.archived).sort(by)
-              .map(({ id, title, description, measure, position }) => ({ id, title, description, measure, position })),
-            logs: (db.parent_training_logs as Row[]).filter((g) => g.training_id === t.id).sort((a, b) => String(b.day).localeCompare(String(a.day))),
-            todos: (db.parent_training_todos as Row[]).filter((d) => d.training_id === t.id && !d.archived).sort(by)
-              .map(({ id, title, description, done_at, rating, reflection, created_at }) => ({ id, title, description, done_at, rating, reflection, created_at })) };
-        });
-      return { data: list, error: null };
-    }
-    if (name === 'family_training_module_complete') {
-      const m = db.parent_training_modules.find((x: Row) => x.id === args.p_module && !x.archived);
-      if (!m || !actor(m.training_id)) return err('training_not_found');
-      if (!m.completed_at) Object.assign(m, { completed_at: now(), completed_by: uid, answers: args.p_answers ?? null,
-        correct: args.p_total == null ? null : args.p_correct ?? 0, total: args.p_total ?? null });
-      save(); return { data: m.id, error: null };
-    }
-    if (name === 'family_training_log') {
-      const k = db.parent_training_tasks.find((x: Row) => x.id === args.p_task && !x.archived);
-      if (!k || !actor(k.training_id)) return err('training_not_found');
-      if (k.measure === 'frequency' && args.p_count == null) return err('count_required');
-      if (k.measure === 'accuracy' && (args.p_successes == null || args.p_attempts == null)) return err('attempts_required');
-      if (k.measure === 'duration' && args.p_minutes == null) return err('minutes_required');
-      const id = uuid();
-      db.parent_training_logs.push({ id, task_id: k.id, training_id: k.training_id, family_id: fam, day: args.p_day ?? trDay(),
-        count: k.measure === 'frequency' ? args.p_count : null, successes: k.measure === 'accuracy' ? args.p_successes : null,
-        attempts: k.measure === 'accuracy' ? args.p_attempts : null, minutes: k.measure === 'duration' ? args.p_minutes : null,
-        reflection: String(args.p_reflection ?? '').slice(0, 255), created_by: uid, created_at: now() });
-      save(); return { data: id, error: null };
-    }
-    if (name === 'family_training_todo_set') {
-      const d = db.parent_training_todos.find((x: Row) => x.id === args.p_todo && !x.archived);
-      if (!d || !actor(d.training_id)) return err('training_not_found');
-      Object.assign(d, args.p_done ? { done_at: d.done_at ?? now(), done_by: d.done_by ?? uid, rating: args.p_rating ?? null, reflection: String(args.p_reflection ?? '').slice(0, 140) }
-        : { done_at: null, done_by: null, rating: null, reflection: '' });
-      save(); return { data: null, error: null };
     }
   }
   // "Bugün olmadı" (öneri 20261202110000_report_phase2, akislar.md 24 adım 7): bugün ve son 7 gün, geri alınabilir
@@ -1406,69 +1282,30 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
     if (b) db.behavior_none_days = (db.behavior_none_days as Row[]).filter((r) => !(r.behavior_id === b.id && r.day === iso(new Date(at))));
     save(); return { data: id, error: null };
   }
-  // Ebeveyn dersleri (öneri 20261105200000_parent_lessons.sql): hafta Pzt–Paz, uygulanan gün başına 1 taş, haftada en çok 3
-  if (name.startsWith('parent_lesson_') || name === 'family_lessons') {
-    const today = iso(new Date());
-    const wsOf = (d: string) => { const x = new Date(`${d}T12:00:00`); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return iso(x); };
-    const ws = wsOf(today);
-    const fam = me?.family_id;
-    if (!fam) return err('Önce ebeveyn olarak giriş yapmalısın');
-    const prog = db.parent_lesson_progress as Row[], prac = db.parent_lesson_practice as Row[];
-    const weekStones = (w: string) => (db.parent_stone_ledger as Row[]).filter((l) => l.user_id === uid && (l.reason === 'lesson' || l.reason === 'lesson_undo') && l.ref.split('|')[1] === w).reduce((a, l) => a + l.amount, 0);
-    const resync = (w: string) => {
-      const end = iso(new Date(new Date(`${w}T12:00:00`).getTime() + 6 * 864e5));
-      const want = Math.min(3, new Set(prac.filter((x) => x.user_id === uid && x.day >= w && x.day <= end).map((x) => x.day)).size);
-      const have = weekStones(w);
-      if (want !== have) db.parent_stone_ledger.push({ id: db.parent_stone_ledger.reduce((m: number, l: Row) => Math.max(m, l.id), 0) + 1, family_id: fam, user_id: uid,
-        amount: want - have, reason: want > have ? 'lesson' : 'lesson_undo', ref: `lesson|${w}|${Date.now()}`, created_at: now() });
-      return want;
-    };
-    const activeAsg = () => (db.parent_lesson_assignments as Row[]).filter((a) => a.family_id === fam && a.status === 'active'
-      && db.clinic_links.some((k: Row) => k.id === a.link_id && k.status === 'active'));
-    const view = () => ({
-      today, week_start: ws,
-      catalog: (db.parent_lessons as Row[]).filter((l) => l.status !== 'draft').sort((a, b) => a.position - b.position)
-        .map(({ key, title, summary, minutes, try_text, domain, status }) => ({ key, title, summary, minutes, try_text, domain, status })),
-      assigned: activeAsg().map((a) => ({ id: a.id, lesson_key: a.lesson_key, link_id: a.link_id, note: a.note, created_at: a.created_at })),
-      mine: prog.filter((p) => p.user_id === uid).sort((a, b) => (a.started_at < b.started_at ? 1 : -1)).map((p) => ({ ...p,
-        days: prac.filter((x) => x.user_id === uid && x.lesson_key === p.lesson_key).length,
-        week_days: prac.filter((x) => x.user_id === uid && x.lesson_key === p.lesson_key && x.day >= ws).map((x) => x.day).sort() })),
-      week_practiced: new Set(prac.filter((x) => x.user_id === uid && x.day >= ws).map((x) => x.day)).size,
-      week_stones: weekStones(ws), week_cap: 3, balance: pbal(),
-    });
-    const k = args.p_key;
-    const p = prog.find((x) => x.user_id === uid && x.lesson_key === k);
-    const fail = (m: string, hint: string) => ({ data: null, error: { message: m, hint } });
-    if (name === 'family_lessons') return { data: view(), error: null };
-    if (name === 'parent_lesson_start') {
-      if (!db.parent_lessons.some((l: Row) => l.key === k && l.status === 'published')) return fail('Ders bulunamadı', 'lesson_not_found');
-      prog.filter((x) => x.user_id === uid && x.status === 'current' && x.lesson_key !== k).forEach((x) => {
-        const used = prac.some((y) => y.user_id === uid && y.lesson_key === x.lesson_key);
-        x.status = used ? 'learned' : 'paused'; if (used) x.learned_at = x.learned_at ?? now();
-      });
-      const asg = activeAsg().find((a) => a.lesson_key === k)?.id ?? null;
-      if (p) { if (p.status !== 'current') p.started_at = now(); p.status = 'current'; p.assignment_id = p.assignment_id ?? asg; }
-      else prog.push({ user_id: uid, lesson_key: k, family_id: fam, assignment_id: asg, status: 'current', started_at: now(), opened_at: null, learned_at: null });
-      save(); return { data: view(), error: null };
+  if (name === 'parent_stone_balance') return { data: me ? pbal() : null, error: null };
+  // Görev + atamalar tek işlemde (ortak 20261222210000_conflict_guards.sql ile aynı kural)
+  if (name === 'family_tasks_save') {
+    const items = args.p_items as Row[];
+    if (!Array.isArray(items) || !items.length || items.length > 50) return err('Görev listesi geçersiz');
+    if (items.some((x) => (x.children ?? []).some((c: Row) => !db.children.some((k: Row) => k.id === c.child_id && k.family_id === me.family_id)))) return err('Çocuk bulunamadı');
+    for (const x of items) {
+      const t = db.tasks.find((r: Row) => r.id === x.id && r.family_id === me.family_id);
+      if (t) Object.assign(t, x.task);
+      else {
+        db.tasks.push({ id: x.id, family_id: me.family_id, created_by: uid, emoji: '⭐', skill: '', description: '', recurring: false, repeat_kind: 'daily', repeat_days: [],
+          requires_review: true, sort_order: Date.now() / 1000, reminder: null, day_part: null, end_date: null, ...x.task, created_at: now() });
+      }
+      if (x.children) {
+        db.task_assignments = db.task_assignments.filter((r: Row) => r.task_id !== x.id);
+        x.children.forEach((c: Row) => db.task_assignments.push({ task_id: x.id, family_id: me.family_id, coins: 0, ...c }));
+      }
+      if (x.parents) {
+        db.parent_assignments = db.parent_assignments.filter((r: Row) => r.task_id !== x.id);
+        x.parents.forEach((c: Row) => db.parent_assignments.push({ task_id: x.id, family_id: me.family_id, ...c }));
+      }
     }
-    if (name === 'parent_lesson_open') { if (p && !p.opened_at) { p.opened_at = now(); save(); } return { data: null, error: null }; }
-    if (name === 'parent_lesson_finish') {
-      if (!p) return fail('Bu derse başlamadın', 'lesson_not_started');
-      p.status = 'learned'; p.learned_at = p.learned_at ?? now(); save(); return { data: view(), error: null };
-    }
-    if (name === 'parent_lesson_practice') {
-      if (!p) return fail('Önce bu derse başla', 'lesson_not_started');
-      const d = args.p_day ?? today;
-      if (d > today || d < day(-6)) return fail('Yalnız son bir haftanın günü işaretlenebilir', 'date_range');
-      const w = wsOf(d), before = weekStones(w);
-      const i = prac.findIndex((x) => x.user_id === uid && x.lesson_key === k && x.day === d);
-      if (args.p_done !== false && i < 0) prac.push({ user_id: uid, lesson_key: k, family_id: fam, day: d, created_at: now() });
-      if (args.p_done === false && i >= 0) prac.splice(i, 1);
-      const after = resync(w); save();
-      return { data: { ok: true, day: d, week_start: w, week_days: prac.filter((x) => x.user_id === uid && x.lesson_key === k && wsOf(x.day) === w).map((x) => x.day).sort(),
-        week_practiced: new Set(prac.filter((x) => x.user_id === uid && wsOf(x.day) === w).map((x) => x.day)).size,
-        week_stones: after, week_cap: 3, stone_given: after - before, balance: pbal() }, error: null };
-    }
+    save();
+    return { data: items.length, error: null };
   }
   if (name === 'parent_task_done') {
     const a = db.parent_assignments.find((x: Row) => x.task_id === args.p_task_id && x.user_id === uid);
@@ -1489,10 +1326,13 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
   }
   if (name === 'send_gift') {
     if (!myChild(args.p_child_id)) return err('Yetki yok');
+    const eskiHediye = args.p_gift_id && (db.child_gifts ?? []).find((x: Row) => x.id === args.p_gift_id);
+    if (eskiHediye) return eskiHediye.child_id === args.p_child_id && eskiHediye.item_id === args.p_item_id ? { data: { ok: true, balance: pbal(), gift_id: eskiHediye.id, error: null }, error: null } : err('Hediye kimliği geçersiz');
     const g = db.gift_items.find((x: Row) => x.item_id === args.p_item_id);
     if (!g) return { data: { ok: false, balance: pbal(), gift_id: null, error: 'unknown_item' }, error: null };
+    if (args.p_expected_stones != null && args.p_expected_stones !== g.stones) return { data: { ok: false, balance: pbal(), gift_id: null, error: 'price_changed', price: g.stones }, error: null };
     if (pbal() < g.stones) return { data: { ok: false, balance: pbal(), gift_id: null, error: 'not_enough_stones' }, error: null };
-    const id = uuid();
+    const id = args.p_gift_id ?? uuid();
     db.child_gifts.push({ id, family_id: me.family_id, child_id: args.p_child_id, item_id: g.item_id, from_user: uid, from_name: me.nickname, note: args.p_note ?? null, stones: g.stones, created_at: now(), claimed_at: null });
     db.parent_stone_ledger.push({ id: db.parent_stone_ledger.reduce((m: number, l: Row) => Math.max(m, l.id), 0) + 1, family_id: me.family_id, user_id: uid, amount: -g.stones, reason: 'gift', ref: id, item_id: g.item_id, child_id: args.p_child_id, created_at: now() });
     save();
@@ -1619,13 +1459,35 @@ const channel = () => {
   return c;
 };
 
+// Otomatik deneme (tests/gezi): sayfada __cagrilar dizisi varsa her sunucu işlemi oraya yazılır; __kes doğruysa işlemler
+// bağlantı kopmuş gibi hata döner, __cevap[ad] varsa o yanıt verilir (yalnız önizleme; uygulamanın kendisinde yok).
+const NET: Err = { message: 'TypeError: Failed to fetch' } as Err;
+// __kes listesinde "ad": istek hiç gitmez; "~ad": sunucu yapar ama yanıt kaybolur; "ad@2500": yanıt 2,5 sn gecikir
+const agda = async <R,>(ad: string, is: () => R | Promise<R>): Promise<R | { data: null; error: Err }> => {
+  const k = (globalThis as any).__kes, l: string[] = Array.isArray(k) ? k : [];
+  if (k === true || l.includes(ad)) return { data: null, error: NET };
+  const r = await is();
+  const ms = Number(l.find((x) => x.startsWith(ad + '@'))?.split('@')[1]) || 0;
+  if (ms) await new Promise((ok) => setTimeout(ok, ms));
+  return l.includes('~' + ad) ? { data: null, error: NET } : r;
+};
+function kaydet(tur: string, ad: string, hata?: string | null) {
+  const k = (globalThis as any).__cagrilar;
+  if (Array.isArray(k)) k.push({ tur, ad, hata: hata ?? null });
+}
+
 export const isSupabaseConfigured = true;
 export const MAIL_BUCKET = 'mail';
 // Uygulama kodu gerçek istemcinin tipleriyle derlensin diye SupabaseClient olarak sunulur
 export const supabase = {
   auth,
   from: (t: string) => new Query(t),
-  rpc,
+  rpc: async (name: string, args?: Row) => {
+    const hazir = (globalThis as any).__cevap?.[name]; // denemenin verdiği hazır yanıt
+    const r: any = await agda(name, () => (hazir ? { data: hazir, error: null } : rpc(name, args)));
+    kaydet('rpc', name, r.error?.message);
+    return r;
+  },
   storage,
   channel,
   removeChannel(c: any) { c?.off?.(); },

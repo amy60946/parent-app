@@ -1,10 +1,16 @@
 /* Resimli rutin çizelgesi (22 Aralık 2026). Resimler resimler.js'ten.
    Her şey tarayıcıda: yazılan ad ve adımlar sunucuya gönderilmez, cihaza kaydedilmez, sayfa kapanınca silinir.
    Önizleme, yazdırma ve PDF aynı tuvalden (canvas) çıkar; görülen kâğıt basılan kâğıttır. */
-/* AYAR yalnız Moyo web uygulamasında dolu gelir (tools/sync-chart-editor.mjs bu dosyayı oraya kopyalar); tanıtım sayfasında boştur. */
+/* AYAR yalnız Leikki web uygulamasında dolu gelir (tools/sync-chart-editor.mjs bu dosyayı oraya kopyalar); tanıtım sayfasında boştur. */
 (function (AYAR) {
   'use strict';
   var R = AYAR.resim || window.MOYO_RESIM, INK = '#171717', GRI = '#5C5C5C', W = '#FFFFFF';
+  /* Resim dosyası inmediyse sayfa sessizce boş kalmaz: boş tablo önerilir */
+  if (!R) {
+    var uyari = document.getElementById('r-cikis-durum');
+    if (uyari) uyari.innerHTML = 'Düzenleyici açılamadı. Sayfayı yenileyin ya da <a href="/c/indir/rutin-tablosu.pdf" download>boş rutin tablosunu (PDF)</a> indirin.';
+    return;
+  }
   /* rutin: [başlık, başlangıç adımları, bu rutine uyan öteki hazır adımlar] */
   var RUTIN = AYAR.rutin || {
     'okul-sabahi': ['Okul sabahı', ['yuz', 'giyin', 'kahvalti', 'dis', 'canta'], ['uyan', 'tuvalet', 'sac', 'yatak', 'ayakkabi', 'mont', 'servis', 'okul']],
@@ -12,7 +18,7 @@
     'evde': ['Evde', ['yatak', 'oyuncak', 'sepet', 'cicek', 'sofra'], ['supurge', 'cop', 'kopek', 'yemek', 'ekran', 'resim', 'blok', 'saril']],
     'uyku-zamani': ['Uyku zamanı', ['oyuncak', 'pijama', 'dis', 'kitap', 'isik'], ['ekran', 'banyo', 'tuvalet', 'su', 'canta', 'saril', 'uyu', 'muzik']]
   };
-  var EN_COK = 8, GUN = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
+  var YENILE = 'Sayfayı yenileyip yeniden deneyin.', EN_COK = 8, GUN = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
   function adimdan(k) { return { r: k, ad: R[k].ad, ilk: k }; }
   function ilk(k) { return RUTIN[k][1].map(function (d) { return typeof d === 'string' ? adimdan(d) : Object.assign({}, d); }); }
   var veri = AYAR.veri || {}, sakla = AYAR.secim || {}, secili = AYAR.rutin ? (RUTIN[sakla.secili] ? sakla.secili : Object.keys(RUTIN)[0]) : 'okul-sabahi', bicim = sakla.bicim || 'pano', cocuk = sakla.cocuk || '', geri = null, bekleyen = 0, hepsi = false, acik = -1;
@@ -78,7 +84,7 @@
     if (a.length < EN_COK) {
       var son = document.createElement('li'); son.className = 'r-yeni';
       var b = dugme('', '', function () { if (ekle({ r: 'yildiz', ad: '', ilk: 'yildiz' })) { bildir('Adımı yazın; resmi kendiliğinden gelir.'); odak(veri[secili].length - 1, 'textarea'); } });
-      b.innerHTML = '<b aria-hidden="true">+</b>Kendi adımınız'; son.append(b); tahta.append(son);
+      b.innerHTML = '<b aria-hidden="true">+</b>Kendi adımınızı ekleyin'; son.append(b); tahta.append(son);
     }
     $('r-sayi').textContent = a.length + ' / ' + EN_COK;
     hazirCiz(); kagitCiz();
@@ -229,7 +235,7 @@
     else yazi(x, baslik, KENAR, 112, EN - 2 * KENAR, 60, 1, 'left');
     if (LOGO) { x.save(); x.translate(KENAR, 1356); x.scale(.027, .027); x.fillStyle = INK; x.fill(new Path2D(LOGO)); x.restore(); }
     x.fillStyle = GRI; x.font = '600 18px ' + FONT; x.textBaseline = 'alphabetic'; x.textAlign = 'right';
-    x.fillText((AYAR.rutin ? 'moyoapp.com.tr' : 'moyoapp.com.tr/rutin-kartlari') + (toplam > 1 ? '   ' + no + ' / ' + toplam : ''), EN - KENAR, 1356);
+    x.fillText((AYAR.rutin ? 'leikki.com.tr' : 'leikki.com.tr/rutin-kartlari') + (toplam > 1 ? '   ' + no + ' / ' + toplam : ''), EN - KENAR, 1356);
     kagitlar.append(t); return x;
   }
   var UST = 200, ALT = 1310;
@@ -276,10 +282,12 @@
     kagitlar.classList.toggle('iki', kagitlar.children.length > 1);
     kagitlar.setAttribute('aria-label', 'Baskı önizlemesi, ' + { pano: 'pano', hafta: 'haftalık', kesme: 'kesme kartları' }[bicim] + ', ' + kagitlar.children.length + ' sayfa. ' + RUTIN[secili][0] + ': ' + a.map(function (d, i) { return (i + 1) + '. ' + (d.ad.trim() || R[d.r].ad); }).join(', '));
   }
-  function kagitCiz() { if (!bekleyen) bekleyen = requestAnimationFrame(function () { bekleyen = 0; kagitHemen(); }); }
+  function kagitCiz() { if (!bekleyen) bekleyen = requestAnimationFrame(function () { bekleyen = 0; try { kagitHemen(); } catch (e) { $('r-cikis-durum').textContent = 'Önizleme çizilemedi. ' + YENILE; } }); }
+  /* çizilemeyen kâğıt boş çıktı vermesin: çıktıdan önce yeniden çizilir, yine olmazsa hata yazısı görünür */
+  function hazirla() { if (bekleyen || !kagitlar.children.length) kagitHemen(); }
 
   /* ---------- yazdır ve PDF ---------- */
-  $('r-yazdir').addEventListener('click', function () { if (AYAR.cikar) { cikar('yazdir'); return; } try { if (bekleyen) kagitHemen(); } catch (e) { $('r-cikis-durum').textContent = 'Çizelge hazırlanamadı. Sayfayı yenileyip yeniden deneyin.'; return; } window.print(); });
+  $('r-yazdir').addEventListener('click', function () { if (AYAR.cikar) { cikar('yazdir'); return; } try { hazirla(); } catch (e) { $('r-cikis-durum').textContent = 'Çizelge hazırlanamadı. ' + YENILE; return; } window.print(); });
   function pdf() {
     var parca = [], yer = 0, adres = [], n = kagitlar.children.length;
     function ekle(p) { if (typeof p === 'string') { var u = new Uint8Array(p.length); for (var i = 0; i < p.length; i++) u[i] = p.charCodeAt(i) & 255; p = u; } parca.push(p); yer += p.length; }
@@ -301,13 +309,13 @@
     return new Blob(parca, { type: 'application/pdf' });
   }
   /* telefon uygulaması: PDF'i uygulama yazdırır ya da paylaşır */
-  function cikar(is) { try { if (bekleyen) kagitHemen(); AYAR.cikar(is, pdf()); } catch (e) { $('r-cikis-durum').textContent = 'Çizelge hazırlanamadı. Ekranı kapatıp yeniden deneyin.'; } }
+  function cikar(is) { try { hazirla(); AYAR.cikar(is, pdf()); } catch (e) { $('r-cikis-durum').textContent = 'Çizelge hazırlanamadı. Ekranı kapatıp yeniden deneyin.'; } }
   $('r-indir').addEventListener('click', function () {
     if (AYAR.cikar) { cikar('paylas'); return; }
     try {
-      if (bekleyen) kagitHemen();
+      hazirla();
       var u = URL.createObjectURL(pdf()), a = document.createElement('a');
-      a.href = u; a.download = 'moyo-' + secili + '.pdf';   /* çocuğun adı dosya adına yazılmaz */
+      a.href = u; a.download = 'leikki-' + secili + '.pdf';   /* çocuğun adı dosya adına yazılmaz */
       document.body.append(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000);
       $('r-cikis-durum').textContent = 'PDF hazırlandı. İnmediyse “Yazdır” düğmesini kullanın.';
     } catch (e) { $('r-cikis-durum').textContent = 'PDF hazırlanamadı. “Yazdır” düğmesiyle de PDF olarak kaydedebilirsiniz.'; }

@@ -1,6 +1,8 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { fetchAll } from './lib/fetchAll';
 import { Alert, AppState } from 'react-native';
 import { supabase } from './lib/supabase';
+import { createWriteGate, type WriteGate } from './lib/writeGate';
 import { useStore } from './store';
 import { Difficulty } from './theme';
 import { track } from './lib/track';
@@ -43,15 +45,27 @@ export function ParentTasksProvider({ children }: { children: React.ReactNode })
   const [ledger, setLedger] = useState<StoneRow[]>([]);
   const [myBalance, setMyBalance] = useState<number | null>(null); // sunucudan (parent_stone_balance); yoksa defterden
 
+  const familyRef = useRef(familyId);
+  familyRef.current = familyId;
+
+  // Okuma, sürerken yapılan bir işaretin ya da atamanın üstüne eski hâli yazmaz (lib/writeGate.ts, testli)
+  const gateRef = useRef<WriteGate>(undefined);
+  const loadRef = useRef<(f: string) => void>(undefined);
+  gateRef.current ??= createWriteGate(() => { if (familyRef.current) loadRef.current?.(familyRef.current); });
+  const gate = gateRef.current;
   const load = useCallback(async (f: string) => {
+    const mine = gate.begin();
     const [pr, pa, pc, pl, pb] = await Promise.all([
       supabase.from('profiles').select('id, nickname, name, avatar').eq('family_id', f),
       supabase.from('parent_assignments').select('task_id, user_id, difficulty').eq('family_id', f),
-      supabase.from('parent_completions').select('task_id, user_id, date').eq('family_id', f),
+      // Tek istek 1000 satırda kesilir: bugünün işareti düşmesin diye sayfa sayfa (fetchAll.ts)
+      fetchAll<any>((from, to) => supabase.from('parent_completions').select('task_id, user_id, date').eq('family_id', f)
+        .order('date', { ascending: false }).order('task_id').order('user_id').range(from, to)),
       supabase.from('parent_stone_ledger').select('id, user_id, amount, reason, ref, item_id, child_id, created_at')
         .eq('family_id', f).order('created_at', { ascending: false }).limit(500),
       supabase.rpc('parent_stone_balance'),
     ]);
+    if (familyRef.current !== f || !gate.accept(mine)) return; // bu arada aile / hesap ya da veri değişti
     // Bakiye bütün defterden sunucuda hesaplanır (liste son 500 hareketle sınırlı). İşlev yoksa (PGRST202) eskisi gibi
     // listeden; geçici hatada son doğru değer kalır.
     if (!pb.error && typeof pb.data === 'number') setMyBalance(pb.data);
@@ -67,14 +81,16 @@ export function ParentTasksProvider({ children }: { children: React.ReactNode })
     setAssigns(a);
     const d: Record<string, true> = {};
     ((pc.data ?? []) as any[]).forEach((r) => { d[doneKey(r.task_id, r.user_id, r.date)] = true; });
-    setDone(d);
-    setLedger(((pl.data ?? []) as any[]).map((r) => ({ id: r.id, userId: r.user_id, amount: r.amount, reason: r.reason, ref: r.ref,
+    if (!pc.error) setDone(d); // okunamadıysa eldeki işaretler durur
+    if (!pl.error) setLedger(((pl.data ?? []) as any[]).map((r) => ({ id: r.id, userId: r.user_id, amount: r.amount, reason: r.reason, ref: r.ref,
       itemId: r.item_id ?? undefined, childId: r.child_id ?? undefined, createdAt: r.created_at }))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
     setReady(true);
-  }, [me]);
+  }, [me, gate]);
+  loadRef.current = load;
 
   useEffect(() => {
+    gate.reset();
     setReady(null); setMembers([]); setAssigns({}); setDone({}); setLedger([]); setMyBalance(null);
     if (!familyId) return;
     const f = familyId;
@@ -90,7 +106,7 @@ export function ParentTasksProvider({ children }: { children: React.ReactNode })
       .subscribe();
     const sub = AppState.addEventListener('change', (s) => { if (s === 'active') later(); });
     return () => { clearTimeout(t); supabase.removeChannel(ch); sub.remove(); };
-  }, [familyId, load]);
+  }, [familyId, load, gate]);
 
   const balance = useCallback((userId: string) =>
     (userId === me && myBalance != null ? Math.max(0, myBalance)
@@ -104,32 +120,37 @@ export function ParentTasksProvider({ children }: { children: React.ReactNode })
     const keep = list.map((x) => x.userId);
     let del = supabase.from('parent_assignments').delete().eq('task_id', taskId);
     if (keep.length) del = del.not('user_id', 'in', `(${keep.join(',')})`);
-    const d = prev.some((x) => !keep.includes(x.userId)) ? await del : { error: null };
-    const u = !d.error && list.length
-      ? await supabase.from('parent_assignments').upsert(list.map((x) => ({ task_id: taskId, user_id: x.userId, family_id: familyId, difficulty: x.difficulty })))
-      : { error: d.error };
+    const u = await gate.write(async () => {
+      const d = prev.some((x) => !keep.includes(x.userId)) ? await del : { error: null };
+      return !d.error && list.length
+        ? await supabase.from('parent_assignments').upsert(list.map((x) => ({ task_id: taskId, user_id: x.userId, family_id: familyId, difficulty: x.difficulty })))
+        : { error: d.error };
+    });
     if (u.error) {
       setAssigns((p) => ({ ...p, [taskId]: prev }));
       Alert.alert('Ebeveyn ataması kaydedilemedi', errorText(u.error));
       return false;
     }
     return true;
-  }, [familyId, ready, assigns]);
+  }, [familyId, ready, assigns, gate]);
 
-  const applyAssigns = useCallback((taskId: string, list: ParentAssign[]) => setAssigns((p) => ({ ...p, [taskId]: list })), []);
+  const applyAssigns = useCallback((taskId: string, list: ParentAssign[]) => {
+    gate.write(async () => {}); // yazmadan önce yola çıkmış okuma bu listeyi geri almasın
+    setAssigns((p) => ({ ...p, [taskId]: list }));
+  }, [gate]);
 
   const markDone = useCallback(async (taskId: string, date: string, on: boolean) => {
     if (!me) return;
     track('task.parent_done', { on });
     const k = doneKey(taskId, me, date);
     setDone((p) => { const n = { ...p }; if (on) n[k] = true; else delete n[k]; return n; });
-    const { error } = await supabase.rpc('parent_task_done', { p_task_id: taskId, p_date: date, p_done: on });
+    const { error } = await gate.write(() => supabase.rpc('parent_task_done', { p_task_id: taskId, p_date: date, p_done: on }));
     if (error) {
       setDone((p) => { const n = { ...p }; if (on) delete n[k]; else n[k] = true; return n; });
       Alert.alert('Kaydedilemedi', errorText(error));
     }
     if (familyId) load(familyId);
-  }, [me, familyId, load]);
+  }, [me, familyId, load, gate]);
 
   const reload = useCallback(() => { if (familyId) load(familyId); }, [familyId, load]);
   const value = useMemo(() => ({ ready, me, members, assigns, done, ledger, balance, saveAssigns, applyAssigns, markDone, reload }),

@@ -1,9 +1,11 @@
 import React, { useRef, useState } from 'react';
-import { Modal, Pressable, Text, View, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { Pressable, Text, View, StyleSheet, useWindowDimensions } from 'react-native';
+import { ScrollView } from './PageScroll';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, shadow } from '../theme';
 import { useModalOpen } from '../lib/modal';
 import { BottomFade } from './Glass';
+import { Modal } from './KeyboardSpace';
 
 // "i" düğmesi: uzun açıklama ekranda yazılmaz, ilgili başlığın/eylemin yanındaki i'ye dokununca açılır.
 // Ekranda yalnız çok önemli bilgi kısa cümleyle kalır; ayrıntısı burada.
@@ -27,14 +29,16 @@ export default function Info({ title, text, children, label, trigger, size = 18,
     <>
       {trigger ? trigger(() => setOpen(true)) : link}
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Pressable style={styles.backdrop} onPress={() => setOpen(false)} accessibilityLabel="Kapat">
-          <Pressable style={styles.card} onPress={() => {}}>
+        {/* Arka plan kartın kardeşi: içine alınırsa ekran okuyucu bütün pencereyi tek düğme sayar */}
+        <View style={styles.backdrop}>
+          <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={() => setOpen(false)} accessibilityLabel="Kapat" />
+          <View style={styles.card} accessibilityViewIsModal>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Ionicons name="information-circle" size={22} color={colors.ink} />
               <Text style={styles.title} accessibilityRole="header">{title}</Text>
             </View>
             <View>
-              <ScrollView style={{ maxHeight: Math.max(240, height - 230) }} contentContainerStyle={{ gap: 8, paddingRight: 10 }} scrollEventThrottle={32}
+              <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: Math.max(240, height - 230) }} contentContainerStyle={{ gap: 8, paddingRight: 10 }} scrollEventThrottle={32}
                 onLayout={(e) => measure({ view: e.nativeEvent.layout.height, y: 0 })} onContentSizeChange={(_, h) => measure({ content: h })}
                 onScroll={(e) => measure({ y: e.nativeEvent.contentOffset.y })}>
                 {!!text && <Text style={styles.text}>{text}</Text>}
@@ -45,8 +49,8 @@ export default function Info({ title, text, children, label, trigger, size = 18,
             <Pressable onPress={() => setOpen(false)} style={styles.ok} accessibilityRole="button">
               <Text style={{ color: colors.onInk, fontSize: 15, fontWeight: '700' }}>Tamam</Text>
             </Pressable>
-          </Pressable>
-        </Pressable>
+          </View>
+        </View>
       </Modal>
     </>
   );

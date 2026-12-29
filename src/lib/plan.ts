@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { supabase } from './supabase';
+import { useAuth } from './auth';
+import { staleCached, useCached } from './cached';
 import { Routine, routinesForAge, themeOf } from '../data/routines';
 import { TemplateAge } from '../data/templates';
 import { suggestAgeBand } from '../data/ageBands';
@@ -22,11 +24,12 @@ const CHILD_GOAL_ROUTINES: Record<string, string[]> = {
 const KEYS = ['main_goal', 'other_goals', 'child_goals', 'child_routine'];
 
 type Row = { question_key: string; answer: string[] };
-let cache: Promise<Row[]> | null = null;
-const load = () => (cache ??= Promise.resolve(supabase.from('intake_answers').select('question_key, answer').in('question_key', KEYS))
-  .then(({ data, error }) => (error ? [] : ((data ?? []) as Row[])))
-  .catch(() => [] as Row[]));
-export const resetPlan = () => { cache = null; }; // kurulum bitince yeniden okunur
+const loadRows = async (): Promise<Row[]> => {
+  const { data, error } = await supabase.from('intake_answers').select('question_key, answer').in('question_key', KEYS);
+  if (error) throw new Error(error.message); // hata saklanmaz, sonraki açılışta yeniden okunur
+  return (data ?? []) as Row[];
+};
+export const resetPlan = () => staleCached('plan:'); // kurulum ya da tanışma soruları bitince yeniden okunur
 
 export function routineScores(rows: Row[]): Record<string, number> {
   const s: Record<string, number> = {};
@@ -50,13 +53,14 @@ export function familyAge(children: Pick<Child, 'ageBand' | 'birthday'>[]): Temp
 
 // age: rutinlerin yaş sürümü (katalog sürüm 2; konu başına bir rutin). Puan konuya göre (GOAL_ROUTINES konu adlarıdır).
 export function usePlan(age: TemplateAge | 'all' = 'all') {
-  const [rows, setRows] = useState<Row[] | null>(null);
-  useEffect(() => { let live = true; load().then((r) => { if (live) setRows(r); }); return () => { live = false; }; }, []);
+  // Hesaba bağlı bellek: çıkışta silinir, başka hesaba kalmaz (cached.ts)
+  const uid = useAuth().session?.user.id;
+  const { data: rows, error } = useCached(uid ? `plan:${uid}` : null, loadRows, { maxAgeMs: 10 * 60e3 });
   return useMemo(() => {
     const scores = routineScores(rows ?? []);
     const score = (r: Routine) => scores[themeOf(r)] ?? 0;
     const ordered = [...routinesForAge(age)].sort((a, b) => score(b) - score(a)); // eşitlikte katalog sırası (sort kararlı)
     const top = ordered[0] && score(ordered[0]) > 0 ? ordered[0].id : undefined;
-    return { routines: ordered, recommended: top, ready: rows !== null };
-  }, [rows, age]);
+    return { routines: ordered, recommended: top, ready: rows !== undefined || !!error };
+  }, [rows, error, age]);
 }
