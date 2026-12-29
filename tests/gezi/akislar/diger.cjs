@@ -44,7 +44,7 @@ module.exports = ({ akis, yerel, git, bas, yaz, yazGonder, bekle, esit, dogru, g
     const u = (await db(p)).profiles.find((x) => x.id === 'demo-user'); esit(u.nickname, 'Annecik', 'seslenilen ad'); esit(u.avatar, 'okti_baba_2', 'resim (Kaptan)');
   });
   akis('aile: çocuğun adı ve resmi', async (p) => {
-    await git(p, 'Tabs', { screen: 'Aile' }); await bekle(p, 1000); await bas(p, 'Nazlı', { ms: 900 }); const once = cocuk(await db(p), 'Nazlı'); await bas(p, 'Nazlı profilini düzenle', { ms: 700 }); await bas(p, 'Pilot'); await yaz(p, 'İsim', 'Nazlım'); await bas(p, 'Kaydet', { ms: 1200 });
+    await git(p, 'Tabs', { screen: 'Aile' }); await bekle(p, 1000); await bas(p, 'Nazlı', { ms: 900 }); const once = cocuk(await db(p), 'Nazlı'); await bas(p, 'Nazlı profilini düzenle', { ms: 700 }); await bas(p, 'Pilot Kömür'); await yaz(p, 'İsim', 'Nazlım'); await bas(p, 'Kaydet', { ms: 1200 });
     const c = (await db(p)).children.find((x) => x.id === once.id); esit(c.name, 'Nazlım', 'ad'); dogru(c.avatar !== once.avatar, 'resim değişmedi');
   });
   akis('bildirim listesi: tümü okundu', async (p) => {
