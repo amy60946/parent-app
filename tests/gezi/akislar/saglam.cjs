@@ -94,6 +94,19 @@ module.exports = ({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, yerel,
     await kes(p, ['~send_gift']); await bas(p, /gönder/i, { ms: 1200 }); esit(await say(), [t + 1, h + 1], 'sunucu ilk isteği işledi'); await kes(p, null); const tamam = (await adlar(p)).find((x) => /^Tamam$/.test(x)); if (tamam) await bas(p, tamam, { ms: 500 });
     await bas(p, /gönder/i, { ms: 1500 }); esit(await say(), [t + 1, h + 1], 'ikinci hediye ve ikinci taş düşmesi olmamalı'); await gorunur(p, /posta kutusunda olacak/, 'gönderildi bilgisi');
   });
+  // Aynı kimlikle yineleme (retryId.ts): sunucu yaptı, yanıt kayboldu; kişi yeniden deneyince taş ikinci kez düşmez
+  const nazli = async (p) => { const d = await db(p); return [d.sun_stone_ledger.filter((x) => x.child_id === 'c-nazli').reduce((a, x) => a + x.amount, 0), d.reward_requests.length]; };
+  akis('saglam: yanıtı kaybolan ödül yeniden verilince taş bir kez düşer', async (p) => {
+    const ver = async () => { await bas(p, 'Parkta 30 dakika: Nazlı için ver'); await varsa(p, /^Anladım/); await bas(p, 'Ödül ver', { ms: 2600 }); };
+    const [t, n] = await nazli(p); await oduller(p); await kes(p, ['~give_reward']); await ver(); esit(await nazli(p), [t - 5, n + 1], 'sunucu ilk isteği işledi'); await gorunur(p, /Ödül verilemedi/, 'uyarı');
+    await kes(p, null); await varsa(p, /^Tamam$/); await bekle(p, 500); await ver(); esit(await nazli(p), [t - 5, n + 1], 'ikinci ödül olmamalı'); dogru(!/Ödül verilemedi/.test(await metin(p)), 'ikinci deneme başarılı');
+    await bekle(p, 600); await ver(); esit(await nazli(p), [t - 10, n + 2], 'sonraki ödül yeni iş');
+  });
+  akis('saglam: yanıtı kaybolan taş düşürme yeniden denenince bir kez düşer', async (p) => {
+    const dus = async () => { await bas(p, /^Nazlı: -?\d+ Güneş Taşı/, { sira: 0, ms: 900 }); await bas(p, 'Güneş Taşı düşür'); await varsa(p, /^Anladım/); await bas(p, '3 Güneş Taşı', { sira: 0 }); await bas(p, '3 Güneş Taşı düşür', { ms: 2800 }); };
+    const [t] = await nazli(p); await oduller(p); await kes(p, ['~deduct_sun_stones']); await dus(); esit((await nazli(p))[0], t - 3, 'sunucu ilk isteği işledi'); await gorunur(p, /düşürülemedi/, 'uyarı');
+    await kes(p, null); await varsa(p, /^Tamam$/); await bekle(p, 500); await dus(); esit((await nazli(p))[0], t - 3, 'taş ikinci kez düşmemeli');
+  });
   akis('saglam: geç gelen ödül yanıtı yeni açılan formu kapatmaz', async (p) => {
     await oduller(p); await bas(p, /^Film gecesi(?!.*için ver)/); await bekle(p, 700); await yaz(p, 'Ödül adı', 'Film akşamı'); await kes(p, ['rewards:update@3500']); await bas(p, 'Kaydet', { ms: 400 }); await bas(p, 'Vazgeç', { ms: 900 });
     await bas(p, /^Parkta 30 dakika(?!.*için ver)/, { ms: 700 }); await yaz(p, 'Ödül adı', 'Parkta bir saat'); await bekle(p, 3500); dogru(await var_(p, /^Kaydet$/), 'ikinci form kapandı'); await kes(p, null); await bas(p, 'Kaydet', { ms: 1500 });

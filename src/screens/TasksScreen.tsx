@@ -17,6 +17,7 @@ import NotificationBell from '../components/NotificationBell';
 import { TaskDayPart, dayPartLabel, taskDayPartOf } from '../data/dayParts';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { familyAge, usePlan } from '../lib/plan';
+import { useRecommendInputs } from '../lib/recommend';
 import { useParentTasks, doneKey, ParentAssign, Member } from '../parentTasks';
 import { difficultyMeta } from '../theme';
 import { COLUMN } from '../components/Column';
@@ -48,7 +49,7 @@ export default function TasksScreen({ navigation, route }: any) {
   const pt = useParentTasks();
   // Ebeveyn kendini her zaman görür (görevi olmasa da): kendine görev atayabileceğini fark etsin (kullanıcı geri bildirimi 27 Ekim 2026)
   const showMe = pt.ready && !!pt.me;
-  const plan = usePlan(familyAge(children)); // tanışma yanıtlarına göre rutin sırası, çocukların yaşına uyan sürüm (lib/plan.ts)
+  const plan = usePlan(familyAge(children), useRecommendInputs(children.map((c) => c.id))); // tanışma yanıtlarına göre rutin sırası, çocukların yaşına uyan sürüm (lib/plan.ts)
   // Uzmandan bekleyen öneri varsa üstte kısa bant. Sayım ve metin Bugün ekranıyla aynı (lib/clinic countSuggestions; kullanıcı isteği
   // 3 Kasım 2026: önceden değişiklik önerileri de "görev önerisi" sayılıyordu). Ekran açıkken de canlı güncellenir.
   const [suggested, setSuggested] = useState<SuggestionCounts>({ tasks: 0, changes: 0 });

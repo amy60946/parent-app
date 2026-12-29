@@ -6,6 +6,8 @@ import { Difficulty, difficultyMeta } from './theme';
 import { flagFresh } from './clientConfig';
 import { Template, Category, templates as baseTemplates, toCategory, categorySkill, skillLabels } from './data/templates';
 import { fromISO, toISO, todayISO } from './dates';
+import { dropCached, staleCached } from './lib/cacheCore';
+import { cancelSessionReminderSync, refreshSessions } from './lib/sessions';
 import { supabase, MAIL_BUCKET } from './lib/supabase';
 import { uuid } from './lib/uuid';
 import { fetchAll } from './lib/fetchAll';
@@ -132,6 +134,7 @@ type Store = {
   joinFamily: (code: string) => Promise<void>;
   refresh: () => Promise<void>;
   isOnlyParent: () => Promise<boolean>;
+  leaveFamily: () => Promise<boolean>;
   deleteAccount: (uid: string) => Promise<void>;
 };
 
@@ -150,7 +153,7 @@ type Row = Record<string, any>;
 const toChild = (r: Row): Child => ({
   id: r.id,
   name: r.name,
-  avatar: childAvatarId(r.avatar, r.gender), // eski hayvan kimliği → Okti çocuğu (cinsiyete göre; veri değişmez)
+  avatar: childAvatarId(r.avatar, r.gender), // eski hayvan kimliği → bugünkü karşılığı (veri değişmez)
   gender: r.gender ?? undefined,
   birthday: r.birthday ?? undefined,
   ageBand: toAgeBand(r.age_band),
@@ -285,6 +288,13 @@ async function withMediaUrls(list: Message[]): Promise<Message[]> {
     const url = m.mediaPath ? mediaUrls.get(m.mediaPath) : undefined;
     return url ? { ...m, mediaUrl: url } : m;
   });
+}
+
+// Açılamayan dosya için yeni bağlantı (süresi dolmuş olabilir)
+export async function renewMediaUrl(path: string): Promise<string | undefined> {
+  const { data } = await supabase.storage.from(MAIL_BUCKET).createSignedUrl(path, SIGNED_URL_SECONDS);
+  if (data?.signedUrl) mediaUrls.put(path, data.signedUrl);
+  return data?.signedUrl || undefined;
 }
 
 const extFor = (mime: string) =>
@@ -951,6 +961,7 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
     // Ret yanıtı 400 ile gelir; gövdeyle dönerse de başarı sayılmaz
     const r = data as { family_id?: string; message?: string; hint?: string } | null;
     if (!r?.family_id) throw toAppError({ message: r?.message ?? 'Aileye katılamadın. Yeni kod iste ve yeniden dene.', hint: r?.hint });
+    staleCached(''); // dersler, taşlar ve tanışma yanıtları yeni aileyle birlikte gelir; eldeki eski okuma kalmasın
     await refresh();
   }, [refresh]);
 
@@ -962,6 +973,40 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
     if (error) throw new Error(error.message);
     return (count ?? 0) <= 1;
   }, []);
+
+  // Aileden ayrıl: yalnız kendi üyeliği biter, sunucu yeni boş aile verir. Tek ebeveynse sunucu reddeder.
+  // true = ayrıldı; false = yanıt yolda kayboldu, sonuç da okunamadı ("ayrılamadın" denmez, ayrılmış olabilir)
+  const leaveFamily = useCallback(async () => {
+    track('family.leave');
+    const before = fid.current;
+    const { data, error } = await supabase.rpc('family_leave');
+    let left = !error && !!(data as { family_id?: string } | null)?.family_id;
+    if (!left) {
+      const refused = toAppError(error ?? { message: 'Aileden ayrılamadın. Birazdan yeniden dene.' });
+      if (refused.hint === 'mfa_required') throw refused;
+      // Üyelik okunur: aile değiştiyse işlem olmuştur (kaybolan yanıt ya da ikinci deneme). Sunucu hiç yanıt vermediyse iş
+      // sürüyor olabilir, birkaç kez bakılır.
+      const lost = !refused.code;
+      let family: string | null | undefined;
+      for (let n = 0; n < (lost ? 3 : 1) && !left; n++) {
+        if (n) await new Promise((r) => setTimeout(r, 1500));
+        const { data: p } = await supabase.from('profiles').select('family_id').eq('id', userId!).maybeSingle();
+        family = p?.family_id;
+        left = !!family && family !== before;
+      }
+      if (!left && (family || !lost)) throw refused;
+    }
+    // Eski ailenin verisi ekranda bir an bile kalmasın
+    dropCached('');
+    cancelSessionReminderSync(); // telefona kurulmuş seans hatırlatmaları hemen silinir; ardından yeni (boş) liste okunur
+    refreshSessions().catch(() => {});
+    setReady(false); setSetupCompleted(null); // App, profili yeniden okuyunca başlangıcı (ayrılmadıysa sekmeleri) açar
+    setChildren([]); setTasks([]); setCompletions({}); setMessages([]); setSavedRows([]); setInviteCodes([]);
+    sync.current!.reset(); mediaUrls.clear();
+    // Ayrılma bitti: buradaki okuma hatası "ayrılamadın" diye görünmez, birazdan yeniden okunur
+    try { await refresh(); } catch { clearTimeout(retry.current); retry.current = setTimeout(() => refreshRef.current(), 4000); }
+    return left;
+  }, [refresh, userId]);
 
   // Hesabı ve (tek ebeveynse) ailenin tüm verisini kalıcı olarak sil
   // Klasörü alt klasörleriyle birlikte boşalt (Storage listesinde klasörlerin id'si yoktur)
@@ -1029,7 +1074,7 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
     parent, children, tasks, completions, messages, savedIds, customTemplates, inviteCodes,
     addChild, renameChild, setChildAvatar, setChildAgeBand, childBalance, unlinkChildDevice, updateParent, addTasks, reorderTasks, updateTask, deleteTask, review,
     toggleSaved, addCustomTemplate, allTemplates, sendMessage, sendSticker, markThreadRead, sendPhoto, sendVoice, createInviteCode, createChildCode, joinFamily, refresh,
-    isOnlyParent, deleteAccount,
+    isOnlyParent, leaveFamily, deleteAccount,
   };
   return <Ctx.Provider value={value}>{kids}</Ctx.Provider>;
 }

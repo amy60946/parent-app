@@ -28,7 +28,7 @@ const yaz = c ? c.yaz : async (p, yer, deger) => { const k = p.getByPlaceholder(
 const yazGonder = c ? c.yazGonder : async (p, yer, deger) => { await yaz(p, yer, deger); await p.getByPlaceholder(yer).or(p.getByLabel(yer)).locator('visible=true').and(p.locator('input,textarea')).last().press('Enter'); };
 const esit = (a, b, ne) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${ne}: beklenen ${JSON.stringify(b)}, bulunan ${JSON.stringify(a)}`); };
 const dogru = (k, ne) => { if (!k) throw new Error(ne); };
-const gorunur = async (p, re, ne) => dogru(re.test(await metin(p)), `${ne || re} ekranda yok: ${(await metin(p)).replace(/\s+/g, ' ').slice(-400)}`);
+const gorunur = async (p, re, ne) => { for (let t = 0; t < 2400 && !re.test(await metin(p)); t += 300) await bekle(p, 300); dogru(re.test(await metin(p)), `${ne || re} ekranda yok: ${(await metin(p)).replace(/\s+/g, ' ').slice(-400)}`); };
 const yerel = (d = 0) => { const x = new Date(); x.setDate(x.getDate() + d); return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Istanbul' }).format(x); };
 
 require('./akislar/rutin.cjs')({ akis, git, bas, yaz, yazGonder, bekle, esit, dogru, gorunur, db, yerel, metin, dugmeler });
