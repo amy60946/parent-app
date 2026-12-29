@@ -549,7 +549,12 @@ const auth = {
       return { data: { id: factorId }, error: null };
     },
   },
-  async getSession() { sync(); return { data: { session: sess() }, error: null }; },
+  // Deneme (tests/gezi): localStorage 'demo-oturum-hata' = n ise ilk n okuma hata fırlatır (bozuk depo, kilit); 'hep' ise hepsi
+  async getSession() {
+    const h = localStorage.getItem('demo-oturum-hata');
+    if (h && h !== '0') { if (h !== 'hep') localStorage.setItem('demo-oturum-hata', String(Number(h) - 1)); throw new Error('Oturum okunamadı'); }
+    sync(); return { data: { session: sess() }, error: null };
+  },
   onAuthStateChange(cb: Listener) {
     listeners.push(cb);
     return { data: { subscription: { unsubscribe() { listeners.splice(listeners.indexOf(cb), 1); } } } };

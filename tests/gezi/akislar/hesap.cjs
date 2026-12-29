@@ -123,6 +123,16 @@ module.exports = ({ akis, git, bas, yaz, yazGonder, bekle, esit, dogru, gorunur,
     await yaz(p, '6 haneli doğrulama kodu', '123456'); await bas(p, 'Devam et', { ms: 1500 }); esit((await db(p)).profiles.filter((x) => x.family_id === 'demo-family').length, 2, 'kod girilmeden ayrılmaz');
     dogru(!(await adlar(p)).includes('Devam et'), 'kod ekranı kapanmalı');
   }, { ...ES, yerel: { 'demo-mfa': '1' } });
+  // Cihazdaki oturum okunamazsa açılış ekranında kalınmaz (29 Aralık 2026)
+  akis('hesap: oturum ilk okumada hata verir, ikincide açılır', async (p) => {
+    await bekle(p, 1500); dogru((await adlar(p)).some((x) => /^Rutinler/.test(x)), 'uygulama açılmalı');
+  }, { yerel: { 'demo-oturum-hata': '1' } });
+  akis('hesap: oturum hiç okunamaz, giriş ekranı ve tekrar dene', async (p) => {
+    const hata = (p, v) => p.evaluate((v) => { localStorage.setItem('demo-oturum-hata', v); }, v);
+    await bekle(p, 1500); await bas(p, 'Hesabım var, giriş yap', { ms: 900 }); await gir(p, POSTA, SIFRE);
+    await gorunur(p, /Bağlantı kurulamadı/, 'güvenlik durumu okunamadı'); await bas(p, 'Tekrar dene', { ms: 900 }); await gorunur(p, /Bağlantı kurulamadı/, 'hâlâ okunamıyor');
+    await hata(p, '0'); await bas(p, 'Tekrar dene', { ms: 1800 }); dogru((await adlar(p)).some((x) => /^Rutinler/.test(x)), 'uygulama açılmalı');
+  }, { yerel: { 'demo-oturum-hata': 'hep' } });
   // İki adımlı doğrulama (ortak uzman-guvenligi.md §1). Önizlemede geçerli kod 123456. Kodsuz oturumda hiçbir aile verisi istenmez.
   const mfaAc = async (p) => {
     await aile(p, 'Hesap'); await bas(p, 'İki adımlı doğrulama', { ms: 900 }); await bas(p, 'Aç', { ms: 900 });
