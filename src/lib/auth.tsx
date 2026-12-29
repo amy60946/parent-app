@@ -6,7 +6,7 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import * as Crypto from 'expo-crypto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Session, User } from '@supabase/supabase-js';
-import { supabase, isSupabaseConfigured } from './supabase';
+import { supabase, isSupabaseConfigured, probeClient } from './supabase';
 import { unregisterPush } from './notifications';
 import { cacheOwner } from './cacheCore';
 import { cancelSessionReminderSync } from './sessions';
@@ -17,6 +17,7 @@ import { errorText } from './errors';
 import { clearPendingClinicInvite } from './clinicInvite';
 import { socialText } from './socialAccount';
 import { noResponse } from './oneTimeFetch';
+import { SLOW_OPEN_MS, waitingForConnection } from './sessionOpen';
 import { APP_AUTH_URL, AUTH_WEB_URL, LINK_EXPIRED, LINK_INVALID, appLinkFor, createRepeatGuard, isMobileBrowser, parseAuthLink, type GoogleLink, type LinkSource, type OtpLink } from './authLink';
 
 // E-postadaki bağlantıların dönüş adresi (ortak akislar.md 30, 14 Aralık 2026): platformdan bağımsız sabit https adresi
@@ -56,6 +57,9 @@ export async function takeJustSignedUp(): Promise<boolean> {
 type Auth = {
   session: Session | null;
   loading: boolean;
+  offline: boolean; // açılışta hesap duruyor ama bağlantı yok: giriş ekranı yerine ConnectionWait
+  reopening: boolean; // "Tekrar dene" sürüyor
+  retryOpen: () => void;
   recovery: boolean; // şifre yenileme bağlantısıyla gelindi: yeni şifre ekranı gösterilir
   passwordChange: boolean; // girişte şifre zayıf çıktı, kişi "Yenile" dedi: yeni şifre ekranı, Geri oturumu kapatmaz
   cancelPasswordChange: () => void;
@@ -107,6 +111,7 @@ export function authErrorText(e: unknown): string {
     case 'weak_password': return ((e as { reasons?: string[] }).reasons ?? []).includes('pwned')
       ? 'Bu şifre başka sitelerdeki sızıntı listelerinde var. Güvenliğin için başka bir şifre seç.'
       : 'Şifre en az 8 karakter olmalı, harf ve rakam içermeli.';
+    case 'insufficient_aal': return 'Önce doğrulama kodunu gir.';
     case 'same_password': return 'Yeni şifre eskisiyle aynı olamaz.';
     // Şifre değiştirmede mevcut şifre (akislar.md 31; Supabase "Require current password when updating")
     case 'current_password_mismatch':
@@ -143,6 +148,8 @@ const ask = (title: string, message: string) => new Promise<boolean>((resolve) =
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const [offline, setOffline] = useState(false);
+  const [reopening, setReopening] = useState(false);
   const [recovery, setRecovery] = useState(false);
   const [passwordChange, setPasswordChange] = useState(false);
 
@@ -365,24 +372,48 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const dismissLink = useCallback(() => setPendingLink(null), []);
   const clearConfirmed = useCallback(() => setConfirmedEmail(null), []);
 
+  // Okuma hata verirse açılış ekranında kalınmaz: bir kez daha denenir, olmazsa giriş ekranı açılır. İnternet yoksa ya da yanıt
+  // gecikirse giriş ekranı değil, bağlantı beklenen ekran (sessionOpen.ts); geciken yanıt gelince ekran kendiliğinden değişir
+  const stopOpen = useRef(() => {});
+  const openSession = useCallback(() => {
+    stopOpen.current(); // süren deneme bırakılır: geç gelen yanıtı yeni denemenin ya da çıkışın üstüne yazmaz
+    let live = true;
+    let next: ReturnType<typeof setTimeout> | undefined;
+    const done = () => { clearTimeout(slow); setLoading(false); setReopening(false); };
+    const slow = setTimeout(() => { setOffline(true); done(); }, SLOW_OPEN_MS);
+    stopOpen.current = () => { live = false; clearTimeout(slow); clearTimeout(next); };
+    const read = (again: boolean) => {
+      supabase.auth.getSession().then(({ data, error }) => {
+        if (!live) return;
+        if (data.session) setSession(data.session);
+        setOffline(waitingForConnection({ session: data.session, error }));
+        done();
+      }).catch(() => {
+        if (!live) return;
+        if (again) next = setTimeout(() => read(false), 700); else { setOffline(false); done(); }
+      });
+    };
+    read(true);
+  }, []);
+  const retryOpen = useCallback(() => { setReopening(true); openSession(); }, [openSession]);
+
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setLoading(false);
-    });
+    openSession();
     const { data } = supabase.auth.onAuthStateChange((event, s) => {
       setSession(s);
+      if (s || event === 'SIGNED_OUT') setOffline(false);
       if (event === 'PASSWORD_RECOVERY') setRecovery(true);
       // Bekleyen davet kodları da silinir: aynı cihazda sonra giren hesap öncekinin kodunu kullanmasın (güvenlik denetimi 22 Kasım 2026)
-      if (event === 'SIGNED_OUT') { setRecovery(false); setPasswordChange(false); setConfirmedEmail(null); clearPendingClinicInvite(); }
+      if (event === 'SIGNED_OUT') { stopOpen.current(); setLoading(false); setReopening(false); setRecovery(false); setPasswordChange(false); setConfirmedEmail(null); clearPendingClinicInvite(); }
     });
     Linking.getInitialURL().then((url) => handleUrl(url, 'initial'));
     const sub = Linking.addEventListener('url', ({ url }) => handleUrl(url, 'event'));
     return () => {
+      stopOpen.current();
       data.subscription.unsubscribe();
       sub.remove();
     };
-  }, [handleUrl]);
+  }, [handleUrl, openSession]);
 
   const signIn = useCallback(async (email: string, password: string) => {
     const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
@@ -439,7 +470,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const changePassword = useCallback(async (current: string, password: string) => {
     const email = (await supabase.auth.getSession()).data.session?.user.email;
     if (!email) throw new Error('Oturum bulunamadı. Çıkış yapıp yeniden gir.');
-    const check = await supabase.auth.signInWithPassword({ email, password: current });
+    // Ayrı oturumla: açık oturumun iki adımlı doğrulaması düşmesin (ortak uzman-guvenligi.md §1)
+    const probe = probeClient();
+    const check = await probe.auth.signInWithPassword({ email, password: current });
     if (check.error) {
       if (check.error.code === 'invalid_credentials' || /invalid login credentials/i.test(check.error.message ?? '')) {
         throw Object.assign(new Error(CURRENT_PASSWORD_WRONG), { code: 'current_password_mismatch' });
@@ -447,7 +480,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       throw check.error;
     }
     const { error } = await supabase.auth.updateUser({ password, current_password: current });
-    if (error) throw error;
+    if (error) { probe.auth.signOut({ scope: 'local' }).catch(() => {}); throw error; }
     const others = await supabase.auth.signOut({ scope: 'others' }).catch((e) => ({ error: e }));
     return !others.error;
   }, []);
@@ -474,7 +507,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <Ctx.Provider value={{ session, loading, recovery, passwordChange, cancelPasswordChange: () => setPasswordChange(false), signIn, signUp, signInWithGoogle, signInWithApple, completeSignUp, cancelSignUp, resendConfirmation, sendPasswordReset, updatePassword, signOut, signOutLocal, 
+    <Ctx.Provider value={{ session, loading, offline, reopening, retryOpen, recovery, passwordChange, cancelPasswordChange: () => setPasswordChange(false), signIn, signUp, signInWithGoogle, signInWithApple, completeSignUp, cancelSignUp, resendConfirmation, sendPasswordReset, updatePassword, signOut, signOutLocal, 
       pendingLink, socialOpening, confirmLink, dismissLink, confirmedEmail, clearConfirmed, changePassword }}>
       {children}
     </Ctx.Provider>

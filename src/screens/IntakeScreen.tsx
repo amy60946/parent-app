@@ -3,7 +3,7 @@ import { View, ActivityIndicator, Alert } from 'react-native';
 import { Questionnaire } from './SetupScreen';
 import { familySteps, childSteps } from '../data/intake';
 import { intakeStatus } from '../lib/intake';
-import { resetPlan } from '../lib/plan';
+import { resetPlan } from '../lib/recommend';
 import { useAuth } from '../lib/auth';
 import { useStore } from '../store';
 import { track } from '../lib/track';

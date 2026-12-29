@@ -6,7 +6,6 @@ import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, glass, PALETTE } from '../theme';
-import { useFlag } from '../clientConfig';
 import { Avatar } from '../components/ui';
 import DateField from '../components/DateField';
 import Info from '../components/Info';
@@ -18,9 +17,6 @@ import { defaultChildAvatar, parentAvatarId } from '../data/avatars';
 import ParentAvatarPicker from '../components/ParentAvatarPicker';
 import { Step, childSteps, familySteps, relateSteps } from '../data/intake';
 import { myAnswers, saveAnswer } from '../lib/intake';
-import { AskIntakeConsent, useIntakeConsents } from '../components/IntakeConsent';
-import { INTAKE_CONSENT_FLAG, saveIntakeConsent } from '../lib/intakeConsent';
-import { afterSensitive, isSensitive, landingStep, mustAsk } from '../lib/intakeConsentRule';
 import { PendingInvite, openInvite, pendingInvites } from '../lib/clinic';
 import { clearPendingClinicInvite, getPendingClinicInvite } from '../lib/clinicInvite';
 import { hintOf, errorText } from '../lib/errors';
@@ -287,11 +283,6 @@ export function Questionnaire({ steps, childId, childName, onDone, onBackFirst }
   const [multi, setMulti] = useState<string[]>([]);
   const advancing = useRef(false);
   const step = steps[i];
-  // Dokuz sorudan önce izin (ortak akislar.md 36): izin yoksa bu soruların yerinde izin ekranı durur
-  const consents = useIntakeConsents();
-  const ask = mustAsk(childId, consents.data, useFlag(INTAKE_CONSENT_FLAG));
-  const asking = ask && isSensitive(step);
-  const [consentBusy, setConsentBusy] = useState(false);
   const qCount = steps.filter((s) => s.kind === 'question').length;
   const qIndex = steps.slice(0, i + 1).filter((s) => s.kind === 'question').length;
 
@@ -311,28 +302,11 @@ export function Questionnaire({ steps, childId, childName, onDone, onBackFirst }
     advancing.current = false;
     if (target >= steps.length) return onDone();
     if (target < 0) return onBackFirst?.();
-    const to = landingStep(steps, target, ask);
-    const s = steps[to];
+    const s = steps[target];
     if (s.kind === 'question' && s.multi) setMulti(answersRef.current[s.key] ?? []); // seçimler ilk karede hazır
-    dir.current = to >= i ? 1 : -1;
-    setI(to);
-  }, [i, steps, ask, onDone, onBackFirst]);
-
-  const approve = async () => {
-    if (!childId || consentBusy) return;
-    setConsentBusy(true);
-    try {
-      const next = await saveIntakeConsent(childId, true);
-      setMulti(answersRef.current[steps[i].kind === 'question' ? steps[i].key : ''] ?? []);
-      consents.set(next); // izin kesinleşince aynı yerde ilk soru görünür
-      track('intake.consent', { on: true });
-    } catch (e) {
-      Alert.alert('Onay kaydedilemedi', errorText(e));
-    } finally {
-      setConsentBusy(false);
-    }
-  };
-  const declineConsent = () => { track('intake.consent', { on: false }); go(afterSensitive(steps)); };
+    dir.current = target >= i ? 1 : -1;
+    setI(target);
+  }, [i, steps, onDone, onBackFirst]);
 
   const answer = (values: string[]) => {
     if (step.kind !== 'question' || advancing.current) return;
@@ -352,13 +326,11 @@ export function Questionnaire({ steps, childId, childName, onDone, onBackFirst }
   };
 
   if (!step) return null;
-  const back = i > 0 ? () => go((asking ? landingStep(steps, i, true) : i) - 1) : onBackFirst;
+  const back = i > 0 ? () => go(i - 1) : onBackFirst;
   const slide = { flex: 1, opacity: anim, transform: [{ translateX: anim.interpolate({ inputRange: [0, 1], outputRange: [dir.current * 28, 0] }) }] };
 
   let body: React.ReactNode;
-  if (asking) {
-    body = <AskIntakeConsent child={childName ?? 'Çocuğun'} busy={consentBusy} onYes={approve} onSkip={declineConsent} />;
-  } else if (step.kind !== 'question') {
+  if (step.kind !== 'question') {
     body = <CenterBody icon={step.icon as any} title={step.title} text={step.text} primary={{ label: (step.kind === 'intro' && step.cta) || 'Devam', onPress: () => go(i + 1) }}
       points={step.kind === 'intro' ? step.points : undefined} foot={step.kind === 'intro' ? step.foot : undefined}
       source={step.kind === 'note' ? step.source : undefined} />;
@@ -366,21 +338,16 @@ export function Questionnaire({ steps, childId, childName, onDone, onBackFirst }
     const chosen = step.multi ? multi : answers[step.key] ?? [];
     const skip = step.exclude ? answers[step.exclude] ?? [] : [];
     const options = step.options.filter((o) => !skip.includes(o.key));
-    const toggle = (key: string, exclusive?: boolean) => setMulti((p) => {
-      if (exclusive) return p.includes(key) ? [] : [key];
-      const base = p.filter((k) => !step.options.find((o) => o.key === k)?.exclusive);
-      return base.includes(key) ? base.filter((k) => k !== key) : [...base, key];
-    });
+    const toggle = (key: string) => setMulti((p) => (p.includes(key) ? p.filter((k) => k !== key) : [...p, key]));
     body = (
       <>
         <ScrollView resetKey={i} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 16 }} showsVerticalScrollIndicator={false}>
-          {!!step.prefix && <Text style={[styles.text, { textAlign: 'center' }]}>{step.prefix}</Text>}
           <Text style={[styles.title, { textAlign: 'center', marginBottom: 8 }]} accessibilityRole="header">{step.title}</Text>
           {step.multi && <Text style={[styles.cap, { textAlign: 'center' }]}>Uyanların hepsini seç</Text>}
           {options.map((o) => {
             const on = chosen.includes(o.key);
             return (
-              <Pressable key={o.key} onPress={() => { tick(); if (step.multi) toggle(o.key, o.exclusive); else answer([o.key]); }}
+              <Pressable key={o.key} onPress={() => { tick(); if (step.multi) toggle(o.key); else answer([o.key]); }}
                 accessibilityRole={step.multi ? 'checkbox' : 'button'} {...stateProps({ checked: on, selected: on })}
                 style={[styles.option, on && styles.optionOn]}>
                 <Text style={[styles.optionText, on && { color: colors.onSelSoft, fontWeight: '700' }]}>{o.label}</Text>
@@ -396,8 +363,8 @@ export function Questionnaire({ steps, childId, childName, onDone, onBackFirst }
     );
   }
   return (
-    <Shell onBack={back} progress={qIndex / qCount} onSkip={step.kind === 'question' && !asking ? skipQuestion : undefined}>
-      <Animated.View key={asking ? 'izin' : i} style={slide}>{body}</Animated.View>
+    <Shell onBack={back} progress={qIndex / qCount} onSkip={step.kind === 'question' ? skipQuestion : undefined}>
+      <Animated.View key={i} style={slide}>{body}</Animated.View>
     </Shell>
   );
 }
