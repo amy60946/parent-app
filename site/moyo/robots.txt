@@ -2,3 +2,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://leikki.com.tr/sitemap.xml
+Sitemap: https://leikki.com.tr/uzman/sitemap.xml
