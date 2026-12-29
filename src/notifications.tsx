@@ -1,7 +1,9 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState } from 'react-native';
+import { Alert, AppState } from 'react-native';
 import { supabase } from './lib/supabase';
 import { AppNotification, dismissRead, registerForPush, setBadge, toNotification } from './lib/notifications';
+import { errorText } from './lib/errors';
+import { mergeReload } from './lib/mergeReload';
 import { listenForResolution, resolvedIds } from './lib/notificationResolve';
 
 // Uygulama içi bildirim kutusu: sunucunun yazdığı satırlar (notifications) + Realtime ile anında yenileri
@@ -49,12 +51,7 @@ export function NotificationsProvider({ userId, children }: { userId: string; ch
     // Sorgu sürerken gelen canlı değişiklikleri eski yanıtla ezme.
     setItems(current => {
       if (current === initial) return rows;
-      const before = new Map(initial.map(n => [n.id, n]));
-      const after = new Map(current.map(n => [n.id, n]));
-      const merged = new Map(rows.map(n => [n.id, n]));
-      for (const n of initial) if (!after.has(n.id)) merged.delete(n.id);
-      for (const n of current) if (before.get(n.id) !== n) merged.set(n.id, n);
-      return [...merged.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      return mergeReload(rows, initial, current).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     });
     setLoaded(true);
   }, [userId]);
@@ -99,7 +96,13 @@ export function NotificationsProvider({ userId, children }: { userId: string; ch
     const at = new Date().toISOString();
     const keys = new Set(selected);
     setItems(prev => prev.map(n => !n.readAt && keys.has(n.id) ? { ...n, readAt: at } : n));
-    supabase.rpc('mark_notifications_read', { p_ids: selected }).then(({ error }) => { if (error) reload(); });
+    supabase.rpc('mark_notifications_read', { p_ids: selected }).then(({ error }) => {
+      if (!error) return;
+      // Yazılamadı: yalnız bu işlemin işaretleri geri alınır (bağlantı yoksa yeniden okuma da düzeltemez)
+      setItems(prev => prev.map(n => n.readAt === at && keys.has(n.id) ? { ...n, readAt: undefined } : n));
+      if (!ids) Alert.alert('Okundu yapılamadı', errorText(error));
+      reload();
+    });
   }, [reload]);
 
   // Sohbet, bildirim sorgusundan önce açılabilir. İlk listeyi beklerken kararı kaybetme.
@@ -118,8 +121,14 @@ export function NotificationsProvider({ userId, children }: { userId: string; ch
   }), [markRead]);
 
   const remove = useCallback((id: number) => {
+    const gone = latest.current.find((n) => n.id === id);
     setItems((prev) => prev.filter((n) => n.id !== id));
-    supabase.from('notifications').delete().eq('id', id).then(({ error }) => { if (error) reload(); });
+    supabase.from('notifications').delete().eq('id', id).then(({ error }) => {
+      if (!error) return;
+      if (gone) setItems((prev) => (prev.some((n) => n.id === id) ? prev : [...prev, gone].sort((a, b) => b.id - a.id)));
+      Alert.alert('Bildirim silinemedi', errorText(error));
+      reload();
+    });
   }, [reload]);
 
   return <NotifCtx.Provider value={{ items, unread, markRead, remove, reload }}>{children}</NotifCtx.Provider>;

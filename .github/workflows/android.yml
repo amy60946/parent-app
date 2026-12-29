@@ -45,6 +45,8 @@ jobs:
         run: |
           [ -n "$SUPABASE_PUBLISHABLE_KEY" ] || { echo "::error::Eksik secret: SUPABASE_PUBLISHABLE_KEY"; exit 1; }
           node tools/ci/check-public-key.mjs SUPABASE_PUBLISHABLE_KEY
+          # Yeni adres açık değilse derleme başlamaz (Moyo → Leikki)
+          node tools/ci/check-addresses.mjs
       - name: Play yüklemesi hazır mı
         if: github.event_name == 'workflow_dispatch' && inputs.play == true
         env:

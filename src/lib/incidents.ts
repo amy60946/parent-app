@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { supabase } from './supabase';
 import { isMissingRpc } from './clinic';
 import { peekCached, useCached } from './cached';
+import type { IncidentRow } from './incidentForm';
 
 // Davranış olayı bildir (kullanıcı isteği 9 Kasım 2026: rakibin "Target behaviors & reported incidents" aile ekranlarına sadık;
 // ortak akislar.md 24, veritabani.md 33, durumlar.md P22, öneri 20261110110000_target_behaviors.sql). Mevcut "Davranış kaydı"
@@ -61,6 +62,33 @@ export async function reportIncident(v: IncidentInput): Promise<string> {
   return data as string;
 }
 
+// Bildirilen olaylar (son 30 gün, en yeni üstte): aile kendi satırlarını okur ("olay: aile okur"). Davranışın adı kayıttaki addır:
+// uzman davranışı sonradan kaldırsa ya da adını değiştirse de geçmiş okunur.
+const INCIDENTS_KEY = 'incidents:reported';
+export async function loadIncidents(): Promise<IncidentRow[]> {
+  const from = new Date(); from.setDate(from.getDate() - 30);
+  const { data, error } = await supabase.from('behavior_incidents')
+    .select('id, child_id, behavior_id, behavior_title, other_behavior, occurred_at, count, duration_min, antecedent, consequence, antecedent_choice, consequence_choice, strategy, response, reporter_name')
+    .gte('occurred_at', from.toISOString()).order('occurred_at', { ascending: false });
+  if (error) throw new Error(error.message);
+  const side = (choice: unknown, text: unknown) => { const c = String(choice ?? ''), x = String(text ?? '').trim(); return c && c !== OTHER_CHOICE ? [c, x].filter(Boolean).join(', ') : x; };
+  return ((data ?? []) as any[]).map((r) => ({
+    id: r.id, childId: r.child_id, behaviorId: r.behavior_id ?? null, title: r.behavior_title || r.other_behavior || 'Davranış olayı', occurredAt: r.occurred_at,
+    count: r.count ?? null, durationMin: r.duration_min ?? null, before: side(r.antecedent_choice, r.antecedent), after: side(r.consequence_choice, r.consequence),
+    strategy: r.strategy ?? '', response: r.response ?? null, reporter: r.reporter_name ?? '',
+  }));
+}
+export const useIncidents = (enabled: boolean) => useCached<IncidentRow[]>(enabled ? INCIDENTS_KEY : null, loadIncidents);
+export const knownIncidents = () => new Set((peekCached<IncidentRow[]>(INCIDENTS_KEY) ?? []).map((r) => r.id));
+
+// Yanıtı gelmeyen gönderim sunucuya ulaşmış olabilir: yeniden göndermeden önce aynı çocuk, davranış ve saatteki yeni kayda bakılır.
+export async function sentIncident(v: IncidentInput, known: Set<string>): Promise<boolean> {
+  const { data, error } = await supabase.from('behavior_incidents').select('id, behavior_id, other_behavior')
+    .eq('link_id', v.linkId).eq('occurred_at', v.occurredAt);
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as any[]).some((r) => !known.has(r.id) && (v.behaviorId ? r.behavior_id === v.behaviorId : !r.behavior_id && r.other_behavior === v.otherBehavior));
+}
+
 export function incidentError(e: unknown): string {
   const m = (e as Error | undefined)?.message ?? '';
   if (/link_not_found/.test(m)) return 'Bu çocuğun uzmanla paylaşımı açık değil.';
@@ -81,8 +109,9 @@ export function incidentError(e: unknown): string {
 const BEHAVIORS_KEY = 'incidents:behaviors';
 const DAYS_KEY = 'incidents:days';
 export function useTargetBehaviorsState() {
-  const { data, error, refreshing } = useCached<BehaviorLink[] | null>(BEHAVIORS_KEY, familyTargetBehaviors);
-  return { list: data === undefined && error ? [] : data, refreshing };
+  const { data, error, refreshing, reload } = useCached<BehaviorLink[] | null>(BEHAVIORS_KEY, familyTargetBehaviors);
+  const failed = data === undefined && !!error; // okunamadı: "uzmanın davranış eklemedi" denmez
+  return { list: failed ? [] : data, refreshing, failed, reload };
 }
 export const useTargetBehaviors = () => useTargetBehaviorsState().list;
 // Olay bildirilebilecek paylaşımlar: uzmanın ebeveyn kaydını açtığı en az bir hedef davranış (yoksa giriş satırı görünmez)
@@ -156,5 +185,5 @@ export function useBehaviorDays(enabled: boolean) {
     try { await setBehaviorNone(linkId, behaviorId, day, on); }
     catch (e) { if (prev !== undefined) set(prev); reload(); throw e; }
   }, [reload, set]);
-  return { days: enabled ? days : undefined, mark };
+  return { days: enabled ? days : undefined, mark, reload };
 }

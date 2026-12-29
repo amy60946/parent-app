@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { View, Text, ScrollView, StyleSheet, ActivityIndicator, Pressable, Linking } from 'react-native';
+import { View, Text, StyleSheet, ActivityIndicator, Pressable, Linking } from 'react-native';
+import { ScrollView } from './PageScroll';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius } from '../theme';
 import { legalJson } from '../lib/legal';
@@ -46,7 +47,7 @@ export function LegalTextView({ docKey, version, onClose }: { docKey: string; ve
       ) : !doc ? (
         <ActivityIndicator color={colors.ink} style={{ marginTop: 40 }} />
       ) : (
-        <ScrollView key={`${cur.key}@${cur.version ?? ''}#${stack.length}`} contentContainerStyle={{ padding: 20, paddingBottom: 48, gap: 8 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" key={`${cur.key}@${cur.version ?? ''}#${stack.length}`} contentContainerStyle={{ padding: 20, paddingBottom: 48, gap: 8 }}>
           {doc.draft && <View style={styles.draft}><Text style={styles.draftText}>TASLAK: avukat onayından önceki metin</Text></View>}
           <Markdown text={doc.body} title={doc.title} />
         </ScrollView>

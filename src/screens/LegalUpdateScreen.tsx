@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
-import { View, Text, Pressable, ScrollView, StyleSheet, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, Pressable, StyleSheet, ActivityIndicator, Alert } from 'react-native';
+import { ScrollView } from '../components/PageScroll';
+import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, glass } from '../theme';
@@ -52,7 +54,7 @@ export default function LegalUpdateScreen({ navigation, route }: any) {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 20 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 20 }}>
         <View style={styles.card}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Ionicons name="document-text-outline" size={22} color={colors.ink} />
@@ -72,13 +74,13 @@ export default function LegalUpdateScreen({ navigation, route }: any) {
           )}
 
           {parentBox.length > 0 && (
-            <Pressable onPress={() => { tick(); setOkParent(!okParent); }} style={styles.row} accessibilityRole="checkbox" accessibilityState={{ checked: okParent }}>
+            <Pressable onPress={() => { tick(); setOkParent(!okParent); }} style={styles.row} accessibilityRole="checkbox" {...stateProps({ checked: okParent })}>
               <Ionicons name={okParent ? 'checkbox' : 'square-outline'} size={20} color={okParent ? colors.sel : colors.muted} />
               <Text style={styles.line}><Links docs={parentBox} /> {parentBox.length > 1 ? 'metinlerini' : 'metnini'} kabul ediyorum.</Text>
             </Pressable>
           )}
           {childBox.length > 0 && (
-            <Pressable onPress={() => { tick(); setOkChild(!okChild); }} style={styles.row} accessibilityRole="checkbox" accessibilityState={{ checked: okChild }}>
+            <Pressable onPress={() => { tick(); setOkChild(!okChild); }} style={styles.row} accessibilityRole="checkbox" {...stateProps({ checked: okChild })}>
               <Ionicons name={okChild ? 'checkbox' : 'square-outline'} size={20} color={okChild ? colors.sel : colors.muted} />
               <Text style={styles.line}>Velisi olarak <Links docs={childBox} /> {childBox.length > 1 ? 'metinlerini' : 'metnini'} {kids ? `${kids} adına` : 'çocuğum adına'} kabul ediyorum.</Text>
             </Pressable>
@@ -87,7 +89,7 @@ export default function LegalUpdateScreen({ navigation, route }: any) {
             <Text style={styles.cap}>Verilerinin nasıl işlendiği: <Links docs={notices} /></Text>
           )}
 
-          <Pressable onPress={() => { tap(); done(); }} disabled={!all || busy} style={[styles.cta, (!all || busy) && { opacity: 0.45 }]} accessibilityRole="button">
+          <Pressable needsOffscreenAlphaCompositing onPress={() => { tap(); done(); }} disabled={!all || busy} style={[styles.cta, (!all || busy) && { opacity: 0.45 }]} accessibilityRole="button">
             {busy ? <ActivityIndicator color={colors.onCta} /> : <Text style={styles.ctaText}>Devam et</Text>}
           </Pressable>
           <Text style={[styles.cap, { textAlign: 'center' }]}>

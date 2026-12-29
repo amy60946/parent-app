@@ -1,11 +1,13 @@
 // E-posta bağlantıları her cihazda açılsın (ortak sozlesme/akislar.md 30). Dönüş adresi platformdan bağımsız, sabit bir https
-// adresidir (ebeveyn.moyoapp.com.tr/auth): bilgisayardaki tarayıcı da açar, iPhone / iPad'de uygulama yüklüyse Universal Link
+// adresidir (ebeveyn.leikki.com.tr/auth): bilgisayardaki tarayıcı da açar, iPhone / iPad'de uygulama yüklüyse Universal Link
 // uygulamayı açar. Yeni e-posta şablonları ?token_hash=…&type=… taşır (verifyOtp; isteği yapan cihaz gerekmez). Eski biçim
 // ?code=… (PKCE; yalnız isteği yapan cihazda çözülür) geçiş süresince karşılanır.
 // Saf işlevler; testi tests/authLink.test.mjs. Uygulama lib/auth.tsx üzerinden kullanır. Moyo Mercek'te (clinic-app) aynı
 // dosya, yalnız iki adres farklı; eşit tutulur.
 
-export const AUTH_WEB_URL = 'https://ebeveyn.moyoapp.com.tr/auth';
+import { WEB_APP_URL } from './addresses.ts';
+
+export const AUTH_WEB_URL = `${WEB_APP_URL}/auth`;
 export const APP_AUTH_URL = 'parentapp://auth';
 
 export type OtpType = 'recovery' | 'email' | 'signup' | 'invite' | 'magiclink' | 'email_change';

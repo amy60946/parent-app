@@ -1,16 +1,21 @@
+import { trLower } from '../lib/trCase';
 import React, { useMemo, useRef, useState } from 'react';
-import { View, Text, TextInput, Pressable, ScrollView, StyleSheet, Animated } from 'react-native';
+import { View, Text, TextInput, Pressable, StyleSheet, Animated } from 'react-native';
+import { ScrollView, usePageScroll } from '../components/PageScroll';
+import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius, glass, shadow } from '../theme';
+import { colors, radius, glass, shadow, PAGE_BOTTOM } from '../theme';
 import { DifficultyBadge, IconButton } from '../components/ui';
 import { categories, Category, TemplateAge, templateAges, categoryLabel, skillLabel } from '../data/templates';
 import { useStore } from '../store';
 import { routineTasks } from '../data/routines';
 import { familyAge, usePlan } from '../lib/plan';
+import { useRecommendInputs } from '../lib/recommend';
+import SuggestedSteps from '../components/SuggestedSteps';
 import { tick } from '../lib/haptics';
+import RowTarget, { rowProps } from '../components/RowTarget';
 
-// Akıllı öneri (smart recommendation) sonra eklenecek: ortak/DURUM.md hatırlatıcı
 type Filter = 'all' | 'saved' | 'popular' | Category;
 
 const POPULAR_COUNT = 20;
@@ -21,20 +26,21 @@ export default function CreateTaskScreen({ navigation, route }: any) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [age, setAge] = useState<TemplateAge | 'all'>(() => familyAge(children)); // kişisel plan: çocukların yaş grubu
-  const plan = usePlan(age); // tanışma yanıtlarına göre rutin sırası; rutinin yaş sürümü seçili yaş grubundan (lib/plan.ts)
+  const inputs = useRecommendInputs(children.map((c) => c.id)); // kişisel öneriler (lib/recommend.ts); okunana kadar undefined
+  const plan = usePlan(age, inputs); // tanışma yanıtlarına göre rutin sırası; rutinin yaş sürümü seçili yaş grubundan (lib/plan.ts)
   const [menu, setMenu] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
   const isCategory = filter !== 'all' && filter !== 'saved' && filter !== 'popular';
   const showAges = filter === 'all' || isCategory;
 
   const list = useMemo(() => {
-    const q = query.trim().toLocaleLowerCase('tr');
+    const q = trLower(query.trim());
     const found = allTemplates.filter((t) => {
       if (filter === 'saved' && !savedIds.includes(t.id)) return false;
       // Bir görev birden çok kategoride çıkabilir (categories etiketleri)
       if (isCategory && !t.categories.includes(filter as Category)) return false;
       if (showAges && age !== 'all' && t.ages && !t.ages.includes(age)) return false;
-      return !q || t.title.toLocaleLowerCase('tr').includes(q);
+      return !q || trLower(t.title).includes(q);
     });
     // Katalog sırası (kendi görevlerin önce); Önerilenler: katalogdaki ilk 20
     // Kategoride: ana kategorisi o olanlar önce, etiketle gelenler sonra
@@ -62,6 +68,7 @@ export default function CreateTaskScreen({ navigation, route }: any) {
   // listenin başında durur ve listeyle birlikte doğal kayar (yerleşim değişmez, takılma olmaz). Kartlar görünümden çıkınca
   // üstte rutin başlıklarından oluşan ince bir şerit belirir; geri kaydırınca kartlar yeniden görünür ve şerit kaybolur.
   // Şeridin görünürlüğü kaydırmaya bağlı yerel animasyondur (JS beklemez).
+  const page = usePageScroll(undefined, { paddingBottom: 200 });
   const scrollY = useRef(new Animated.Value(0)).current;
   const [cardsEnd, setCardsEnd] = useState(170); // rutin kartlarının listedeki alt kenarı
   const [stripOn, setStripOn] = useState(false);
@@ -79,16 +86,16 @@ export default function CreateTaskScreen({ navigation, route }: any) {
 
   const header = (
     <View style={{ paddingBottom: 12 }}>
-      <Text style={styles.hint}>Eklediğiniz her rutin oyunda çocuğunuz için bir macera olur.</Text>
+      <Text style={styles.hint}>Eklediğin her rutin oyunda çocuğun için bir macera olur.</Text>
       {/* Hazır rutinler: birkaç görevi tek seferde ekler (kullanıcı isteği 27 Ekim 2026). Aramada ve menü açıkken gizli.
           Sıra ve "Sana önerilen" tanışma yanıtlarından (lib/plan.ts). */}
       {showRoutines && (
         <View style={{ marginTop: 14 }} onLayout={(e) => setCardsEnd(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}>
           <Text style={styles.section}>Hazır rutinler</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }}
+          <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0, overflow: 'visible' }}
             contentContainerStyle={{ gap: 10, paddingHorizontal: 20, paddingTop: 8 }}>
             {plan.routines.map((r) => (
-              <Pressable key={r.id} onPress={() => navigation.navigate('Routine', { id: r.id })} style={[styles.routine, { backgroundColor: colors.card }]}
+              <Pressable key={r.id} onPress={() => navigation.navigate('Routine', { id: r.id, date })} style={[styles.routine, { backgroundColor: colors.card }]}
                 accessibilityRole="button" accessibilityLabel={`Hazır rutin: ${r.title}${plan.recommended === r.id ? ', sana önerilen' : ''}`}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Ionicons name={r.icon} size={22} color={colors.ink} />
@@ -102,10 +109,12 @@ export default function CreateTaskScreen({ navigation, route }: any) {
         </View>
       )}
 
+      {showRoutines && inputs && <SuggestedSteps inputs={inputs} picked={picked} onToggle={toggle} />}
+
       {/* Açılır filtre: bütün seçenekler tek bakışta */}
       <View style={{ paddingHorizontal: 20, marginTop: 12 }}>
         <Pressable onPress={() => setMenu((m) => !m)} style={styles.dropdown} accessibilityRole="button"
-          accessibilityState={{ expanded: menu }} accessibilityLabel={`Filtre: ${current.label}`}>
+          {...stateProps({ expanded: menu })} accessibilityLabel={`Filtre: ${current.label}`}>
           {current.icon && <Ionicons name={current.icon} size={18} color={colors.ink} />}
           <Text style={{ flex: 1, fontSize: 15, fontWeight: '600', color: colors.text }} numberOfLines={1}>
             {current.label}{filter === 'saved' && savedCount ? ` · ${savedCount}` : ''}
@@ -115,7 +124,7 @@ export default function CreateTaskScreen({ navigation, route }: any) {
         {menu && (
           <View style={styles.menu}>
             {options.map((o, i) => (
-              <Pressable key={o.id} onPress={() => { tick(); choose(o.id); }}
+              <Pressable accessibilityRole="button" key={o.id} onPress={() => { tick(); choose(o.id); }}
                 style={[styles.menuRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line }]}>
                 {o.icon ? <Ionicons name={o.icon} size={18} color={colors.ink} /> : null}
                 <Text style={{ flex: 1, fontSize: 15, color: colors.text, fontWeight: filter === o.id ? '700' : '400' }}>{o.label}</Text>
@@ -128,7 +137,7 @@ export default function CreateTaskScreen({ navigation, route }: any) {
 
       {/* Yaş grubu (Tüm görevler ve kategorilerde); başlangıçta çocukların yaş grubu (hepsi aynıysa) */}
       {showAges && !menu && (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0, height: 44, marginTop: 12 }}
+        <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0, height: 44, marginTop: 12 }}
           contentContainerStyle={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 20 }}>
           <Chip label="Tüm yaşlar" active={age === 'all'} onPress={() => setAge('all')} />
           {templateAges.map((b) => (
@@ -151,7 +160,7 @@ export default function CreateTaskScreen({ navigation, route }: any) {
 
       <View style={styles.search}>
         <Ionicons name="search" size={18} color={colors.muted} />
-        <TextInput
+        <TextInput accessibilityLabel="Şablon ara"
           value={query}
           onChangeText={setQuery}
           placeholder="Şablon ara"
@@ -167,13 +176,13 @@ export default function CreateTaskScreen({ navigation, route }: any) {
         onScroll={onScroll}
         scrollEventThrottle={16}
         ListHeaderComponent={header}
-        contentContainerStyle={{ paddingBottom: 200 }}
+        {...page}
         ItemSeparatorComponent={Gap}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         ListEmptyComponent={
           <Text style={{ color: colors.muted, textAlign: 'center', marginTop: 40 }}>
-            {filter === 'saved'
+            {filter === 'saved' && savedIds.length === 0
               ? 'Henüz kaydedilen adım yok.\nBir adımın sağındaki yer imi simgesine dokunarak kaydedebilirsin.'
               : 'Sonuç bulunamadı.'}
           </Text>
@@ -182,7 +191,8 @@ export default function CreateTaskScreen({ navigation, route }: any) {
           const on = picked.includes(t.id);
           const saved = savedIds.includes(t.id);
           return (
-            <Pressable onPress={() => { tick(); toggle(t.id); }} style={[styles.card, { marginHorizontal: 20 }, on && { backgroundColor: colors.selSoft }]}>
+            <Pressable {...rowProps} onPress={() => { tick(); toggle(t.id); }} style={[styles.card, { marginHorizontal: 20 }, on && { backgroundColor: colors.selSoft }]}>
+              <RowTarget onPress={() => { tick(); toggle(t.id); }} state={{ selected: on }} label={t.title} />
               <View style={[styles.radio, on && { backgroundColor: colors.sel, borderColor: colors.sel }]}>
                 {on && <Ionicons name="checkmark" size={14} color={colors.onSel} />}
               </View>
@@ -195,7 +205,7 @@ export default function CreateTaskScreen({ navigation, route }: any) {
                   </Text>
                 </View>
               </View>
-              <Pressable onPress={() => { tick(); toggleSaved(t.id); }} hitSlop={10} accessibilityLabel="Kaydet">
+              <Pressable accessibilityRole="button" {...stateProps({ selected: saved })} onPress={() => { tick(); toggleSaved(t.id); }} hitSlop={10} accessibilityLabel={`Kaydet: ${t.title}`}>
                 <Ionicons name={saved ? 'bookmark' : 'bookmark-outline'} size={20} color={saved ? colors.gold : colors.faint} />
               </Pressable>
             </Pressable>
@@ -205,9 +215,9 @@ export default function CreateTaskScreen({ navigation, route }: any) {
       {/* Rutin şeridi: kartlar yukarı kayıp gidince belirir (opaklık ve kayma kaydırmaya bağlı, yerel) */}
       {showRoutines && (
         <Animated.View pointerEvents={stripOn ? 'auto' : 'none'} style={[styles.strip, { opacity: stripOpacity, transform: [{ translateY: stripShift }] }]}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 20, alignItems: 'center' }}>
+          <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 20, alignItems: 'center' }}>
             {plan.routines.map((r) => (
-              <Pressable key={r.id} onPress={() => navigation.navigate('Routine', { id: r.id })} style={[styles.routineMini, { backgroundColor: colors.card }]}
+              <Pressable key={r.id} onPress={() => navigation.navigate('Routine', { id: r.id, date })} style={[styles.routineMini, { backgroundColor: colors.card }]}
                 accessibilityRole="button" accessibilityLabel={`Hazır rutin: ${r.title}`}>
                 <Ionicons name={r.icon} size={15} color={colors.ink} />
                 <Text style={styles.routineMiniTitle} numberOfLines={1}>{r.title}</Text>
@@ -220,7 +230,7 @@ export default function CreateTaskScreen({ navigation, route }: any) {
 
       <View style={styles.bottom}>
         {picked.length > 0 && (
-          <Pressable
+          <Pressable accessibilityRole="button"
             style={[styles.cta, { marginBottom: 12 }]}
             onPress={() => navigation.navigate('TaskDetails', { templateIds: picked, date })}
           >
@@ -230,7 +240,7 @@ export default function CreateTaskScreen({ navigation, route }: any) {
         <Text style={{ fontSize: 12, color: colors.muted, textAlign: 'center', marginBottom: 8 }}>
           Aradığını bulamadın mı?
         </Text>
-        <Pressable
+        <Pressable accessibilityRole="button"
           style={[styles.cta, picked.length > 0 && { backgroundColor: colors.inset }]}
           onPress={() => navigation.navigate('TaskDetails', { custom: true, date })}
         >
@@ -251,7 +261,7 @@ function Chip({ label, active, onPress, icon, iconColor }: {
     <Pressable
       onPress={() => { if (!active) tick(); onPress(); }}
       accessibilityRole="button"
-      accessibilityState={{ selected: active }}
+      {...stateProps({ selected: active })}
       style={[styles.chip, active && { backgroundColor: colors.sel }]}
     >
       {icon && <Ionicons name={icon} size={16} color={iconColor ?? (active ? colors.onSel : colors.ink)} />}
@@ -286,8 +296,7 @@ const styles = StyleSheet.create({
   card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radius.md, padding: 16, borderWidth: 1.5, borderColor: 'transparent', ...glass.card },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: colors.faint, alignItems: 'center', justifyContent: 'center' },
   cardTitle: { fontSize: 15, fontWeight: '600', color: colors.text },
-  used: { fontSize: 13, fontWeight: '600', color: colors.text },
-  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.bg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, paddingHorizontal: 20, paddingTop: 14, paddingBottom: 28 },
+  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: PAGE_BOTTOM, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, paddingHorizontal: 20, paddingTop: 14, paddingBottom: 28 },
   cta: { height: 52, borderRadius: radius.pill, backgroundColor: colors.cta, alignItems: 'center', justifyContent: 'center' },
   ctaText: { color: colors.onCta, fontSize: 15, fontWeight: '700' },
 });

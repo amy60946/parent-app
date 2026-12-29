@@ -1,8 +1,10 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, TextInput, Pressable, FlatList, Modal, Image, Alert, StyleSheet } from 'react-native';
+import { clock } from '../lib/trCase';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { View, Text, TextInput, Pressable, Image, Alert, StyleSheet } from 'react-native';
+import { FlatList } from '../components/PageScroll';
 import * as ImagePicker from 'expo-image-picker';
 import {
-  useAudioRecorder, useAudioRecorderState, useAudioPlayer, useAudioPlayerStatus,
+  useAudioRecorder, useAudioRecorderState,
   requestRecordingPermissionsAsync, setAudioModeAsync,
 } from 'expo-audio';
 import { VOICE_PRESET, webVoiceProblem } from '../lib/voicePreset';
@@ -10,22 +12,19 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme';
 import { Avatar, IconButton } from '../components/ui';
-import { useStore, Message } from '../store';
+import { useStore, Message, renewMediaUrl } from '../store';
+import { Voice, mmss } from '../components/Voice';
 import { formatTR, todayISO, toISO, addDays } from '../dates';
 import { useKeyboardHeight } from '../lib/useKeyboardHeight';
 import { stickers, stickerOf } from '../data/stickers';
-import { useBilling } from '../billing';
 import { useNotifications } from '../notifications';
 import { useModalOpen } from '../lib/modal';
 import { errorText } from '../lib/errors';
 import { tap } from '../lib/haptics';
+import { Modal } from '../components/KeyboardSpace';
+import { useToday } from '../lib/useToday';
 
-export const mmss = (ms: number) => {
-  const t = Math.max(0, Math.round(ms / 1000));
-  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
-};
-
-const hhmm = (iso: string) => new Date(iso).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+const hhmm = (iso: string) => clock(new Date(iso));
 
 const dayLabel = (iso: string) => {
   const d = toISO(new Date(iso));
@@ -41,11 +40,16 @@ export const messagePreview = (m: Message) =>
 
 type Row = { type: 'msg'; m: Message } | { type: 'day'; id: string; label: string };
 
-export default function ChatScreen({ navigation, route }: any) {
+// Başka çocuğun bildirimine dokununca aynı ekran yeniden kullanılır: taslak ve ses kaydı öteki çocuğa geçmesin diye sıfırlanır
+export default function ChatScreen(props: any) {
+  return <Chat key={props.route.params.childId} {...props} />;
+}
+
+function Chat({ navigation, route }: any) {
   const childId: string = route.params.childId;
   const { children, messages, sendMessage, sendSticker, sendPhoto, sendVoice, markThreadRead } = useStore();
-  const { allow } = useBilling();
   const { items: notes, markRead } = useNotifications();
+  const triedNotes = useRef(new Set<number>());
   const [picker, setPicker] = useState(false);
   const child = children.find((c) => c.id === childId);
   const insets = useSafeAreaInsets();
@@ -55,7 +59,14 @@ export default function ChatScreen({ navigation, route }: any) {
   const [recording, setRecording] = useState(false);
   const recorder = useAudioRecorder(VOICE_PRESET);
   const recState = useAudioRecorderState(recorder, 250);
+  const recordingRef = useRef(false);
+  recordingRef.current = recording;
+  // Kayıt sürerken ekran kapanırsa kayıt atılır; telefonun ses düzeni kayıtta kalmasın
+  useEffect(() => () => {
+    if (recordingRef.current) setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
+  }, []);
 
+  const today = useToday();
   // Ters çevrilmiş liste: en yeni mesaj en altta, klavye açılınca da görünür kalır
   const rows = useMemo<Row[]>(() => {
     const thread = messages.filter((m) => m.childId === childId);
@@ -66,7 +77,7 @@ export default function ChatScreen({ navigation, route }: any) {
       out.push({ type: 'msg', m });
     });
     return out.reverse();
-  }, [messages, childId]);
+  }, [messages, childId, today]); // gece yarısı "Bugün" başlığı yenilenir
 
   useEffect(() => {
     if (!child) navigation.goBack();
@@ -76,7 +87,9 @@ export default function ChatScreen({ navigation, route }: any) {
   const unreadCount = messages.filter((m) => m.childId === childId && m.sender === 'child' && !m.readAt).length;
   useEffect(() => { markThreadRead(childId); }, [childId, unreadCount, markThreadRead]);
   useEffect(() => {
-    const ids = notes.filter((n) => !n.readAt && n.kind === 'message' && n.data?.child_id === childId).map((n) => n.id);
+    // Her bildirim bir kez denenir: istek başarısız olunca işaret geri alınır ve liste değişir, yeniden denemek sonsuz döngü olurdu
+    const ids = notes.filter((n) => !n.readAt && n.kind === 'message' && n.data?.child_id === childId && !triedNotes.current.has(n.id)).map((n) => n.id);
+    ids.forEach((id) => triedNotes.current.add(id));
     if (ids.length) markRead(ids);
   }, [notes, childId, markRead]);
   useModalOpen(!!viewer); // açıkken modal ekran açılamaz (lib/modal whenNoModal)
@@ -84,23 +97,23 @@ export default function ChatScreen({ navigation, route }: any) {
 
   const send = () => {
     const t = text.trim();
-    if (!t || !allow('message')) return;
+    if (!t) return;
     tap();
     sendMessage(childId, t);
     setText('');
   };
 
   const pickPhoto = async () => {
-    if (!allow('message')) return;
-    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 });
-    if (r.canceled || !r.assets?.[0]) return;
-    sendPhoto(childId, r.assets[0].uri, r.assets[0].mimeType);
+    try {
+      const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 });
+      if (r.canceled || !r.assets?.[0]) return;
+      sendPhoto(childId, r.assets[0].uri, r.assets[0].mimeType);
+    } catch (e) { Alert.alert('Fotoğraf açılamadı', errorText(e)); }
   };
 
   const startRecording = async () => {
     const webProblem = webVoiceProblem();
     if (webProblem) return Alert.alert('Ses kaydedilemiyor', webProblem);
-    if (!allow('message')) return;
     const perm = await requestRecordingPermissionsAsync();
     if (!perm.granted) return Alert.alert('Mikrofon izni gerekli', 'Sesli mesaj için Ayarlar\'dan uygulamaya mikrofon izni ver.');
     try {
@@ -109,6 +122,7 @@ export default function ChatScreen({ navigation, route }: any) {
       recorder.record();
       setRecording(true);
     } catch (e) {
+      setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
       Alert.alert('Kayıt başlatılamadı', errorText(e));
     }
   };
@@ -117,12 +131,15 @@ export default function ChatScreen({ navigation, route }: any) {
     const duration = recorder.getStatus().durationMillis;
     setRecording(false);
     try {
-      await recorder.stop();
-    } finally {
-      await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
+      try { await recorder.stop(); } finally { await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }); }
+    } catch (e) {
+      if (keep) Alert.alert('Ses kaydedilemedi', errorText(e));
+      return;
     }
     const uri = recorder.uri;
-    if (keep && uri && duration >= 700) sendVoice(childId, uri, duration);
+    if (!keep) return;
+    if (!uri || duration < 700) return Alert.alert('Kayıt çok kısa', 'En az bir saniye konuşup yeniden dene.');
+    sendVoice(childId, uri, duration);
   };
 
   const hasText = !!text.trim();
@@ -168,8 +185,8 @@ export default function ChatScreen({ navigation, route }: any) {
       {picker && !recording && (
         <View style={styles.picker}>
           {stickers.map((st) => (
-            <Pressable key={st.key} accessibilityLabel={`${st.label} çıkartması gönder`} style={styles.pick}
-              onPress={() => { if (allow('message')) { tap(); sendSticker(childId, st.key); } setPicker(false); }}>
+            <Pressable accessibilityRole="button" key={st.key} accessibilityLabel={`${st.label} çıkartması gönder`} style={styles.pick}
+              onPress={() => { tap(); sendSticker(childId, st.key); setPicker(false); }}>
               <Ionicons name={st.icon} size={30} color={st.color} />
               <Text style={{ fontSize: 10, color: colors.muted }} numberOfLines={1}>{st.label}</Text>
             </Pressable>
@@ -185,7 +202,7 @@ export default function ChatScreen({ navigation, route }: any) {
               <Text style={{ fontSize: 15, color: colors.text, fontVariant: ['tabular-nums'] }}>{mmss(recState.durationMillis)}</Text>
               <Text style={{ fontSize: 12, color: colors.muted }}>Kaydediliyor…</Text>
             </View>
-            <Pressable accessibilityLabel="Sesli mesajı gönder" onPress={() => { tap(); stopRecording(true); }} style={styles.send}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Sesli mesajı gönder" onPress={() => { tap(); stopRecording(true); }} style={styles.send}>
               <Ionicons name="send" size={18} color={colors.onInk} />
             </Pressable>
           </>
@@ -194,7 +211,7 @@ export default function ChatScreen({ navigation, route }: any) {
             <IconButton name="image-outline" label="Fotoğraf gönder" onPress={pickPhoto} style={styles.barBtn} />
             <IconButton name={picker ? 'close' : 'happy-outline'} label="Çıkartma" onPress={() => setPicker(!picker)} style={styles.barBtn} />
             <View style={styles.inputWrap}>
-              <TextInput
+              <TextInput accessibilityLabel="Mesaj yaz"
                 value={text}
                 onChangeText={setText}
                 placeholder="Mesaj yaz"
@@ -205,11 +222,11 @@ export default function ChatScreen({ navigation, route }: any) {
               />
             </View>
             {hasText ? (
-              <Pressable accessibilityLabel="Gönder" onPress={send} style={styles.send}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Gönder" onPress={send} style={styles.send}>
                 <Ionicons name="send" size={18} color={colors.onInk} />
               </Pressable>
             ) : (
-              <Pressable accessibilityLabel="Sesli mesaj kaydet" onPress={startRecording} style={styles.send}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Sesli mesaj kaydet" onPress={startRecording} style={styles.send}>
                 <Ionicons name="mic" size={20} color={colors.onInk} />
               </Pressable>
             )}
@@ -253,14 +270,14 @@ function Bubble({ m, onImage }: { m: Message; onImage: (uri: string) => void }) 
     <View style={[styles.bubble, mine ? styles.bubbleOut : styles.bubbleIn, m.kind === 'image' && { padding: 4 }]}>
       {m.kind === 'image' ? (
         <>
-          <Pressable onPress={() => m.mediaUrl && onImage(m.mediaUrl)} accessibilityLabel="Fotoğrafı aç">
+          <Pressable accessibilityRole="button" onPress={() => m.mediaUrl && onImage(m.mediaUrl)} accessibilityLabel="Fotoğrafı aç">
             <Image source={m.mediaUrl ? { uri: m.mediaUrl } : undefined} style={styles.photo} resizeMode="cover" />
           </Pressable>
           <View style={{ paddingHorizontal: 8, paddingBottom: 2 }}>{time}</View>
         </>
       ) : m.kind === 'audio' ? (
         <>
-          <Voice uri={m.mediaUrl} durationMs={m.durationMs} color={fg} />
+          <Voice uri={m.mediaUrl} durationMs={m.durationMs} color={fg} renew={m.mediaPath ? () => renewMediaUrl(m.mediaPath!) : undefined} />
           {time}
         </>
       ) : (
@@ -269,39 +286,6 @@ function Bubble({ m, onImage }: { m: Message; onImage: (uri: string) => void }) 
           {time}
         </>
       )}
-    </View>
-  );
-}
-
-export function Voice({ uri, durationMs, color }: { uri?: string; durationMs?: number; color: string }) {
-  const player = useAudioPlayer(uri ? { uri } : null);
-  const status = useAudioPlayerStatus(player);
-
-  useEffect(() => {
-    if (status.didJustFinish) {
-      player.pause();
-      player.seekTo(0);
-    }
-  }, [status.didJustFinish, player]);
-
-  const total = status.duration > 0 ? status.duration * 1000 : durationMs ?? 0;
-  const pos = status.currentTime * 1000;
-  const progress = total > 0 ? Math.min(1, pos / total) : 0;
-  const toggle = async () => {
-    if (status.playing) return player.pause();
-    await setAudioModeAsync({ playsInSilentMode: true });
-    player.play();
-  };
-
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, width: 190 }}>
-      <Pressable onPress={toggle} hitSlop={8} accessibilityLabel={status.playing ? 'Duraklat' : 'Oynat'}>
-        <Ionicons name={status.playing ? 'pause' : 'play'} size={22} color={color} />
-      </Pressable>
-      <View style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: color, opacity: 0.3 }}>
-        <View style={{ width: `${progress * 100}%`, height: 3, borderRadius: 2, backgroundColor: color }} />
-      </View>
-      <Text style={{ fontSize: 11, color, fontVariant: ['tabular-nums'] }}>{mmss(status.playing || pos > 0 ? pos : total)}</Text>
     </View>
   );
 }
@@ -319,7 +303,7 @@ const styles = StyleSheet.create({
   bubble: { maxWidth: '80%', borderRadius: 18, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 6, marginVertical: 2 },
   bubbleOut: { alignSelf: 'flex-end', backgroundColor: colors.ink, borderBottomRightRadius: 6 },
   bubbleIn: { alignSelf: 'flex-start', backgroundColor: colors.inset, borderBottomLeftRadius: 6 },
-  time: { fontSize: 10 },
+  time: { fontSize: 11 },
   sticker: { alignItems: 'center', gap: 2, paddingHorizontal: 14, paddingVertical: 10, marginVertical: 4, borderRadius: 18, backgroundColor: colors.inset },
   picker: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 8, paddingVertical: 8, backgroundColor: colors.card, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   pick: { width: '16.66%', alignItems: 'center', gap: 2, paddingVertical: 8 },

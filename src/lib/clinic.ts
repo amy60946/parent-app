@@ -10,8 +10,7 @@ import { categorySkill, skillLabels, toCategory } from '../data/templates';
 export type ClinicLink = {
   linkId: string; clinicId: string; childId: string; clinic: string; clinician: string; title: string; consentAt: string;
   // uzman değişimi (akislar.md 11): önceki uzman kayıtları bu uzmana açık mı / açılabilecek kayıt var mı; belge rozeti (14)
-  historyShared: boolean; historyAvailable: boolean; verifiedAs?: string;
-  planReady: boolean; // sunucuda takip planı var (yeni sürüm); eski sunucuda Takip planı satırı gösterilmez
+  historyShared: boolean; historyAvailable: boolean;
 };
 import type { RepeatKind } from '../store';
 
@@ -21,9 +20,9 @@ export type Suggestion = {
   recurring: boolean; note: string; clinic: string;
   description: string; coins?: number; startDate?: string; repeatKind: RepeatKind; repeatDays: number[];
   endDate?: string; reminder?: string; requiresReview: boolean;
-  // Günlük rutin v2 (öneri 20261028200000_routines_v2): aynı routineGroup'lu öneriler tek paket; goalId takip planı hedefi.
+  // Günlük rutin v2 (öneri 20261028200000_routines_v2): aynı routineGroup'lu öneriler tek paket.
   // Sütunlar sunucuda yoksa (select *) boş gelir: öneri tek başına gösterilir.
-  routine?: { group: string; title: string; icon?: string; position: number }; goalId?: string;
+  routine?: { group: string; title: string; icon?: string; position: number };
   // Takip planı yeniden tasarımı (öneri 20261102100000_plan_redesign; akislar.md 12.1): 'change' = ailede ekli görevin
   // değişikliği (targetTaskId; yeni değerler reminder/repeat*/recurring/endDate; changeRemove = görevi bitir). Sütun yoksa 'new'.
   kind: 'new' | 'change'; targetTaskId?: string; changeRemove: boolean;
@@ -43,8 +42,7 @@ export async function listLinks(): Promise<ClinicLink[]> {
   return (data ?? []).map((r: any) => ({
     // Kendi bireysel alanındaki uzman (independent, öneri 20261105090000_workspaces): klinik adı yok, yalnız unvan ve ad (kullanıcı kararı 5 Kasım 2026: ek etiket yok)
     linkId: r.link_id, clinicId: r.clinic_id, childId: r.child_id, clinic: r.independent ? '' : r.clinic, clinician: r.clinician, title: r.title, consentAt: r.consent_at,
-    historyShared: !!r.history_shared, historyAvailable: !!r.history_available, verifiedAs: r.verified_as ?? undefined,
-    planReady: 'history_available' in r,
+    historyShared: !!r.history_shared, historyAvailable: !!r.history_available,
   }));
 }
 
@@ -64,6 +62,18 @@ export async function addChildToClinic(clinicId: string, childId: string): Promi
 export async function stopSharing(linkId: string) {
   const { error } = await supabase.rpc('revoke_clinic_link', { p_link_id: linkId });
   fail(error);
+}
+
+// Uzmanı kaldırma: bütün çocukların paylaşımı tek işlemde biter, ya hepsi ya hiçbiri (ortak 20261227260000). İşlev sunucuda
+// yoksa (yalnız PGRST202) tek tek; o yolda her duran paylaşım `stopped` ile bildirilir, yarıda kalırsa ekran hangisinin durduğunu söyler.
+export async function stopSharingAll(linkIds: string[], stopped: (linkId: string) => void) {
+  const { error } = await supabase.rpc('family_links_revoke', { p_link_ids: linkIds });
+  if (error?.code === 'PGRST202') {
+    for (const id of linkIds) { await stopSharing(id); stopped(id); }
+    return;
+  }
+  fail(error);
+  linkIds.forEach(stopped);
 }
 
 // `known`: çağıran paylaşımları zaten okuyorsa (Uzmanım özeti) aynı yanıt kullanılır, ikinci kez okunmaz ("Moyo Mercek: G2").
@@ -87,7 +97,6 @@ export async function pendingSuggestions(familyId: string, known?: ClinicLink[] 
       repeatDays: (r.repeat_days ?? []).map(Number), endDate: r.end_date ?? undefined, reminder: r.reminder ?? undefined,
       requiresReview: r.requires_review !== false,
       routine: r.routine_group ? { group: r.routine_group, title: r.routine_title ?? 'Rutin', icon: r.routine_icon ?? undefined, position: Number(r.routine_position ?? 0) } : undefined,
-      goalId: r.goal_id ?? undefined,
       kind: (r.kind === 'change' ? 'change' : 'new') as Suggestion['kind'], targetTaskId: r.target_task_id ?? undefined, changeRemove: !!r.change_remove,
     }));
 }
@@ -118,7 +127,7 @@ export function onSuggestionsChange(familyId: string, fn: () => void): () => voi
 
 // Kabul edilen önerinin hangi göreve dönüştüğü (uzman takip eder)
 export async function linkSuggestionTask(id: string, taskId: string) {
-  const { error } = await supabase.from('clinic_task_suggestions').update({ task_id: taskId }).eq('id', id);
+  const { error } = await supabase.from('clinic_task_suggestions').update({ task_id: taskId }).eq('id', id).eq('status', 'pending');
   fail(error);
 }
 
@@ -128,28 +137,36 @@ export function suggestionsDecided() {
   supabase.rpc('family_suggestions_decided').then(() => {}, () => {});
 }
 
+// Eklemeden / değiştirmeden hemen önce: öteki ebeveyn bu arada yanıtladıysa adım ikinci kez eklenmez, değişiklik yeniden uygulanmaz
+export async function pendingIds(ids: string[]): Promise<Set<string>> {
+  const { data, error } = await supabase.from('clinic_task_suggestions').select('id, status').in('id', ids);
+  fail(error);
+  return new Set((data ?? []).filter((r: any) => r.status === 'pending').map((r: any) => r.id));
+}
+export const DECIDED = { title: 'Öneri yanıtlanmış', body: 'Bu öneriyi öteki ebeveyn az önce yanıtladı. Rutinler güncelleniyor.' };
+
 export async function decideSuggestion(id: string, accepted: boolean) {
   const { error } = await supabase
-    .from('clinic_task_suggestions').update({ status: accepted ? 'accepted' : 'declined', decided_at: new Date().toISOString() }).eq('id', id);
+    .from('clinic_task_suggestions').update({ status: accepted ? 'accepted' : 'declined', decided_at: new Date().toISOString() })
+    .eq('id', id).eq('status', 'pending'); // verilmiş kararın (öteki ebeveyn) üstüne yazılmaz
   fail(error);
 }
 
 /* ---------- Uzman daveti (ortak/sozlesme/akislar.md 10–14; öneri 20261026100000_family_invite_links.sql) ---------- */
 
 // Onay metinlerinin sürümleri: metin değişirse sürüm de değişir (hukuk_notlari.md 3B, 3F)
-export const SHARE_CONSENT = 'uzman-paylasim-v2';
-export const HISTORY_CONSENT = 'uzman-gecis-v1';
+export const SHARE_CONSENT = 'uzman-paylasim-v4';
+export const HISTORY_CONSENT = 'uzman-gecis-v2';
 
 export type InviteAgeGroup = 'K' | 'A' | 'B' | 'C';
 export type PendingInvite = {
   code: string; clinic: string; clinician: string; title: string;
-  childName?: string; childAgeGroup?: InviteAgeGroup; hasPlan: boolean; verifiedAs?: string;
+  childName?: string; childAgeGroup?: InviteAgeGroup;
 };
 
 const toInvite = (r: any): PendingInvite => ({
   code: r.code, clinic: r.independent ? '' : r.clinic ?? '', clinician: r.clinician ?? '', title: r.title ?? '', // bireysel alan: yalnız unvan ve ad
   childName: r.child_name ?? undefined, childAgeGroup: ['K', 'A', 'B', 'C'].includes(r.child_age_group) ? r.child_age_group : undefined,
-  hasPlan: !!r.has_plan, verifiedAs: r.verified_as ?? undefined,
 });
 
 // Davet artık kullanılamaz (sunucu reason → hint; 20261026300000 ile accepted / declined / revoked da gelir): bekleyen bağlantı silinir
@@ -225,7 +242,7 @@ export async function setHistoryShared(linkId: string, on: boolean) {
 }
 
 // Kayıttan önce (oturum yok) davet bilgisi: Edge Function invite-info (herkese açık, yalnız bağlantı anahtarıyla)
-export type InviteInfo = { status: 'open' | 'used' | 'expired' | 'revoked' | 'not_found' | 'error'; clinic?: string; clinician?: string; title?: string; code?: string; verifiedAs?: string };
+export type InviteInfo = { status: 'open' | 'used' | 'expired' | 'revoked' | 'not_found' | 'error'; clinic?: string; clinician?: string; title?: string; code?: string };
 export async function inviteInfo(token: string): Promise<InviteInfo | null> {
   const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
   const key = process.env.EXPO_PUBLIC_SUPABASE_KEY;
@@ -234,59 +251,8 @@ export async function inviteInfo(token: string): Promise<InviteInfo | null> {
     const r = await errorFetch(`${url}/functions/v1/invite-info?t=${token.toLowerCase()}`, { headers: key ? { apikey: key } : {} });
     if (!r.ok) return null;
     const j = await r.json();
-    return { status: j.status, clinic: j.independent ? undefined : j.clinic, clinician: j.clinician, title: j.title, code: j.code, verifiedAs: j.verified_as ?? undefined };
+    return { status: j.status, clinic: j.independent ? undefined : j.clinic, clinician: j.clinician, title: j.title, code: j.code };
   } catch {
     return null;
   }
-}
-
-/* ---------- Takip planı (akislar.md 12) ---------- */
-
-export type CareGoal = { id: string; title: string; description: string; homeSupport: string; target: string; status: 'active' | 'achieved' | 'paused' };
-export type CareModule = {
-  id: string; title: string; aim: string; practice: string; checklist: string[]; status: 'active' | 'done'; practicedWeek: number;
-  goalIds: string[]; // programın bağlı olduğu, aileye açık hedefler (12.1; eski sunucuda boş)
-};
-// Kabul edilmiş öneriler: rutin (aynı routine_group) ya da tek görev; hedef yalnız aileye gönderilmişse (12.1)
-export type CareRoutine = { id: string; title: string; icon?: string; single: boolean; goalId?: string; taskIds: string[] };
-export type CareBarrier = 'no_time' | 'forgot' | 'child_resisted' | 'unsure';
-export type CareLog = { moduleId: string; practiced: boolean; difficulty?: number; barrier?: CareBarrier };
-
-export async function carePlan(linkId: string): Promise<{ goals: CareGoal[]; modules: CareModule[]; routines: CareRoutine[] } | null> {
-  const { data, error } = await supabase.rpc('family_care_plan', { p_link_id: linkId });
-  if (error) { if (isMissingRpc(error)) return null; throw new Error(error.message); }
-  if (!data) return { goals: [], modules: [], routines: [] };
-  return {
-    goals: (data.goals ?? []).map((g: any) => ({
-      id: g.id, title: g.title, description: g.description ?? '', homeSupport: g.home_support ?? '', target: g.target ?? '', status: g.status,
-    })),
-    modules: (data.modules ?? []).map((m: any) => ({
-      id: m.id, title: m.title, aim: m.aim ?? '', practice: m.practice ?? '',
-      checklist: (Array.isArray(m.checklist) ? m.checklist : []).map((x: any) => (typeof x === 'string' ? x : x?.text ?? '')).filter(Boolean),
-      status: m.status, practicedWeek: Number(m.practiced_week ?? 0),
-      goalIds: Array.isArray(m.goal_ids) ? m.goal_ids.map(String) : [],
-    })),
-    routines: (Array.isArray(data.routines) ? data.routines : []).map((r: any) => ({
-      id: String(r.id), title: r.title ?? '', icon: r.icon ?? undefined, single: !!r.single, goalId: r.goal_id ?? undefined,
-      taskIds: Array.isArray(r.task_ids) ? r.task_ids.map(String) : [],
-    })),
-  };
-}
-
-// Bugünkü kayıtlar (ebeveyn kendi kayıtlarını görür; RLS)
-export async function todayLogs(moduleIds: string[], day: string): Promise<CareLog[]> {
-  if (!moduleIds.length) return [];
-  const { data, error } = await supabase.from('care_module_logs')
-    .select('module_id, practiced, difficulty, barrier').in('module_id', moduleIds).eq('day', day);
-  fail(error);
-  return (data ?? []).map((r: any) => ({ moduleId: r.module_id, practiced: r.practiced, difficulty: r.difficulty ?? undefined, barrier: r.barrier ?? undefined }));
-}
-
-// Günde tek kayıt (modül + ebeveyn + gün): ikinci dokunuş aynı kaydı günceller. Aile kimliğini sunucu doldurur.
-export async function saveLog(userId: string, day: string, log: CareLog) {
-  const { error } = await supabase.from('care_module_logs').upsert({
-    module_id: log.moduleId, created_by: userId, day, practiced: log.practiced,
-    difficulty: log.practiced ? log.difficulty ?? null : null, barrier: log.practiced ? null : log.barrier ?? null,
-  }, { onConflict: 'module_id,created_by,day' });
-  fail(error);
 }

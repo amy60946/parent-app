@@ -30,9 +30,9 @@ export const PALETTE = {
   // "moyo" yazısı: marka kiti açık zeminde lacivert der; siyah seçeneği önizlemede (karar bekliyor)
   brand: ['#16113A', '#FFFFFF'],
   // veri renkleri (yalnız veride: durum, etiket, grafik)
-  ok: ['#2F7D4A', '#6CC790'],
+  ok: ['#2C7846', '#6CC790'],
   okBg: ['#E6F4EA', '#15301F'],
-  amber: ['#9A6B00', '#E5B64A'],
+  amber: ['#8F6300', '#E5B64A'],
   amberBg: ['#FFF3D6', '#372B0E'],
   amberEdge: ['#F1DFAE', '#5A4A1C'],
   danger: ['#B3263E', '#F27E90'],
@@ -63,13 +63,13 @@ export const PALETTE = {
 
 export type ColorName = keyof typeof PALETTE;
 
-/* Morun dozu (KARAR BEKLİYOR; önizlemede <html data-mor="1|2|3"> ile denenir):
+/* Morun dozu (karar 8 Aralık 2026: 1; önizlemede <html data-mor="1|2|3"> ile denenir):
  *   1 = yalnız yazı bağlantısı, ilerleme ve küçük işaretler
  *   2 = 1 + seçili durumlar (seçili gün, çip, anahtar, onay kutusu)
  *   3 = 2 + her ekranın TEK ana düğmesi
  * Ekran dosyaları anlam jetonu kullanır (`link`, `progress`, `sel`, `cta` …); doz burada tek yerden değişir. */
 export const ACCENT_LEVEL: 1 | 2 | 3 = 1;
-/* "moyo" yazısı siyah mı (true) lacivert mi (false; marka kiti). KARAR BEKLİYOR; önizlemede <html data-yazi="siyah">. */
+/* "leikki" yazısı siyah (karar 8 Aralık 2026; false = eski lacivert). Önizlemede <html data-yazi="siyah">. */
 export const WORDMARK_INK: boolean = true;
 
 // Anlam jetonu → temel jeton (doza göre)

@@ -10,7 +10,7 @@ export type ChildPush = {
 };
 
 export const CHILD_PUSH_DEFAULT: ChildPush = {
-  enabled: false, quietFrom: '20:30', quietTo: '08:00', schoolQuiet: true, reminderCap: 2, pausedUntil: null, remindersReady: true,
+  enabled: false, quietFrom: '20:30', quietTo: '07:00', schoolQuiet: true, reminderCap: 2, pausedUntil: null, remindersReady: true,
 };
 export const PAUSE_MAX_DAYS = 90;
 export const SCHOOL_FROM = '08:00';
@@ -23,7 +23,7 @@ type Row = {
   enabled?: boolean | null; quiet_from?: string | null; quiet_to?: string | null; school_quiet?: boolean | null;
   reminder_cap?: number | null; reminders_paused_until?: string | null;
 };
-/** Tablo satırı (yoksa null) → ayar; satır yoksa varsayılan (kapalı) */
+/** Tablo satırı (yoksa null) → ayar; satır yoksa kapalı (sunucu da öyle sayar; her çocuğun satırı açık olarak sunucuda yazılır) */
 export function fromRow(r: Row | null, remindersReady = true): ChildPush {
   if (!r) return { ...CHILD_PUSH_DEFAULT, remindersReady };
   const cap = r.reminder_cap === 1 || r.reminder_cap === 2 || r.reminder_cap === 3 ? r.reminder_cap : CHILD_PUSH_DEFAULT.reminderCap;
@@ -61,7 +61,7 @@ export function inQuiet(time: string, s: Pick<ChildPush, 'quietFrom' | 'quietTo'
   return night || school;
 }
 
-/** Kısa özet: "20:30–08:00 · hafta içi okul saatleri" */
+/** Kısa özet: "20:30–07:00 · hafta içi okul saatleri" */
 export function quietSummary(s: ChildPush): string {
   return `${s.quietFrom}–${s.quietTo}${s.schoolQuiet ? ` · hafta içi ${SCHOOL_FROM}–${SCHOOL_TO}` : ''}`;
 }

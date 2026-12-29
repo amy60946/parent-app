@@ -1,0 +1,57 @@
+name: Günlük denetim (akışlar, güvenlik)
+# Her gün ve elle (27 Aralık 2026, Oguz: "sorunun tekrar etmemesi, ileride bozulmasının engellenmesi"). Canlı sunucuya bağlanmaz, sır kullanmaz.
+#  1. gezi:     önizleme derlemesi tarayıcıda açılır; baştan sona işler yapılır, sonuç deneme veritabanından okunur;
+#               ardından bağlantı kopukken her düğmeye basılır (tests/gezi/README.md).
+#  2. guvenlik: ortak deposunun göçleri bellekteki PostgreSQL'e kurulur; yabancı ebeveyn, çocuk, uzman ve girişsiz istek
+#               başka ailenin verisine ulaşmayı dener (tests/guvenlik/).
+# Kırmızı biterse GitHub e-posta gönderir.
+on:
+  schedule:
+    - cron: '53 1 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: denetim-gunluk-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  gezi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      PARENTAPP_PREVIEW_WORK: /tmp/onizleme
+      NODE_PATH: /tmp/pw/node_modules
+      PREVIEW_APP_HTML: ${{ github.workspace }}/preview/out/app.html
+      KOL: 3
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Önizleme derlemesi
+        run: npm run preview > /tmp/onizleme.log 2>&1 || { tail -40 /tmp/onizleme.log; exit 1; }
+      - name: Tarayıcı sürücüsü (makinedeki Chrome kullanılır)
+        run: mkdir -p /tmp/pw && npm install --prefix /tmp/pw --no-audit --no-fund --ignore-scripts --save-exact playwright-core@1.66.1 axe-core@4.14.1
+      - name: Baştan sona işler
+        run: node tests/gezi/akislar.cjs
+      - name: Uzman raporu ve Gelişim sayıları
+        run: node tests/gezi/rapor.cjs && node tests/gezi/gelisim.cjs
+      - name: Bağlantı kopukken her düğme
+        run: node tests/gezi/gezgin.cjs --kes
+  guvenlik:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - run: git clone --depth 1 https://github.com/amy60946/ortak.git /tmp/ortak
+      - name: Bellekte PostgreSQL
+        run: mkdir -p /tmp/guv && cp tests/guvenlik/* /tmp/guv/ && cd /tmp/guv && npm init -y > /dev/null && npm install --no-audit --no-fund --ignore-scripts --save-exact @electric-sql/pglite@0.6.4
+      - name: Denemenin kendisi çalışıyor mu (ailenin kendi hesabı veriyi görmeli)
+        run: cd /tmp/guv && ORTAK=/tmp/ortak HAZIR=/tmp/guv/hazir.tar KARSI=1 node islev.mjs
+      - name: Başka aileye erişim
+        run: cd /tmp/guv && ORTAK=/tmp/ortak HAZIR=/tmp/guv/hazir.tar node islev.mjs

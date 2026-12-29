@@ -104,7 +104,7 @@ const FRAMES = [
       iphone: (m) => { const d = m.t('Dişlerini fırçala'); return { l: 196, r: 394, u: 1, dot: ['left', d.y + d.h / 2], align: '.row.on', free: (i) => i.w > 300 && i.h < 110 }; },
       ipad: (m, g) => { const row = m.box(m.t('Dişlerini fırçala'), 400); const fab = m.label('Rutin ekle'); return { l: g.X(12), r: 990, top: row.y2 + 8, bottom: fab.y - 14, u: 2.2, dot: ['top', 440] }; },
     } },
-  { game: true, h: ['Çocuğunuz', 'oyunda işaretler'], s: ['Rutinleri gerçek hayatta yapar,', 'Moyo Oyun’da “Yaptım” der.'],
+  { game: true, h: ['Çocuğunuz', 'oyunda işaretler'], s: ['Rutinleri gerçek hayatta yapar,', 'Leikki Oyun’da “Yaptım” der.'],
     card: () => `<p class="zt">${T('Dişlerini fırçala')}</p>
 <p class="zs">${T('Yaptım')} ${TICK}</p>
 <p class="zs"><span class="wait">${T('Ailen bakıyor')}</span></p>`, cls: 'game' },
@@ -299,9 +299,9 @@ body{width:${PW}px;height:${d.FH}px;overflow:hidden;font-family:Inter,system-ui,
       // İki oyun görseli; ilki öteki karelerdeki ekranlarla aynı hizada başlar. Kart ikinci görselde büyüttüğü satırın hemen altında:
       // liste panelinin boş alt kenarını örter, sağdaki "Oyun görevleri" paneline ve hiçbir satıra değmez.
       const L = d.land, lx = (d.FW - L.w - 2 * L.bw) / 2, lh = L.w * GAME.h / GAME.w + 2 * L.bw, y2 = d.scrY + lh + L.gap, s = L.w / GAME.w;
-      mid = `<div class="land" style="left:${lx}px;top:${d.scrY}px"><img src="${url(path.join(IMG, 'oyun-maceralar.webp'))}" alt="Moyo Oyun adım listesi"></div>
-<span class="tag" style="left:${d.FW / 2}px;top:${d.scrY + lh + L.gap / 2}px">Moyo Oyun ekranı</span>
-<div class="land" style="left:${lx}px;top:${y2}px"><img src="${url(path.join(IMG, 'oyun-onay-bekliyor.webp'))}" alt="Moyo Oyun onay bekleyen adım"></div>`;
+      mid = `<div class="land" style="left:${lx}px;top:${d.scrY}px"><img src="${url(path.join(IMG, 'oyun-maceralar.webp'))}" alt="Leikki Oyun adım listesi"></div>
+<span class="tag" style="left:${d.FW / 2}px;top:${d.scrY + lh + L.gap / 2}px">Leikki Oyun ekranı</span>
+<div class="land" style="left:${lx}px;top:${y2}px"><img src="${url(path.join(IMG, 'oyun-onay-bekliyor.webp'))}" alt="Leikki Oyun onay bekleyen adım"></div>`;
       pl = { l: lx + L.bw + GAME.cardL * s, r: lx + L.bw + GAME.cardR * s, topPx: y2 + L.bw + GAME.rowBottom * s, u: L.u, dotPx: ['top', lx + L.bw + GAME.dotX * s] };
     } else {
       const file = path.join(REAL, src, `${f.shot}.png`);
@@ -342,7 +342,7 @@ body{width:${PW}px;height:${d.FH}px;overflow:hidden;font-family:Inter,system-ui,
   document.body.dataset.ready = '1';
 });`;
   const circles = BLOBS.map(([s, l, t]) => ({ cx: l * sx + s * sr / 2, cy: t * sy + s * sr / 2, r: s * sr / 2 }));
-  return { g, places, circles, html: `<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Moyo A Döngü ${dev}</title><style>${css}</style></head>
+  return { g, places, circles, html: `<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Leikki A Döngü ${dev}</title><style>${css}</style></head>
 <body><div class="pano">${blobs}${line}${frames}</div><script>${script}</script></body></html>` };
 }
 

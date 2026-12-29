@@ -1,56 +1,53 @@
 import { shareMessage } from '../lib/shareText';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, TextInput, Pressable, ScrollView, Alert, StyleSheet, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, TextInput, Pressable, Alert, StyleSheet, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
+import { ScrollView } from '../components/PageScroll';
+import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, glass } from '../theme';
 import { Avatar, Card, IconButton, Segmented } from '../components/ui';
 import DateField from '../components/DateField';
-import VerifiedBadge from '../components/VerifiedBadge';
 import { GameSetupCard } from '../components/GameSetupCard';
 import Info from '../components/Info';
-import PhoneStep from '../components/PhoneStep';
 import { ClinicianAvatar } from '../components/ClinicianAvatar';
 import { SHARE_LINK, ShareDetail, TELL_CLINICIAN, historyConsent, shareConsent, shareDetails } from '../data/clinicTexts';
 import { useChildConsent } from '../legal';
 import { useStore, IssuedCode } from '../store';
-import { useAuth } from '../lib/auth';
-import { useFlag } from '../clientConfig';
 import { childAvatars, defaultChildAvatar } from '../data/avatars';
 import { ageBands, AgeBand } from '../data/ageBands';
 import { hintOf, errorText } from '../lib/errors';
-import { requestPremium } from '../lib/billing';
 import { track } from '../lib/track';
 import { genitive, joinNames } from '../lib/tr';
 import { inviteSelection } from '../lib/inviteMatch';
 import { PendingInvite, NewChild, acceptInvite, addChildToClinic, childrenWithPastClinician, setHistoryShared, declineInvite, openInvite, INVITE_FINAL, inviteErrorTitle } from '../lib/clinic';
 import { tick, tap } from '../lib/haptics';
+import RowTarget, { rowProps } from '../components/RowTarget';
+import { useLive } from '../lib/useLive';
 
 // Uzman bağla (kullanıcı isteği 28 Ekim 2026, Joon "Link a therapist" örneğinden; ortak/sozlesme/akislar.md 10 adım 6–6d, 19):
 // "Uzmanından kod aldın mı?" Evet → kod → aynı ekranda "Bu kimin uzmanı?" (ailedeki çocuklar + uzmanın önerdiği yeni çocuk),
-// paylaşılanlar, uyarı + veli beyanı → bağlan → (bayrak açıksa) telefon numarası → "Hesaplar başarıyla bağlandı".
+// paylaşılanlar, uyarı + veli beyanı → bağlan → "Hesaplar başarıyla bağlandı".
 // Hayır → uzmanına ParentApp'i anlatan paylaşım metni. Davet bağlantısıyla gelindiyse kod hazır gelir.
 // Paylaşım yalnız ebeveynin onayıyla; onay metinlerinin sürümü sunucuda kaydedilir (hukuk_notlari.md 3B, 3F).
-type Stage = 'form' | 'phone' | 'done';
+type Stage = 'form' | 'done';
 
 // Aynı uzmana başka çocuk (Uzmanım › uzman › Paylaşılan çocuklar › Ekle): kod yok, aynı bilgi ve onay, o çocuk seçili
-type AddChild = { clinicId: string; childId: string; clinician: string; clinic: string; title: string; verifiedAs?: string };
+type AddChild = { clinicId: string; childId: string; clinician: string; clinic: string; title: string };
 
 export default function InviteScreen({ navigation, route }: any) {
   const add: AddChild | undefined = route.params?.add;
   const fromSetup = !!route.params?.fromSetup;
   const { children, refresh, createChildCode } = useStore();
-  const { session } = useAuth();
-  const smsOn = useFlag('parent_sms_verify');
   const [invite, setInvite] = useState<PendingInvite | undefined>(add
-    ? { code: '', clinic: add.clinic, clinician: add.clinician, title: add.title, hasPlan: false, verifiedAs: add.verifiedAs } : route.params?.invite);
+    ? { code: '', clinic: add.clinic, clinician: add.clinician, title: add.title } : route.params?.invite);
   const [stage, setStage] = useState<Stage>('form');
   const [done, setDone] = useState<{ childIds: string[]; newId?: string } | null>(null);
 
   // Kod adımı (davet yoksa)
   const [has, setHas] = useState<'yes' | 'no'>('yes');
-  const [code, setCode] = useState('');
-  const [checking, setChecking] = useState(false);
+  const [code, setCode, codeNow] = useLive('');
+  const [checking, setChecking, checkingNow] = useLive(false);
   const [codeError, setCodeError] = useState<string | undefined>();
 
   // Kimin uzmanı: yeni çocuk (uzmanın önerdiği ya da ebeveynin yazdığı) + ailede zaten olan çocuklar
@@ -76,7 +73,10 @@ export default function InviteScreen({ navigation, route }: any) {
 
   const who = invite?.clinician || invite?.clinic || 'Uzmanın';
   const suggested = !!invite?.childName;
-  const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+  const toggle = (id: string) => {
+    if (past.includes(id)) setHistory(false); // önceki uzman izni adı yazan çocuk için verilir: çocuk değişince yeniden sorulur
+    setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+  };
   const pickedNames = children.filter((c) => picked.includes(c.id)).map((c) => c.name);
   const pastPicked = children.filter((c) => picked.includes(c.id) && past.includes(c.id));
   const shareHistory = history && pastPicked.length > 0;
@@ -88,12 +88,14 @@ export default function InviteScreen({ navigation, route }: any) {
   const close = () => navigation.goBack();
 
   // Kod: daveti bu aileye bağla; hâlâ bekliyorsa aynı ekranda "Bu kimin uzmanı?" açılır
-  const check = async (value = code) => {
+  const check = async (value = codeNow()) => {
+    if (checkingNow()) return;
     if (value.length !== 6) return setCodeError('Kod 6 karakter olmalı.');
     setChecking(true);
     setCodeError(undefined);
     try {
       const r = await openInvite(value);
+      if (codeNow() !== value) return; // bu sırada kod düzeltildi: eski kodun sonucu gösterilmez, yenisi aşağıda denetlenir
       if (r.kind === 'old') return setCodeError('Bu sürüm sunucuyla eşleşmiyor. Uygulamayı güncelle.');
       if (r.kind === 'done') {
         Alert.alert('Bu daveti zaten kabul ettin', `${r.invite.clinician || r.invite.clinic} ile paylaşım Uzmanım sekmesinde.`, [{ text: 'Tamam', onPress: close }]);
@@ -107,10 +109,13 @@ export default function InviteScreen({ navigation, route }: any) {
       setName(r.invite.childName ?? '');
       setGroup(r.invite.childAgeGroup);
     } catch (e) {
+      if (codeNow() !== value) return;
       const hint = hintOf(e);
       setCodeError(hint === 'accepted' ? `${inviteErrorTitle(hint)}.` : errorText(e));
     } finally {
       setChecking(false);
+      const now = codeNow();
+      if (now !== value && now.length === 6) check(now);
     }
   };
 
@@ -148,18 +153,17 @@ export default function InviteScreen({ navigation, route }: any) {
           { text: 'Vazgeç', style: 'cancel' },
           { text: 'Yine de yeni ekle', onPress: () => send(child(true), ids) },
           // Mevcut çocuk seçilir, gönderilmez: önceki uzman kayıtları seçeneği ve rıza metni ekranda görünsün, ebeveyn yeniden onaylasın
-          { text: 'Kayıtlı olanı seç', onPress: () => { setNewOn(false); setPicked((p) => [...new Set([...p, d.childId])]); } },
+          { text: 'Kayıtlı olanı seç', onPress: () => { setNewOn(false); setHistory(false); setAgreed(false); setPicked((p) => [...new Set([...p, d.childId])]); } },
         ]);
         return;
       }
       track('invite.accept', { n: r.childIds.length, new: !!newChild, history: shareHistory && ids.length > 0 });
       await refresh();
       setDone({ childIds: r.childIds, newId: r.childIds.find((x) => !ids.includes(x)) });
-      setStage(smsOn && !session?.user.phone ? 'phone' : 'done');
+      setStage('done');
     } catch (e) {
       const hint = hintOf(e);
-      if (hint === 'premium_required' && requestPremium((e as Error).message)) { /* üyelik ekranı açıldı */ }
-      else if (hint && INVITE_FINAL.includes(hint)) {
+      if (hint && INVITE_FINAL.includes(hint)) {
         Alert.alert(inviteErrorTitle(hint), errorText(e), [{ text: 'Tamam', onPress: close }]);
       } else Alert.alert('Bağlanamadı', errorText(e));
     } finally {
@@ -175,8 +179,11 @@ export default function InviteScreen({ navigation, route }: any) {
       {
         text: 'Daveti kapat', style: 'destructive',
         onPress: async () => {
+          if (busy) return;
+          setBusy(true); // kabul ile ret aynı anda gitmesin
           try { await declineInvite(invite.code); track('invite.decline'); close(); }
           catch (e) { Alert.alert('Kapatılamadı', errorText(e)); }
+          finally { setBusy(false); }
         },
       },
     ],
@@ -185,13 +192,6 @@ export default function InviteScreen({ navigation, route }: any) {
   // Kurulumdan gelindiyse: kurulum kaldığı yerden sürer (tanışma soruları davetle gelen ailede sonra; Ben'de hatırlatılır)
   const finish = () => (fromSetup && done ? navigation.navigate('Setup', { linked: true }) : close());
 
-  if (stage === 'phone') {
-    return (
-      <Screen title="Uzman bağla" onClose={() => setStage('done')}>
-        <PhoneStep onDone={() => setStage('done')} />
-      </Screen>
-    );
-  }
   if (stage === 'done' && done && invite) {
     return <Done invite={invite} who={who} done={done} fromSetup={fromSetup} onClose={finish} createChildCode={createChildCode} />;
   }
@@ -225,7 +225,7 @@ export default function InviteScreen({ navigation, route }: any) {
             <View style={{ gap: 12 }}>
               <Card style={{ gap: 8 }}>
                 <Text style={styles.h}>Sorun değil</Text>
-                <Text style={styles.small}>Moyo'yu uzmanın olmadan da kullanabilirsin. Çocuğunla çalışan bir uzman varsa Moyo Uzman'da hesap açıp sana bir davet kodu gönderebilir.</Text>
+                <Text style={styles.small}>Leikki'yi uzmanın olmadan da kullanabilirsin. Çocuğunla çalışan bir uzman varsa Leikki Uzman'da hesap açıp sana bir davet kodu gönderebilir.</Text>
                 <Pressable onPress={() => { track('invite.tell'); shareMessage(TELL_CLINICIAN); }} style={styles.share} accessibilityRole="button">
                   <Ionicons name="share-outline" size={16} color={colors.ink} />
                   <Text style={{ fontSize: 14, fontWeight: '700', color: colors.text }}>Uzmanına anlat</Text>
@@ -243,7 +243,6 @@ export default function InviteScreen({ navigation, route }: any) {
               <Text style={styles.h}>{who}</Text>
               {!!(invite.title || invite.clinic) && <Text style={styles.cap}>{[invite.title, invite.clinic !== who ? invite.clinic : ''].filter(Boolean).join(' · ')}</Text>}
               {!add && <Text style={styles.cap}>Kod {invite.code}</Text>}
-              <VerifiedBadge verifiedAs={invite.verifiedAs} />
             </View>
           </Card>
 
@@ -252,7 +251,7 @@ export default function InviteScreen({ navigation, route }: any) {
             <Card style={{ paddingVertical: 4 }}>
               {children.filter((c) => !add || c.id === add.childId).map((c, i) => (
                 <Pressable key={c.id} onPress={() => { tick(); toggle(c.id); }} style={[styles.pickRow, i > 0 && styles.sep]} accessibilityRole="checkbox"
-                  accessibilityState={{ checked: picked.includes(c.id) }} accessibilityLabel={c.name}>
+                  {...stateProps({ checked: picked.includes(c.id) })} accessibilityLabel={c.name}>
                   <Avatar id={c.avatar} size={34} />
                   <Text style={[styles.h, { flex: 1 }]}>{c.name}</Text>
                   <Check on={picked.includes(c.id)} />
@@ -260,7 +259,7 @@ export default function InviteScreen({ navigation, route }: any) {
               ))}
               {!add && (children.length > 0 || suggested) && (
                 <Pressable onPress={() => { tick(); setNewOn(!newOn); }} style={[styles.pickRow, children.length > 0 && styles.sep]} accessibilityRole="checkbox"
-                  accessibilityState={{ checked: newOn }}>
+                  {...stateProps({ checked: newOn })}>
                   <View style={styles.newIcon}><Ionicons name={suggested ? 'person-add-outline' : 'add'} size={18} color={colors.ink} /></View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.h}>{suggested ? `${name.trim() || invite.childName} (yeni)` : 'Yeni çocuk ekle'}</Text>
@@ -273,19 +272,19 @@ export default function InviteScreen({ navigation, route }: any) {
                 <View style={[{ gap: 12, paddingVertical: 12 }, (children.length > 0 || suggested) && styles.sep]}>
                   <View>
                     <Text style={styles.cap}>Çocuğun adı ya da takma adı</Text>
-                    <TextInput value={name} onChangeText={setName} maxLength={40} placeholder="Ad" placeholderTextColor={colors.muted} style={styles.input} />
+                    <TextInput accessibilityLabel="Çocuğun adı ya da takma adı" value={name} onChangeText={setName} maxLength={40} placeholder="Ad" placeholderTextColor={colors.muted} style={styles.input} />
                   </View>
                   <View style={{ gap: 6 }}>
                     <Text style={styles.cap}>Yaş grubu</Text>
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                       {ageBands.map((b) => (
-                        <Pressable key={b.id} onPress={() => { if (group !== b.id) tick(); setGroup(b.id); }} style={[styles.chip, group === b.id && styles.chipOn]} accessibilityState={{ selected: group === b.id }}>
+                        <Pressable key={b.id} onPress={() => { if (group !== b.id) tick(); setGroup(b.id); }} style={[styles.chip, group === b.id && styles.chipOn]} accessibilityRole="button" {...stateProps({ selected: group === b.id })}>
                           <Text style={[styles.chipText, group === b.id && { color: colors.onSel }]}>{b.label}</Text>
                         </Pressable>
                       ))}
                     </View>
                   </View>
-                  <Pressable onPress={() => setMore(!more)} hitSlop={6} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  <Pressable accessibilityRole="button" onPress={() => setMore(!more)} hitSlop={6} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                     <Text style={{ fontSize: 13, fontWeight: '600', color: colors.link }}>Doğum günü, cinsiyet, simge (isteğe bağlı)</Text>
                     <Ionicons name={more ? 'chevron-up' : 'chevron-down'} size={14} color={colors.link} />
                   </Pressable>
@@ -297,15 +296,15 @@ export default function InviteScreen({ navigation, route }: any) {
                       </View>
                       <View style={{ flexDirection: 'row', gap: 8 }}>
                         {(['kız', 'erkek'] as const).map((g) => (
-                          <Pressable key={g} onPress={() => { tick(); const v = gender === g ? undefined : g; setGender(v); }}
+                          <Pressable accessibilityRole="button" {...stateProps({ selected: gender === g })} key={g} onPress={() => { tick(); const v = gender === g ? undefined : g; setGender(v); }}
                             style={[styles.chip, gender === g && styles.chipOn]}>
                             <Text style={[styles.chipText, gender === g && { color: colors.onSel }]}>{g === 'kız' ? 'Kız' : 'Erkek'}</Text>
                           </Pressable>
                         ))}
                       </View>
-                      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ gap: 10 }}>
+                      <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ gap: 10 }}>
                         {childAvatars.map((a) => (
-                          <Pressable key={a.id} onPress={() => { if (avatar !== a.id) tick(); setAvatar(a.id); }} accessibilityLabel={a.name} accessibilityState={{ selected: avatar === a.id }}>
+                          <Pressable key={a.id} onPress={() => { if (avatar !== a.id) tick(); setAvatar(a.id); }} accessibilityLabel={a.name} accessibilityRole="button" {...stateProps({ selected: avatar === a.id })}>
                             <Avatar id={a.id} size={46} ring={avatar === a.id} />
                           </Pressable>
                         ))}
@@ -317,7 +316,7 @@ export default function InviteScreen({ navigation, route }: any) {
             </Card>
           </View>
 
-          {/* Onay (uzman-paylasim-v2): tek cümle açık durur, aşağıdaki düğme onun onayıdır; geri kalan her şey cümledeki altı çizili "açık rıza"ya
+          {/* Onay (uzman-paylasim-v4): tek cümle açık durur, aşağıdaki düğme onun onayıdır; geri kalan her şey cümledeki altı çizili "açık rıza"ya
               dokununca açılır (Oguz, 24 Aralık 2026: ayrı "Ayrıntılı liste" bağlantısı yok; cümlenin tamamı aynı yazı tipi ve renkte).
               Aydınlatma burada yinelenmez: kayıt ekranında gösterilir (Oguz, 24 Aralık 2026; KVKK md. 10, İlke Kararı 2026/347) */}
           <Card style={{ paddingVertical: 4 }}>
@@ -330,25 +329,26 @@ export default function InviteScreen({ navigation, route }: any) {
                 </View>
               );
             }}><Details items={shareDetails(titled, !add)} /></Info>
-            {/* Uzman değişimi: önceki uzmanın kayıtları (adı gizlenir), ayrı açık rıza (uzman-gecis-v1) */}
+            {/* Uzman değişimi: önceki uzmanın kayıtları (adı gizlenir), ayrı açık rıza (uzman-gecis-v2) */}
             {pastPicked.length > 0 && (
-              <Pressable style={[styles.checkRow, styles.sep]} onPress={() => { tick(); setHistory(!history); }} accessibilityRole="checkbox" accessibilityState={{ checked: history }}>
+              <Pressable {...rowProps} style={[styles.checkRow, styles.sep]} onPress={() => { tick(); setHistory(!history); }}>
+                <RowTarget onPress={() => { tick(); setHistory(!history); }} role="checkbox" state={{ checked: history }} label="Önceki uzmanın kayıtlarını da paylaş (adı gizlenir)" />
                 <Check on={history} />
                 <Text style={[styles.h, { flex: 1 }]}>Önceki uzmanın kayıtlarını da paylaş (adı gizlenir)</Text>
                 <Info title="Önceki uzmanın kayıtları" text={historyConsent(joinNames(pastPicked.map((c) => c.name)), who)} />
               </Pressable>
             )}
-            <Pressable style={[styles.checkRow, styles.sep]} onPress={() => { tick(); setAgreed(!agreed); }} accessibilityRole="checkbox" accessibilityState={{ checked: agreed }}>
+            <Pressable style={[styles.checkRow, styles.sep]} onPress={() => { tick(); setAgreed(!agreed); }} accessibilityRole="checkbox" {...stateProps({ checked: agreed })}>
               <Check on={agreed} />
               <Text style={[styles.h, { flex: 1 }]}>Bu uzmanı tanıyorum ve çocuğun velisiyim (yasal temsilcisiyim).</Text>
             </Pressable>
           </Card>
 
-          <Pressable style={[styles.cta, { backgroundColor: colors.cta }, !canSend && { opacity: 0.45 }]} disabled={!canSend} onPress={() => { tap(); if (add) sendAdd(add); else send(child(), picked); }}
-            accessibilityRole="button" accessibilityState={{ disabled: !canSend }}>
+          <Pressable needsOffscreenAlphaCompositing style={[styles.cta, { backgroundColor: colors.cta }, !canSend && { opacity: 0.45 }]} disabled={!canSend} onPress={() => { tap(); if (add) sendAdd(add); else send(child(), picked); }}
+            accessibilityRole="button" {...stateProps({ disabled: !canSend })}>
             {busy ? <ActivityIndicator color={colors.onCta} /> : <Text style={[styles.ctaText, { color: colors.onCta }]}>Onayla ve paylaş</Text>}
           </Pressable>
-          <Pressable onPress={add ? close : decline} hitSlop={8} style={{ alignSelf: 'center', paddingVertical: 6 }} accessibilityRole="button">
+          <Pressable onPress={add ? close : decline} disabled={busy} {...stateProps({ disabled: busy })} hitSlop={8} style={[{ alignSelf: 'center', paddingVertical: 6 }, busy && { opacity: 0.45 }]} accessibilityRole="button">
             <Text style={{ fontSize: 14, fontWeight: '600', color: add ? colors.muted : colors.danger }}>{add ? 'Vazgeç' : 'Bu davet bana ait değil'}</Text>
           </Pressable>
           <Text style={[styles.cap, { textAlign: 'center' }]}>Reddetmen uygulamayı kullanmanı engellemez.</Text>
@@ -383,15 +383,18 @@ function Done({ invite, who, done, fromSetup, onClose, createChildCode }: {
   const { children } = useStore();
   const shared = children.filter((c) => done.childIds.includes(c.id));
   // Tablet bağlama: yeni eklenen çocuk, yoksa oyuna henüz bağlanmamış ilk paylaşılan çocuk. Kurulumda tablet sonra (cihaz kurulumu).
-  const target = useMemo(() => (fromSetup ? undefined : shared.find((c) => c.id === done.newId) ?? shared.find((c) => !c.linked)), [shared, done.newId, fromSetup]);
-  const [code, setCode] = useState<IssuedCode | undefined>();
+  const target = useMemo(() => (fromSetup ? undefined : shared.find((c) => c.id === done.newId && !c.linked) ?? shared.find((c) => !c.linked)), [shared, done.newId, fromSetup]);
+  // Kod üretildiği çocuğa bağlı durur: o çocuk oyuna bağlanınca kart sıradaki çocuğa geçer, eski kod onun adıyla görünmez
+  const [issued, setIssued] = useState<{ childId: string; code: IssuedCode } | undefined>();
+  const code = issued && issued.childId === target?.id ? issued.code : undefined;
   const [busy, setBusy] = useState(false);
   const { ensureChildConsent, consentUi } = useChildConsent();
   const issue = async () => {
     if (!target) return;
     if (!(await ensureChildConsent(target.name))) return; // veli onayı: kod/QR'dan önce (hukuk/50 §1.3)
     setBusy(true);
-    try { setCode(await createChildCode(target.id)); }
+    const childId = target.id;
+    try { setIssued({ childId, code: await createChildCode(childId) }); }
     catch (e) { Alert.alert('Kod üretilemedi', errorText(e)); }
     finally { setBusy(false); }
   };
@@ -402,17 +405,17 @@ function Done({ invite, who, done, fromSetup, onClose, createChildCode }: {
         <Text style={styles.headerTitle}>Uzman bağla</Text>
         <IconButton name="close" label="Kapat" onPress={onClose} />
       </View>
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: 48 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: 48 }}>
         <View style={styles.doneCard}>
           <View style={styles.doneIcon}><Ionicons name="checkmark" size={34} color={colors.white} /></View>
           <Text style={[styles.lead, { textAlign: 'center' }]} accessibilityRole="header">Hesaplar başarıyla bağlandı</Text>
           <Text style={[styles.small, { textAlign: 'center' }]}>
-            {who} artık {names} ile ilgili onayladığın kayıtları görebilir{invite.hasPlan ? '; programı Uzmanım sekmesinde' : ''}. Paylaşımı istediğin an Uzmanım sekmesinden durdurabilirsin.
+            {who} artık {names} ile ilgili onayladığın kayıtları görebilir. Paylaşımı istediğin an Uzmanım sekmesinden durdurabilirsin.
           </Text>
         </View>
         {target && !target.linked && (
           <Card style={{ gap: 12 }}>
-            <Text style={styles.h} accessibilityRole="header">{target.name} için Moyo Oyun</Text>
+            <Text style={styles.h} accessibilityRole="header">{target.name} için Leikki Oyun</Text>
             <GameSetupCard name={target.name} linked={target.linked} code={code} busy={busy} onIssue={issue} />
           </Card>
         )}

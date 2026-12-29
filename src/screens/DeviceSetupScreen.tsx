@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, Pressable, ScrollView, Modal, Alert, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, Pressable, Alert, StyleSheet, ActivityIndicator } from 'react-native';
+import { ScrollView } from '../components/PageScroll';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, glass, shadow } from '../theme';
@@ -13,6 +14,7 @@ import { genitive, joinNames } from '../lib/tr';
 import { useModalOpen } from '../lib/modal';
 import { errorText } from '../lib/errors';
 import { tap } from '../lib/haptics';
+import { Modal } from '../components/KeyboardSpace';
 
 // Kurulumdan sonra ilk iş: çocuğun cihazını kur (kullanıcı kararı 27 Ekim 2026; ortak/sozlesme/akislar.md 16 adım 13).
 // Pencerede üç adımlı "Oyunu indir" kartı (ortak akislar.md 32, 14 Aralık 2026; önceki "Başka cihaz / Bu cihaz" seçimi ve
@@ -41,20 +43,20 @@ export default function DeviceSetupScreen({ navigation }: any) {
   };
   return (
     <SafeAreaView style={styles.safe}>
-      <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 40, gap: 14, flexGrow: 1 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingTop: 40, gap: 14, flexGrow: 1 }}>
         <View style={{ alignItems: 'center', gap: 8 }}>
           <View style={styles.icon}><Ionicons name="tablet-portrait-outline" size={40} color={colors.ink} /></View>
           <Text style={styles.title} accessibilityRole="header">{title}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Text style={styles.text}>Son adım: Moyo Oyun'a giriş</Text>
-            <Info title="Hangi cihaz?" text={`${who} Moyo Oyun'u bir tablette ya da telefonda oynar; senin telefonun da olur. Oyunu indirip açınca giriş ekranında 'QR okut'a dokunur ya da 6 haneli kodu yazar. Kod 15 dakika geçerli ve tek kullanımlıktır; istediğin an Aile › çocuk › Giriş kodu bölümünden yenisini alırsın.`} />
+            <Text style={styles.text}>Son adım: Leikki Oyun'a giriş</Text>
+            <Info title="Hangi cihaz?" text={`${who} Leikki Oyun'u bir tablette ya da telefonda oynar; senin telefonun da olur. Oyunu indirip açınca giriş ekranında 'QR okut'a dokunur ya da 6 haneli kodu yazar. Kod 15 dakika geçerli ve tek kullanımlıktır; istediğin an Aile › çocuk › Giriş kodu bölümünden yenisini alırsın.`} />
           </View>
         </View>
         <Text style={styles.section}>Hangi çocukla başlayalım?</Text>
         {children.map((c) => (
           <View key={c.id} style={styles.row}>
             <Avatar id={c.avatar} size={40} />
-            <Text style={[styles.h, { flex: 1 }]}>{c.name}</Text>
+            <Text style={[styles.h, { flex: 1, minWidth: 0 }]}>{c.name}</Text>
             {c.linked ? (
               <View style={styles.done}><Ionicons name="checkmark" size={14} color={colors.easy.fg} /><Text style={styles.doneText}>Bağlandı</Text></View>
             ) : (
@@ -97,10 +99,10 @@ function DeviceSheet({ child, onClose }: { child: Child; onClose: () => void }) 
       <View style={styles.backdrop}>
         <View style={styles.sheet}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <Text style={[styles.h, { flex: 1, fontSize: 17 }]}>{child.name} için Moyo Oyun</Text>
-            <Pressable onPress={onClose} hitSlop={10} accessibilityLabel="Kapat"><Ionicons name="close" size={22} color={colors.ink} /></Pressable>
+            <Text style={[styles.h, { flex: 1, fontSize: 17 }]}>{child.name} için Leikki Oyun</Text>
+            <Pressable accessibilityRole="button" onPress={onClose} hitSlop={10} accessibilityLabel="Kapat"><Ionicons name="close" size={22} color={colors.ink} /></Pressable>
           </View>
-          <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ paddingBottom: 4 }}>
+          <ScrollView keyboardShouldPersistTaps="handled" style={{ flexShrink: 1 }} contentContainerStyle={{ paddingBottom: 4 }}>
             <GameSetupCard name={child.name} linked={child.linked} code={code} busy={busy} onIssue={issue} />
           </ScrollView>
           <Pressable onPress={onClose} style={styles.cta} accessibilityRole="button">
@@ -118,7 +120,6 @@ const styles = StyleSheet.create({
   icon: { width: 84, height: 84, borderRadius: 42, backgroundColor: colors.inset, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 22, fontWeight: '800', color: colors.text, textAlign: 'center' },
   text: { fontSize: 14, color: colors.muted },
-  cap: { fontSize: 12, color: colors.muted },
   h: { fontSize: 15, fontWeight: '700', color: colors.text },
   section: { fontSize: 13, fontWeight: '600', color: colors.muted, marginTop: 12 },
   link: { fontSize: 14, fontWeight: '600', color: colors.link },
