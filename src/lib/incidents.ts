@@ -156,5 +156,5 @@ export function useBehaviorDays(enabled: boolean) {
     try { await setBehaviorNone(linkId, behaviorId, day, on); }
     catch (e) { if (prev !== undefined) set(prev); reload(); throw e; }
   }, [reload, set]);
-  return { days: enabled ? days : undefined, mark };
+  return { days: enabled ? days : undefined, mark, reload };
 }

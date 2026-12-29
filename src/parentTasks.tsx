@@ -1,4 +1,5 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { fetchAll } from './lib/fetchAll';
 import { Alert, AppState } from 'react-native';
 import { supabase } from './lib/supabase';
 import { useStore } from './store';
@@ -43,15 +44,21 @@ export function ParentTasksProvider({ children }: { children: React.ReactNode })
   const [ledger, setLedger] = useState<StoneRow[]>([]);
   const [myBalance, setMyBalance] = useState<number | null>(null); // sunucudan (parent_stone_balance); yoksa defterden
 
+  const familyRef = useRef(familyId);
+  familyRef.current = familyId;
+
   const load = useCallback(async (f: string) => {
     const [pr, pa, pc, pl, pb] = await Promise.all([
       supabase.from('profiles').select('id, nickname, name, avatar').eq('family_id', f),
       supabase.from('parent_assignments').select('task_id, user_id, difficulty').eq('family_id', f),
-      supabase.from('parent_completions').select('task_id, user_id, date').eq('family_id', f),
+      // Tek istek 1000 satırda kesilir: bugünün işareti düşmesin diye sayfa sayfa (fetchAll.ts)
+      fetchAll<any>((from, to) => supabase.from('parent_completions').select('task_id, user_id, date').eq('family_id', f)
+        .order('date', { ascending: false }).order('task_id').order('user_id').range(from, to)),
       supabase.from('parent_stone_ledger').select('id, user_id, amount, reason, ref, item_id, child_id, created_at')
         .eq('family_id', f).order('created_at', { ascending: false }).limit(500),
       supabase.rpc('parent_stone_balance'),
     ]);
+    if (familyRef.current !== f) return; // bu arada aile / hesap değişti
     // Bakiye bütün defterden sunucuda hesaplanır (liste son 500 hareketle sınırlı). İşlev yoksa (PGRST202) eskisi gibi
     // listeden; geçici hatada son doğru değer kalır.
     if (!pb.error && typeof pb.data === 'number') setMyBalance(pb.data);
@@ -67,8 +74,8 @@ export function ParentTasksProvider({ children }: { children: React.ReactNode })
     setAssigns(a);
     const d: Record<string, true> = {};
     ((pc.data ?? []) as any[]).forEach((r) => { d[doneKey(r.task_id, r.user_id, r.date)] = true; });
-    setDone(d);
-    setLedger(((pl.data ?? []) as any[]).map((r) => ({ id: r.id, userId: r.user_id, amount: r.amount, reason: r.reason, ref: r.ref,
+    if (!pc.error) setDone(d); // okunamadıysa eldeki işaretler durur
+    if (!pl.error) setLedger(((pl.data ?? []) as any[]).map((r) => ({ id: r.id, userId: r.user_id, amount: r.amount, reason: r.reason, ref: r.ref,
       itemId: r.item_id ?? undefined, childId: r.child_id ?? undefined, createdAt: r.created_at }))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
     setReady(true);

@@ -3,6 +3,7 @@ import {
   View, Text, TextInput, Pressable, Image, ScrollView, Alert, StyleSheet, KeyboardAvoidingView, Platform, ActivityIndicator,
   TextInputProps,
 } from 'react-native';
+import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import FairyScene from '../components/FairyScene';
@@ -14,13 +15,13 @@ import { IconButton } from '../components/ui';
 import TermsCheck from '../components/TermsCheck';
 import SocialSignIn from '../components/SocialSignIn';
 import * as Linking from 'expo-linking';
-import { useAuth, authErrorText, mobileBrowser, PASSWORD_CHANGED, CURRENT_PASSWORD_WRONG } from '../lib/auth';
+import { useAuth, authErrorText, mobileBrowser, PASSWORD_CHANGED, PASSWORD_CHANGED_ONLY, CURRENT_PASSWORD_WRONG } from '../lib/auth';
 import { APP_AUTH_URL, appLinkFor, linkCopy } from '../lib/authLink';
 import { track } from '../lib/track';
 import { clearPendingClinicInvite, getPendingClinicInvite, isInviteToken, setPendingClinicInvite } from '../lib/clinicInvite';
-import { GUEST_CODE, setPendingGuestCode } from '../lib/guestPass';
+import { GUEST_CODE, clearPendingGuestCode, setPendingGuestCode } from '../lib/guestPass';
 import { InviteInfo, inviteInfo } from '../lib/clinic';
-import { markSignupConsent } from '../lib/legal';
+import { clearSignupConsent, markSignupConsent } from '../lib/legal';
 import { tap } from '../lib/haptics';
 
 const MIN_PASSWORD = 8;
@@ -89,7 +90,7 @@ export function Input({ secure, ...props }: TextInputProps & { secure?: boolean 
 export function Cta({ label, onPress, busy, disabled }: { label: string; onPress: () => void; busy?: boolean; disabled?: boolean }) {
   return (
     <Pressable style={[styles.cta, (busy || disabled) && { opacity: busy ? 0.7 : 0.45 }]} onPress={() => { tap(); onPress(); }} disabled={busy || disabled}
-      accessibilityRole="button" accessibilityState={{ disabled: !!(busy || disabled) }}>
+      accessibilityRole="button" {...stateProps({ disabled: !!(busy || disabled) })}>
       {busy ? <ActivityIndicator color={colors.onCta} /> : <Text style={styles.ctaText}>{label}</Text>}
     </Pressable>
   );
@@ -225,11 +226,18 @@ export function WelcomeScreen({ navigation }: any) {
 
 // Davet kodun var mı? Hayır → kayıt · Evet → kod ekranı → kayıt · Hesabım var → giriş
 // 3 Kasım 2026: yalnız uzman kodu değil, aile davet kodu da (8 karakter; akislar.md 19). Kodun türünü sistem anlar.
+// Kodsuz devam: önceki denemede yazılan kod kayda gitmesin. Uzmanın bağlantısından gelen anahtar kalır.
+const withoutCode = async (navigation: any) => {
+  const k = await getPendingClinicInvite();
+  if (k && !isInviteToken(k)) await clearPendingClinicInvite();
+  await clearPendingGuestCode();
+  navigation.navigate('SignUp');
+};
 export function ExpertAskScreen({ navigation }: any) {
   const referral = useFlag(PARENT_PAYWALL_FLAG); // kapalıyken aile davet kodu yok (Moyo ücretsiz, 30 Kasım 2026)
   return (
     <Layout title="Davet kodun var mı?" subtitle={referral ? 'Uzmanından ya da seni davet eden bir aileden aldığın kod.' : 'Uzmanından aldığın kod.'} onBack={() => navigation.goBack()}>
-      <Cta label="Hayır" onPress={() => navigation.navigate('SignUp')} />
+      <Cta label="Hayır" onPress={() => withoutCode(navigation)} />
       <Pressable onPress={() => navigation.navigate('ExpertCode')} style={styles.ghost} accessibilityRole="button">
         <Text style={styles.ghostText}>Evet</Text>
       </Pressable>
@@ -260,7 +268,7 @@ export function ExpertCodeScreen({ navigation }: any) {
       <TextInput value={code} onChangeText={(v) => setCode(v.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 8))} placeholder="KOD" placeholderTextColor={colors.faint}
         autoCapitalize="characters" autoCorrect={false} autoFocus onSubmitEditing={next} accessibilityLabel="Davet kodu" style={styles.bigCode} />
       <Cta label="Devam" onPress={next} />
-      <LinkText onPress={() => navigation.navigate('SignUp')}>Kodsuz devam et</LinkText>
+      <LinkText onPress={() => withoutCode(navigation)}>Kodsuz devam et</LinkText>
     </Layout>
   );
 }
@@ -298,10 +306,11 @@ export function SignUpScreen({ navigation, route }: any) {
       // Kayıttan sonra uygulama daveti yeniden bağlamayı dener (aynı aile için zararsız), sonra davet ekranını açar
       if (key) await setPendingClinicInvite(key);
       else if (clinicKey) await clearPendingClinicInvite();
-      await markSignupConsent(); // oturum açılınca legal_accept('parent', …) ile yazılır (koşullar + aydınlatma gösterildi)
+      await markSignupConsent(email); // oturum açılınca legal_accept('parent', …) ile yazılır (koşullar + aydınlatma gösterildi)
       const { needsConfirmation } = await signUp(email, password, name, key);
       if (needsConfirmation) setSentTo(email.trim());
     } catch (e) {
+      await clearSignupConsent(); // kayıt olmadı: onay kimsenin hesabına yazılmasın
       Alert.alert('Kayıt olunamadı', authErrorText(e));
     } finally {
       setBusy(false);
@@ -343,7 +352,7 @@ export function SignUpScreen({ navigation, route }: any) {
       )}
       {/* Koşullar Google / Apple'dan dönünce "Kaydını tamamla" ekranında sorulur (akislar.md 33) */}
       <SocialSignIn />
-      <Input value={name} onChangeText={setName} placeholder="Adın" autoComplete="name" textContentType="name" />
+      <Input value={name} onChangeText={setName} placeholder="Adın" maxLength={80} autoComplete="name" textContentType="name" />
       <Input value={email} onChangeText={setEmail} placeholder="E-posta" keyboardType="email-address"
         autoCapitalize="none" autoComplete="email" textContentType="emailAddress" />
       <Input value={password} onChangeText={setPassword} placeholder={`Şifre (en az ${MIN_PASSWORD} karakter)`} secure
@@ -492,9 +501,9 @@ export function PasswordChangeScreen({ navigation }: any) {
     if (password !== again) return setError('again', 'Şifreler aynı değil.');
     setBusy(true);
     try {
-      await changePassword(current, password);
+      const others = await changePassword(current, password);
       track('settings.password');
-      Alert.alert(PASSWORD_CHANGED, undefined, [{ text: 'Tamam', onPress: () => navigation.goBack() }]);
+      Alert.alert(others ? PASSWORD_CHANGED : PASSWORD_CHANGED_ONLY, others ? undefined : 'Bağlantın düzelince şifreni bir kez daha değiştir; öteki cihazlar o zaman kapanır.', [{ text: 'Tamam', onPress: () => navigation.goBack() }]);
     } catch (e) {
       const text = authErrorText(e);
       setError(text === CURRENT_PASSWORD_WRONG ? 'current' : 'new', text);

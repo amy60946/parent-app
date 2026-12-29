@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet, Alert, ActivityIndicator, useWindowDimensions } from 'react-native';
+import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import Info from '../components/Info';
@@ -18,7 +19,7 @@ import { useCare, groupClinicians, CareTodo, CARE_PLAN_FLAG } from '../lib/care'
 import { useFlag } from '../clientConfig';
 import { ClinicLink, saveLog, setHistoryShared, stopSharing } from '../lib/clinic';
 import { historyConsent, removeText, unlinkText } from '../data/clinicTexts';
-import { formatTR, todayISO } from '../dates';
+import { formatTR, toISO, todayISO } from '../dates';
 import { genitive } from '../lib/tr';
 import { track } from '../lib/track';
 import { afterModal } from '../lib/modal';
@@ -228,7 +229,7 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
                 <Text style={styles.kicker}>{childName(t.childId)} · uygulama</Text>
                 <Text style={styles.rowTitle}>{t.module.title}</Text>
               </Pressable>
-              <Pressable onPress={() => { tap(); practice(t); }} hitSlop={8} accessibilityRole="checkbox" accessibilityState={{ checked: t.doneToday }}
+              <Pressable onPress={() => { tap(); practice(t); }} hitSlop={8} accessibilityRole="checkbox" {...stateProps({ checked: t.doneToday })}
                 accessibilityLabel={`${t.module.title}: bugün uyguladım`} style={[styles.box, t.doneToday && styles.boxOn]}>
                 {t.doneToday && <Ionicons name="checkmark" size={18} color={colors.white} />}
               </Pressable>
@@ -312,7 +313,7 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
                   {k && <Avatar id={k.avatar} size={36} />}
                   <View style={{ flex: 1 }}>
                     <Text style={styles.rowTitle}>{childName(l.childId)}</Text>
-                    <Text style={styles.cap}>Paylaşılıyor · {formatTR(l.consentAt.slice(0, 10))}</Text>
+                    <Text style={styles.cap}>Paylaşılıyor · {formatTR(toISO(new Date(l.consentAt)))}</Text>
                   </View>
                 </View>
                 {l.historyAvailable && (
@@ -321,7 +322,7 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
                       <Text style={{ fontSize: 13, fontWeight: '600', color: colors.text }}>Önceki uzmanın kayıtları</Text>
                       <Text style={styles.cap}>{l.historyShared ? 'Paylaşılıyor · önceki uzmanın adı gizli' : 'Paylaşılmıyor'}</Text>
                     </View>
-                    <Toggle value={l.historyShared} onChange={(on) => history(l, on)} />
+                    <Toggle label="Önceki uzmanın kayıtlarını paylaş" value={l.historyShared} onChange={(on) => history(l, on)} />
                   </View>
                 )}
               </View>

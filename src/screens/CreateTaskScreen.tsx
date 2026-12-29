@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { View, Text, TextInput, Pressable, ScrollView, StyleSheet, Animated } from 'react-native';
+import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, glass, shadow } from '../theme';
@@ -79,7 +80,7 @@ export default function CreateTaskScreen({ navigation, route }: any) {
 
   const header = (
     <View style={{ paddingBottom: 12 }}>
-      <Text style={styles.hint}>Eklediğiniz her rutin oyunda çocuğunuz için bir macera olur.</Text>
+      <Text style={styles.hint}>Eklediğin her rutin oyunda çocuğun için bir macera olur.</Text>
       {/* Hazır rutinler: birkaç görevi tek seferde ekler (kullanıcı isteği 27 Ekim 2026). Aramada ve menü açıkken gizli.
           Sıra ve "Sana önerilen" tanışma yanıtlarından (lib/plan.ts). */}
       {showRoutines && (
@@ -105,7 +106,7 @@ export default function CreateTaskScreen({ navigation, route }: any) {
       {/* Açılır filtre: bütün seçenekler tek bakışta */}
       <View style={{ paddingHorizontal: 20, marginTop: 12 }}>
         <Pressable onPress={() => setMenu((m) => !m)} style={styles.dropdown} accessibilityRole="button"
-          accessibilityState={{ expanded: menu }} accessibilityLabel={`Filtre: ${current.label}`}>
+          {...stateProps({ expanded: menu })} accessibilityLabel={`Filtre: ${current.label}`}>
           {current.icon && <Ionicons name={current.icon} size={18} color={colors.ink} />}
           <Text style={{ flex: 1, fontSize: 15, fontWeight: '600', color: colors.text }} numberOfLines={1}>
             {current.label}{filter === 'saved' && savedCount ? ` · ${savedCount}` : ''}
@@ -251,7 +252,7 @@ function Chip({ label, active, onPress, icon, iconColor }: {
     <Pressable
       onPress={() => { if (!active) tick(); onPress(); }}
       accessibilityRole="button"
-      accessibilityState={{ selected: active }}
+      {...stateProps({ selected: active })}
       style={[styles.chip, active && { backgroundColor: colors.sel }]}
     >
       {icon && <Ionicons name={icon} size={16} color={iconColor ?? (active ? colors.onSel : colors.ink)} />}

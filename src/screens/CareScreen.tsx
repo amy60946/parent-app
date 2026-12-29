@@ -1,6 +1,7 @@
 import { shareMessage } from '../lib/shareText';
 import React, { useEffect, useState } from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
+import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import Info from '../components/Info';
@@ -78,7 +79,7 @@ export default function CareScreen({ navigation, route }: any) {
               const n = count(c);
               return (
                 <Pressable key={c.clinicId} onPress={() => { if (!on) tick(); setSel(c.clinicId); }} style={[styles.pick, on && styles.pickOn]}
-                  accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${c.name}${n ? `, ${n} bekleyen` : ''}`}>
+                  accessibilityRole="button" {...stateProps({ selected: on })} accessibilityLabel={`${c.name}${n ? `, ${n} bekleyen` : ''}`}>
                   <ClinicianAvatar name={c.name} size={26} light={on} />
                   <Text style={[styles.pickText, on && { color: colors.onSel }]} numberOfLines={1}>{c.name}</Text>
                   {n > 0 && <View style={styles.badge}><Text style={styles.badgeText}>{n}</Text></View>}

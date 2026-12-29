@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, Pressable, Alert, StyleSheet, ActivityIndicator } from 'react-native';
+import { stateProps } from '../lib/a11y';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, glass } from '../theme';
 import { useStore } from '../store';
@@ -40,7 +41,7 @@ export default function RoutinePackCard({ items, childName, goal, onDecided, hig
   const times = list.map((s) => s.reminder).filter(Boolean).sort() as string[];
   const span = times.length ? (times[0] === times[times.length - 1] ? times[0] : `${times[0]}–${times[times.length - 1]}`) : '';
   const kept = edit ? list.filter((s) => on[s.id]) : list;
-  const override = repeat === 'as' ? undefined
+  const override = !edit || repeat === 'as' ? undefined
     : repeat === 'daily' ? { recurring: true, repeatKind: 'daily' as const, repeatDays: [] }
     : { recurring: true, repeatKind: 'weekly' as const, repeatDays: WEEKDAYS };
 
@@ -96,7 +97,7 @@ export default function RoutinePackCard({ items, childName, goal, onDecided, hig
       <View style={{ gap: 2 }}>
         {list.map((s) => (
           <Pressable key={s.id} disabled={!edit} onPress={() => { tick(); setOn((p) => ({ ...p, [s.id]: !p[s.id] })); }} style={styles.row}
-            accessibilityRole={edit ? 'checkbox' : undefined} accessibilityState={edit ? { checked: !!on[s.id] } : undefined}>
+            accessibilityRole={edit ? 'checkbox' : undefined} {...stateProps(edit ? { checked: !!on[s.id] } : undefined)}>
             {edit && <Ionicons name={on[s.id] ? 'checkbox' : 'square-outline'} size={20} color={on[s.id] ? colors.sel : colors.muted} />}
             <Text style={{ fontSize: 18 }}>{s.emoji}</Text>
             <Text style={[styles.item, edit && !on[s.id] && { color: colors.faint, textDecorationLine: 'line-through' }]} numberOfLines={1}>{s.title}</Text>
@@ -110,7 +111,7 @@ export default function RoutinePackCard({ items, childName, goal, onDecided, hig
           <Text style={styles.cap}>Tekrar</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             {REPEATS.map((x) => (
-              <Pressable key={x.id} onPress={() => { if (repeat !== x.id) tick(); setRepeat(x.id); }} style={[styles.chip, repeat === x.id && styles.chipOn]} accessibilityState={{ selected: repeat === x.id }}>
+              <Pressable key={x.id} onPress={() => { if (repeat !== x.id) tick(); setRepeat(x.id); }} style={[styles.chip, repeat === x.id && styles.chipOn]} accessibilityRole="button" {...stateProps({ selected: repeat === x.id })}>
                 <Text style={[styles.chipText, repeat === x.id && { color: colors.onSel }]}>{x.label}</Text>
               </Pressable>
             ))}
@@ -120,7 +121,7 @@ export default function RoutinePackCard({ items, childName, goal, onDecided, hig
 
       {busy ? <ActivityIndicator color={colors.ink} style={{ marginVertical: 8 }} /> : edit ? (
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Pressable style={[styles.ghost, { flex: 1 }]} onPress={() => setEdit(false)} accessibilityRole="button">
+          <Pressable style={[styles.ghost, { flex: 1 }]} onPress={() => { setEdit(false); setRepeat('as'); setOn(Object.fromEntries(list.map((s) => [s.id, true]))); }} accessibilityRole="button">
             <Text style={styles.ghostText}>Vazgeç</Text>
           </Pressable>
           <Pressable style={[styles.cta, { flex: 1.4 }, !kept.length && { opacity: 0.45 }]} onPress={add} accessibilityRole="button">

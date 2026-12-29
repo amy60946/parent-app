@@ -1,5 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { stateProps } from '../lib/a11y';
 import { colors, radius } from '../theme';
 import { tick } from '../lib/haptics';
 import { SHIFT_MIN } from '../lib/shiftTimes';
@@ -18,7 +19,7 @@ export default function ShiftTimes({ label, sub, can, onShift }: {
         const off = !can(min);
         return (
           <Pressable key={min} disabled={off} onPress={() => { tick(); onShift(min); }} hitSlop={{ top: 6, bottom: 6 }} style={[styles.btn, off && { opacity: 0.4 }]}
-            accessibilityRole="button" accessibilityState={{ disabled: off }} accessibilityLabel={`Bütün saatleri ${SHIFT_MIN} dakika ${min < 0 ? 'geri' : 'ileri'} al`}>
+            accessibilityRole="button" {...stateProps({ disabled: off })} accessibilityLabel={`Bütün saatleri ${SHIFT_MIN} dakika ${min < 0 ? 'geri' : 'ileri'} al`}>
             <Text style={styles.btnText}>{min < 0 ? '−' : '+'}{SHIFT_MIN} dk</Text>
           </Pressable>
         );

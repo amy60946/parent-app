@@ -1,6 +1,7 @@
 import { shareMessage } from '../lib/shareText';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, TextInput, Pressable, ScrollView, Alert, StyleSheet, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
+import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, glass } from '../theme';
@@ -75,7 +76,10 @@ export default function InviteScreen({ navigation, route }: any) {
 
   const who = invite?.clinician || invite?.clinic || 'Uzmanın';
   const suggested = !!invite?.childName;
-  const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+  const toggle = (id: string) => {
+    if (past.includes(id)) setHistory(false); // önceki uzman izni adı yazan çocuk için verilir: çocuk değişince yeniden sorulur
+    setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+  };
   const pickedNames = children.filter((c) => picked.includes(c.id)).map((c) => c.name);
   const pastPicked = children.filter((c) => picked.includes(c.id) && past.includes(c.id));
   const shareHistory = history && pastPicked.length > 0;
@@ -251,7 +255,7 @@ export default function InviteScreen({ navigation, route }: any) {
             <Card style={{ paddingVertical: 4 }}>
               {children.filter((c) => !add || c.id === add.childId).map((c, i) => (
                 <Pressable key={c.id} onPress={() => { tick(); toggle(c.id); }} style={[styles.pickRow, i > 0 && styles.sep]} accessibilityRole="checkbox"
-                  accessibilityState={{ checked: picked.includes(c.id) }} accessibilityLabel={c.name}>
+                  {...stateProps({ checked: picked.includes(c.id) })} accessibilityLabel={c.name}>
                   <Avatar id={c.avatar} size={34} />
                   <Text style={[styles.h, { flex: 1 }]}>{c.name}</Text>
                   <Check on={picked.includes(c.id)} />
@@ -259,7 +263,7 @@ export default function InviteScreen({ navigation, route }: any) {
               ))}
               {!add && (children.length > 0 || suggested) && (
                 <Pressable onPress={() => { tick(); setNewOn(!newOn); }} style={[styles.pickRow, children.length > 0 && styles.sep]} accessibilityRole="checkbox"
-                  accessibilityState={{ checked: newOn }}>
+                  {...stateProps({ checked: newOn })}>
                   <View style={styles.newIcon}><Ionicons name={suggested ? 'person-add-outline' : 'add'} size={18} color={colors.ink} /></View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.h}>{suggested ? `${name.trim() || invite.childName} (yeni)` : 'Yeni çocuk ekle'}</Text>
@@ -278,7 +282,7 @@ export default function InviteScreen({ navigation, route }: any) {
                     <Text style={styles.cap}>Yaş grubu</Text>
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                       {ageBands.map((b) => (
-                        <Pressable key={b.id} onPress={() => { if (group !== b.id) tick(); setGroup(b.id); }} style={[styles.chip, group === b.id && styles.chipOn]} accessibilityState={{ selected: group === b.id }}>
+                        <Pressable key={b.id} onPress={() => { if (group !== b.id) tick(); setGroup(b.id); }} style={[styles.chip, group === b.id && styles.chipOn]} accessibilityRole="button" {...stateProps({ selected: group === b.id })}>
                           <Text style={[styles.chipText, group === b.id && { color: colors.onSel }]}>{b.label}</Text>
                         </Pressable>
                       ))}
@@ -304,7 +308,7 @@ export default function InviteScreen({ navigation, route }: any) {
                       </View>
                       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ gap: 10 }}>
                         {(gender === 'erkek' ? [...childAvatars.slice(6), ...childAvatars.slice(0, 6)] : childAvatars).map((a) => (
-                          <Pressable key={a.id} onPress={() => { if (avatar !== a.id) tick(); setAvatar(a.id); }} accessibilityLabel={a.name} accessibilityState={{ selected: avatar === a.id }}>
+                          <Pressable key={a.id} onPress={() => { if (avatar !== a.id) tick(); setAvatar(a.id); }} accessibilityLabel={a.name} accessibilityRole="button" {...stateProps({ selected: avatar === a.id })}>
                             <Avatar id={a.id} size={46} ring={avatar === a.id} />
                           </Pressable>
                         ))}
@@ -331,20 +335,20 @@ export default function InviteScreen({ navigation, route }: any) {
             }}><Details items={shareDetails(titled, !add)} /></Info>
             {/* Uzman değişimi: önceki uzmanın kayıtları (adı gizlenir), ayrı açık rıza (uzman-gecis-v1) */}
             {pastPicked.length > 0 && (
-              <Pressable style={[styles.checkRow, styles.sep]} onPress={() => { tick(); setHistory(!history); }} accessibilityRole="checkbox" accessibilityState={{ checked: history }}>
+              <Pressable style={[styles.checkRow, styles.sep]} onPress={() => { tick(); setHistory(!history); }} accessibilityRole="checkbox" {...stateProps({ checked: history })}>
                 <Check on={history} />
                 <Text style={[styles.h, { flex: 1 }]}>Önceki uzmanın kayıtlarını da paylaş (adı gizlenir)</Text>
                 <Info title="Önceki uzmanın kayıtları" text={historyConsent(joinNames(pastPicked.map((c) => c.name)), who)} />
               </Pressable>
             )}
-            <Pressable style={[styles.checkRow, styles.sep]} onPress={() => { tick(); setAgreed(!agreed); }} accessibilityRole="checkbox" accessibilityState={{ checked: agreed }}>
+            <Pressable style={[styles.checkRow, styles.sep]} onPress={() => { tick(); setAgreed(!agreed); }} accessibilityRole="checkbox" {...stateProps({ checked: agreed })}>
               <Check on={agreed} />
               <Text style={[styles.h, { flex: 1 }]}>Bu uzmanı tanıyorum ve çocuğun velisiyim (yasal temsilcisiyim).</Text>
             </Pressable>
           </Card>
 
           <Pressable style={[styles.cta, { backgroundColor: colors.cta }, !canSend && { opacity: 0.45 }]} disabled={!canSend} onPress={() => { tap(); if (add) sendAdd(add); else send(child(), picked); }}
-            accessibilityRole="button" accessibilityState={{ disabled: !canSend }}>
+            accessibilityRole="button" {...stateProps({ disabled: !canSend })}>
             {busy ? <ActivityIndicator color={colors.onCta} /> : <Text style={[styles.ctaText, { color: colors.onCta }]}>Onayla ve paylaş</Text>}
           </Pressable>
           <Pressable onPress={add ? close : decline} hitSlop={8} style={{ alignSelf: 'center', paddingVertical: 6 }} accessibilityRole="button">

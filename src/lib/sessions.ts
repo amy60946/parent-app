@@ -193,6 +193,7 @@ export async function syncSessionReminders(list?: Session[] | null) {
     const sessions = list === undefined ? await familySessions() : list;
     if (gen !== syncGen) return;
     const all = await Notifications.getAllScheduledNotificationsAsync();
+    if (gen !== syncGen) return; // sonraki çağrı kendi siler ve kurar; onun yeni kurduğunu silme
     await Promise.all(all.filter((n) => n.identifier.startsWith(PREFIX)).map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)));
     // Silme her zaman yapılır; yeniden kurma yalnız aynı hesap için
     if (!sessions || !live() || (await AsyncStorage.getItem(OFF_KEY)) === '1') return;

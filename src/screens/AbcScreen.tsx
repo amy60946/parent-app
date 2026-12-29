@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, TextInput, Pressable, ScrollView, Alert, StyleSheet, ActivityIndicator } from 'react-native';
+import { stateProps } from '../lib/a11y';
 import { VOICE_PRESET, webVoiceProblem } from '../lib/voicePreset';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -269,7 +270,7 @@ function AbcForm({ onDone, defaultChild, links, goals }: { onDone: () => void; d
           {children.map((x) => {
             const on = childIds.includes(x.id);
             return (
-              <Pressable key={x.id} onPress={() => { tick(); toggleChild(x.id); }} accessibilityState={{ selected: on }}
+              <Pressable key={x.id} onPress={() => { tick(); toggleChild(x.id); }} accessibilityRole="button" {...stateProps({ selected: on })}
                 style={{ alignItems: 'center', gap: 4, opacity: on ? 1 : 0.45 }}>
                 <Avatar id={x.avatar} size={48} ring={on} />
                 <Text style={{ fontSize: 11, fontWeight: '600', color: colors.text }}>{on ? '✓ ' : ''}{x.name}</Text>
@@ -319,7 +320,7 @@ function AbcForm({ onDone, defaultChild, links, goals }: { onDone: () => void; d
         <View style={styles.parts}>
           {PARTS.map((p) => (
             <Pressable key={p} onPress={() => { if (part !== p) tick(); setPart(p); }} style={[styles.part, part === p && styles.partOn]}
-              accessibilityState={{ selected: part === p }}>
+              accessibilityRole="button" {...stateProps({ selected: part === p })}>
               <Text style={{ fontSize: 12, fontWeight: '600', color: part === p ? colors.onSel : colors.muted }}>{dayPartLabel[p]}</Text>
             </Pressable>
           ))}

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, TextInput, Pressable, ScrollView, StyleSheet, Platform, Alert } from 'react-native';
+import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import DateField from '../components/DateField';
 import DateTimePicker from '@react-native-community/datetimepicker';
@@ -104,7 +105,7 @@ export default function RoutineScreen({ navigation, route }: any) {
               {children.map((c) => {
                 const on = kids.includes(c.id);
                 return (
-                  <Pressable key={c.id} onPress={() => { tick(); toggleKid(c.id); }} style={[styles.kid, on && styles.kidOn]} accessibilityRole="checkbox" accessibilityState={{ checked: on }}>
+                  <Pressable key={c.id} onPress={() => { tick(); toggleKid(c.id); }} style={[styles.kid, on && styles.kidOn]} accessibilityRole="checkbox" {...stateProps({ checked: on })}>
                     <Avatar id={c.avatar} size={26} />
                     <Text style={{ fontSize: 14, fontWeight: '600', color: on ? colors.onSel : colors.text }}>{c.name}</Text>
                   </Pressable>
@@ -125,7 +126,7 @@ export default function RoutineScreen({ navigation, route }: any) {
           <View style={styles.timedRow}>
             <Text style={[styles.h, { flex: 1 }]}>Saatleri ekle</Text>
             <Info title="Saatler" text="Her rutin için günde tek hatırlatma gider. Yaptığı adım hatırlatılmaz. Saatinden önce yaparsa küçük bir ek ödül alır. Çocuğa bildirim açık olmalı." />
-            <Toggle value={timed} onChange={setTimed} />
+            <Toggle label="Saatleri ekle" value={timed} onChange={setTimed} />
           </View>
           {timed && (
             <View style={styles.shiftRow}>
@@ -139,7 +140,7 @@ export default function RoutineScreen({ navigation, route }: any) {
             const row = rows[i];
             return (
               <View key={t.id} style={[styles.item, !row.on && { opacity: 0.5 }]}>
-                <Pressable onPress={() => { tick(); set(i, { on: !row.on }); }} hitSlop={8} accessibilityRole="checkbox" accessibilityState={{ checked: row.on }}
+                <Pressable onPress={() => { tick(); set(i, { on: !row.on }); }} hitSlop={8} accessibilityRole="checkbox" {...stateProps({ checked: row.on })}
                   accessibilityLabel={row.title} style={[styles.check, row.on && styles.checkOn]}>
                   {row.on && <Ionicons name="checkmark" size={14} color={colors.onSel} />}
                 </Pressable>

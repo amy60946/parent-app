@@ -1,0 +1,436 @@
+{
+ "not": "Uydurma örnek veri (Moyo Mercek trendSample.ts, 27 Aralık 2026). kayit: ham kayıtlar; rapor: Mercek'in bu kayıtlardan ürettiği içerik (trendShare.ts trendContent, v2).",
+ "bugun": "2026-12-27",
+ "davranislar": ["Ekranı kapatırken ağlama", "Kardeşine vurma", "Yatma saati direnci"],
+ "olaylar": [
+  [0, "2026-09-29", 1, null, "Önceden 5 dakika uyarısı", 4],
+  [0, "2026-10-01", 1, null, "Önceden 5 dakika uyarısı", 4],
+  [0, "2026-09-29", 1, null, "", 3],
+  [0, "2026-10-01", 1, null, "Önceden 5 dakika uyarısı", 3],
+  [0, "2026-09-28", 1, null, "Sakin ses", 3],
+  [0, "2026-09-30", 1, null, "Önceden 5 dakika uyarısı", 4],
+  [0, "2026-10-02", 1, null, "Seçenek sunma", 3],
+  [0, "2026-10-03", 1, null, "Sakin ses", 4],
+  [0, "2026-10-06", 1, null, "Önceden 5 dakika uyarısı", 2],
+  [0, "2026-10-08", 1, null, "", 4],
+  [0, "2026-10-06", 1, null, "Seçenek sunma", 2],
+  [0, "2026-10-08", 1, null, "Önceden 5 dakika uyarısı", 4],
+  [0, "2026-10-05", 1, null, "", null],
+  [0, "2026-10-07", 1, null, "Zamanlayıcı", 4],
+  [0, "2026-10-09", 1, null, "", 5],
+  [0, "2026-10-10", 1, null, "Seçenek sunma", 3],
+  [0, "2026-10-13", 1, null, "Sakin ses", 2],
+  [0, "2026-10-15", 1, null, "Zamanlayıcı", 3],
+  [0, "2026-10-13", 1, null, "Seçenek sunma", 4],
+  [0, "2026-10-15", 1, null, "", 5],
+  [0, "2026-10-12", 1, null, "Seçenek sunma", 3],
+  [0, "2026-10-14", 1, null, "Önceden 5 dakika uyarısı", null],
+  [0, "2026-10-16", 1, null, "Seçenek sunma", 3],
+  [0, "2026-10-20", 1, null, "Seçenek sunma", 2],
+  [0, "2026-10-22", 1, null, "Zamanlayıcı", 4],
+  [0, "2026-10-20", 1, null, "Önceden 5 dakika uyarısı", 5],
+  [0, "2026-10-22", 1, null, "Önceden 5 dakika uyarısı", 3],
+  [0, "2026-10-19", 1, null, "Önceden 5 dakika uyarısı", 4],
+  [0, "2026-10-21", 1, null, "Seçenek sunma", 2],
+  [0, "2026-10-23", 1, null, "", 3],
+  [0, "2026-10-27", 1, null, "Önceden 5 dakika uyarısı", 5],
+  [0, "2026-10-29", 1, null, "Önceden 5 dakika uyarısı", 3],
+  [0, "2026-10-27", 1, null, "Önceden 5 dakika uyarısı", 3],
+  [0, "2026-10-29", 1, null, "Önceden 5 dakika uyarısı", 4],
+  [0, "2026-10-26", 1, null, "Zamanlayıcı", 2],
+  [0, "2026-10-28", 1, null, "", 2],
+  [0, "2026-11-03", 1, null, "Sakin ses", 2],
+  [0, "2026-11-05", 1, null, "", 5],
+  [0, "2026-11-03", 1, null, "Sakin ses", 3],
+  [0, "2026-11-05", 1, null, "", 4],
+  [0, "2026-11-02", 1, null, "Önceden 5 dakika uyarısı", 5],
+  [0, "2026-11-04", 1, null, "Önceden 5 dakika uyarısı", null],
+  [0, "2026-11-10", 1, null, "Seçenek sunma", 4],
+  [0, "2026-11-12", 1, null, "Seçenek sunma", 3],
+  [0, "2026-11-10", 1, null, "Zamanlayıcı", 4],
+  [0, "2026-11-12", 1, null, "Önceden 5 dakika uyarısı", 5],
+  [0, "2026-11-09", 1, null, "Zamanlayıcı", 3],
+  [0, "2026-11-17", 1, null, "Sakin ses", 3],
+  [0, "2026-11-19", 1, null, "Seçenek sunma", 4],
+  [0, "2026-11-17", 1, null, "Önceden 5 dakika uyarısı", 4],
+  [0, "2026-11-19", 1, null, "Önceden 5 dakika uyarısı", 4],
+  [0, "2026-11-16", 1, null, "", 2],
+  [0, "2026-11-24", 1, null, "", 2],
+  [0, "2026-11-26", 1, null, "Zamanlayıcı", 4],
+  [0, "2026-11-24", 1, null, "", 5],
+  [0, "2026-11-26", 1, null, "", 3],
+  [0, "2026-12-01", 1, null, "Önceden 5 dakika uyarısı", 4],
+  [0, "2026-12-03", 1, null, "Zamanlayıcı", 3],
+  [0, "2026-12-01", 1, null, "Zamanlayıcı", 4],
+  [0, "2026-12-03", 1, null, "Sakin ses", 4],
+  [0, "2026-12-08", 1, null, "Seçenek sunma", 3],
+  [0, "2026-12-10", 1, null, "Önceden 5 dakika uyarısı", 4],
+  [0, "2026-12-08", 1, null, "Zamanlayıcı", 2],
+  [0, "2026-12-15", 1, null, "Önceden 5 dakika uyarısı", 4],
+  [0, "2026-12-17", 1, null, "Seçenek sunma", 5],
+  [0, "2026-12-15", 1, null, "", 3],
+  [1, "2026-09-28", 1, null, "Sakin ses", 3],
+  [1, "2026-09-30", 1, null, "Sakin ses", 3],
+  [1, "2026-10-06", 1, null, "Ayırma", 3],
+  [1, "2026-10-08", 1, null, "Sakin ses", 3],
+  [1, "2026-10-14", 1, null, "Ayırma", 3],
+  [1, "2026-10-16", 1, null, "Ayırma", 3],
+  [1, "2026-10-22", 1, null, "Sakin ses", 3],
+  [1, "2026-10-24", 1, null, "Ayırma", 3],
+  [1, "2026-10-30", 1, null, "Ayırma", 3],
+  [1, "2026-11-01", 1, null, "Ayırma", 3],
+  [1, "2026-11-07", 1, null, "Sakin ses", 3],
+  [1, "2026-11-02", 1, null, "Ayırma", 3],
+  [1, "2026-11-15", 1, null, "Sakin ses", 3],
+  [1, "2026-11-10", 1, null, "Ayırma", 3],
+  [1, "2026-11-16", 1, null, "Sakin ses", 3],
+  [1, "2026-11-18", 1, null, "Sakin ses", 3],
+  [1, "2026-11-20", 1, null, "Sakin ses", 3],
+  [1, "2026-11-24", 1, null, "Ayırma", 3],
+  [1, "2026-11-26", 1, null, "Ayırma", 3],
+  [1, "2026-11-28", 1, null, "Ayırma", 3],
+  [1, "2026-11-23", 1, null, "Sakin ses", 3],
+  [1, "2026-12-02", 1, null, "Sakin ses", 3],
+  [1, "2026-12-04", 1, null, "Sakin ses", 3],
+  [1, "2026-12-06", 1, null, "Ayırma", 3],
+  [1, "2026-12-01", 1, null, "Sakin ses", 3],
+  [1, "2026-12-03", 1, null, "Sakin ses", 3],
+  [1, "2026-12-10", 1, null, "Sakin ses", 3],
+  [1, "2026-12-12", 1, null, "Sakin ses", 3],
+  [1, "2026-12-07", 1, null, "Ayırma", 3],
+  [1, "2026-12-09", 1, null, "Sakin ses", 3],
+  [1, "2026-12-18", 1, null, "Sakin ses", 3],
+  [1, "2026-12-20", 1, null, "Ayırma", 3],
+  [1, "2026-12-15", 1, null, "Sakin ses", 3],
+  [1, "2026-12-17", 1, null, "Ayırma", 3],
+  [1, "2026-12-19", 1, null, "Sakin ses", 3],
+  [2, "2026-09-28", 1, 27, "Yatma kartı", 4],
+  [2, "2026-10-01", 1, 26, "Yatma kartı", 3],
+  [2, "2026-10-04", 1, 25, "Yatma kartı", 4],
+  [2, "2026-09-30", 1, 24, "Yatma kartı", 4],
+  [2, "2026-10-03", 1, 26, "Yatma kartı", 3],
+  [2, "2026-10-05", 1, 22, "Kum saati", 4],
+  [2, "2026-10-08", 1, 25, "Kum saati", 3],
+  [2, "2026-10-11", 1, 26, "Yatma kartı", 4],
+  [2, "2026-10-07", 1, 26, "Yatma kartı", 4],
+  [2, "2026-10-10", 1, 24, "Yatma kartı", 3],
+  [2, "2026-10-12", 1, 25, "Yatma kartı", 4],
+  [2, "2026-10-15", 1, 24, "Kum saati", 3],
+  [2, "2026-10-18", 1, 25, "Kum saati", 3],
+  [2, "2026-10-14", 1, 23, "Yatma kartı", 4],
+  [2, "2026-10-19", 1, 21, "Yatma kartı", 4],
+  [2, "2026-10-22", 1, 21, "Yatma kartı", 4],
+  [2, "2026-10-25", 1, 21, "Yatma kartı", 4],
+  [2, "2026-10-21", 1, 23, "Yatma kartı", 3],
+  [2, "2026-10-26", 1, 20, "Yatma kartı", 4],
+  [2, "2026-10-29", 1, 21, "Yatma kartı", 4],
+  [2, "2026-11-01", 1, 18, "Kum saati", 4],
+  [2, "2026-10-28", 1, 23, "Kum saati", 4],
+  [2, "2026-11-02", 1, 18, "Kum saati", 3],
+  [2, "2026-11-05", 1, 19, "Kum saati", 3],
+  [2, "2026-11-08", 1, 21, "Yatma kartı", 3],
+  [2, "2026-11-04", 1, 22, "Kum saati", 3],
+  [2, "2026-11-09", 1, 15, "Kum saati", 4],
+  [2, "2026-11-12", 1, 18, "Kum saati", 4],
+  [2, "2026-11-15", 1, 16, "Yatma kartı", 3],
+  [2, "2026-11-16", 1, 18, "Yatma kartı", 4],
+  [2, "2026-11-19", 1, 14, "Yatma kartı", 4],
+  [2, "2026-11-22", 1, 16, "Yatma kartı", 4],
+  [2, "2026-11-23", 1, 16, "Yatma kartı", 3],
+  [2, "2026-11-26", 1, 17, "Yatma kartı", 3],
+  [2, "2026-11-29", 1, 14, "Yatma kartı", 3],
+  [2, "2026-12-01", 1, 16, "Kum saati", 3],
+  [2, "2026-12-01", 1, 13, "Yatma kartı", 3],
+  [2, "2026-12-01", 1, 16, "Yatma kartı", 3],
+  [2, "2026-12-13", 1, 14, "Kum saati", 4],
+  [2, "2026-12-13", 1, 12, "Kum saati", 4],
+  [2, "2026-12-13", 1, 15, "Kum saati", 4],
+  [2, "2026-12-14", 1, 9, "Yatma kartı", 4],
+  [2, "2026-12-17", 1, 10, "Kum saati", 4],
+  [2, "2026-12-20", 1, 8, "Yatma kartı", 4],
+  [null, "2026-10-18", 1, null, "", null]
+ ],
+ "olmadi": [
+  [0, "2026-11-18"],
+  [0, "2026-11-22"],
+  [0, "2026-11-27"],
+  [0, "2026-11-30"],
+  [0, "2026-12-02"],
+  [0, "2026-12-04"],
+  [0, "2026-12-06"],
+  [0, "2026-12-07"],
+  [0, "2026-12-09"],
+  [0, "2026-12-12"],
+  [0, "2026-12-16"],
+  [0, "2026-12-18"],
+  [0, "2026-12-19"],
+  [0, "2026-12-20"],
+  [0, "2026-12-21"],
+  [0, "2026-12-22"],
+  [0, "2026-12-24"],
+  [0, "2026-12-25"]
+ ],
+ "adimlar": [
+  {
+   "ad": "Diş fırçalama",
+   "rutin": "Sabah rutini",
+   "basla": "2026-06-22",
+   "bitis": null,
+   "tekrar": "daily",
+   "onay": ["2026-09-29", "2026-09-30", "2026-10-03", "2026-10-04", "2026-10-05", "2026-10-06", "2026-10-07", "2026-10-08", "2026-10-09", "2026-10-12", "2026-10-13", "2026-10-14", "2026-10-16", "2026-10-17", "2026-10-19", "2026-10-21", "2026-10-22", "2026-10-25", "2026-10-26", "2026-10-27", "2026-10-28", "2026-10-29", "2026-10-30", "2026-10-31", "2026-11-01", "2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06", "2026-11-07", "2026-11-08", "2026-11-09", "2026-11-10", "2026-11-13", "2026-11-14", "2026-11-15", "2026-11-16", "2026-11-17", "2026-11-18", "2026-11-19", "2026-11-20", "2026-11-21", "2026-11-22", "2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-28", "2026-11-29", "2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13", "2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20", "2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26"]
+  },
+  {
+   "ad": "Giyinme",
+   "rutin": "Sabah rutini",
+   "basla": "2026-06-22",
+   "bitis": null,
+   "tekrar": "daily",
+   "onay": ["2026-09-29", "2026-10-02", "2026-10-04", "2026-10-05", "2026-10-07", "2026-10-09", "2026-10-10", "2026-10-12", "2026-10-13", "2026-10-16", "2026-10-19", "2026-10-20", "2026-10-21", "2026-10-22", "2026-10-24", "2026-10-25", "2026-10-28", "2026-10-29", "2026-11-03", "2026-11-04", "2026-11-06", "2026-11-07", "2026-11-08", "2026-11-10", "2026-11-13", "2026-11-14", "2026-11-16", "2026-11-17", "2026-11-18", "2026-11-20", "2026-11-21", "2026-11-22", "2026-11-23", "2026-11-24", "2026-11-26", "2026-11-27", "2026-11-28", "2026-11-29", "2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-12", "2026-12-13", "2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-20", "2026-12-21", "2026-12-22", "2026-12-23", "2026-12-25"]
+  },
+  {
+   "ad": "Çanta hazırlama",
+   "rutin": "Sabah rutini",
+   "basla": "2026-06-22",
+   "bitis": null,
+   "tekrar": "daily",
+   "onay": ["2026-09-29", "2026-10-03", "2026-10-04", "2026-10-08", "2026-10-10", "2026-10-14", "2026-10-15", "2026-10-16", "2026-10-17", "2026-10-20", "2026-10-21", "2026-10-23", "2026-10-25", "2026-10-29", "2026-10-30", "2026-10-31", "2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-07", "2026-11-08", "2026-11-09", "2026-11-10", "2026-11-14", "2026-11-17", "2026-11-19", "2026-11-23", "2026-11-26", "2026-11-27", "2026-11-30", "2026-12-03", "2026-12-04", "2026-12-06", "2026-12-10", "2026-12-12", "2026-12-14", "2026-12-16", "2026-12-18", "2026-12-25", "2026-12-26"]
+  },
+  {
+   "ad": "Pijama giyme",
+   "rutin": "Akşam rutini",
+   "basla": "2026-06-22",
+   "bitis": null,
+   "tekrar": "daily",
+   "onay": ["2026-09-28", "2026-09-30", "2026-10-01", "2026-10-02", "2026-10-03", "2026-10-04", "2026-10-07", "2026-10-08", "2026-10-10", "2026-10-14", "2026-10-15", "2026-10-16", "2026-10-17", "2026-10-18", "2026-10-19", "2026-10-20", "2026-10-21", "2026-10-22", "2026-10-24", "2026-10-25", "2026-10-26", "2026-10-27", "2026-10-28", "2026-10-29", "2026-10-30", "2026-10-31", "2026-11-04", "2026-11-05", "2026-11-08", "2026-11-11", "2026-11-13", "2026-11-16", "2026-11-20", "2026-11-23", "2026-11-24", "2026-11-26", "2026-11-27", "2026-11-28", "2026-11-29", "2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-13", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20", "2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26"]
+  },
+  {
+   "ad": "Yatma kartı",
+   "rutin": "Akşam rutini",
+   "basla": "2026-11-02",
+   "bitis": null,
+   "tekrar": "daily",
+   "onay": ["2026-11-05", "2026-11-10", "2026-11-12", "2026-11-13", "2026-11-16", "2026-11-17", "2026-11-20", "2026-11-23", "2026-11-25", "2026-11-28", "2026-11-30", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-14", "2026-12-15", "2026-12-16", "2026-12-18", "2026-12-21", "2026-12-22", "2026-12-24", "2026-12-25"]
+  }
+ ],
+ "rapor": {
+  "v": 2,
+  "child": {
+   "name": "Deniz"
+  },
+  "period": {
+   "start": "2026-09-28",
+   "end": "2026-12-20"
+  },
+  "footer": "Sizin Moyo'da bıraktığınız kayıtların özetidir; tanı ya da değerlendirme değildir.",
+  "sections": [
+   {
+    "type": "list",
+    "title": "Kısaca",
+    "items": ["Ekranı kapatırken ağlama azaldı; Yatma saati direnci artık daha kısa sürüyor.", "Sabah rutini son 12 haftada daha sık tamamlandı. \"Çanta hazırlama\" adımı hâlâ en çok desteğe ihtiyacı olan adım.", "Kardeşine vurma son haftalarda daha sık kaydedildi; uzmanınız bunu seansta sizinle konuşacak.", "Zorlanmalar en çok hafta içi akşamları kaydedildi."]
+   },
+   {
+    "type": "text",
+    "title": "Ekranı kapatırken ağlama",
+    "body": "Müdahaleden önce haftada 7–8 kez, sonra 3–6 kez kaydettiniz; azaldı."
+   },
+   {
+    "type": "series",
+    "title": "Haftalık kayıt · Sıklık, ABC",
+    "unit": "olay",
+    "direction": "down_good",
+    "weeks": ["2026-09-28", "2026-10-05", "2026-10-12", "2026-10-19", "2026-10-26", "2026-11-02", "2026-11-09", "2026-11-16", "2026-11-23", "2026-11-30", "2026-12-07", "2026-12-14"],
+    "lines": [
+     {
+      "name": "Ekranı kapatırken ağlama",
+      "kind": "frequency",
+      "values": [8, 8, 7, 7, 6, 6, 5, 5, 4, 4, 3, 3],
+      "hollow": []
+     }
+    ],
+    "medians": true,
+    "sessions": [0, 2, 4, 6, 8, 10],
+    "alt": "Ekranı kapatırken ağlama, haftalık olay: 1. hafta 8; 2. hafta 8; 3. hafta 7; 4. hafta 7; 5. hafta 6; 6. hafta 6; 7. hafta 5; 8. hafta 5; 9. hafta 4; 10. hafta 4; 11. hafta 3; 12. hafta 3. Müdahale: 5. hafta \"Önceden uyarı ve zamanlayıcı başladı\".",
+    "phases": [
+     {
+      "index": 4,
+      "label": "Önceden uyarı ve zamanlayıcı başladı"
+     }
+    ],
+    "caption": "Kesikli dikey çizgi: müdahale başlangıcı; üstünde uzmanınızın verdiği ad."
+   },
+   {
+    "type": "text",
+    "title": "Kardeşine vurma",
+    "body": "Son haftalarda daha sık kaydedildi. Uzmanınız bunu seansta sizinle konuşacak."
+   },
+   {
+    "type": "series",
+    "title": "Haftalık kayıt · Sıklık",
+    "unit": "olay",
+    "direction": "down_good",
+    "weeks": ["2026-09-28", "2026-10-05", "2026-10-12", "2026-10-19", "2026-10-26", "2026-11-02", "2026-11-09", "2026-11-16", "2026-11-23", "2026-11-30", "2026-12-07", "2026-12-14"],
+    "lines": [
+     {
+      "name": "Kardeşine vurma",
+      "kind": "frequency",
+      "values": [2, 2, 2, 2, 2, 2, 2, 3, 4, 5, 4, 5],
+      "hollow": []
+     }
+    ],
+    "medians": true,
+    "sessions": [0, 2, 4, 6, 8, 10],
+    "alt": "Kardeşine vurma, haftalık olay: 1. hafta 2; 2. hafta 2; 3. hafta 2; 4. hafta 2; 5. hafta 2; 6. hafta 2; 7. hafta 2; 8. hafta 3; 9. hafta 4; 10. hafta 5; 11. hafta 4; 12. hafta 5."
+   },
+   {
+    "type": "text",
+    "title": "Yatma saati direnci",
+    "body": "Yatma kartı eklendikten sonra yatma saati direnci daha kısa sürdü: önce 20,5–26 dakika, son 4 haftada 9–16 dakika."
+   },
+   {
+    "type": "series",
+    "title": "Haftalık kayıt · Süre",
+    "unit": "dk",
+    "direction": "down_good",
+    "weeks": ["2026-09-28", "2026-10-05", "2026-10-12", "2026-10-19", "2026-10-26", "2026-11-02", "2026-11-09", "2026-11-16", "2026-11-23", "2026-11-30", "2026-12-07", "2026-12-14"],
+    "lines": [
+     {
+      "name": "Yatma saati direnci",
+      "kind": "duration",
+      "values": [26, 25, 24.5, 21, 20.5, 20, 16, 16, 16, 16, 14, 9],
+      "hollow": []
+     }
+    ],
+    "medians": true,
+    "sessions": [0, 2, 4, 6, 8, 10],
+    "alt": "Yatma saati direnci, haftalık bir olayın tipik süresi, dakika: 1. hafta 26; 2. hafta 25; 3. hafta 24,5; 4. hafta 21; 5. hafta 20,5; 6. hafta 20; 7. hafta 16; 8. hafta 16; 9. hafta 16; 10. hafta 16; 11. hafta 14; 12. hafta 9. Müdahale: 6. hafta \"Yatma kartı eklendi\".",
+    "phases": [
+     {
+      "index": 5,
+      "label": "Yatma kartı eklendi"
+     }
+    ],
+    "caption": "Kesikli dikey çizgi: müdahale başlangıcı; üstünde uzmanınızın verdiği ad."
+   },
+   {
+    "type": "text",
+    "title": "Rutin adımları",
+    "body": "Sabah rutini ve Akşam rutini son 12 haftada daha sık tamamlandı. \"Diş fırçalama\" adımı artık neredeyse her gün yapılıyor. \"Çanta hazırlama\" adımı hâlâ en çok desteğe ihtiyacı olan adım."
+   },
+   {
+    "type": "series",
+    "title": "Haftalık tamamlama oranı",
+    "unit": "%",
+    "weeks": ["2026-09-28", "2026-10-05", "2026-10-12", "2026-10-19", "2026-10-26", "2026-11-02", "2026-11-09", "2026-11-16", "2026-11-23", "2026-11-30", "2026-12-07", "2026-12-14"],
+    "lines": [
+     {
+      "name": "Sabah rutini",
+      "kind": "rate",
+      "style": "solid",
+      "values": [48, 52, 57, 67, 57, 86, 52, 71, 71, 81, 71, 76]
+     },
+     {
+      "name": "Akşam rutini",
+      "kind": "rate",
+      "style": "dash",
+      "values": [86, 43, 71, 86, 86, 29, 36, 36, 64, 86, 86, 71]
+     }
+    ],
+    "phases": [
+     {
+      "index": 5,
+      "label": "Yatma kartı eklendi"
+     }
+    ],
+    "alt": "Her hafta planlanan adımların ne kadarının tamamlandığı: Sabah rutini son hafta %76; Akşam rutini son hafta %71."
+   },
+   {
+    "type": "dumbbell",
+    "title": "Adımlar",
+    "columns": ["İlk 4 hafta", "Son 4 hafta"],
+    "rows": [
+     {
+      "label": "Diş fırçalama",
+      "from": 64,
+      "to": 93
+     },
+     {
+      "label": "Giyinme",
+      "from": 57,
+      "to": 89
+     },
+     {
+      "label": "Çanta hazırlama",
+      "from": 46,
+      "to": 43
+     },
+     {
+      "label": "Pijama giyme",
+      "from": 71,
+      "to": 89
+     },
+     {
+      "label": "Yatma kartı",
+      "from": null,
+      "to": null
+     }
+    ],
+    "note": "İlk 4 hafta ve son 4 hafta: adımın planlandığı günlerin yüzde kaçında onaylandığı. Boş: karşılaştırma için planlı gün az."
+   },
+   {
+    "type": "text",
+    "title": "Zaman dağılımı",
+    "body": "Zorlanmaların çoğu hafta içi akşamları kaydedildi (145 kaydın 90'ı), en çok salı ve perşembe akşamları."
+   },
+   {
+    "type": "text",
+    "title": "Strateji ve tepki",
+    "body": "\"Önceden 5 dakika uyarısı\" uyguladığınız ve tepki işaretlediğiniz 20 olayın 15'inde Deniz'in tepkisi \"iyi\" ya da \"çok iyi\" oldu."
+   },
+   {
+    "type": "bars",
+    "title": "Ekranı kapatırken ağlama · uyguladığınız stratejiler",
+    "columns": ["Olumlu tepki payı", "Olay"],
+    "ref": 51,
+    "ref_label": "Bütün olaylar",
+    "rows": [
+     {
+      "label": "Önceden 5 dakika uyarısı",
+      "pct": 75,
+      "values": ["%75", "22"],
+      "dim": false
+     },
+     {
+      "label": "Zamanlayıcı",
+      "pct": 50,
+      "values": ["%50", "10"],
+      "dim": false
+     },
+     {
+      "label": "Sakin ses",
+      "pct": 29,
+      "values": ["%29", "7"],
+      "dim": false
+     },
+     {
+      "label": "Seçenek sunma",
+      "pct": 31,
+      "values": ["%31", "13"],
+      "dim": false
+     },
+     {
+      "label": "Strateji yazılmadı",
+      "pct": 46,
+      "values": ["%46", "14"],
+      "dim": false
+     }
+    ],
+    "note": "Olumlu tepki payı: Deniz'in tepkisini 4 (iyi) ya da 5 (çok iyi) işaretlediğiniz olayların oranı; kesikli çizgi bütün olaylarda (%51). —: 5 olaydan az, oran yazılmaz."
+   },
+   {
+    "type": "text",
+    "title": "Uzmanınızın notu",
+    "body": "Bu hafta akşam rutininde iyi gittiniz."
+   }
+  ]
+ }
+}

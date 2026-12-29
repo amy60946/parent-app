@@ -8,6 +8,8 @@ import { fromISO, toISO, todayISO } from './dates';
 import { supabase, MAIL_BUCKET } from './lib/supabase';
 import { uuid } from './lib/uuid';
 import { fetchAll } from './lib/fetchAll';
+import { isoStamp } from './lib/isoStamp';
+import { mergeReload } from './lib/mergeReload';
 import { createCompletionSync, patchCompletions, type SyncEvent, type SyncRow } from './lib/completionSync';
 import { createUrlCache } from './lib/urlCache';
 import { track } from './lib/track';
@@ -130,7 +132,7 @@ type Store = {
   joinFamily: (code: string) => Promise<void>;
   refresh: () => Promise<void>;
   isOnlyParent: () => Promise<boolean>;
-  deleteAccount: () => Promise<void>;
+  deleteAccount: (uid: string) => Promise<void>;
 };
 
 const Ctx = createContext<Store | null>(null);
@@ -252,7 +254,7 @@ const toMessage = (r: Row): Message => ({
   id: r.id,
   childId: r.child_id,
   text: r.body ?? '',
-  at: r.created_at,
+  at: isoStamp(r.created_at),
   sender: r.sender,
   kind: r.kind,
   mediaPath: r.media_path ?? undefined,
@@ -338,18 +340,22 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
     if (next) setCompletions(next as Completions);
   }, []);
 
+  const messagesTicket = useRef(0);
   const loadMessages = useCallback(async (f: string) => {
+    const ticket = ++messagesTicket.current;
+    const initial = messagesRef.current;
     // Posta (oyundan çocuğun mesajları dahil) sayfa sayfa: tek istek 1000 satırda kesiliyor, eskiden yeniye sırada en yeni
     // mesajlar düşüyordu (fetchAll.ts). Sıra eskiden yeniye kalır; kimlik eşit zamanlı satırları ayırır.
     const { data, error } = await fetchAll<any>((from, to) =>
       supabase.from('messages').select('*').eq('family_id', f).order('created_at').order('id').range(from, to));
     if (!error && data) {
       const loaded = await withMediaUrls(data.map(toMessage));
-      if (fid.current !== f) return; // bu arada hesap değişti
-      setMessages((prev) => [
-        ...loaded,
-        ...prev.filter((m) => sendingIds.current.has(m.id) && !loaded.some((x) => x.id === m.id)),
-      ]);
+      if (fid.current !== f || ticket !== messagesTicket.current) return; // bu arada hesap değişti ya da yeni okuma başladı
+      // Okuma sürerken gelen ya da yazılan mesaj eski yanıtla silinmez
+      setMessages((prev) => {
+        const next = mergeReload(loaded, initial, prev);
+        return [...next, ...prev.filter((m) => sendingIds.current.has(m.id) && !next.some((x) => x.id === m.id))];
+      });
     }
   }, []);
 
@@ -939,24 +945,31 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
     }
   };
 
-  const deleteAccount = useCallback(async () => {
+  const deleteAccount = useCallback(async (uid: string) => {
     const f = fid.current;
+    // Silme isteğinden hemen önce: beklerken hesap değiştiyse yeni hesap silinmez
+    const same = async () => {
+      if ((await supabase.auth.getSession()).data.session?.user.id !== uid) throw new AppError('Bu arada başka bir hesapla giriş yapılmış. Hesabın silinmedi.');
+    };
     // Sunucu medyayı kendisi temizliyorsa (bayrak account_media_purge): önce hesap silinir, uygulama dosya silmez; silme
     // reddedilirse hiçbir dosya gitmez. Bayrak kapalıyken (eski sunucu) dosyalar önce silinir, yoksa temizlenmeden kalırdı.
     let purge: boolean;
     try { purge = await flagFresh('account_media_purge'); }
     catch { throw new AppError('Bağlantı kurulamadı. Hesabın silinmedi; biraz sonra yeniden dene.'); }
+    await same();
     if (purge) {
       const { error } = await supabase.rpc('delete_account');
       if (error) throw toAppError(error);
       return;
     }
     if (f && (await isOnlyParent())) {
+      await same();
       // Storage dosyaları veritabanından silinemez; önce Storage API ile silinir:
       // mesaj medyası ve çocuk fotoğrafları ('mail', alt klasör avatars/ dahil), zor an sesleri ('abc')
       await removeFolder(MAIL_BUCKET, f);
       await removeFolder('abc', f);
     }
+    await same();
     const { error } = await supabase.rpc('delete_account');
     if (error) throw toAppError(error); // ipucu (ör. recent_login_required) ekranda kullanılır
   }, [isOnlyParent]);

@@ -26,7 +26,7 @@ export function FinishSignUpScreen({ navigation, onDone }: any) {
     setBusy(true);
     try {
       await completeSignUp(name, (await getPendingClinicInvite()) ?? undefined);
-      await markSignupConsent(); // sunucuya yazılamazsa açılışta yeniden denenir (App.tsx)
+      await markSignupConsent(email); // sunucuya yazılamazsa açılışta yeniden denenir (App.tsx)
       await acceptSignupConsent();
       onDone?.();
     } catch (e) {
@@ -41,7 +41,7 @@ export function FinishSignUpScreen({ navigation, onDone }: any) {
 
   return (
     <Layout title="Kaydını tamamla" subtitle={hidden || !email ? 'Son bir adım kaldı.' : `${email} ile hesabını açıyorsun.`}>
-      <Input value={name} onChangeText={setName} placeholder="Adın" autoComplete="name" textContentType="name" />
+      <Input value={name} onChangeText={setName} placeholder="Adın" maxLength={80} autoComplete="name" textContentType="name" />
       <TermsCheck on={terms} onChange={setTerms} navigation={navigation} />
       <Cta label="Hesabımı aç" onPress={submit} busy={busy} disabled={!terms} />
       <LinkText onPress={() => { if (!busy) cancel(); }}>Vazgeç</LinkText>

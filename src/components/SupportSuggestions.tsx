@@ -45,7 +45,7 @@ export function SupportSuggestionsSheet({ visible, onClose }: { visible: boolean
     <Sheet visible={visible} title="Destek önerileri" onClose={onClose}>
       <View style={styles.row}>
         <Text style={styles.body}>Rutin zorlaştığında ekibimiz rutin gidişine bakıp sana öneri sunabilir.</Text>
-        <Toggle value={!!s?.on} onChange={save} />
+        <Toggle label="Destek önerileri" value={!!s?.on} onChange={save} />
       </View>
       <Text style={styles.small}>Kapatırsan çocuklarının rutin gidişine bu amaçla bakılmaz. Uygulama aynı şekilde çalışır.</Text>
       {!!s?.on && s.otherOff && <Text style={styles.small}>Ailedeki öteki ebeveyn kapattığı için şu an bakılmıyor.</Text>}

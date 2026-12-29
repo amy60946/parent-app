@@ -43,9 +43,11 @@ export function compareVersions(a: string, b: string) {
   return 0;
 }
 
-async function fetchConfig(): Promise<Config> {
+// null: okunamadı (ağ / sunucu hatası): eldeki ayar kalır. Yoksa bakım ekranı kalkar, açık bayraklar kapanırdı.
+async function fetchConfig(): Promise<Config | null> {
   const { data, error } = await supabase.rpc('client_config', { p_app: 'parent' });
-  if (error || !data) return empty;
+  if (error?.code === 'PGRST202') return empty; // sunucuda işlev yok
+  if (error || !data) return null;
   const app = (data as any).app ?? {};
   const flags: Record<string, boolean> = {};
   for (const [k, v] of Object.entries((data as any).flags ?? {})) flags[k] = v === true;
@@ -82,7 +84,7 @@ export const configLoaded = (ms = 3000) => Promise.race([loaded, new Promise<voi
 export function ClientConfigProvider({ children }: { children: React.ReactNode }) {
   const [cfg, setCfg] = useState<Config>(empty);
   const [dismissed, setDismissed] = useState<string | null>(null);
-  const load = useCallback(() => { fetchConfig().then((c) => { current = c; setCfg(c); }).catch(() => {}).finally(() => markLoaded()); }, []);
+  const load = useCallback(() => { fetchConfig().then((c) => { if (c) { current = c; setCfg(c); } }).catch(() => {}).finally(() => markLoaded()); }, []);
   useEffect(() => {
     load();
     AsyncStorage.getItem(DISMISS_KEY).then(setDismissed).catch(() => {});

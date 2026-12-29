@@ -1,0 +1,13 @@
+// Gezginin açtığı ekranlar (App.tsx Stack.Screen adları). Yeni ekran eklenince buraya da eklenir; denetim: tests/gezi.test.mjs
+const N = { childId: 'c-nazli' };
+module.exports = [
+  { ad: 'Bugün', ekran: 'Tabs', params: { screen: 'Bugün' } }, { ad: 'Uzmanım', ekran: 'Tabs', params: { screen: 'Uzmanım' }, bekle: 1200 },
+  { ad: 'Rutinler', ekran: 'Tabs', params: { screen: 'Maceralar' } }, { ad: 'Gelişim', ekran: 'Tabs', params: { screen: 'Gelişim' }, bekle: 1200 },
+  { ad: 'Aile', ekran: 'Tabs', params: { screen: 'Aile' } },
+  { ekran: 'CreateTask' }, { ekran: 'TaskDetails' }, { ekran: 'Routine' }, { ekran: 'RoutineChart', params: N, bekle: 1500 },
+  { ekran: 'Stones' }, { ad: 'Stones (çocuk)', ekran: 'Stones', params: N }, { ekran: 'GiftShop' }, { ekran: 'Rewards', kapat: 'Atla' }, { ekran: 'Review' },
+  { ekran: 'LegalDocs' }, { ekran: 'Kvkk' }, { ekran: 'DeleteAccount' }, { ekran: 'PasswordChange' }, { ekran: 'Chat', params: N },
+  { ekran: 'Notifications' }, { ekran: 'NotificationSettings' }, { ekran: 'Report', params: { reportId: 'demo-report-2' }, bekle: 1500 }, { ekran: 'Abc' }, { ekran: 'Incident', bekle: 1200 },
+  { ekran: 'Invite' }, { ekran: 'CarePlan' }, { ekran: 'Clinician', bekle: 1500 }, { ekran: 'GuestPass' }, { ekran: 'Intake', bekle: 1500 },
+  { ekran: 'ExpertAsk' }, { ekran: 'ExpertCode' }, { ekran: 'DeviceSetup', params: N },
+];

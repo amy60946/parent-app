@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, Pressable, TextInput, StyleSheet, ActivityIndicator } from 'react-native';
+import { stateProps } from '../lib/a11y';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, glass } from '../theme';
 import { tap, tick } from '../lib/haptics';
@@ -30,7 +31,7 @@ export function Footer({ back, onBack, next, onNext, disabled, busy }: {
         <Pressable onPress={onBack} style={s.ghost} accessibilityRole="button"><Text style={s.ghostText}>{back}</Text></Pressable>
       )}
       <Pressable onPress={() => { tap(); onNext(); }} disabled={disabled || busy} style={[s.primary, { flex: 1 }, (disabled || busy) && { opacity: 0.45 }]}
-        accessibilityRole="button" accessibilityState={{ disabled: !!disabled || !!busy }}>
+        accessibilityRole="button" {...stateProps({ disabled: !!disabled || !!busy })}>
         {busy ? <ActivityIndicator color={colors.onCta} /> : <Text style={s.primaryText}>{next}</Text>}
       </Pressable>
     </View>
@@ -39,7 +40,7 @@ export function Footer({ back, onBack, next, onNext, disabled, busy }: {
 
 export function Radio({ label, on, onPress, disabled }: { label: string; on: boolean; onPress: () => void; disabled?: boolean }) {
   return (
-    <Pressable onPress={() => { if (!on) tick(); onPress(); }} disabled={disabled} style={[s.opt, on && s.optOn]} accessibilityRole="radio" accessibilityState={{ selected: on }}>
+    <Pressable onPress={() => { if (!on) tick(); onPress(); }} disabled={disabled} style={[s.opt, on && s.optOn]} accessibilityRole="radio" {...stateProps({ selected: on }, 'radio')}>
       <Text style={[s.p, { flex: 1 }]}>{label}</Text>
       <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={20} color={on ? colors.sel : colors.faint} />
     </Pressable>
@@ -70,7 +71,7 @@ export function Scale({ value, onChange, low, high, labels }: { value: number | 
           const on = value === i + 1;
           return (
             <Pressable key={l} onPress={() => { if (!on) tick(); onChange(i + 1); }} style={[s.scale, on && s.scaleOn]} accessibilityRole="radio"
-              accessibilityState={{ selected: on }} accessibilityLabel={`${i + 1}: ${l}`}>
+              {...stateProps({ selected: on }, 'radio')} accessibilityLabel={`${i + 1}: ${l}`}>
               <Text style={[s.scaleText, on && { color: colors.onSel }]}>{i + 1}</Text>
             </Pressable>
           );

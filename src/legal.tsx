@@ -1,5 +1,6 @@
 import React, { useCallback, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ActivityIndicator, Alert, Platform } from 'react-native';
+import { stateProps } from './lib/a11y';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, shadow } from './theme';
@@ -20,6 +21,7 @@ export function useChildConsent() {
   const [shown, setShown] = useState(false);
   const resolver = useRef<((ok: boolean) => void) | null>(null);
   const result = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const ensureChildConsent = useCallback(async (childName: string) => {
     if (resolver.current) return false; // pencere zaten açık (çift dokunuş)
@@ -32,6 +34,7 @@ export function useChildConsent() {
   // Sonuç pencere tamamen kapanınca verilir: ardından açılan pencere (cihaz kurulumu sayfası) kapanışla çakışırsa iOS'ta
   // açılmaz ya da dokunuşlar kilitlenir. onDismiss gelmezse (Android, eski sürüm) süre dolunca.
   const settle = () => {
+    clearTimeout(timer.current); // önceki pencerenin süresi yeniden açılan pencereyi kapatmasın
     const r = resolver.current;
     if (!r) return;
     resolver.current = null;
@@ -41,7 +44,8 @@ export function useChildConsent() {
   const finish = (ok: boolean) => {
     result.current = ok;
     setShown(false);
-    setTimeout(settle, Platform.OS === 'ios' ? MODAL_GAP + 300 : 0);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(settle, Platform.OS === 'ios' ? MODAL_GAP + 300 : 0);
   };
   const consentUi = ask ? <ChildConsent visible={shown} name={ask.name} docs={ask.docs} onDone={finish} onDismiss={settle} /> : null;
   return { ensureChildConsent, consentUi };
@@ -78,7 +82,7 @@ function ChildConsent({ visible, name, docs, onDone, onDismiss }: {
           {/* "izleme aracı" = üçüncü taraf reklam/analiz takibi; oyunun aileye raporladığı ilerleme ayrı (hukuk/50 §1.3, 28 Ekim).
               Kısa metin (kullanıcı isteği 28 Ekim 2026); ayrıntı bağlantılı metinlerde. */}
           <Text style={styles.text}>Oyunda reklam, satın alma ve dışarıdan izleme aracı yok. {genitive(name)} ilerlemesini yalnız ailesi, izin verirsen uzmanı görür.</Text>
-          <Pressable onPress={() => setOn(!on)} style={styles.row} accessibilityRole="checkbox" accessibilityState={{ checked: on }}>
+          <Pressable onPress={() => setOn(!on)} style={styles.row} accessibilityRole="checkbox" {...stateProps({ checked: on })}>
             <Ionicons name={on ? 'checkbox' : 'square-outline'} size={20} color={on ? colors.sel : colors.muted} />
             <Text style={[styles.cap, { flex: 1, color: colors.muted, fontSize: 13, lineHeight: 19 }]}>
               Velisi olarak <Text style={styles.link} onPress={() => setDoc('kosullar-gameapp')}>Moyo Oyun Kullanım Koşulları</Text>'nı {name} adına kabul ediyorum.{' '}

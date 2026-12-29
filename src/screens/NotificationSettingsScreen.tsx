@@ -1,5 +1,6 @@
 import React, { useCallback, useRef, useState } from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet, Alert, Platform, Linking, ActivityIndicator, AppState } from 'react-native';
+import { stateProps } from '../lib/a11y';
 import { Toggle } from '../components/Toggle';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -7,9 +8,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, glass } from '../theme';
 import { IconButton } from '../components/ui';
 import { pushEnabled, pushPermission, setPushEnabled } from '../lib/notifications';
+import { refreshSessions, syncSessionReminders } from '../lib/sessions';
 import { NotifMode, NotifModeKey, NotifPrefKey, NotifPrefs, loadNotifPrefs, saveNotifMode, saveNotifPref } from '../lib/notificationPrefs';
 import { MarketingConsent, loadMarketingConsent, saveMarketingConsent } from '../lib/marketingConsent';
 import { track } from '../lib/track';
+import { createSaveLine } from '../lib/saveLine';
 import { errorText } from '../lib/errors';
 import { tick } from '../lib/haptics';
 
@@ -47,7 +50,13 @@ export default function NotificationSettingsScreen({ navigation }: any) {
   const [denied, setDenied] = useState(false);
   const [promo, setPromo] = useState<MarketingConsent | null>(null); // null: gösterilmez
   const [promoBusy, setPromoBusy] = useState(false);
-  const modeSeq = useRef(0);
+  // Kayıtlar sırayla gider (src/lib/saveLine.ts)
+  const line = useRef<ReturnType<typeof createSaveLine<NotifPrefs>>>(undefined);
+  line.current ??= createSaveLine<NotifPrefs>(setPrefs, () => Alert.alert('Kaydedilemedi', 'Ayar şu an kaydedilemedi. İnternet bağlantını kontrol edip tekrar dene.'));
+  const savePref = (change: Partial<NotifPrefs>, send: () => Promise<NotifPrefs>, done: () => void) => {
+    setPrefs((p) => (p ? { ...p, ...change } : p));
+    line.current!.save(send, done);
+  };
   const promoSeq = useRef(0); // geciken eski yanıt yeni durumun üstüne yazmasın
   const loadPromo = useCallback(() => {
     const n = ++promoSeq.current;
@@ -61,13 +70,13 @@ export default function NotificationSettingsScreen({ navigation }: any) {
     // gelmemesin; açınca sistem izni sorulur.
     Promise.all([pushEnabled(), pushPermission()]).then(([on, p]) => {
       setDenied(p === 'denied');
-      setPush(on && p !== 'undetermined');
+      setPush(on && p !== 'undetermined' && p !== 'denied'); // izin kapalıyken de açık görünmesin
     });
   }, []);
 
   useFocusEffect(useCallback(() => {
     checkPermission();
-    loadNotifPrefs().then((p) => { setPrefs(p); setFailed(p === null); }).catch(() => { setPrefs(null); setFailed(true); });
+    loadNotifPrefs().then((p) => { line.current!.loaded(p); setPrefs(p); setFailed(p === null); }).catch(() => { setPrefs(null); setFailed(true); });
     loadPromo();
     // iPhone Ayarları'ndan dönünce izin bandı güncellensin
     const sub = AppState.addEventListener('change', (s) => { if (s === 'active') checkPermission(); });
@@ -79,47 +88,32 @@ export default function NotificationSettingsScreen({ navigation }: any) {
     let r: Awaited<ReturnType<typeof setPushEnabled>>;
     try { r = await setPushEnabled(on); }
     catch (e) { setPush(!on); return Alert.alert('Kaydedilemedi', errorText(e)); }
+    if (on && r === 'off') return; // açılırken yeniden kapatıldı
     if (on && r === 'denied') {
       setPush(false);
       setDenied(true);
       Alert.alert('İzin gerekli', Platform.OS === 'android'
         ? `${ANDROID_SETTINGS} bölümünden izin ver, sonra tekrar aç.`
         : 'Telefonun Ayarlar › Moyo › Bildirimler bölümünden izin ver, sonra tekrar aç.');
-    } else if (Platform.OS === 'android' && on && r !== 'ok') {
+    } else if (Platform.OS !== 'web' && on && r !== 'ok') {
       setPush(false);
       Alert.alert('Bildirimler bu cihazda açılamadı', 'Biraz sonra tekrar dene.');
     } else if (r === 'ok') { // sistem penceresi kapanırken okunan eski izin anahtarı kapatmış olabilir
       setPush(true);
       setDenied(false);
     }
+    // Telefonda kurulu randevu hatırlatmaları da anahtara uyar
+    if (!on) syncSessionReminders(null);
+    else if (r === 'ok') refreshSessions().catch(() => {});
   };
 
-  const toggle = async (key: NotifPrefKey, on: boolean) => {
-    if (!prefs) return;
-    const before = prefs;
-    setPrefs({ ...prefs, [key]: on });
-    try {
-      setPrefs(await saveNotifPref(key, on));
-      track('notification.pref', { key, on });
-    } catch {
-      setPrefs(before);
-      Alert.alert('Kaydedilemedi', 'Ayar şu an kaydedilemedi. İnternet bağlantını kontrol edip tekrar dene.');
-    }
+  const toggle = (key: NotifPrefKey, on: boolean) => {
+    if (prefs) savePref({ [key]: on }, () => saveNotifPref(key, on), () => track('notification.pref', { key, on }));
   };
 
-  const choose = async (key: NotifModeKey, mode: NotifMode) => {
+  const choose = (key: NotifModeKey, mode: NotifMode) => {
     if (!prefs || prefs[key] === mode) return;
-    const before = prefs;
-    const n = ++modeSeq.current;
-    setPrefs({ ...prefs, [key]: mode });
-    try {
-      const next = await saveNotifMode(key, mode);
-      if (n === modeSeq.current) setPrefs(next); // arka arkaya seçimde yalnız son yanıt yazılır
-      track('notification.pref', { key, mode });
-    } catch {
-      if (n === modeSeq.current) setPrefs(before);
-      Alert.alert('Kaydedilemedi', 'Ayar şu an kaydedilemedi. İnternet bağlantını kontrol edip tekrar dene.');
-    }
+    savePref({ [key]: mode }, () => saveNotifMode(key, mode), () => track('notification.pref', { key, mode }));
   };
 
   // Açma iyimser gösterilmez: izin ancak sunucuya yazılınca açık görünür
@@ -183,7 +177,7 @@ export default function NotificationSettingsScreen({ navigation }: any) {
               const on = prefs[g.key] === o.mode;
               return (
                 <Pressable key={o.mode} onPress={() => { if (!on) { tick(); choose(g.key, o.mode); } }} style={styles.option}
-                  accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${g.title}: ${o.title}. ${o.text}`}>
+                  accessibilityRole="radio" {...stateProps({ checked: on })} accessibilityLabel={`${g.title}: ${o.title}. ${o.text}`}>
                   <View style={[styles.dot, on && styles.dotOn]}>{on && <View style={styles.dotIn} />}</View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.optionTitle}>{o.title}</Text>

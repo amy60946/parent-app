@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import {
   View, Text, TextInput, Pressable, ScrollView, Alert, StyleSheet, ActivityIndicator, Animated, Easing, KeyboardAvoidingView, Platform,
 } from 'react-native';
+import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, glass, PALETTE } from '../theme';
@@ -275,7 +276,7 @@ function CenterBody({ icon, title, text, primary, secondary, info, points, foot,
 
 function Cta({ label, onPress, busy, disabled, ghost }: Btn & { ghost?: boolean }) {
   return (
-    <Pressable onPress={() => { if (!ghost) tap(); onPress(); }} disabled={busy || disabled} accessibilityRole="button" accessibilityState={{ disabled: !!(busy || disabled) }}
+    <Pressable onPress={() => { if (!ghost) tap(); onPress(); }} disabled={busy || disabled} accessibilityRole="button" {...stateProps({ disabled: !!(busy || disabled) })}
       style={[ghost ? styles.ghost : styles.cta, (busy || disabled) && { opacity: 0.45 }]}>
       {busy ? <ActivityIndicator color={ghost ? colors.ink : colors.onCta} /> : <Text style={ghost ? styles.ghostText : styles.ctaText}>{label}</Text>}
     </Pressable>
@@ -389,7 +390,7 @@ export function Questionnaire({ steps, childId, childName, onDone, onBackFirst }
             const on = chosen.includes(o.key);
             return (
               <Pressable key={o.key} onPress={() => { tick(); if (step.multi) toggle(o.key, o.exclusive); else answer([o.key]); }}
-                accessibilityRole={step.multi ? 'checkbox' : 'button'} accessibilityState={{ checked: on, selected: on }}
+                accessibilityRole={step.multi ? 'checkbox' : 'button'} {...stateProps({ checked: on, selected: on })}
                 style={[styles.option, on && styles.optionOn]}>
                 <Text style={[styles.optionText, on && { color: colors.onSelSoft, fontWeight: '700' }]}>{o.label}</Text>
                 {step.multi && <View style={[styles.box, on && styles.boxOn]}>{on && <Ionicons name="checkmark" size={14} color={colors.onSel} />}</View>}
@@ -455,7 +456,7 @@ function ChildForm({ first, onSaved, onBack }: { first: boolean; onSaved: (id: s
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {([['kız', 'Kız'], ['erkek', 'Erkek']] as const).map(([k, l]) => (
             <Pressable key={k} onPress={() => { tick(); pickGender(gender === k ? undefined : k); }} style={[styles.chip, gender === k && styles.chipOn]}
-              accessibilityState={{ selected: gender === k }}>
+              accessibilityRole="button" {...stateProps({ selected: gender === k })}>
               <Text style={[styles.chipText, gender === k && { color: colors.onSel }]}>{l}</Text>
             </Pressable>
           ))}

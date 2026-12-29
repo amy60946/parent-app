@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, LayoutChangeEvent, Platform } from 'react-native';
 import Svg, { Circle, Line, Path, Polygon, Rect, Text as SvgText } from 'react-native-svg';
 import { colors } from '../theme';
-import { ReportSection, SeriesLine } from '../lib/reports';
+import { ReportSection, SeriesLine } from '../lib/reportContent';
 import { isColumns } from '../lib/seriesLayout';
 import { DASH, Mark, Role, SHADE, Series, fmtNum, seriesDraw } from '../lib/seriesDraw';
 

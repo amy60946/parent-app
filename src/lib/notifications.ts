@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
+import { isoStamp } from './isoStamp';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from './supabase';
 import { ASK_MAX, permissionState, pushAskDue } from './pushAsk';
@@ -17,7 +18,7 @@ export type AppNotification = {
 
 export const toNotification = (r: any): AppNotification => ({
   id: r.id, kind: r.kind, title: r.title, body: r.body ?? '', data: r.data ?? {},
-  childId: r.child_id ?? undefined, createdAt: r.created_at, readAt: r.read_at ?? undefined,
+  childId: r.child_id ?? undefined, createdAt: isoStamp(r.created_at), readAt: r.read_at ?? undefined,
 });
 
 // Uygulama açıkken de üstte göster
@@ -75,6 +76,7 @@ export async function registerForPush(ask = false): Promise<'ok' | 'denied' | 'u
     const { error } = await supabase.rpc('register_push_token', { p_token: token, p_app: 'parent', p_platform: Platform.OS });
     if (error) throw error;
     await AsyncStorage.setItem(TOKEN_KEY, token);
+    if (!(await pushEnabled())) { await unregisterPush(); return 'off'; } // kayıt sürerken kapatıldı: son karar geçerli
     return 'ok';
   } catch (e) {
     console.warn('Push kaydı yapılamadı', e);
@@ -109,7 +111,8 @@ export async function setPushEnabled(on: boolean) {
   if (on) {
     await AsyncStorage.removeItem(OFF_KEY);
     const result = await registerForPush(true);
-    if (Platform.OS === 'android' && result !== 'ok') await AsyncStorage.setItem(OFF_KEY, '1');
+    // iOS'ta izin reddi ayarlardan düzelince kendiliğinden açılsın diye yalnız kayıt yapılamadıysa geri kapatılır
+    if (result !== 'ok' && result !== 'off' && (Platform.OS === 'android' || result === 'unavailable')) await AsyncStorage.setItem(OFF_KEY, '1');
     return result;
   }
   await AsyncStorage.setItem(OFF_KEY, '1');

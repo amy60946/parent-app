@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, TextInput, Alert, ActivityIndicator } from 'react-native';
+import { stateProps } from '../lib/a11y';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius } from '../theme';
 import Sheet from './Sheet';
 import DateField from './DateField';
+import FieldPair from './FieldPair';
 import {
   Session, ChangeOption, requestSessionChange, cancelSessionByFamily, sessionError, whenLabel, shortDate, hhmm,
 } from '../lib/sessions';
@@ -104,7 +106,7 @@ export default function SessionChangeSheet({ session, onClose, onDone }: {
     <View style={{ paddingTop: 12, gap: 8 }}>
       {mode === 'change' ? (
         <Pressable onPress={send} disabled={!ready || busy} style={[styles.btn, (!ready || busy) && styles.btnOff]} accessibilityRole="button"
-          accessibilityState={{ disabled: !ready || busy }}>
+          {...stateProps({ disabled: !ready || busy })}>
           {busy ? <ActivityIndicator color={colors.onCta} /> : <Text style={styles.btnText}>Öneriyi uzmanıma gönder</Text>}
         </Pressable>
       ) : (
@@ -134,20 +136,21 @@ export default function SessionChangeSheet({ session, onClose, onDone }: {
             <View style={{ gap: 8 }}>
               <Text style={styles.h}>Önerilen gün ve saat</Text>
               {alts.map((a, i) => (
-                <View key={i} style={styles.altRow}>
-                  <View style={{ flex: 1 }}>
+                <FieldPair key={i} secondStyle={{ width: 104 }}
+                  first={(onOpenChange) => (
                     <DateField compact mode="date" value={a.date} onChange={(v) => setAlt(i, { date: v })} placeholder="Gün seç"
-                      minimumDate={minDay} maximumDate={maxDay} bg={colors.inset} />
-                  </View>
-                  <View style={{ width: 104 }}>
-                    <DateField compact mode="time" value={a.time} onChange={(v) => setAlt(i, { time: v })} placeholder="Saat" minuteInterval={15} bg={colors.inset} />
-                  </View>
+                      minimumDate={minDay} maximumDate={maxDay} bg={colors.inset} onOpenChange={onOpenChange} />
+                  )}
+                  second={(onOpenChange) => (
+                    <DateField compact mode="time" value={a.time} onChange={(v) => setAlt(i, { time: v })} placeholder="Saat" minuteInterval={15}
+                      bg={colors.inset} onOpenChange={onOpenChange} />
+                  )}>
                   {i > 0 ? (
                     <Pressable onPress={() => removeAlt(i)} hitSlop={10} style={styles.altX} accessibilityRole="button" accessibilityLabel={`${i + 1}. seçeneği kaldır`}>
                       <Ionicons name="close" size={18} color={colors.muted} />
                     </Pressable>
                   ) : alts.length > 1 ? <View style={styles.altX} /> : null}
-                </View>
+                </FieldPair>
               ))}
               {alts.length < MAX_OPTIONS && (
                 <Pressable onPress={addAlt} hitSlop={8} style={styles.addAlt} accessibilityRole="button">
@@ -185,7 +188,7 @@ function Choice({ on, disabled, danger, onPress, title, text }: {
 }) {
   return (
     <Pressable onPress={() => { if (!on) tick(); onPress(); }} disabled={disabled} style={[styles.choice, on && styles.choiceOn, disabled && { opacity: 0.45 }]}
-      accessibilityRole="radio" accessibilityState={{ checked: on, disabled: !!disabled }}>
+      accessibilityRole="radio" {...stateProps({ checked: on, disabled: !!disabled })}>
       <View style={[styles.dot, on && styles.dotOn]}>{on && <View style={styles.dotIn} />}</View>
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={[styles.choiceTitle, danger && { color: colors.danger }]}>{title}</Text>
@@ -205,7 +208,6 @@ const styles = StyleSheet.create({
   dot: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: colors.faint, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   dotOn: { borderColor: colors.sel },
   dotIn: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.sel },
-  altRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   split: { height: StyleSheet.hairlineWidth, backgroundColor: colors.line, marginTop: 12, marginBottom: 4 },
   altX: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
   addAlt: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingVertical: 6 },

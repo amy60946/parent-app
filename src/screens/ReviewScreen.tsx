@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Info from '../components/Info';
 import { View, Text, TextInput, Pressable, ScrollView, StyleSheet, Alert } from 'react-native';
+import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -254,11 +255,11 @@ export default function ReviewScreen({ navigation, route }: any) {
                 </Pressable>
                 </FadeTo>
                 {approved ? (
-                  <Pressable onPress={() => undo(x)} disabled={!undoOn} style={[styles.undoBtn, !undoOn && { opacity: 0.4 }]} accessibilityRole="button" accessibilityLabel={`${x.task.title} onayını geri al`} accessibilityState={{ disabled: !undoOn }} hitSlop={6}>
+                  <Pressable onPress={() => undo(x)} disabled={!undoOn} style={[styles.undoBtn, !undoOn && { opacity: 0.4 }]} accessibilityRole="button" accessibilityLabel={`${x.task.title} onayını geri al`} {...stateProps({ disabled: !undoOn })} hitSlop={6}>
                     <Text style={styles.undoText}>Geri al</Text>
                   </Pressable>
                 ) : (
-                  <Pressable onPress={() => quickApprove(x)} disabled={rowBusy} style={[styles.btn, { backgroundColor: colors.ink }, rowBusy && { opacity: 0.4 }]} accessibilityRole="button" accessibilityLabel="Hızlı onayla" accessibilityState={{ disabled: rowBusy }} hitSlop={6}>
+                  <Pressable onPress={() => quickApprove(x)} disabled={rowBusy} style={[styles.btn, { backgroundColor: colors.ink }, rowBusy && { opacity: 0.4 }]} accessibilityRole="button" accessibilityLabel="Hızlı onayla" {...stateProps({ disabled: rowBusy })} hitSlop={6}>
                     <Ionicons name="checkmark" size={20} color={colors.onInk} />
                   </Pressable>
                 )}

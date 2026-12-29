@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Pressable, Image, StyleSheet } from 'react-native';
+import { stateProps } from '../lib/a11y';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme';
@@ -36,7 +37,7 @@ export default function ChildAvatarPicker({ avatar, photo, onAvatar, onPhoto, si
       </Pressable>
       {list.map((a) => (
         <Pressable key={a.id} onPress={() => { if (photo || avatar !== a.id) tick(); onAvatar(a.id); onPhoto(null); }} accessibilityLabel={a.name}
-          accessibilityState={{ selected: !photo && avatar === a.id }}>
+          accessibilityRole="button" {...stateProps({ selected: !photo && avatar === a.id })}>
           <Avatar id={a.id} size={size} ring={!photo && avatar === a.id} />
         </Pressable>
       ))}

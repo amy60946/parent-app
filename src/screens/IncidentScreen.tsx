@@ -1,10 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet, Alert, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
+import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius } from '../theme';
 import { IconButton } from '../components/ui';
 import DateField from '../components/DateField';
+import FieldPair from '../components/FieldPair';
 import { Bar, Field, Footer, Radio, Scale, s as p } from '../components/TrainingParts';
 import { OTHER_CHOICE, RESPONSES, incidentError, noneError, reportIncident, reportable, useBehaviorDays, useTargetBehaviorsState } from '../lib/incidents';
 import { fromISO, todayISO } from '../dates';
@@ -72,7 +74,8 @@ export default function IncidentScreen({ navigation, route }: any) {
   const has = (t: 'frequency' | 'abc' | 'duration') => !!b?.logTypes.includes(t);
   const aList = b?.antecedentOptions ?? [], cList = b?.consequenceOptions ?? [];
   // Sunucu kuralı: her biri için "Diğer" dışında bir seçim ya da serbest metin yeter (abc_required)
-  const abOk = (list: string[], choice: string | null, text: string) => (list.length && choice && choice !== OTHER_CHOICE) || !!text.trim();
+  const abOk = (list: string[], choice: string | null, text: string) =>
+    (list.length && choice !== OTHER_CHOICE ? !!choice : !!text.trim()); // liste varken yazı alanı yalnız "Diğer"de görünür: gizli eski yazı sayılmaz
   const detailsOk = !dateErr && (other ? !!f.name.trim()
     : !!b && (!has('frequency') || Number(f.count) >= 1)
       && (!has('abc') || (abOk(aList, ac, f.before) && abOk(cList, cc, f.after)))
@@ -85,7 +88,7 @@ export default function IncidentScreen({ navigation, route }: any) {
     try {
       const num = (v: string) => (v === '' ? undefined : Number(v));
       // Listeden seçimde serbest metin gitmez; "Diğer"de yazılan metin gider
-      const textOf = (list: string[], choice: string | null, text: string) => (list.length && choice && choice !== OTHER_CHOICE ? '' : text.trim());
+      const textOf = (list: string[], choice: string | null, text: string) => (list.length && choice !== OTHER_CHOICE ? '' : text.trim());
       await reportIncident(other ? {
         linkId: link.linkId, occurredAt: at.toISOString(), otherBehavior: f.name.trim(), count: num(f.count), durationMin: num(f.minutes),
         antecedent: f.before.trim(), consequence: f.after.trim(), strategy: f.tried.trim(), response: response ?? undefined,
@@ -98,6 +101,7 @@ export default function IncidentScreen({ navigation, route }: any) {
       });
       track('incident.report', { type: other ? 'other' : b!.logTypes.join('+'), strategy: other ? !!f.tried.trim() : strategy !== NONE,
         ...(!other && has('abc') && (aList.length || cList.length) ? { choice: true } : {}) });
+      if (!other) none.reload(); // "Başka bir olay bildir"de "Bugün olmadı" kısa yolu güncel olsun
       setStep('thanks');
     } catch (e) { Alert.alert('Gönderilemedi', incidentError(e)); } finally { setBusy(false); }
   };
@@ -148,7 +152,7 @@ export default function IncidentScreen({ navigation, route }: any) {
                 const on = link?.linkId === l.linkId;
                 return (
                   <Pressable key={l.linkId} onPress={() => { if (!on) tick(); setLinkId(l.linkId); setPick(null); }} style={[styles.chip, on && styles.chipOn]}
-                    accessibilityRole="radio" accessibilityState={{ selected: on }}>
+                    accessibilityRole="radio" {...stateProps({ selected: on }, 'radio')}>
                     <Text style={[styles.chipText, on && { color: colors.onSel }]}>{l.childName || 'Çocuk'}</Text>
                   </Pressable>
                 );
@@ -180,10 +184,9 @@ export default function IncidentScreen({ navigation, route }: any) {
     const when = (
       <View style={{ gap: 6 }}>
         <Text style={p.label}>Olay tarihi</Text>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <View style={{ flex: 3 }}><DateField mode="date" value={date} onChange={(v) => v && setDate(v)} placeholder="Gün seç" maximumDate={new Date()} /></View>
-          <View style={{ flex: 2 }}><DateField mode="time" value={time} onChange={(v) => v && setTime(v)} placeholder="Saat" /></View>
-        </View>
+        <FieldPair firstStyle={{ flex: 3 }} secondStyle={{ flex: 2 }}
+          first={(open) => <DateField mode="date" value={date} onChange={(v) => v && setDate(v)} placeholder="Gün seç" maximumDate={new Date()} onOpenChange={open} />}
+          second={(open) => <DateField mode="time" value={time} onChange={(v) => v && setTime(v)} placeholder="Saat" onOpenChange={open} />} />
         {!!dateErr && <Text style={[p.tiny, { color: colors.danger }]}>{dateErr}</Text>}
       </View>
     );
@@ -260,7 +263,7 @@ function Choices({ label, list, value, onChange, text, onText, placeholder }: {
           const on = value === o;
           return (
             <Pressable key={o} onPress={() => { tick(); onChange(on ? null : o); }} style={[styles.chip, on && styles.chipOn, { maxWidth: '100%' }]}
-              accessibilityRole="radio" accessibilityState={{ selected: on }}>
+              accessibilityRole="radio" {...stateProps({ selected: on }, 'radio')}>
               <Text style={[styles.chipText, on && { color: colors.onSel }]}>{o}</Text>
             </Pressable>
           );

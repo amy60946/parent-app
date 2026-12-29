@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, Pressable, StyleSheet, ActivityIndicator, Alert } from 'react-native';
+import { stateProps } from '../lib/a11y';
 import { Ionicons } from '@expo/vector-icons';
 import Sheet from './Sheet';
 import { colors, radius } from '../theme';
@@ -99,7 +100,7 @@ export default function PhoneStep({ onDone }: { onDone: (verified: boolean) => v
       <Sheet visible={pick} title="Ülke kodu" onClose={() => setPick(false)}>
         {COUNTRIES.map((c, i) => (
           <Pressable key={c.code} onPress={() => { tick(); setCountry(c); setPick(false); }} style={[styles.countryRow, i > 0 && styles.sep]}
-            accessibilityRole="button" accessibilityState={{ selected: c.code === country.code }}>
+            accessibilityRole="button" {...stateProps({ selected: c.code === country.code })}>
             <Text style={[styles.dialText, { flex: 1 }]}>{c.name}</Text>
             <Text style={styles.cap}>+{c.dial}</Text>
             {c.code === country.code && <Ionicons name="checkmark" size={18} color={colors.sel} />}

@@ -55,7 +55,7 @@ export default function DeviceSetupScreen({ navigation }: any) {
         {children.map((c) => (
           <View key={c.id} style={styles.row}>
             <Avatar id={c.avatar} size={40} />
-            <Text style={[styles.h, { flex: 1 }]}>{c.name}</Text>
+            <Text style={[styles.h, { flex: 1, minWidth: 0 }]}>{c.name}</Text>
             {c.linked ? (
               <View style={styles.done}><Ionicons name="checkmark" size={14} color={colors.easy.fg} /><Text style={styles.doneText}>Bağlandı</Text></View>
             ) : (

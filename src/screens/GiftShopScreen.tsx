@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, TextInput, Pressable, FlatList, StyleSheet, Alert, ActivityIndicator } from 'react-native';
+import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, glass } from '../theme';
@@ -13,6 +14,7 @@ import { giftItems, giftKinds, giftName, GiftKind } from '../data/giftItems';
 import { track } from '../lib/track';
 import { errorText } from '../lib/errors';
 import { tick, tap } from '../lib/haptics';
+import { useKeyboardHeight } from '../lib/useKeyboardHeight';
 
 // Hediye dükkânı (kullanıcı isteği 27 Ekim 2026; ortak akislar.md 18): ebeveyn görevlerinden kazanılan taşla çocuğa oyunda eşya.
 // Liste ve fiyat sunucudan (gift_items), ad ve simge uygulamada (data/giftItems). Gönderilen hediye oyunda posta kutusuna düşer.
@@ -24,7 +26,9 @@ export default function GiftShopScreen({ navigation }: any) {
   const pt = useParentTasks();
   const [items, setItems] = useState<Item[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const [kid, setKid] = useState(children[0]?.id);
+  const [picked, setKid] = useState(children[0]?.id);
+  const kid = children.some((c) => c.id === picked) ? picked : children[0]?.id; // çocuk sonradan geldiyse ya da silindiyse ilk çocuk
+  const kb = useKeyboardHeight();
   const [kind, setKind] = useState<GiftKind | 'all'>('all');
   const [pick, setPick] = useState<string | null>(null);
   const [note, setNote] = useState('');
@@ -77,7 +81,7 @@ export default function GiftShopScreen({ navigation }: any) {
               const on = kid === c.id;
               return (
                 <Pressable onPress={() => { if (!on) tick(); setKid(c.id); }} disabled={children.length < 2} style={[styles.kid, on && styles.kidOn]}
-                  accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`${c.name} için`}>
+                  accessibilityRole="radio" {...stateProps({ selected: on }, 'radio')} accessibilityLabel={`${c.name} için`}>
                   <Avatar id={c.avatar} size={28} />
                   <Text style={{ fontSize: 14, fontWeight: on ? '800' : '600', color: on ? colors.onSel : colors.text }}>{c.name}</Text>
                   {on && children.length > 1 && <Ionicons name="checkmark-circle" size={16} color={colors.onSel} />}
@@ -108,7 +112,7 @@ export default function GiftShopScreen({ navigation }: any) {
           const short = item.stones > bal;
           return (
             <Pressable onPress={() => { tick(); setPick(on ? null : item.id); }} style={[styles.item, on && { backgroundColor: colors.selSoft }]}
-              accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`${giftName(item.id)}, ${item.stones} Güneş Taşı`}>
+              accessibilityRole="radio" {...stateProps({ selected: on }, 'radio')} accessibilityLabel={`${giftName(item.id)}, ${item.stones} Güneş Taşı`}>
               <View style={styles.icon}><Ionicons name={meta?.icon ?? 'gift-outline'} size={22} color={colors.ink} /></View>
               <Text style={{ flex: 1, fontSize: 15, fontWeight: '600', color: colors.text }}>{giftName(item.id)}</Text>
               <View style={[styles.price, short && { opacity: 0.5 }]}>
@@ -120,7 +124,7 @@ export default function GiftShopScreen({ navigation }: any) {
         }}
       />
       {chosen && child && (
-        <View style={styles.bottom}>
+        <View style={[styles.bottom, kb > 0 && { bottom: kb, paddingBottom: 12 }]}>
           <TextInput value={note} onChangeText={(v) => setNote(v.slice(0, NOTE_MAX))} placeholder={`${child.name} için kısa bir not (isteğe bağlı)`}
             placeholderTextColor={colors.muted} style={styles.input} />
           <Pressable onPress={() => { tap(); send(); }} disabled={busy || chosen.stones > bal} style={[styles.cta, (busy || chosen.stones > bal) && { opacity: 0.5 }]} accessibilityRole="button">

@@ -1,3 +1,4 @@
+import { coveredBySignup, readSignupMark, signupMark } from './consentRules';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from './supabase';
 
@@ -53,12 +54,17 @@ export async function legalAccept(app: LegalApp, docs: Pick<LegalDoc, 'key' | 'v
 // Kayıt ekranında işaretlenen Kullanım Koşulları + gösterilen Aydınlatma: oturum açılınca yazılır (50 §0 "Kayıt sırasında")
 const SIGNUP_KEY = 'legal-signup';
 const SIGNUP_DOCS = ['kosullar-parentapp', 'aydinlatma-ebeveyn'];
-export const markSignupConsent = () => AsyncStorage.setItem(SIGNUP_KEY, new Date().toISOString()).catch(() => {});
+// Onay, kutuyu işaretleyen kişinin e-postasıyla saklanır: kayıt tamamlanmadan aynı telefonda başka hesaba girilirse onun adına yazılmaz.
+const mail = (e?: string | null) => (e ?? '').trim().toLowerCase();
+export const markSignupConsent = (email: string) => AsyncStorage.setItem(SIGNUP_KEY, signupMark(email, Date.now())).catch(() => {});
+export const clearSignupConsent = () => AsyncStorage.removeItem(SIGNUP_KEY).catch(() => {});
 export async function acceptSignupConsent() {
-  if (!(await AsyncStorage.getItem(SIGNUP_KEY).catch(() => null))) return;
+  const mark = readSignupMark(await AsyncStorage.getItem(SIGNUP_KEY).catch(() => null), Date.now());
+  if (!mark) return;
   try {
+    if (mark.email !== mail((await supabase.auth.getSession()).data.session?.user.email)) return;
     const pending = await legalPending('parent');
-    if (pending) await legalAccept('parent', pending.filter((d) => SIGNUP_DOCS.includes(d.key)));
+    if (pending) await legalAccept('parent', coveredBySignup(pending, SIGNUP_DOCS, mark.at));
     await AsyncStorage.removeItem(SIGNUP_KEY);
   } catch { /* bir sonraki açılışta yeniden denenir */ }
 }

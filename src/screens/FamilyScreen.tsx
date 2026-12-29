@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, TextInput, Pressable, ScrollView, Alert, StyleSheet, ActivityIndicator, Linking } from 'react-native';
+import { stateProps } from '../lib/a11y';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import NotificationBell from '../components/NotificationBell';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -35,6 +36,7 @@ import { useParentTasks } from '../parentTasks';
 import { useChildConsent } from '../legal';
 import { balances } from '../lib/rewards';
 import { startOfWeek } from '../dates';
+import { stoneWeek } from '../lib/stoneWeek';
 import { afterModal } from '../lib/modal';
 import { useTabBarScroll } from '../lib/tabBarScroll';
 import { errorText } from '../lib/errors';
@@ -94,7 +96,7 @@ export default function FamilyScreen({ onLogout }: { onLogout?: () => void }) {
         ))}
       </View>
 
-      {tab === 'general' && (who === 'me' ? <MyProfile /> : <ChildInfo id={who} />)}
+      {tab === 'general' && (who === 'me' ? <MyProfile /> : <ChildInfo key={who} id={who} />)}
       {tab === 'mail' && <Mail />}
       {tab === 'account' && <Account onLogout={onLogout} />}
 
@@ -126,10 +128,7 @@ function MyProfile() {
   };
   const pt = useParentTasks();
   const navigation = useNavigation<any>();
-  const week = toISO(startOfWeek(new Date()));
-  const mine = pt.ledger.filter((r) => r.userId === pt.me && r.createdAt.slice(0, 10) >= week);
-  const earned = mine.filter((r) => r.amount > 0).reduce((s, r) => s + r.amount, 0);
-  const spent = -mine.filter((r) => r.amount < 0).reduce((s, r) => s + r.amount, 0);
+  const { earned, spent } = stoneWeek(pt.ledger.filter((r) => r.userId === pt.me), startOfWeek(new Date()));
   const bar = useTabBarScroll(); // yüzen sekme çubuğu (Genel, Mesajlar, Hesap: her biri kendi kaydırması)
   return (
     <ScrollView
@@ -198,6 +197,7 @@ function ChildInfo({ id }: { id: string }) {
   const bar = useTabBarScroll();
   const [code, setCode] = useState<IssuedCode | undefined>();
   const [busy, setBusy] = useState(false);
+  const issuing = React.useRef(false);
   const [balance, setBalance] = useState<number | undefined>();
   const [stones, setStones] = useState<number | undefined>();
   const c = children.find((x) => x.id === id);
@@ -243,11 +243,14 @@ function ChildInfo({ id }: { id: string }) {
   };
 
   const issue = async () => {
-    if (!(await ensureChildConsent(c.name))) return; // veli onayı: kod/QR'dan önce (hukuk/50 §1.3)
-    setBusy(true);
-    try { setCode(await createChildCode(c.id)); }
-    catch (e) { Alert.alert('Kod üretilemedi', errorText(e)); }
-    finally { setBusy(false); }
+    if (issuing.current) return; // ikinci dokunuş ilk kodu geçersiz kılmasın
+    issuing.current = true;
+    try {
+      if (!(await ensureChildConsent(c.name))) return; // veli onayı: kod/QR'dan önce (hukuk/50 §1.3)
+      setBusy(true);
+      setCode(await createChildCode(c.id));
+    } catch (e) { Alert.alert('Kod üretilemedi', errorText(e)); }
+    finally { issuing.current = false; setBusy(false); }
   };
 
   return (
@@ -319,13 +322,13 @@ function ChildInfo({ id }: { id: string }) {
   );
 }
 
-function Field({ label, value, onChange, placeholder }: {
-  label: string; value: string; onChange: (v: string) => void; placeholder?: string;
+function Field({ label, value, onChange, placeholder, max = 40 }: {
+  label: string; value: string; onChange: (v: string) => void; placeholder?: string; max?: number; // sunucudaki sınırın altında
 }) {
   return (
     <View>
       <Text style={styles.cap}>{label}</Text>
-      <TextInput value={value} onChangeText={onChange} placeholder={placeholder} style={styles.input} placeholderTextColor={colors.muted} />
+      <TextInput value={value} onChangeText={onChange} placeholder={placeholder} maxLength={max} style={styles.input} placeholderTextColor={colors.muted} />
     </View>
   );
 }
@@ -661,7 +664,7 @@ function AddSheet({ visible, onClose }: { visible: boolean; onClose: () => void 
 function AgeBandPicker({ value, birthday, onChange }: { value?: AgeBand; birthday?: string; onChange: (b: AgeBand | null) => void }) {
   const auto = suggestAgeBand(birthday);
   const chip = (on: boolean, label: string, onPress: () => void) => (
-    <Pressable key={label} onPress={() => { if (!on) tick(); onPress(); }} accessibilityState={{ selected: on }}
+    <Pressable key={label} onPress={() => { if (!on) tick(); onPress(); }} accessibilityRole="button" {...stateProps({ selected: on })}
       style={{ height: 38, paddingHorizontal: 14, borderRadius: 19, justifyContent: 'center', borderWidth: 1,
         borderColor: 'transparent', backgroundColor: on ? colors.sel : colors.inset }}>
       <Text style={{ fontSize: 13, fontWeight: '600', color: on ? colors.onSel : colors.text }}>{label}</Text>

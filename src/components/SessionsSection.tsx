@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { errorText } from '../lib/errors';
 import { Platform, Share, View, Text, Pressable, StyleSheet, ActivityIndicator, Alert, TextInput, AppState } from 'react-native';
+import { stateProps } from '../lib/a11y';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNotifications } from '../notifications';
 import { Ionicons } from '@expo/vector-icons';
@@ -145,7 +146,7 @@ export default function SessionsSection({ links, childName, highlight }: {
         <Text style={styles.section}>Randevular</Text>
         <Info title="Randevular" text={changeable ? INFO_CHANGE : INFO} />
         <Pressable onPress={() => toggle(!listOpen)} hitSlop={10} style={styles.toggle} accessibilityRole="button"
-          accessibilityState={{ expanded: listOpen }} accessibilityLabel={listOpen ? 'Randevuları gizle' : 'Randevuları göster'}>
+          {...stateProps({ expanded: listOpen })} accessibilityLabel={listOpen ? 'Randevuları gizle' : 'Randevuları göster'}>
           <Ionicons name={listOpen ? 'chevron-up' : 'chevron-down'} size={20} color={colors.ink} />
         </Pressable>
       </View>

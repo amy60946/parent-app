@@ -91,7 +91,7 @@ export default function DeleteAccountScreen({ navigation }: any) {
         return Alert.alert('Hesap silinmedi', 'Bu arada başka bir hesapla giriş yapılmış. Silmek istediğin hesapla yeniden giriş yap.');
       }
       track('account.delete', { only: !!only });
-      await deleteAccount();
+      await deleteAccount(uid);
       await signOutLocal();
       Alert.alert('Hesabın silindi');
     } catch (e) {

@@ -71,7 +71,7 @@ type Auth = {
   confirmedEmail: string | null;
   clearConfirmed: () => void;
   // Aile › Hesap › Şifre değiştir (akislar.md 31): mevcut şifre sorulur, öteki cihazların oturumu kapanır
-  changePassword: (current: string, password: string) => Promise<void>;
+  changePassword: (current: string, password: string) => Promise<boolean>;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string, name: string, clinicInvite?: string) => Promise<{ needsConfirmation: boolean }>;
   // Google ile kayıt ve giriş (akislar.md 33). 'redirect': web'de sayfa Google'a gidiyor. Hata uyarısını kendisi gösterir.
@@ -97,6 +97,7 @@ const Ctx = createContext<Auth | null>(null);
 
 export const CURRENT_PASSWORD_WRONG = 'Mevcut şifren yanlış.';
 export const PASSWORD_CHANGED = 'Şifren değişti. Öteki cihazlardaki oturumların kapatıldı.';
+export const PASSWORD_CHANGED_ONLY = 'Şifren değişti, ama öteki cihazlardaki oturumların kapatılamadı.'; // bağlantı koptu
 
 // Supabase hata kodlarını sade Türkçe mesajlara çevir
 export function authErrorText(e: unknown): string {
@@ -187,7 +188,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       else if (link.type !== 'magiclink') setConfirmedEmail(data.user?.email ?? '');
       else if (!had && data.user?.email) {
         Alert.alert('Giriş yapıldı', `${data.user.email} hesabıyla giriş yapıldı.`, [
-          { text: 'Bu ben değilim', style: 'destructive', onPress: () => { supabase.auth.signOut(); } },
+          { text: 'Bu ben değilim', style: 'destructive', onPress: () => { signOut(); } },
           { text: 'Tamam' },
         ]);
       }
@@ -352,7 +353,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const email = (await supabase.auth.getSession()).data.session?.user.email;
         if (email) {
           Alert.alert('Giriş yapıldı', `${email} hesabıyla giriş yapıldı.`, [
-            { text: 'Bu ben değilim', style: 'destructive', onPress: () => { supabase.auth.signOut(); } },
+            { text: 'Bu ben değilim', style: 'destructive', onPress: () => { signOut(); } },
             { text: 'Tamam' },
           ]);
         }
@@ -381,7 +382,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (event === 'PASSWORD_RECOVERY') setRecovery(true);
       // Çıkışta mağaza (RevenueCat) kimliği de bırakılır; girişte BillingProvider logIn yapar
       // Bekleyen davet kodları da silinir: aynı cihazda sonra giren hesap öncekinin kodunu kullanmasın (güvenlik denetimi 22 Kasım 2026)
-      if (event === 'SIGNED_OUT') { setRecovery(false); setConfirmedEmail(null); storeLogOut(); clearPendingInvite().catch(() => {}); clearPendingClinicInvite(); clearPendingGuestCode(); }
+      if (event === 'SIGNED_OUT') { setRecovery(false); setPasswordChange(false); setConfirmedEmail(null); storeLogOut(); clearPendingInvite().catch(() => {}); clearPendingClinicInvite(); clearPendingGuestCode(); }
     });
     Linking.getInitialURL().then((url) => handleUrl(url, 'initial'));
     const sub = Linking.addEventListener('url', ({ url }) => handleUrl(url, 'event'));
@@ -454,7 +455,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     const { error } = await supabase.auth.updateUser({ password, current_password: current });
     if (error) throw error;
-    await supabase.auth.signOut({ scope: 'others' }).catch(() => {});
+    const others = await supabase.auth.signOut({ scope: 'others' }).catch((e) => ({ error: e }));
+    return !others.error;
   }, []);
 
   const signOut = useCallback(async () => {
@@ -472,6 +474,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOutLocal = useCallback(async () => {
     setRecovery(false);
+    setPasswordChange(false);
     leaveAccount();
     await supabase.auth.signOut({ scope: 'local' });
     leaveAccount();

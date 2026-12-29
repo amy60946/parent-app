@@ -443,8 +443,9 @@ function Root() {
           onStateChange={() => trackScreen(navRef.getCurrentRoute()?.name)}>
           <StatusBar style="dark" />
           <Tracking userId={session.user.id} />
-          <SessionReminderSync />
-          <Main />
+          {/* bağlantıyla doğrudan başka hesaba geçilince önceki hesabın ekranı ve hatırlatmaları kalmasın */}
+          <SessionReminderSync key={`r-${session.user.id}`} />
+          <Main key={session.user.id} />
         </NavigationContainer>
       </NotificationsProvider>
       </ParentTasksProvider>
