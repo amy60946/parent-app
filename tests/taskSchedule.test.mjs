@@ -22,6 +22,7 @@ test('kaydettikten sonra Rutinler bugüne değil adımın ilk gününe açılır
   // Geçmişte kalan tek seferlik adım: başlangıç günü
   assert.equal(dayToShow({ startDate: '2026-12-01', recurring: false, repeatKind: 'daily', repeatDays: [] }, '2026-12-07'), '2026-12-01');
   assert.equal(dayToShow({ startDate: '2026-12-09', recurring: false, repeatKind: 'daily', repeatDays: [] }, '2026-12-07'), '2026-12-09');
+  assert.equal(dayToShow({ startDate: '2026-12-01', endDate: '2026-12-07', recurring: true, repeatKind: 'weekly', repeatDays: [6] }, '2026-12-27'), '2026-12-05'); // hepsi geçmişte: gerçekten düştüğü gün
 });
 
 test('iOS çarkında yıl ilerlemedi: 31 Ocak 2026 sessizce kaydedilmez, iki tarih yılıyla yazılır', () => {

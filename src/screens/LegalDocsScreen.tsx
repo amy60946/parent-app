@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, Pressable, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
+import { ScrollView } from '../components/PageScroll';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, glass } from '../theme';
@@ -32,7 +33,7 @@ export default function LegalDocsScreen({ navigation }: any) {
         <Text style={styles.topTitle}>Yasal ve gizlilik</Text>
         <View style={{ width: 40 }} />
       </View>
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, gap: 14 }}>
         {docs === undefined ? <ActivityIndicator color={colors.ink} /> : docs === null ? (
           <Text style={styles.cap}>Metinler sunucu güncellenince burada listelenecek.</Text>
         ) : (

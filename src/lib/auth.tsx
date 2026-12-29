@@ -13,11 +13,8 @@ import { cancelSessionReminderSync } from './sessions';
 
 // Çıkışta: bellekteki veri boşalır, yoldaki yanıtlar ve hatırlatma eşitlemesi eski hesaba yazılmaz
 const leaveAccount = () => { cacheOwner(null); cancelSessionReminderSync(); };
-import { storeLogOut } from './purchases';
 import { errorText } from './errors';
-import { clearPendingInvite } from './pendingInvite';
 import { clearPendingClinicInvite } from './clinicInvite';
-import { clearPendingGuestCode } from './guestPass';
 import { socialText } from './socialAccount';
 import { noResponse } from './oneTimeFetch';
 import { APP_AUTH_URL, AUTH_WEB_URL, LINK_EXPIRED, LINK_INVALID, appLinkFor, createRepeatGuard, isMobileBrowser, parseAuthLink, type GoogleLink, type LinkSource, type OtpLink } from './authLink';
@@ -82,16 +79,13 @@ type Auth = {
   cancelSignUp: () => Promise<void>; // yarım kaydı sil, oturumu kapat
   resendConfirmation: (email: string) => Promise<void>;
   sendPasswordReset: (email: string) => Promise<void>;
-  updatePassword: (password: string) => Promise<void>;
+  updatePassword: (password: string) => Promise<boolean>; // false: şifre değişti ama öteki cihazlar kapatılamadı
   signOut: () => Promise<void>;
   signOutLocal: () => Promise<void>; // hesap silindikten sonra (sunucuda oturum kalmadı)
-  childSignIn: (code: string) => Promise<ChildProfile>; // çocuk: giriş koduyla (anonim oturum)
-  childLinking: boolean; // çocuk kodu bağlanırken true
 };
 
 export type SocialOutcome = 'ok' | 'cancelled' | 'failed' | 'redirect';
 
-export type ChildProfile = { child_id: string; family_id: string; name: string; avatar: string };
 
 const Ctx = createContext<Auth | null>(null);
 
@@ -103,7 +97,7 @@ export const PASSWORD_CHANGED_ONLY = 'Şifren değişti, ama öteki cihazlardaki
 export function authErrorText(e: unknown): string {
   const err = e as { code?: string; message?: string; status?: number };
   // Derlemede sunucu adresi/anahtarı uygulamaya girmediyse her istek ağ hatası gibi görünür
-  if (!isSupabaseConfigured) return 'Uygulama sunucuya bağlanacak şekilde derlenmemiş (Supabase anahtarı eksik). Yeni bir TestFlight derlemesi gerekiyor.';
+  if (!isSupabaseConfigured) return 'Uygulama sunucuya bağlanamıyor. Uygulamayı güncelleyip tekrar dene.';
   switch (err?.code) {
     case 'invalid_credentials': return 'E-posta ya da şifre hatalı.';
     case 'email_not_confirmed': return 'E-posta adresin henüz doğrulanmadı. Gelen kutunu kontrol et.';
@@ -129,12 +123,12 @@ export function authErrorText(e: unknown): string {
     case 'pkce_code_verifier_not_found': return 'Bu bağlantı isteği yaptığın cihazda açılır. Orada aç ya da yeni bağlantı iste.';
     case 'link_invalid':
     case 'access_denied': return 'Bağlantı açılamadı. Uygulamadan yeniden iste.';
-    case 'anonymous_provider_disabled': return 'Çocuk girişi henüz açık değil. Ebeveyninden Supabase ayarlarında "Anonymous Sign-Ins" seçeneğini açmasını iste.';
+    case 'anonymous_provider_disabled': return 'Çocuk girişi şu an kapalı. Biraz sonra tekrar dene.';
   }
   if (err?.code === 'unexpected_failure' || err?.message?.includes('Database error')) {
     return 'Sunucu hesabı oluşturamadı. Biraz sonra tekrar dene; sürerse bize bildir.';
   }
-  if (err?.message?.includes('Invalid API key')) return 'Uygulamanın sunucu anahtarı geçersiz. Yeni bir TestFlight derlemesi gerekiyor.';
+  if (err?.message?.includes('Invalid API key')) return 'Uygulama sunucuya bağlanamıyor. Uygulamayı güncelleyip tekrar dene.';
   if (err?.status === 429) return 'Çok fazla deneme yapıldı. Biraz sonra tekrar dene.';
   if (err?.message?.toLowerCase().includes('network')) return 'İnternet bağlantını kontrol et.';
   return errorText(err); // bilinmeyen hata: ham sunucu metni gösterilmez (güvenlik denetimi 22 Kasım 2026)
@@ -151,7 +145,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [recovery, setRecovery] = useState(false);
   const [passwordChange, setPasswordChange] = useState(false);
-  const [childLinking, setChildLinking] = useState(false);
 
   const [pendingLink, setPendingLink] = useState<OtpLink | null>(null);
   // Google / Apple onayından sonra oturum açılana kadar giriş ekranlarının üstünü dönen gösterge örter (App.tsx): altta e-posta ve şifre
@@ -380,9 +373,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const { data } = supabase.auth.onAuthStateChange((event, s) => {
       setSession(s);
       if (event === 'PASSWORD_RECOVERY') setRecovery(true);
-      // Çıkışta mağaza (RevenueCat) kimliği de bırakılır; girişte BillingProvider logIn yapar
       // Bekleyen davet kodları da silinir: aynı cihazda sonra giren hesap öncekinin kodunu kullanmasın (güvenlik denetimi 22 Kasım 2026)
-      if (event === 'SIGNED_OUT') { setRecovery(false); setPasswordChange(false); setConfirmedEmail(null); storeLogOut(); clearPendingInvite().catch(() => {}); clearPendingClinicInvite(); clearPendingGuestCode(); }
+      if (event === 'SIGNED_OUT') { setRecovery(false); setPasswordChange(false); setConfirmedEmail(null); clearPendingClinicInvite(); }
     });
     Linking.getInitialURL().then((url) => handleUrl(url, 'initial'));
     const sub = Linking.addEventListener('url', ({ url }) => handleUrl(url, 'event'));
@@ -435,9 +427,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const updatePassword = useCallback(async (password: string) => {
     const { error } = await supabase.auth.updateUser({ password });
     if (error) throw error;
-    await supabase.auth.signOut({ scope: 'others' }).catch(() => {}); // şifre sıfırlanınca öteki cihazlar kapanır (Mercek ile aynı)
+    const others = await supabase.auth.signOut({ scope: 'others' }).catch((e) => ({ error: e })); // şifre sıfırlanınca öteki cihazlar kapanır (Mercek ile aynı)
     setRecovery(false);
     setPasswordChange(false);
+    return !others.error;
   }, []);
 
   // Şifre değiştir (akislar.md 31): mevcut şifre önce aynı hesaba girişle denetlenir (Supabase'deki "Require current
@@ -480,29 +473,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     leaveAccount();
   }, []);
 
-  // Çocuk girişi: anonim oturum aç, sonra kodu bu oturuma bağla. Kod geçersizse
-  // oturum kapatılır; ebeveyn uygulaması hiçbir zaman anonim oturumla açılmaz.
-  const childSignIn = useCallback(async (code: string) => {
-    setChildLinking(true);
-    try {
-      const { data: current } = await supabase.auth.getSession();
-      if (!current.session) {
-        const { error } = await supabase.auth.signInAnonymously();
-        if (error) throw error;
-      }
-      const { data, error } = await supabase.rpc('redeem_child_code', { p_code: code.trim().toUpperCase() });
-      if (error) {
-        await supabase.auth.signOut({ scope: 'local' });
-        throw new Error(error.message.includes('geçersiz') ? 'Bu kod geçersiz ya da süresi dolmuş. Ebeveyninden yeni kod iste.' : error.message);
-      }
-      return data as ChildProfile;
-    } finally {
-      setChildLinking(false);
-    }
-  }, []);
-
   return (
-    <Ctx.Provider value={{ session, loading, recovery, passwordChange, cancelPasswordChange: () => setPasswordChange(false), signIn, signUp, signInWithGoogle, signInWithApple, completeSignUp, cancelSignUp, resendConfirmation, sendPasswordReset, updatePassword, signOut, signOutLocal, childSignIn, childLinking,
+    <Ctx.Provider value={{ session, loading, recovery, passwordChange, cancelPasswordChange: () => setPasswordChange(false), signIn, signUp, signInWithGoogle, signInWithApple, completeSignUp, cancelSignUp, resendConfirmation, sendPasswordReset, updatePassword, signOut, signOutLocal, 
       pendingLink, socialOpening, confirmLink, dismissLink, confirmedEmail, clearConfirmed, changePassword }}>
       {children}
     </Ctx.Provider>

@@ -1,21 +1,22 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, TextInput, Pressable, ScrollView, StyleSheet, Platform, Alert } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { View, Text, TextInput, Pressable, StyleSheet, Platform, Alert } from 'react-native';
+import { ScrollView } from '../components/PageScroll';
 import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import DateField from '../components/DateField';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius, glass } from '../theme';
+import { colors, radius, glass, PAGE_BOTTOM } from '../theme';
 import { Avatar, IconButton, Segmented, Toggle } from '../components/ui';
 import Info from '../components/Info';
 import { useStore, RepeatKind } from '../store';
-import { DAY_SHORT, todayISO } from '../dates';
+import { DAY_SHORT, formatTR, todayISO } from '../dates';
 import { taskDayPartOf } from '../data/dayParts';
 import { routineById, routineTasks, WEEKDAYS, WEEKEND } from '../data/routines';
 import { uuid } from '../lib/uuid';
 import { track } from '../lib/track';
 import { tick, tap } from '../lib/haptics';
-import { useOneShot } from '../lib/once';
+import { useOnce } from '../lib/once';
 import { fetchChildPush } from '../lib/childPushData';
 import { ChildPush, quietConflicts } from '../lib/childPush';
 import { shiftTimes } from '../lib/shiftTimes';
@@ -33,14 +34,19 @@ export default function RoutineScreen({ navigation, route }: any) {
   // Hızlı atama: üç seçenek; gün gün seçim yok, eklendikten sonra görev düzenlemesinden değişir (kullanıcı kararı 27 Ekim 2026)
   const [when, setWhen] = useState<'weekdays' | 'weekend' | 'daily'>(r?.repeat === 'daily' ? 'daily' : 'weekdays');
   const [timed, setTimed] = useState(true);
-  const oneShot = useOneShot();
+  // Takvimde ileri bir gün seçiliyken açıldıysa rutin o günden başlar; geçmiş gün seçiliyse bugünden
+  const from: string | undefined = route.params?.date;
+  const start = from && from > todayISO() ? from : undefined;
+  const once = useOnce();
+  const [busy, setBusy] = useState(false);
+  const live = useRef(true);
+  useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
   // Çocuğa bildirim ayarları: saat sessiz saatlere denk gelirse adımın altında uyarı (ortak akislar.md "Çocuğa hatırlatma")
   const [push, setPush] = useState<Record<string, ChildPush>>({});
   useEffect(() => {
     let live = true;
-    Promise.all(children.map(async (c) => [c.id, await fetchChildPush(c.id)] as const))
-      .then((l) => { if (live) setPush(Object.fromEntries(l)); })
-      .catch(() => { /* okunamazsa uyarı yok */ });
+    // Çocuk çocuk: birinin ayarı okunamazsa ötekilerin uyarısı yine görünür
+    children.forEach((c) => fetchChildPush(c.id).then((v) => { if (live) setPush((p) => ({ ...p, [c.id]: v })); }).catch(() => {}));
     return () => { live = false; };
   }, [children]);
   if (!r) return null;
@@ -55,28 +61,40 @@ export default function RoutineScreen({ navigation, route }: any) {
   const toggleKid = (id: string) => setKids((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   const count = rows.filter((x, i) => x.on && x.title.trim() && items[i]).length;
 
+  // Kimlikler ekran boyunca aynı: yanıt kaybolunca yeniden Ekle rutini çoğaltmaz
+  const newIds = useRef(new Map<string, string>());
+  const newId = (key: string) => { const m = newIds.current; if (!m.has(key)) m.set(key, uuid()); return m.get(key)!; };
   const add = () => {
     if (!kids.length) return Alert.alert('En az bir çocuk seç');
     if (!count) return Alert.alert('En az bir adım seç');
     tap();
     // Görevler rutinine bağlanır (ortak akislar.md 5.4 v2 adım 6): onay ve coin yine görev görev
-    const routineId = uuid();
+    const routineId = newId('rutin');
     let pos = 0;
+    const ids: string[] = [];
     const list = items.flatMap((t, i) => {
       const row = rows[i];
       if (!row.on || !row.title.trim()) return [];
       const kind: RepeatKind = r.repeat === 'weekly' || when !== 'daily' ? 'weekly' : 'daily';
+      ids.push(newId(String(i)));
       return [{
         title: row.title.trim(), emoji: t.emoji, skill: t.skill, description: '',
         assignments: kids.map((childId) => ({ childId, difficulty: t.difficulty, coins: t.coins })),
-        startDate: todayISO(), recurring: true, repeatKind: kind,
+        startDate: start ?? todayISO(), recurring: true, repeatKind: kind,
         repeatDays: r.repeat === 'weekly' ? t.days ?? [] : when === 'weekdays' ? WEEKDAYS : when === 'weekend' ? WEEKEND : [],
         reminder: timed ? row.time : undefined, dayPart: taskDayPartOf(row.time), requiresReview: true,
         routine: { id: routineId, title: r.title, icon: r.icon, position: pos++ },
       }];
     });
     track('routine.add', { id: r.id, n: list.length, kids: kids.length, timed });
-    oneShot(() => { addTasks(list); navigation.popToTop(); });
+    // Yazılınca kapanır; yazılamazsa uyarı çıkar, seçimler ekranda kalır
+    once('ekle', async () => {
+      setBusy(true);
+      const ok = await addTasks(list, undefined, { stay: true, ids });
+      if (!live.current) return;
+      setBusy(false);
+      if (ok) navigation.popToTop();
+    });
   };
 
   return (
@@ -86,7 +104,7 @@ export default function RoutineScreen({ navigation, route }: any) {
         <Text style={styles.topTitle}>Hazır rutin</Text>
         <IconButton name="close" label="Kapat" onPress={() => navigation.popToTop()} />
       </View>
-      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 140, gap: 16 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 140, gap: 16 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets>
         <View style={[styles.hero, { backgroundColor: colors.card }]}>
           <Ionicons name={r.icon} size={30} color={colors.ink} />
           <View style={{ flex: 1 }}>
@@ -121,6 +139,8 @@ export default function RoutineScreen({ navigation, route }: any) {
             <Segmented options={[{ id: 'weekdays', label: 'Hafta içi' }, { id: 'weekend', label: 'Hafta sonu' }, { id: 'daily', label: 'Her gün' }]} value={when} onChange={setWhen} />
           </View>
         )}
+
+        {!!start && <Text style={{ fontSize: 13, color: colors.muted }}>Rutin {formatTR(start)} gününden başlar.</Text>}
 
         <View style={styles.timed}>
           <View style={styles.timedRow}>
@@ -164,8 +184,8 @@ export default function RoutineScreen({ navigation, route }: any) {
         </View>
       </ScrollView>
       <View style={styles.bottom}>
-        <Pressable onPress={add} style={[styles.cta, (!count || !kids.length) && { opacity: 0.5 }]} accessibilityRole="button">
-          <Text style={styles.ctaText}>Rutini ekle · {count} adım</Text>
+        <Pressable needsOffscreenAlphaCompositing onPress={add} disabled={busy} {...stateProps({ disabled: busy })} style={[styles.cta, (busy || !count || !kids.length) && { opacity: 0.5 }]} accessibilityRole="button">
+          <Text style={styles.ctaText}>{busy ? 'Ekleniyor…' : `Rutini ekle · ${count} adım`}</Text>
         </Pressable>
       </View>
     </SafeAreaView>
@@ -218,7 +238,7 @@ const styles = StyleSheet.create({
   checkOn: { backgroundColor: colors.sel, borderColor: colors.sel },
   itemTitle: { fontSize: 15, lineHeight: 20, fontWeight: '600', color: colors.text, padding: 0, paddingTop: 0, letterSpacing: 0, textAlignVertical: 'top' },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.inset, borderRadius: radius.pill, paddingHorizontal: 10, height: 30 },
-  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.card, paddingHorizontal: 20, paddingTop: 14, paddingBottom: 28 },
+  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: PAGE_BOTTOM, paddingHorizontal: 20, paddingTop: 14, paddingBottom: 28 },
   cta: { height: 52, borderRadius: radius.pill, backgroundColor: colors.cta, alignItems: 'center', justifyContent: 'center' },
   ctaText: { color: colors.onCta, fontSize: 15, fontWeight: '700' },
 });

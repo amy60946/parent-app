@@ -9,9 +9,11 @@ import FieldPair from './FieldPair';
 import {
   Session, ChangeOption, requestSessionChange, cancelSessionByFamily, sessionError, whenLabel, shortDate, hhmm,
 } from '../lib/sessions';
-import { addDays, toISO } from '../dates';
+import { addDays } from '../dates';
+import { istanbulDay, toIstanbul } from '../lib/istanbul';
 import { track } from '../lib/track';
 import { tick, tap } from '../lib/haptics';
+import { useTick } from '../lib/useTick';
 
 // "İptal / değiştir" (kullanıcının 30 Kasım listesi, Moyo Ebeveyn 5.a ve 5.a.i; ortak akislar.md 20.1).
 // İki yol: yeni gün ya da saat önermek (uzmanın onayına gider, yanıt gelene kadar eski randevu geçerli) ya da doğrudan iptal
@@ -31,7 +33,7 @@ type Alt = { date?: string; time?: string };
 export default function SessionChangeSheet({ session, onClose, onDone }: {
   session: Session | null; onClose: () => void; onDone: (message: string) => void;
 }) {
-  const [mode, setMode] = useState<'change' | 'cancel'>('change');
+  const [picked, setMode] = useState<'change' | 'cancel'>('change');
   const [alts, setAlts] = useState<Alt[]>([{}]);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
@@ -40,6 +42,9 @@ export default function SessionChangeSheet({ session, onClose, onDone }: {
   const tooLate = left < 3 * HOUR;
   const pending = session?.request?.status === 'pending';
   const canChange = !tooLate && !pending;
+  useTick(session ? [new Date(session.startsAt).getTime() - 3 * HOUR] : []); // pencere açıkken 3 saat sınırı geçilirse öneri kapanır
+
+  const mode = canChange ? picked : 'cancel';
 
   // Pencere her açılışta temiz başlar; öneri yapılamıyorsa doğrudan iptal seçili
   useEffect(() => {
@@ -61,10 +66,18 @@ export default function SessionChangeSheet({ session, onClose, onDone }: {
 
   const send = async () => {
     if (!session || !ready) return;
-    if (new Set(options.map((o) => o.date)).size !== options.length) {
-      return Alert.alert('Her seçenek ayrı bir gün olmalı', 'Aynı günü iki kez seçtin. Birini başka bir güne çevir.');
+    if (new Date(session.startsAt).getTime() - Date.now() < 3 * HOUR) {
+      setMode('cancel');
+      return Alert.alert('Artık yeni saat önerilemez', 'Seansa 3 saatten az kaldı. İstersen randevuyu iptal edebilir ya da uzmanını arayabilirsin.');
     }
-    if (options.some((o) => o.date < toISO(minDay) || o.date > toISO(maxDay))) {
+    // Gün kuralını sunucu İstanbul gününe göre uygular: yurt dışında cihazın günüyle aynı olmayabilir
+    const sent = options.map((o) => toIstanbul(o).date);
+    if (new Set(sent).size !== sent.length) {
+      return Alert.alert('Her seçenek ayrı bir gün olmalı', new Set(options.map((o) => o.date)).size === options.length
+        ? 'Seçtiğin saatler Türkiye saatiyle aynı güne geliyor. Birini başka bir güne çevir.' : 'Aynı günü iki kez seçtin. Birini başka bir güne çevir.');
+    }
+    const today = istanbulDay(0), last = istanbulDay(DAYS_LIMIT);
+    if (sent.some((d) => d < today || d > last)) {
       return Alert.alert('Bu gün seçilemez', `Bugünden ${DAYS_LIMIT} gün sonrasına kadar bir gün seç.`);
     }
     if (options.some((o) => o.time && !/:(00|15|30|45)$/.test(o.time))) {
@@ -110,7 +123,7 @@ export default function SessionChangeSheet({ session, onClose, onDone }: {
           {busy ? <ActivityIndicator color={colors.onCta} /> : <Text style={styles.btnText}>Öneriyi uzmanıma gönder</Text>}
         </Pressable>
       ) : (
-        <Pressable onPress={cancel} disabled={busy} style={[styles.btn, styles.btnDanger, busy && { opacity: 0.6 }]} accessibilityRole="button">
+        <Pressable needsOffscreenAlphaCompositing onPress={cancel} disabled={busy} style={[styles.btn, styles.btnDanger, busy && { opacity: 0.6 }]} accessibilityRole="button">
           {busy ? <ActivityIndicator color={colors.danger} /> : <Text style={[styles.btnText, { color: colors.danger }]}>Randevuyu iptal et</Text>}
         </Pressable>
       )}
@@ -187,7 +200,7 @@ function Choice({ on, disabled, danger, onPress, title, text }: {
   on: boolean; disabled?: boolean; danger?: boolean; onPress: () => void; title: string; text: string;
 }) {
   return (
-    <Pressable onPress={() => { if (!on) tick(); onPress(); }} disabled={disabled} style={[styles.choice, on && styles.choiceOn, disabled && { opacity: 0.45 }]}
+    <Pressable needsOffscreenAlphaCompositing onPress={() => { if (!on) tick(); onPress(); }} disabled={disabled} style={[styles.choice, on && styles.choiceOn, disabled && { opacity: 0.45 }]}
       accessibilityRole="radio" {...stateProps({ checked: on, disabled: !!disabled })}>
       <View style={[styles.dot, on && styles.dotOn]}>{on && <View style={styles.dotIn} />}</View>
       <View style={{ flex: 1, gap: 2 }}>

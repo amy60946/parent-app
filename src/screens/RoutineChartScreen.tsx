@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Platform, StyleSheet } from 'react-native';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
 import * as Print from 'expo-print';
@@ -23,6 +23,7 @@ function clean() {
 
 function Editor({ data }: { data: ChartData }) {
   const busy = useRef(false);
+  const [deneme, setDeneme] = useState(0); // sistem sayfayı bellekten atarsa ekran boş kalmasın: yeniden kurulur
   useEffect(clean, []);
   const html = useMemo(() => {
     const json = JSON.stringify({ ...data, hazir: READY }).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, ' ');
@@ -53,6 +54,9 @@ function Editor({ data }: { data: ChartData }) {
   };
   return (
     <WebView
+      key={deneme}
+      onContentProcessDidTerminate={() => setDeneme((n) => n + 1)}
+      onRenderProcessGone={() => setDeneme((n) => n + 1)}
       source={{ html }}
       originWhitelist={['about:*']}
       onShouldStartLoadWithRequest={(r) => r.url.startsWith('about:')}

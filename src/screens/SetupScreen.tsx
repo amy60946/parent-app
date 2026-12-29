@@ -1,17 +1,16 @@
+import { trLower } from '../lib/trCase';
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import {
-  View, Text, TextInput, Pressable, ScrollView, Alert, StyleSheet, ActivityIndicator, Animated, Easing, KeyboardAvoidingView, Platform,
-} from 'react-native';
+import { View, Text, TextInput, Pressable, Alert, StyleSheet, ActivityIndicator, Animated, Easing, KeyboardAvoidingView, Platform } from 'react-native';
+import { ScrollView } from '../components/PageScroll';
 import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, glass, PALETTE } from '../theme';
 import { useFlag } from '../clientConfig';
-import { PARENT_PAYWALL_FLAG } from '../lib/billing';
 import { Avatar } from '../components/ui';
 import DateField from '../components/DateField';
 import Info from '../components/Info';
-import CodeEntry, { CodeResult, codeSource } from '../components/CodeEntry';
+import CodeEntry, { CodeResult, CODE_SOURCE } from '../components/CodeEntry';
 import { useStore } from '../store';
 import { useAuth } from '../lib/auth';
 import { track } from '../lib/track';
@@ -23,7 +22,6 @@ import { AskIntakeConsent, useIntakeConsents } from '../components/IntakeConsent
 import { INTAKE_CONSENT_FLAG, saveIntakeConsent } from '../lib/intakeConsent';
 import { afterSensitive, isSensitive, landingStep, mustAsk } from '../lib/intakeConsentRule';
 import { PendingInvite, openInvite, pendingInvites } from '../lib/clinic';
-import { guestRedeemedText, redeemGuestPass, takePendingGuestCode } from '../lib/guestPass';
 import { clearPendingClinicInvite, getPendingClinicInvite } from '../lib/clinicInvite';
 import { hintOf, errorText } from '../lib/errors';
 import { useSetup } from '../setupContext';
@@ -33,6 +31,7 @@ import ChildAvatarPicker, { LocalPhoto } from '../components/ChildAvatarPicker';
 import { uploadChildPhoto } from '../lib/avatarPhoto';
 import { tick, tap } from '../lib/haptics';
 import { useReduceMotion } from '../lib/motion';
+import { useLive } from '../lib/useLive';
 
 // İlk kurulum (kullanıcı kararları 27 Ekim 2026; ortak/sozlesme/akislar.md 16):
 // aile soruları → sıradaki (çocuğunu ekle / davet kodum var) → çocuk (uzman daveti ya da form) → çocuk soruları → çocukların
@@ -46,7 +45,6 @@ type Phase = 'start' | 'askIntake' | 'family' | 'next' | 'join' | 'childForm' | 
 export default function SetupScreen({ navigation, route }: any) {
   const { children } = useStore();
   const { finish } = useSetup();
-  const referral = useFlag(PARENT_PAYWALL_FLAG); // kapalıyken aile davet kodu kullanılmaz ve anlatılmaz (30 Kasım 2026)
   const [phase, setPhase] = useState<Phase>(children.length ? 'children' : 'start');
   const [childId, setChildId] = useState<string | undefined>();
   const [joined, setJoined] = useState(false);
@@ -59,12 +57,6 @@ export default function SetupScreen({ navigation, route }: any) {
     if (phase !== 'start') return;
     (async () => {
       let invite: PendingInvite | undefined;
-      // Kayıttan önce yazılan aile davet kodu (3 Kasım 2026): şimdi kullanılır; olmazsa nedeni ve sonra nereye yazılacağı söylenir
-      const guest = await takePendingGuestCode();
-      if (guest && referral) {
-        try { Alert.alert('Davet kodu kullanıldı', guestRedeemedText(await redeemGuestPass(guest))); }
-        catch (e) { Alert.alert('Davet kodu kullanılamadı', `${errorText(e)}\n\nKodu sonra Aile › Hesap › Kod gir bölümüne yazabilirsin.`); }
-      }
       try {
         const key = await getPendingClinicInvite();
         if (key) {
@@ -126,7 +118,6 @@ export default function SetupScreen({ navigation, route }: any) {
   const onCode = (r: CodeResult) => {
     if (r.kind === 'invite') return navigation.navigate('Invite', { invite: r.invite, fromSetup: true });
     if (r.kind === 'family') { setJoined(true); setPhase('nickname'); return; }
-    if (r.kind === 'guest') { Alert.alert('Davet kodu kullanıldı', guestRedeemedText(r.trialEndsAt)); setPhase('next'); return; }
     Alert.alert('Bu daveti zaten kabul ettin', 'Paylaşım Uzmanım sekmesinde.');
   };
 
@@ -166,9 +157,9 @@ export default function SetupScreen({ navigation, route }: any) {
         <View style={{ flex: 1, justifyContent: 'center', gap: 10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, justifyContent: 'center' }}>
             <Text style={styles.title}>Kodu yaz</Text>
-            <Info title="Hangi kod?" text={'Eşin Moyo\'da Aile › + › Ebeveyn bölümünden 6 haneli bir kod üretir; bu kodla aynı aileye katılırsın, çocuklar ve rutinler ortak olur. Uzmanından kod aldıysan onu da buraya yazabilirsin.' + (referral ? '\n\nBir aile sana 8 karakterli davet kodu gönderdiyse onu yaz: ücretsiz deneme süresi 7 gün uzar.' : '')} />
+            <Info title="Hangi kod?" text={'Eşin Moyo\'da Aile › + › Ebeveyn bölümünden 6 haneli bir kod üretir; bu kodla aynı aileye katılırsın, çocuklar ve rutinler ortak olur. Uzmanından kod aldıysan onu da buraya yazabilirsin.'} />
           </View>
-          <Text style={[styles.text, { textAlign: 'center' }]}>{codeSource(referral)}</Text>
+          <Text style={[styles.text, { textAlign: 'center' }]}>{CODE_SOURCE}</Text>
           <CodeEntry onResult={onCode} autoFocus />
         </View>
       </Shell>
@@ -276,7 +267,7 @@ function CenterBody({ icon, title, text, primary, secondary, info, points, foot,
 
 function Cta({ label, onPress, busy, disabled, ghost }: Btn & { ghost?: boolean }) {
   return (
-    <Pressable onPress={() => { if (!ghost) tap(); onPress(); }} disabled={busy || disabled} accessibilityRole="button" {...stateProps({ disabled: !!(busy || disabled) })}
+    <Pressable needsOffscreenAlphaCompositing onPress={() => { if (!ghost) tap(); onPress(); }} disabled={busy || disabled} accessibilityRole="button" {...stateProps({ disabled: !!(busy || disabled) })}
       style={[ghost ? styles.ghost : styles.cta, (busy || disabled) && { opacity: 0.45 }]}>
       {busy ? <ActivityIndicator color={ghost ? colors.ink : colors.onCta} /> : <Text style={ghost ? styles.ghostText : styles.ctaText}>{label}</Text>}
     </Pressable>
@@ -382,7 +373,7 @@ export function Questionnaire({ steps, childId, childName, onDone, onBackFirst }
     });
     body = (
       <>
-        <ScrollView contentContainerStyle={{ gap: 10, paddingBottom: 16 }} showsVerticalScrollIndicator={false}>
+        <ScrollView resetKey={i} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 16 }} showsVerticalScrollIndicator={false}>
           {!!step.prefix && <Text style={[styles.text, { textAlign: 'center' }]}>{step.prefix}</Text>}
           <Text style={[styles.title, { textAlign: 'center', marginBottom: 8 }]} accessibilityRole="header">{step.title}</Text>
           {step.multi && <Text style={[styles.cap, { textAlign: 'center' }]}>Uyanların hepsini seç</Text>}
@@ -431,7 +422,7 @@ function ChildForm({ first, onSaved, onBack }: { first: boolean; onSaved: (id: s
   const save = async () => {
     const nm = name.trim();
     if (!nm) return Alert.alert('Çocuğunun adını yaz');
-    const same = children.find((c) => c.name.trim().toLocaleLowerCase('tr') === nm.toLocaleLowerCase('tr'));
+    const same = children.find((c) => trLower(c.name.trim()) === trLower(nm));
     if (same && !(await new Promise<boolean>((res) => Alert.alert(`Kayıtlarında ${same.name} adında bir çocuk var`, 'Aynı çocuğu iki kez eklemek istemiyorsan vazgeç.',
       [{ text: 'Vazgeç', style: 'cancel', onPress: () => res(false) }, { text: 'Yine de ekle', onPress: () => res(true) }])))) return;
     setBusy(true);
@@ -450,7 +441,7 @@ function ChildForm({ first, onSaved, onBack }: { first: boolean; onSaved: (id: s
         <Text style={[styles.title, { textAlign: 'center' }]} accessibilityRole="header">{first ? 'İlk çocuğunu ekle' : 'Çocuk ekle'}</Text>
         <View>
           <Text style={styles.label}>Adı</Text>
-          <TextInput value={name} onChangeText={setName} maxLength={40} placeholder="Çocuğunun adı" placeholderTextColor={colors.muted} style={styles.input}
+          <TextInput accessibilityLabel="Çocuğunun adı" value={name} onChangeText={setName} maxLength={40} placeholder="Çocuğunun adı" placeholderTextColor={colors.muted} style={styles.input}
             returnKeyType="done" autoCapitalize="words" />
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -490,8 +481,10 @@ function ChildForm({ first, onSaved, onBack }: { first: boolean; onSaved: (id: s
 
 function ChildrenList({ onContinue, onAdd }: { onContinue: () => void; onAdd: () => void }) {
   const { children, renameChild } = useStore();
-  const [edit, setEdit] = useState<string | undefined>();
-  const [draft, setDraft] = useState('');
+  const [edit, setEdit, editNow] = useLive<string | undefined>(undefined);
+  const [draft, setDraft, draftNow] = useLive('');
+  // Ad, klavyedeki "return"de ve alandan çıkınca kaydedilir (onEndEditing web'de yok); Devam / Başka çocuk ekle de önce kaydeder
+  const commit = () => { const id = editNow(); if (!id) return; setEdit(undefined); renameChild(id, draftNow()); };
   return (
     <Shell>
       <ScrollView contentContainerStyle={{ gap: 10, paddingTop: 24 }} keyboardShouldPersistTaps="handled">
@@ -502,20 +495,22 @@ function ChildrenList({ onContinue, onAdd }: { onContinue: () => void; onAdd: ()
             <Avatar id={c.avatar} size={36} />
             {edit === c.id ? (
               <TextInput value={draft} onChangeText={setDraft} autoFocus maxLength={40} style={[styles.optionText, { paddingVertical: 0 }]}
-                onEndEditing={() => { renameChild(c.id, draft); setEdit(undefined); }} />
+                accessibilityLabel={`${c.name}: yeni ad`} returnKeyType="done" onSubmitEditing={commit} onBlur={commit} />
             ) : (
               <Text style={[styles.optionText, { fontWeight: '700' }]}>{c.name}</Text>
             )}
-            <Pressable onPress={() => { setEdit(c.id); setDraft(c.name); }} hitSlop={10} accessibilityLabel={`${c.name} adını düzenle`}>
-              <Ionicons name="create-outline" size={20} color={colors.ink} />
-            </Pressable>
+            {edit !== c.id && (
+              <Pressable accessibilityRole="button" onPress={() => { commit(); setEdit(c.id); setDraft(c.name); }} hitSlop={10} accessibilityLabel={`${c.name} adını düzenle`}>
+                <Ionicons name="create-outline" size={20} color={colors.ink} />
+              </Pressable>
+            )}
           </View>
         ))}
       </ScrollView>
       <View style={{ gap: 10 }}>
         <Text style={[styles.cap, { textAlign: 'center' }]}>Sonra başka çocuk da ekleyebilirsin</Text>
-        <Cta label="Devam" onPress={onContinue} disabled={!children.length} />
-        <Cta label="Başka çocuk ekle" onPress={onAdd} ghost />
+        <Cta label="Devam" onPress={() => { commit(); onContinue(); }} disabled={!children.length} />
+        <Cta label="Başka çocuk ekle" onPress={() => { commit(); onAdd(); }} ghost />
       </View>
     </Shell>
   );
@@ -559,7 +554,7 @@ function Nickname({ onDone }: { onDone: () => void }) {
         <Text style={[styles.title, { textAlign: 'center' }]} accessibilityRole="header">Çocuğun seni oyunda nasıl görsün?</Text>
         <View>
           <Text style={styles.label}>Takma adın</Text>
-          <TextInput value={nick} onChangeText={setNick} maxLength={20} placeholder="Örn. Anne" placeholderTextColor={colors.muted} style={styles.input} />
+          <TextInput accessibilityLabel="Takma adın" value={nick} onChangeText={setNick} maxLength={20} placeholder="Örn. Anne" placeholderTextColor={colors.muted} style={styles.input} />
         </View>
         <View>
           <Text style={styles.label}>Oyundaki yüzün: Okti</Text>

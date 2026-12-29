@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SHARE_LINK, SHARE_TERM, shareConsent, shareDetails } from '../src/data/clinicTexts.ts';
+import { historyConsent, SHARE_LINK, SHARE_TERM, shareConsent, shareDetails } from '../src/data/clinicTexts.ts';
 import { genitive, joinNames } from '../src/lib/tr.ts';
 
 // Metin değişirse onay sürümü de değişir (src/lib/clinic.ts SHARE_CONSENT, ortak hukuk/30)
@@ -22,9 +22,12 @@ test('ayrıntılı liste kapsamı eksik söylemez', () => {
   const d = shareDetails('Deniz Ak', true);
   const part = (t) => { const x = d.find((y) => y.title === t); return [x?.text, ...(x?.items ?? [])].join(' '); };
   assert.ok(part('Kim görür').includes('klinik sahibi ve görevlendirdiği ekip'));
-  for (const w of ['ebeveynlerin adı', 'değişiklik geçmişiyle', '"Yapamam" yanıtları', 'Onay ve ret kararların', 'Güneş Taşı sayısı', 'senin eklediğin sesli notlar', 'kendiliğinden ses kaydetmez', '"Bugün olmadı"', 'Randevulara', 'Takip planında', 'Paylaşımdan önceki']) assert.ok(part('Uzman görür').includes(w), w);
+  for (const w of ['ebeveynlerin adı', 'değişiklik geçmişiyle', '"Yapamam" yanıtları', 'Onay ve ret kararların', 'Güneş Taşı sayısı', 'senin eklediğin sesli notlar', 'kendiliğinden ses kaydetmez', '"Bugün olmadı"', 'Randevulara', 'Paylaşımdan önceki']) assert.ok(part('Uzman görür').includes(w), w);
   for (const w of ['mesajlardaki fotoğraf ve sesler', 'profil fotoğrafı', 'ödüller', 'oyun kaydı', 'Tanışma yanıtların']) assert.ok(part('Uzman görmez').includes(w), w);
   assert.ok(!part('Uzman görmez').includes('sesli not'));
+  // Koddan çıkan özellikler (28 Aralık 2026) paylaşım listesinde anılmaz: olmayan bir şey için onay alınmaz
+  assert.doesNotMatch(d.map((x) => [x.text, ...(x.items ?? [])].join(' ')).join(' '), /[Tt]akip planı|ders|eğitim|[Pp]rogram/);
+  assert.doesNotMatch(historyConsent('Nazlı', 'Deniz Ak'), /[Pp]rogram|[Tt]akip planı/);
   assert.ok(part(SHARE_TERM).includes('Yalnız aşağıda "Uzman görür" altında yazanları kapsar')); // kapalı tanım
   assert.ok(!JSON.stringify(d).includes('sınırlı olma'));
   assert.ok(part('Paylaşımı durdurma').includes('İstediğin an'));

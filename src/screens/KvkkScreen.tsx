@@ -1,7 +1,8 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, TextInput, Pressable, ScrollView, StyleSheet, ActivityIndicator, Alert } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { View, Text, TextInput, Pressable, StyleSheet, ActivityIndicator, Alert } from 'react-native';
+import { ScrollView } from '../components/PageScroll';
 import { stateProps } from '../lib/a11y';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, glass } from '../theme';
 import { Avatar, IconButton, Segmented } from '../components/ui';
@@ -19,6 +20,7 @@ const MAX = 2000;
 const fmt = (iso: string) => formatTR(toISO(new Date(iso)));
 
 export default function KvkkScreen({ navigation, route }: any) {
+  const insets = useSafeAreaInsets();
   const { children } = useStore();
   const { session } = useAuth();
   const email = session?.user.email ?? '';
@@ -30,9 +32,12 @@ export default function KvkkScreen({ navigation, route }: any) {
   const [list, setList] = useState<KvkkRequest[] | null | undefined>();
 
   const [failed, setFailed] = useState(false);
+  const reads = useRef(0);
   const load = useCallback(() => {
     setFailed(false);
-    myKvkk().then(setList).catch(() => setFailed(true)); // okunamadı: "başvurun yok" denmez
+    const mine = ++reads.current; // başvuru gönderilince ikinci okuma başlar: geç dönen ilk okuma yeni başvuruyu listeden silmesin
+    myKvkk().then((l) => { if (mine === reads.current) setList(l); })
+      .catch(() => { if (mine === reads.current) setFailed(true); }); // okunamadı: "başvurun yok" denmez
   }, []);
   useEffect(() => { load(); }, [load]);
   const meta = kvkkKinds.find((k) => k.kind === kind);
@@ -52,7 +57,7 @@ export default function KvkkScreen({ navigation, route }: any) {
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <View style={styles.top}>
         <IconButton name="chevron-back" label="Geri" onPress={() => navigation.goBack()} />
         <Text style={styles.topTitle}>KVKK başvurusu</Text>
@@ -62,7 +67,7 @@ export default function KvkkScreen({ navigation, route }: any) {
         <Segmented options={[{ id: 'new', label: 'Yeni başvuru' }, { id: 'list', label: 'Başvurularım' }]} value={tab} onChange={setTab} />
       </View>
       {tab === 'new' ? (
-        <ScrollView contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 40 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+        <ScrollView resetKey={tab} contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 40 + insets.bottom }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
           <Text style={styles.text}>
             Kişisel verilerinle ilgili taleplerini buradan iletebilirsin. En geç 30 gün içinde, ücretsiz yanıt veririz. Yanıt {email} adresine gelir.{' '}
             <Text style={styles.link} onPress={() => navigation.navigate('LegalText', { key: 'kvkk-basvuru' })}>Başvuru usulü</Text>
@@ -92,18 +97,18 @@ export default function KvkkScreen({ navigation, route }: any) {
           </View>
           <View style={{ gap: 6 }}>
             <Text style={styles.h}>Açıklama{meta?.needsDetail ? '' : ' (isteğe bağlı)'}</Text>
-            <TextInput value={detail} onChangeText={(v) => setDetail(v.slice(0, MAX))} multiline
+            <TextInput accessibilityLabel="Açıklama" value={detail} onChangeText={(v) => setDetail(v.slice(0, MAX))} multiline
               placeholder="Talebini kısaca yaz. Gerekmedikçe sağlık bilgisi ya da başka birinin kişisel bilgisini yazma."
               placeholderTextColor={colors.muted} style={styles.input} />
             <Text style={[styles.cap, { alignSelf: 'flex-end' }]}>{detail.length}/{MAX}</Text>
           </View>
           <Text style={styles.cap}>Başvurun hesabına bağlıdır; kimliğini ayrıca kanıtlaman gerekmez. Bazı taleplerde e-posta adresine bir doğrulama bağlantısı gönderebiliriz.</Text>
-          <Pressable onPress={() => { tap(); send(); }} disabled={!can} style={[styles.cta, !can && { opacity: 0.45 }]} accessibilityRole="button">
+          <Pressable needsOffscreenAlphaCompositing onPress={() => { tap(); send(); }} disabled={!can} style={[styles.cta, !can && { opacity: 0.45 }]} accessibilityRole="button">
             {busy ? <ActivityIndicator color={colors.onCta} /> : <Text style={styles.ctaText}>Başvuruyu gönder</Text>}
           </Pressable>
         </ScrollView>
       ) : (
-        <ScrollView contentContainerStyle={{ padding: 20, gap: 10 }}>
+        <ScrollView resetKey={tab} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, gap: 10, paddingBottom: 20 + insets.bottom }}>
           {failed && (
             <Pressable onPress={load} accessibilityRole="button" hitSlop={8}>
               <Text style={[styles.cap, { textAlign: 'center', marginTop: 20 }]}>Başvuruların yüklenemedi. Yeniden denemek için dokun.</Text>

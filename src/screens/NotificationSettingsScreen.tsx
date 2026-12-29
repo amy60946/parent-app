@@ -1,5 +1,6 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { View, Text, Pressable, ScrollView, StyleSheet, Alert, Platform, Linking, ActivityIndicator, AppState } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Alert, Platform, Linking, ActivityIndicator, AppState } from 'react-native';
+import { ScrollView } from '../components/PageScroll';
 import { stateProps } from '../lib/a11y';
 import { Toggle } from '../components/Toggle';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -38,7 +39,7 @@ const MODES: { key: NotifModeKey; title: string; options: { mode: NotifMode; tit
 const ROWS: { key: NotifPrefKey; title: string; text: string }[] = [
   { key: 'step_done', title: 'Adım ve rutin bildirimleri', text: 'Tek adım işaretlenince hemen, rutin bitince bir kez haber ver. Yarım kalan rutini akşam özetle.' },
   // Moyo Ebeveyn 3 (kullanıcı kararı 30 Kasım 2026; ortak akislar.md 7.1): yalnız sunucu bu anahtarı döndürürse görünür
-  { key: 'retry_done', title: 'Tekrar denenen adım yapılınca', text: '"Tekrar dene" dediğin adımı çocuğun yeniden yapınca haber ver.' },
+  { key: 'retry_done', title: 'Çocuğun tekrar deneyince', text: '"Tekrar dene" dediğin adımı çocuğun yeniden yapınca haber ver.' },
   { key: 'day_complete', title: 'Günün özeti', text: 'Çocuk bugünün bütün adımlarına yanıt verince (Yaptım ya da Yapamam) tek bildirim.' },
   { key: 'tips', title: 'Hatırlatmalar ve ipuçları', text: 'Moyo\'yu kurarken ve kullanırken kısa hatırlatmalar.' },
 ];
@@ -143,13 +144,13 @@ export default function NotificationSettingsScreen({ navigation }: any) {
         <IconButton name="chevron-back" onPress={() => navigation.goBack()} label="Geri" />
         <Text style={styles.title} accessibilityRole="header">Bildirim ayarları</Text>
       </View>
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
         {denied && (
           <View style={styles.banner}>
             <Ionicons name="notifications-off-outline" size={20} color={colors.ink} />
             <View style={{ flex: 1, gap: 8 }}>
               <Text style={styles.h}>Telefon bildirimleri kapalı</Text>
-              <Text style={styles.cap}>Açmak için {Platform.OS === 'android' ? ANDROID_SETTINGS : 'iPhone Ayarları › Moyo › Bildirimler'}.</Text>
+              <Text style={styles.cap}>Açmak için {Platform.OS === 'android' ? ANDROID_SETTINGS : 'Ayarlar › Moyo › Bildirimler'}.</Text>
               <Pressable onPress={() => Linking.openSettings()} style={styles.bannerBtn} accessibilityRole="button">
                 <Text style={styles.bannerBtnText}>Ayarları aç</Text>
               </Pressable>

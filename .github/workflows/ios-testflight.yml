@@ -32,8 +32,6 @@ jobs:
     # App Store Connect gizli değerleri iş düzeyinde değil, yalnız denetim ve imza adımlarında (güvenlik denetimi 22 Kasım 2026)
     env:
       SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
-      # İsteğe bağlı: RevenueCat herkese açık iOS anahtarı (appl_…). Yoksa ödeme "henüz açık değil" kalır.
-      REVENUECAT_IOS_KEY: ${{ secrets.EXPO_PUBLIC_REVENUECAT_IOS_KEY }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -54,16 +52,11 @@ jobs:
           if [ -n "$miss" ]; then echo "::error::Eksik secret:$miss (docs/TESTFLIGHT.md)"; exit 1; fi
           # Gizli anahtar asla: sb_secret_ ve eski service_role JWT'si (tools/ci/check-public-key.mjs)
           node tools/ci/check-public-key.mjs SUPABASE_PUBLISHABLE_KEY
-          case "$REVENUECAT_IOS_KEY" in
-            "") echo "::notice::EXPO_PUBLIC_REVENUECAT_IOS_KEY yok: ödeme bu derlemede kapalı (bağlı değil)." ;;
-            appl_*) echo "RevenueCat iOS anahtarı var." ;;
-            *) echo "::error::EXPO_PUBLIC_REVENUECAT_IOS_KEY appl_ ile başlamalı (RevenueCat → API keys → App Store herkese açık anahtar). sk_ gizli anahtarı asla."; exit 1 ;;
-          esac
       - run: npm ci
       - name: Typecheck
         run: npx tsc --noEmit
       - name: Sunucu ayarı (.env)
-        run: printf 'EXPO_PUBLIC_SUPABASE_URL=https://uhelhxqgpcjemadhsifx.supabase.co\nEXPO_PUBLIC_SUPABASE_KEY=%s\nEXPO_PUBLIC_REVENUECAT_IOS_KEY=%s\n' "$SUPABASE_PUBLISHABLE_KEY" "$REVENUECAT_IOS_KEY" > .env
+        run: printf 'EXPO_PUBLIC_SUPABASE_URL=https://uhelhxqgpcjemadhsifx.supabase.co\nEXPO_PUBLIC_SUPABASE_KEY=%s\n' "$SUPABASE_PUBLISHABLE_KEY" > .env
       - name: Derle, imzala, TestFlight'a yükle
         env:
           BUILD_NUMBER: ${{ github.run_number }}
@@ -74,7 +67,6 @@ jobs:
           # .env'e ek olarak ortam değişkeni: Xcode'un JS paketleme adımı .env'i okumasa da değerler pakete girer
           EXPO_PUBLIC_SUPABASE_URL: https://uhelhxqgpcjemadhsifx.supabase.co
           EXPO_PUBLIC_SUPABASE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
-          EXPO_PUBLIC_REVENUECAT_IOS_KEY: ${{ secrets.EXPO_PUBLIC_REVENUECAT_IOS_KEY }}
         run: bash tools/ci/ios-testflight.sh
       # Betik kendi temizliğini yapar; iş yarıda kesilirse anahtar dosyası burada silinir
       - name: Anahtar dosyasını sil

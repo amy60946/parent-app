@@ -34,8 +34,9 @@ export function GlassFill({ radius }: { radius: number }) {
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius, overflow: 'hidden' }]}>
       {ANDROID ? (
-        // Android: expo-blur'un bulanıklığı deneysel ve yavaş; aynı açık camı yarı saydam düz dolguyla çizer
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(255,255,255,0.86)' }]} />
+        // Android: expo-blur'un bulanıklığı deneysel ve yavaş; bulanıklık olmayınca arkadaki yazı sekme adlarına karışıyordu,
+        // dolgu bu yüzden neredeyse opak
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(255,255,255,0.97)' }]} />
       ) : (
         <>
           <BlurView tint="systemUltraThinMaterialLight" intensity={80} style={StyleSheet.absoluteFill} />

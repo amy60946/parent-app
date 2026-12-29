@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, Pressable, ScrollView, StyleSheet, Alert, ActivityIndicator, useWindowDimensions } from 'react-native';
-import { stateProps } from '../lib/a11y';
+import { View, Text, Pressable, StyleSheet, Alert, ActivityIndicator, useWindowDimensions } from 'react-native';
+import { ScrollView } from '../components/PageScroll';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import Info from '../components/Info';
@@ -8,32 +8,27 @@ import Sheet from '../components/Sheet';
 import SuggestionCard from '../components/SuggestionCard';
 import RoutinePackCard from '../components/RoutinePackCard';
 import ChangeSuggestionCard from '../components/ChangeSuggestionCard';
-import VerifiedBadge from '../components/VerifiedBadge';
 import { Avatar, IconButton, Toggle } from '../components/ui';
 import { ClinicianAvatar } from '../components/ClinicianAvatar';
 import { colors, radius, glass } from '../theme';
 import { COLUMN } from '../components/Column';
 import { useStore } from '../store';
-import { useAuth } from '../lib/auth';
-import { useCare, groupClinicians, CareTodo, CARE_PLAN_FLAG } from '../lib/care';
-import { useFlag } from '../clientConfig';
-import { ClinicLink, saveLog, setHistoryShared, stopSharing } from '../lib/clinic';
+import { useCare, groupClinicians } from '../lib/care';
+import { ClinicLink, setHistoryShared, stopSharing } from '../lib/clinic';
 import { historyConsent, removeText, unlinkText } from '../data/clinicTexts';
-import { formatTR, toISO, todayISO } from '../dates';
-import { genitive } from '../lib/tr';
+import { formatTR, toISO } from '../dates';
 import { track } from '../lib/track';
 import { afterModal } from '../lib/modal';
 import { useTabBarScroll } from '../lib/tabBarScroll';
 import SessionsSection from '../components/SessionsSection';
 import { SESSIONS_KEY, Session, refreshSessions } from '../lib/sessions';
 import { peekCached } from '../lib/cached';
-import { PARENT_TRAINING_FLAG, useTrainings } from '../lib/trainings';
 import { reportable, useTargetBehaviors } from '../lib/incidents';
 import { errorText } from '../lib/errors';
-import { tap } from '../lib/haptics';
+import LoadFailed from '../components/LoadFailed';
 
-// Uzmanım › uzman (kullanıcı isteği 28 Ekim 2026, Joon "Care › therapist" örneğinden): bugün yapılacaklar (uzmanın aile
-// programındaki uygulamalar + davranış kaydı), çocuk başına program (takip planı), görev önerileri, paylaşılan çocuklar.
+// Uzmanım › uzman (kullanıcı isteği 28 Ekim 2026, Joon "Care › therapist" örneğinden): bugün yapılacaklar (davranış
+// kaydı ve olayı), görev önerileri, paylaşılan çocuklar.
 // Sağ üstteki ayar: çocuğu uzmandan ayır ya da uzmanı tamamen kaldır (revoke_clinic_link; akislar.md 5, 8).
 // 3 Kasım 2026 (kullanıcı isteği): uzman bağlıysa Uzmanım sekmesi doğrudan bu sayfayla açılır (CareScreen, tab modu):
 // geri düğmesi yok, sağ üstte "Uzman bağla"; birden çok uzmanda üstte uzman seçici. Bu ekran bildirimden açılınca kullanılır.
@@ -55,11 +50,18 @@ export default function ClinicianScreen({ navigation, route }: any) {
   }, [sessionId]); // eslint-disable-line react-hooks/exhaustive-deps
   const linkId = route.params?.linkId ?? sessionLink ?? undefined;
   const clinicians = groupClinicians(state.care?.links ?? []);
-  // Randevu bulunamazsa "paylaşım yok" yerine ilk uzmanın sayfası (bildirim verisinde paylaşım kimliği yok; tek uzmanlı ailede doğru yer)
+  // Randevu bulunamazsa "paylaşım yok" yerine uzmanın sayfası (bildirim verisinde paylaşım kimliği yok). Birden çok uzman varsa
+  // hangisi olduğu bilinmez: ilk uzman açılmaz, söylenir ve uzmanın seçildiği Uzmanım sekmesine gidilir
+  const lost = lookup && sessionLink === null && clinicians.length > 1;
+  useEffect(() => {
+    if (!lost) return;
+    Alert.alert('Randevu bulunamadı', 'Randevu kaldırılmış ya da bağlantı kesik olabilir. Uzmanını seçerek güncel randevulara bakabilirsin.');
+    navigation.popTo('Tabs', { screen: 'Uzmanım' });
+  }, [lost, navigation]);
   const clinicId: string | undefined = route.params?.clinicId ?? state.care?.links.find((l) => l.linkId === linkId)?.clinicId
-    ?? (lookup && sessionLink === null ? clinicians[0]?.clinicId : undefined);
+    ?? (lookup && sessionLink === null && !lost ? clinicians[0]?.clinicId : undefined);
   // Randevu aranırken "Bu uzmanla paylaşım yok." bir an görünmesin
-  if (lookup && sessionLink === undefined) {
+  if ((lookup && sessionLink === undefined) || lost) {
     return <SafeAreaView style={styles.safe}><ActivityIndicator color={colors.ink} style={{ marginTop: 60 }} /></SafeAreaView>;
   }
   // Toplu öneri bildiriminden (clinic_suggestion data.routine_group; akislar.md 7.1) gelince o rutin paketi
@@ -67,13 +69,12 @@ export default function ClinicianScreen({ navigation, route }: any) {
 }
 
 type CareHook = ReturnType<typeof useCare>;
-export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab, sessionId, routineGroup }: CareHook & {
+export function ClinicianView({ navigation, clinicId, care, reload, setCare, failed, tab, sessionId, routineGroup }: CareHook & {
   navigation: any; clinicId?: string; sessionId?: string; routineGroup?: string;
   // Uzmanım sekmesinde: kaydırılan içeriğin başı (uzman seçici, bekleyen davetler) ve "Uzman bağla"
   tab?: { top?: React.ReactNode; onConnect: () => void };
 }) {
   const { children } = useStore();
-  const { session } = useAuth();
   const [manage, setManage] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const c = groupClinicians(care?.links ?? []).find((x) => x.clinicId === clinicId);
@@ -82,17 +83,15 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
   const leave = () => { if (tab) reload(); else navigation.goBack(); };
   // iPad: ekran sütunu kenardan ayrık; başlık da kartlarla aynı hizada, dört köşesi yuvarlak
   const wide = useWindowDimensions().width > COLUMN;
-  // Ebeveyn eğitimi görevleri ve davranış olayı (ortak akislar.md 23–24: "Uzmanım › uzman › Günlük yapılacaklar"); sunucuda yoksa görünmez
-  const trainings = useTrainings();
+  // Davranış olayı (ortak akislar.md 24: "Uzmanım › uzman › Günlük yapılacaklar"); sunucuda yoksa görünmez
   const behaviors = useTargetBehaviors();
   const bar = useTabBarScroll({ enabled: !!tab }); // sekmede yüzen çubuğa bağlı; ayrı sayfada (yığın) çubuk yok
   // Bildirimden gelinen rutin paketi varsa öneriler bölümüne bir kez kaydır (kancalar erken dönüşten önce)
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const scrolled = useRef(false);
   useEffect(() => { scrolled.current = false; }, [routineGroup]);
-  const planOn = useFlag(CARE_PLAN_FLAG); // Takip Planı kapalıyken Program bölümü ve plan bağlantıları yok (akislar.md 12.2)
-  const trainingOn = useFlag(PARENT_TRAINING_FLAG); // ebeveyn eğitimi kapalıyken (23 Kasım 2026) eğitim görevleri ve metni yok
 
+  if (failed) return <SafeAreaView style={styles.safe}><View style={{ marginTop: 40 }}><LoadFailed onRetry={reload} /></View></SafeAreaView>;
   if (!care) return <SafeAreaView style={styles.safe}><ActivityIndicator color={colors.ink} style={{ marginTop: 60 }} /></SafeAreaView>;
   if (!c) {
     return (
@@ -104,7 +103,6 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
   }
 
   const links = c.links;
-  const todos = care.todos.filter((t) => links.some((l) => l.linkId === t.linkId));
   const all = care.suggestions.filter((s) => links.some((l) => l.linkId === s.linkId));
   const suggestions = all.filter((s) => s.kind === 'new');
   // Değişiklik önerileri: aynı rutinin değişiklikleri tek kart, diğerleri görev başına (akislar.md 12.1 adım 7)
@@ -119,37 +117,15 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
   }, {})).sort((a, b) => Number(b[0].routine!.group === routineGroup) - Number(a[0].routine!.group === routineGroup));
   const focusPack = !!routineGroup && packs.some((p) => p[0].routine!.group === routineGroup);
   const singles = suggestions.filter((s) => !s.routine);
-  const goalTitle = (s: (typeof suggestions)[number]) => (s.goalId ? care.plans[s.linkId]?.goals.find((g) => g.id === s.goalId)?.title : undefined);
   const dropSuggestions = (ids: string[]) => setCare((p) => p && ({ ...p, suggestions: p.suggestions.filter((x) => !ids.includes(x.id)) }));
   const unshared = children.filter((k) => !links.some((l) => l.childId === k.id));
-  const myTrainings = (trainings ?? []).filter((t) => t.mine && t.status === 'active' && links.some((l) => l.linkId === t.linkId));
-  const tRows = myTrainings.flatMap((t) => [
-    ...t.tasks.map((k) => ({ key: k.id, kicker: 'Uygulama görevi', title: k.title,
-      go: () => navigation.navigate('TrainingTask', { trainingId: t.id, taskId: k.id }) })),
-    ...t.todos.filter((d) => !d.doneAt).map((d) => ({ key: d.id, kicker: 'Tek seferlik görev', title: d.title,
-      go: () => navigation.navigate('TrainingTodo', { trainingId: t.id, todoId: d.id }) })),
-  ]);
   const canReport = reportable(behaviors).some((l) => l.clinicId === c.clinicId);
 
-  // "Bugün uyguladım" kısayolu: işaretliyse ayrıntı (zorluk / geri alma) takip planında
-  const practice = async (t: CareTodo) => {
-    if (!session) return;
-    if (t.doneToday) return openPlan(links.find((l) => l.linkId === t.linkId)!);
-    setCare((p) => p && ({ ...p, todos: p.todos.map((x) => (x.module.id === t.module.id ? { ...x, doneToday: true, module: { ...x.module, practicedWeek: x.module.practicedWeek + 1 } } : x)) }));
-    try {
-      await saveLog(session.user.id, todayISO(), { moduleId: t.module.id, practiced: true });
-      track('care.log', { practiced: true, from: 'clinician' });
-    } catch (e) {
-      reload();
-      Alert.alert('Kaydedilemedi', errorText(e));
-    }
-  };
-  const openPlan = (l: ClinicLink) => navigation.navigate('CarePlan', { linkId: l.linkId, childName: childName(l.childId), clinician: c.name });
 
-  // Başka çocuk: davet ekranıyla aynı bilgi ve onay (ortak hukuk/30, uzman-paylasim-v2), o çocuk seçili açılır
-  const add = (childId: string) => navigation.navigate('Invite', { add: { clinicId: c.clinicId, childId, clinician: c.name, clinic: c.clinic, title: c.title, verifiedAs: c.verifiedAs } });
+  // Başka çocuk: davet ekranıyla aynı bilgi ve onay (ortak hukuk/30, uzman-paylasim-v4), o çocuk seçili açılır
+  const add = (childId: string) => navigation.navigate('Invite', { add: { clinicId: c.clinicId, childId, clinician: c.name, clinic: c.clinic, title: c.title } });
 
-  // Önceki uzman kayıtlarının bu uzmana aktarımı: açarken açık rıza (uzman-gecis-v1), kapatınca erişim hemen biter
+  // Önceki uzman kayıtlarının bu uzmana aktarımı: açarken açık rıza (uzman-gecis-v2), kapatınca erişim hemen biter
   const history = (l: ClinicLink, on: boolean) => {
     const apply = async () => { try { await setHistoryShared(l.linkId, on); reload(); } catch (e) { Alert.alert('Kaydedilemedi', errorText(e)); } };
     if (!on) {
@@ -177,19 +153,27 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
     { text: 'Vazgeç', style: 'cancel' },
     { text: 'Uzmanı kaldır', style: 'destructive', onPress: async () => {
       setBusy('all');
+      const stopped: string[] = [];
       try {
-        for (const l of links) await stopSharing(l.linkId);
-        refreshSessions().catch(() => {}); // paylaşım bitince randevular kalkar; hatırlatmalar da
+        for (const l of links) { await stopSharing(l.linkId); stopped.push(childName(l.childId)); }
         track('clinic.remove', { n: links.length });
         setManage(false);
         afterModal(leave);
-      } catch (e) { reload(); Alert.alert('Kaldırılamadı', errorText(e)); } finally { setBusy(null); }
+      } catch (e) {
+        reload();
+        // Yarıda kaldı: hangi çocuğun paylaşımının durduğu açıkça söylenir
+        Alert.alert(stopped.length ? 'Uzman tam kaldırılamadı' : 'Kaldırılamadı', stopped.length
+          ? `${stopped.join(', ')} için paylaşım durdu; kalan çocuklar için sürüyor. Bağlantını kontrol edip yeniden dene.` : errorText(e));
+      } finally {
+        if (stopped.length) refreshSessions().catch(() => {}); // paylaşım bitince randevular kalkar; hatırlatmalar da
+        setBusy(null);
+      }
     } },
   ]);
 
   return (
     <View style={styles.safe}>
-      <SafeAreaView edges={['top']} style={[styles.hero, wide && styles.heroWide]}>
+      <SafeAreaView edges={['top']} mode={wide ? 'margin' : 'padding'} style={[styles.hero, wide && styles.heroWide]}>
         {/* Sekmede: düğmeler üst satırda sağda (Uzman bağla + yönet), ad ve unvan alt satırda tam genişlik (telefonda kesilmesin) */}
         {tab && (
           <View style={{ flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingTop: 6 }}>
@@ -209,9 +193,8 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
         </View>
       </SafeAreaView>
 
-      <ScrollView ref={scrollRef} {...bar.scrollProps} contentContainerStyle={{ padding: 20, paddingBottom: tab ? bar.contentInsetBottom : 48, gap: 18 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" ref={scrollRef} {...bar.scrollProps} contentContainerStyle={{ padding: 20, paddingBottom: tab ? bar.contentInsetBottom : 48, gap: 18 }}>
         {tab?.top}
-        <VerifiedBadge verifiedAs={c.verifiedAs} />
 
         {changes.map((g) => (
           <ChangeSuggestionCard key={g[0].routine?.group ?? g[0].id} items={g} childName={childName(g[0].childId)} onDecided={dropSuggestions} />
@@ -219,33 +202,9 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
 
         <SessionsSection links={links} childName={childName} highlight={sessionId} />
 
-        <Section title="Bugün yapılacaklar" info={planOn
-          ? 'Uzmanının seninle paylaştığı evde uygulamalar. Uyguladığın gün kutuyu işaretle; nasıl geçtiğini takip planında yazabilirsin. Davranış kaydı ekle, uzmanın görsün.'
-          : trainingOn ? 'Uzmanının verdiği eğitim görevleri burada görünür. Davranış kaydı ekle, uzmanın görsün.'
-          : 'Davranış kaydı ekle, uzmanın görsün.'}>
-          {todos.map((t, i) => (
-            <View key={t.module.id} style={[styles.row, i > 0 && styles.sep]}>
-              <Pressable style={{ flex: 1, gap: 2 }} onPress={() => openPlan(links.find((l) => l.linkId === t.linkId)!)} accessibilityRole="button">
-                <Text style={styles.kicker}>{childName(t.childId)} · uygulama</Text>
-                <Text style={styles.rowTitle}>{t.module.title}</Text>
-              </Pressable>
-              <Pressable onPress={() => { tap(); practice(t); }} hitSlop={8} accessibilityRole="checkbox" {...stateProps({ checked: t.doneToday })}
-                accessibilityLabel={`${t.module.title}: bugün uyguladım`} style={[styles.box, t.doneToday && styles.boxOn]}>
-                {t.doneToday && <Ionicons name="checkmark" size={18} color={colors.white} />}
-              </Pressable>
-            </View>
-          ))}
-          {tRows.map((r, i) => (
-            <Pressable key={r.key} onPress={r.go} style={[styles.row, (todos.length > 0 || i > 0) && styles.sep]} accessibilityRole="button">
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={styles.kicker}>{r.kicker}</Text>
-                <Text style={styles.rowTitle}>{r.title}</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={16} color={colors.faint} />
-            </Pressable>
-          ))}
+        <Section title="Bugün yapılacaklar" info="Davranış kaydı ekle, uzmanın görsün.">
           {canReport && (
-            <Pressable onPress={() => navigation.navigate('Incident', { clinicId: c.clinicId })} style={[styles.row, (todos.length > 0 || tRows.length > 0) && styles.sep]} accessibilityRole="button">
+            <Pressable onPress={() => navigation.navigate('Incident', { clinicId: c.clinicId })} style={styles.row} accessibilityRole="button">
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={styles.rowTitle}>Çocuğunun davranış olayını bildir</Text>
                 <Text style={styles.cap}>Uzmanının belirlediği davranışlar</Text>
@@ -253,7 +212,7 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
               <Ionicons name="chevron-forward" size={16} color={colors.faint} />
             </Pressable>
           )}
-          <Pressable onPress={() => navigation.navigate('Abc', { new: true })} style={[styles.row, (todos.length > 0 || tRows.length > 0 || canReport) && styles.sep]} accessibilityRole="button">
+          <Pressable onPress={() => navigation.navigate('Abc', { new: true })} style={[styles.row, canReport && styles.sep]} accessibilityRole="button">
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={styles.rowTitle}>Davranış kaydı ekle</Text>
               <Text style={styles.cap}>Ne oldu, öncesinde ve sonrasında</Text>
@@ -261,30 +220,6 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
             <Ionicons name="chevron-forward" size={16} color={colors.faint} />
           </Pressable>
         </Section>
-
-        {planOn && (
-          <Section title="Program" info="Uzmanının her çocuk için paylaştığı davranış hedefleri ve aile programı. İlerlemeyi buradan takip edersin; uzmanın da görür. Bu bilgiler tanı ya da puan değildir.">
-            {links.map((l, i) => {
-              const p = care.plans[l.linkId];
-              const active = p?.modules.filter((m) => m.status === 'active') ?? [];
-              const week = active.reduce((n, m) => n + Math.min(m.practicedWeek, 7), 0);
-              const pct = active.length ? Math.round((week / (active.length * 7)) * 100) : 0;
-              const sub = !l.planReady ? 'Takip planı bu sürümde açık değil'
-                : !p || (!p.modules.length && !p.goals.length) ? 'Uzmanın henüz plan paylaşmadı'
-                : [active.length ? `${active.length} uygulama` : '', p.goals.length ? `${p.goals.length} davranış hedefi` : '', active.length ? `bu hafta ${week} kez uygulandı` : ''].filter(Boolean).join(' · ');
-              return (
-                <Pressable key={l.linkId} onPress={() => openPlan(l)} disabled={!l.planReady} style={[styles.row, i > 0 && styles.sep]} accessibilityRole="button">
-                  <View style={{ flex: 1, gap: 6 }}>
-                    <Text style={styles.rowTitle}>{genitive(childName(l.childId))} programı</Text>
-                    {active.length > 0 && <View style={styles.bar}><View style={[styles.barFill, { width: `${pct}%` }]} /></View>}
-                    <Text style={styles.cap}>{sub}</Text>
-                  </View>
-                  {l.planReady && <Ionicons name="chevron-forward" size={16} color={colors.faint} />}
-                </Pressable>
-              );
-            })}
-          </Section>
-        )}
 
         {suggestions.length > 0 && (
           <View style={{ gap: 14 }} onLayout={(e) => {
@@ -295,11 +230,11 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, tab
           }}>
             <Text style={styles.section}>Rutin ve adım önerileri</Text>
             {packs.map((p) => (
-              <RoutinePackCard key={p[0].routine!.group} items={p} childName={childName(p[0].childId)} goal={goalTitle(p[0])} onDecided={dropSuggestions}
+              <RoutinePackCard key={p[0].routine!.group} items={p} childName={childName(p[0].childId)} onDecided={dropSuggestions}
                 highlight={p[0].routine!.group === routineGroup} />
             ))}
             {singles.map((s) => (
-              <SuggestionCard key={s.id} s={s} childName={childName(s.childId)} goal={goalTitle(s)} onDecided={(id) => dropSuggestions([id])} />
+              <SuggestionCard key={s.id} s={s} childName={childName(s.childId)} onDecided={(id) => dropSuggestions([id])} />
             ))}
           </View>
         )}
@@ -387,23 +322,18 @@ const styles = StyleSheet.create({
   safe: { flex: 1 },
   hero: { backgroundColor: colors.card, borderBottomLeftRadius: 24, borderBottomRightRadius: 24, ...glass.card },
   heroBtn: { backgroundColor: colors.inset },
-  heroWide: { marginHorizontal: 20, marginTop: 12, borderRadius: 24 },
+  heroWide: { marginHorizontal: 20, marginTop: 12, borderRadius: 24, paddingTop: 12 }, // durum çubuğunun altından başlar
   heroName: { fontSize: 20, fontWeight: '800', color: colors.text },
   heroCap: { fontSize: 13, color: colors.muted },
   connect: { backgroundColor: colors.ink },
   section: { fontSize: 16, fontWeight: '800', color: colors.text },
   text: { fontSize: 14, lineHeight: 20, color: colors.muted },
   cap: { fontSize: 12, lineHeight: 16, color: colors.muted },
-  kicker: { fontSize: 11, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.3 },
   card: { backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: 16, ...glass.card },
   manageCard: { backgroundColor: colors.inset, borderRadius: radius.md, paddingHorizontal: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13 },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   rowTitle: { fontSize: 15, fontWeight: '600', color: colors.text },
-  box: { width: 28, height: 28, borderRadius: 8, borderWidth: 1.5, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.inset },
-  boxOn: { backgroundColor: colors.easy.fg, borderColor: colors.easy.fg },
-  bar: { height: 6, borderRadius: 3, backgroundColor: colors.inset, overflow: 'hidden' },
-  barFill: { height: 6, borderRadius: 3, backgroundColor: colors.progress },
   unlink: { fontSize: 14, fontWeight: '700', color: colors.text },
   remove: { height: 48, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'transparent', backgroundColor: colors.inset },
   removeText: { fontSize: 15, fontWeight: '700', color: colors.danger },

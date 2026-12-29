@@ -51,8 +51,8 @@ export function firstOccurrence(task: Schedule, from: string): string | undefine
   return undefined;
 }
 
-// Yeni adım eklenince Rutinler'in açılacağı gün: bugünden itibaren ilk gün; hepsi geçmişteyse başlangıç günü.
-export const dayToShow = (task: Schedule, today: string) => firstOccurrence(task, today) ?? task.startDate;
+// Yeni adım eklenince Rutinler'in açılacağı gün: bugünden itibaren ilk gün; hepsi geçmişteyse geçmişteki ilk günü.
+export const dayToShow = (task: Schedule, today: string) => firstOccurrence(task, today) ?? firstOccurrence(task, task.startDate) ?? task.startDate;
 
 // Kaydetmeden önce denetim: sorun varsa kullanıcıya gösterilecek metin (başlık + açıklama), yoksa null.
 // iOS tarih çarkında ay Aralık'tan Ocak'a döner ama yıl kendiliğinden ilerlemez: "31 Ocak" seçen "31 Ocak 2026" kaydeder

@@ -7,10 +7,10 @@ export type Row = { day: string; version: string; build: number; os?: number; sc
 export type Seen = { cls: string; place: string };
 
 // Sunucudaki app_error_screens('parent') ile aynı; yeni ekran eklenince liste SQL ile uzar, o güne dek 'other'
-const SCREENS = new Set(['Abc', 'Aile', 'Ben', 'CarePlan', 'Chat', 'Clinician', 'CreateTask', 'DeleteAccount', 'DeviceSetup', 'ExpertAsk',
-  'ExpertCode', 'FinishSignUp', 'Forgot', 'Gelisim', 'GiftShop', 'GuestPass', 'Incident', 'Intake', 'Invite', 'Kvkk', 'LegalDocs', 'LegalText',
-  'LegalUpdate', 'Lesson', 'Login', 'Maceralar', 'NotificationSettings', 'Notifications', 'PasswordChange', 'Report', 'Review', 'Rewards',
-  'Routine', 'RoutineChart', 'Setup', 'SignUp', 'Stones', 'Tabs', 'TaskDetails', 'Training', 'TrainingPlayer', 'TrainingTask', 'TrainingTodo',
+const SCREENS = new Set(['Abc', 'Aile', 'Ben', 'Chat', 'Clinician', 'CreateTask', 'DeleteAccount', 'DeviceSetup', 'ExpertAsk',
+  'ExpertCode', 'FinishSignUp', 'Forgot', 'Gelisim', 'GiftShop', 'Incident', 'Intake', 'Invite', 'Kvkk', 'LegalDocs', 'LegalText',
+  'LegalUpdate', 'Login', 'Maceralar', 'NotificationSettings', 'Notifications', 'PasswordChange', 'Report', 'Review', 'Rewards',
+  'Routine', 'RoutineChart', 'Setup', 'SignUp', 'Stones', 'Tabs', 'TaskDetails',
   'Uzmanim', 'Welcome']);
 export const screenOf = (route?: string) => {
   const s = (route ?? '').replace(/ı/g, 'i').replace(/ş/g, 's');

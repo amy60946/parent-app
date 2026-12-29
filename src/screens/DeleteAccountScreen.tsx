@@ -1,42 +1,41 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, TextInput, Pressable, ScrollView, StyleSheet, ActivityIndicator, Alert, Platform } from 'react-native';
+import { trUpper } from '../lib/trCase';
+import React, { useCallback, useEffect, useState } from 'react';
+import { View, Text, TextInput, Pressable, StyleSheet, ActivityIndicator, Alert, Platform } from 'react-native';
+import { ScrollView } from '../components/PageScroll';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, glass } from '../theme';
 import { IconButton } from '../components/ui';
 import { useStore } from '../store';
 import { useAuth } from '../lib/auth';
-import { useBilling } from '../billing';
 import { useParentTasks, memberName } from '../parentTasks';
 import { track } from '../lib/track';
-import { storeManage, storeSubscription } from '../lib/purchases';
 import { errorText, hintOf } from '../lib/errors';
 import { supabase } from '../lib/supabase';
 import { reauthWith, recentOAuth } from '../lib/socialAccount';
 import Sheet from '../components/Sheet';
 import { tap } from '../lib/haptics';
+import { useLive } from '../lib/useLive';
 
-// Hesabımı sil (hukuk/50 §5.1; ortak delete_account()). Etkin App Store aboneliği varsa önce uyarı (Apple 5.1.1(v):
-// ödeme Apple'da sürer, önce iptal; silme yine serbest). Abonelik sunucudan ve bu Apple Kimliği'nden (RevenueCat) okunur. Ailede tek ebeveynse
+// Hesabımı sil (hukuk/50 §5.1; ortak delete_account(); Apple 5.1.1(v)). Ailede tek ebeveynse
 // ailenin bütün verisi silinir; başka ebeveyn varsa yalnız bu hesap. Onay: "SİL" yazılır.
 export default function DeleteAccountScreen({ navigation }: any) {
   const { isOnlyParent, deleteAccount } = useStore();
   const { signOutLocal, session, signInWithGoogle, signInWithApple } = useAuth();
   // Son adım: şifre (kullanıcı isteği 24 Kasım 2026; ortak akislar.md 28): yanlışsa silme yok
   const [askPw, setAskPw] = useState(false);
-  const [pw, setPw] = useState('');
+  const [pw, setPw, pwNow] = useLive('');
   const [pwErr, setPwErr] = useState('');
-  const { access } = useBilling();
   const pt = useParentTasks();
   const [only, setOnly] = useState<boolean | null>(null);
+  const [unknown, setUnknown] = useState(false);
   const [typed, setTyped] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [store, setStore] = useState<{ active: boolean; willRenew: boolean } | null>(null);
-  useEffect(() => { isOnlyParent().then(setOnly).catch(() => setOnly(true)); }, [isOnlyParent]);
-  useEffect(() => { storeSubscription().then(setStore); }, []);
+  const [busy, setBusy, busyNow] = useLive(false);
+  // Neyin silineceği bilinmeden silme açılmaz; okunamadıysa "ailen de silinir" diye kesin konuşulmaz
+  const readFamily = useCallback(() => { setUnknown(false); isOnlyParent().then(setOnly).catch(() => setUnknown(true)); }, [isOnlyParent]);
+  useEffect(() => { readFamily(); }, [readFamily]);
   const other = pt.members.find((m) => m.id !== pt.me);
-  const subscribed = (store?.active && store.willRenew) || (!store && access?.state === 'premium' && access.autoRenew !== false);
-  const ok = typed.trim().toLocaleUpperCase('tr') === 'SİL' && !busy;
+  const ok = trUpper(typed.trim()) === 'SİL' && only !== null && !busy;
 
   const openPw = () => { setPw(''); setPwErr(''); setAskPw(true); };
   // Google / Apple hesabı (ortak akislar.md 33): şifre yerine aynı hesapla yeniden giriş. Başka hesap seçilirse auth.tsx oturumu
@@ -68,7 +67,8 @@ export default function DeleteAccountScreen({ navigation }: any) {
   const del = async () => {
     const email = session?.user.email;
     const uid = session?.user.id;
-    if (!email || !pw) return;
+    const pw = pwNow();
+    if (!email || !pw || busyNow()) return;
     setBusy(true);
     setPwErr('');
     // Şifreyi doğrula: yeni oturum aynı hesapla açılır, sunucu "son girişi" görür (delete_recent_login)
@@ -112,16 +112,12 @@ export default function DeleteAccountScreen({ navigation }: any) {
         <View style={{ width: 40 }} />
       </View>
       <ScrollView contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 40 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
-        {subscribed && (
-          <View style={styles.red}>
-            <Text style={[styles.h, { color: colors.danger }]}>Aboneliğin Apple'da devam ediyor.</Text>
-            <Text style={styles.text}>Hesabını silmek aboneliği durdurmaz; Apple ücret almaya devam eder. Önce aboneliğini iptal et.</Text>
-            <Pressable onPress={storeManage} style={styles.redBtn} accessibilityRole="button">
-              <Text style={{ fontWeight: '700', color: colors.danger }}>Aboneliği yönet</Text>
-            </Pressable>
+        {unknown ? (
+          <View style={styles.card}>
+            <Text style={styles.text}>Nelerin silineceğini şu an okuyamadık. İnternet bağlantını kontrol edip yeniden dene.</Text>
+            <Text style={styles.link} onPress={readFamily} accessibilityRole="button">Tekrar dene</Text>
           </View>
-        )}
-        {only === null ? <ActivityIndicator color={colors.ink} /> : only ? (
+        ) : only === null ? <ActivityIndicator color={colors.ink} /> : only ? (
           <View style={styles.card}>
             <Text style={styles.h}>Hesabını silersen ailen de silinir.</Text>
             <Text style={styles.text}>Ailende başka ebeveyn olmadığı için şunlar kalıcı olarak silinir:</Text>
@@ -130,7 +126,7 @@ export default function DeleteAccountScreen({ navigation }: any) {
               'rutinler, onaylar, ödüller, inci ve Güneş Taşı geçmişi,',
               'mesajlar, fotoğraflar ve sesli mesajlar,',
               'davranış kayıtları (zor anlar) ve tanışma yanıtları,',
-              'uzman paylaşımları (uzmanın erişimi hemen biter) ve uzmanın bu çocuklar için tuttuğu notlar, davranış hedefleri ve takip planı,',
+              'uzman paylaşımları (uzmanın erişimi hemen biter) ve uzmanın bu çocuklar için tuttuğu notlar, davranış hedefleri ve öteki kayıtlar,',
               'oyun yedekleri.',
             ].map((t) => (
               <View key={t} style={{ flexDirection: 'row', gap: 8 }}><Text style={styles.text}>•</Text><Text style={[styles.text, { flex: 1 }]}>{t}</Text></View>
@@ -150,7 +146,7 @@ export default function DeleteAccountScreen({ navigation }: any) {
         <Text style={styles.h}>Bu işlem geri alınamaz. Onaylamak için SİL yaz:</Text>
         <TextInput value={typed} onChangeText={setTyped} autoCapitalize="characters" placeholder="SİL" placeholderTextColor={colors.faint}
           style={styles.input} accessibilityLabel="Onay için SİL yaz" />
-        <Pressable onPress={confirm} disabled={!ok} style={[styles.cta, !ok && { opacity: 0.4 }]} accessibilityRole="button">
+        <Pressable needsOffscreenAlphaCompositing onPress={confirm} disabled={!ok} style={[styles.cta, !ok && { opacity: 0.4 }]} accessibilityRole="button">
           {busy ? <ActivityIndicator color={colors.white} /> : (
             <><Ionicons name="trash-outline" size={18} color={colors.white} /><Text style={styles.ctaText}>Hesabımı kalıcı olarak sil</Text></>
           )}
@@ -158,7 +154,7 @@ export default function DeleteAccountScreen({ navigation }: any) {
       </ScrollView>
       <Sheet visible={askPw} title="Hesabını silmek için şifreni gir" onClose={() => { if (!busy) setAskPw(false); }}
         footer={(
-          <Pressable onPress={() => { tap(); del(); }} disabled={!pw || busy} style={[styles.cta, { marginTop: 12 }, (!pw || busy) && { opacity: 0.4 }]} accessibilityRole="button">
+          <Pressable needsOffscreenAlphaCompositing onPress={() => { tap(); del(); }} disabled={!pw || busy} style={[styles.cta, { marginTop: 12 }, (!pw || busy) && { opacity: 0.4 }]} accessibilityRole="button">
             {busy ? <ActivityIndicator color={colors.white} /> : <Text style={styles.ctaText}>Hesabımı sil</Text>}
           </Pressable>
         )}>
@@ -176,8 +172,6 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6 },
   topTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
   card: { backgroundColor: colors.card, borderRadius: radius.md, padding: 16, gap: 8, ...glass.card },
-  red: { backgroundColor: colors.dangerBg, borderRadius: radius.md, padding: 16, gap: 8 },
-  redBtn: { alignSelf: 'flex-start', backgroundColor: colors.card, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 8 },
   h: { fontSize: 15, fontWeight: '700', color: colors.text },
   text: { fontSize: 14, lineHeight: 20, color: colors.muted },
   cap: { fontSize: 12, lineHeight: 17, color: colors.muted },

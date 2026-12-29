@@ -10,7 +10,7 @@ export default function NotificationBell() {
   const navigation = useNavigation<any>();
   const { unread } = useNotifications();
   return (
-    <Pressable onPress={() => navigation.navigate('Notifications')} hitSlop={10}
+    <Pressable onPress={() => navigation.navigate('Notifications')} hitSlop={10} accessibilityRole="button"
       accessibilityLabel={unread ? `Bildirimler, ${unread} okunmamış` : 'Bildirimler'}>
       <Ionicons name={unread ? 'notifications' : 'notifications-outline'} size={22} color={colors.ink} />
       {unread > 0 && (

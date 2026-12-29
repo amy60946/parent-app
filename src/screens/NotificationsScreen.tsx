@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, FlatList, Pressable, StyleSheet } from 'react-native';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { FlatList } from '../components/PageScroll';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StackActions } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
@@ -7,9 +8,6 @@ import { colors, radius, glass } from '../theme';
 import { IconButton } from '../components/ui';
 import { useNotifications } from '../notifications';
 import { AppNotification } from '../lib/notifications';
-import { flagOn } from '../clientConfig';
-import { PARENT_PAYWALL_FLAG } from '../lib/billing';
-import { PARENT_TRAINING_FLAG } from '../lib/trainings';
 import { todayISO } from '../dates';
 import { declinedTarget } from '../lib/declined';
 import { track } from '../lib/track';
@@ -76,18 +74,11 @@ export function notificationTarget(n: Pick<AppNotification, 'kind' | 'data'>): [
     return ['Tabs', { screen: 'Uzmanım', params: Object.keys(params).length ? { ...params, at: Date.now() } : undefined }];
   }
   // Aile davet et: davet kullanıldı / davet ödülü (akislar.md 19) → davet sayfası (özet ve Apple hediye kodu)
-  if (n.kind === 'guest_pass_used' || n.kind === 'referral_reward') return flagOn(PARENT_PAYWALL_FLAG) ? ['GuestPass'] : null;
+  if (n.kind === 'guest_pass_used' || n.kind === 'referral_reward') return null; // aile daveti uygulamadan çıktı (Aralık 2026); eski bildirim ekran açmaz
   // Seans (akislar.md 20): uzmanın sayfasında Randevular, o seans vurgulu; cihazdaki hatırlatma da aynı yere
   if ((n.kind.startsWith('session_')) && n.data?.session_id) return ['Clinician', { sessionId: n.data.session_id }];
-  // Ebeveyn eğitimi bayrağı kapalıyken (23 Kasım 2026) ders ve eğitim bildirimleri ekran açmaz
-  const training = flagOn(PARENT_TRAINING_FLAG);
-  // Uzmanın ders önerisi (akislar.md 22) → Gelişim › Ben
-  if (n.kind === 'lesson_assigned') return training ? ['Tabs', { screen: 'Gelişim', params: { who: 'me' } }] : null;
-  // Ebeveyn eğitimi (akislar.md 23; durumlar.md P21): o eğitimin sayfası
-  if (!training && n.kind.startsWith('training_')) return null;
-  if ((n.kind === 'training_assigned' || n.kind === 'training_mastered' || n.kind === 'training_reminder') && n.data?.training_id) {
-    return ['Training', { trainingId: n.data.training_id }];
-  }
+  // Ebeveyn eğitimi uygulamadan çıktı (Aralık 2026): eski ders ve eğitim bildirimleri ekran açmaz
+  if (n.kind === 'lesson_assigned' || n.kind.startsWith('training_')) return null;
   // Uzmandan gelen rapor (23 Kasım 2026): raporun kendisi
   if (n.kind === 'report_shared' && n.data?.report_id) return ['Report', { reportId: n.data.report_id }];
   if (n.kind === 'kvkk_answered') return ['Kvkk', { tab: 'list' }]; // KVKK başvurusu yanıtlandı (ortak P17)
@@ -139,20 +130,20 @@ export default function NotificationsScreen({ navigation }: any) {
       <View style={styles.header}>
         <IconButton name="chevron-back" onPress={() => navigation.goBack()} label="Geri" />
         <Text style={styles.title}>Bildirimler</Text>
-        <Pressable onPress={() => markRead()} disabled={!unread} hitSlop={8}>
-          <Text style={[styles.link, !unread && { color: colors.faint }]}>Tümü okundu</Text>
+        <Pressable accessibilityRole="button" onPress={() => markRead()} disabled={!unread} hitSlop={8}>
+          <Text style={[styles.link, !unread && { color: colors.faint }]}>Hepsini okundu yap</Text>
         </Pressable>
         {/* Telefona gönderme anahtarı ve bildirim türleri ayar sayfasında (kullanıcı kararı 20 Kasım 2026) */}
         <IconButton name="settings-outline" onPress={() => navigation.navigate('NotificationSettings')} label="Bildirim ayarları" />
       </View>
 
-      <FlatList
+      <FlatList keyboardShouldPersistTaps="handled"
         data={items}
         keyExtractor={(n) => String(n.id)}
         contentContainerStyle={{ padding: 20, gap: 10 }}
         ListEmptyComponent={<Text style={styles.empty}>Henüz bildirim yok.</Text>}
         renderItem={({ item: n }) => (
-          <Pressable onPress={() => open(n)} onLongPress={() => remove(n.id)} style={[styles.row, !n.readAt && styles.unread]}
+          <Pressable accessibilityRole="button" onPress={() => open(n)} onLongPress={() => remove(n.id)} style={[styles.row, !n.readAt && styles.unread]}
             accessibilityHint={notificationTarget(n) ? 'Açmak için dokun. Uzun basınca silinir' : 'Uzun basınca silinir'}>
             <Ionicons name={icon[n.kind] ?? 'notifications-outline'} size={20} color={colors.ink} />
             <View style={{ flex: 1 }}>

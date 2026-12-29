@@ -48,7 +48,14 @@ export function recentOAuth(accessToken: string | undefined, minutes = 10, nowMs
   } catch { return false; }
 }
 
-// Google'dan ya da Apple'dan gelen ad (kişi ekranda değiştirebilir)
+// Apple'ın "E-postamı Gizle" adresi: eski adresler privaterelay.appleid.com, yenileri private.icloud.com (developer.apple.com/news/?id=1ptvdtcm)
+export const isHiddenEmail = (email: string) => /@(privaterelay\.appleid|private\.icloud)\.com$/i.test(email.trim());
+
+// Apple ile gelen kişiye adı yeniden sorulmaz, ad gelmediyse de zorunlu tutulmaz (Apple adı yalnız ilk girişte verir; App Review 4)
+export const signedUpWithApple = (user: UserLike) => user?.app_metadata?.provider === 'apple';
+export const NAMELESS = 'Ebeveyn'; // sunucu boş ad kabul etmez; kişi Aile › Ben'den değiştirir
+
+// Google'dan ya da Apple'dan gelen ad (Google'da kişi ekranda değiştirebilir)
 export function suggestedName(user: UserLike): string {
   const m = user?.user_metadata ?? {};
   return String(m.full_name || m.name || '').trim().slice(0, 80);

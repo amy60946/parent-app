@@ -6,7 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import './src/lib/webAlert';
 import { NavigationContainer, DefaultTheme, createNavigationContainerRef } from '@react-navigation/native';
 import { startTracking, trackScreen } from './src/lib/track';
-import { ClientConfigProvider, configLoaded } from './src/clientConfig';
+import { ClientConfigProvider } from './src/clientConfig';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -26,10 +26,8 @@ import ReviewScreen from './src/screens/ReviewScreen';
 import MeScreen from './src/screens/MeScreen';
 import CareScreen from './src/screens/CareScreen';
 import ClinicianScreen from './src/screens/ClinicianScreen';
-import GuestPassScreen from './src/screens/GuestPassScreen';
 import IntakeScreen from './src/screens/IntakeScreen';
 import Splash from './src/components/Splash';
-import { guestRedeemedText } from './src/lib/guestPass';
 import ProgressScreen from './src/screens/ProgressScreen';
 import FamilyScreen from './src/screens/FamilyScreen';
 import CreateTaskScreen from './src/screens/CreateTaskScreen';
@@ -51,21 +49,15 @@ import NotificationsScreen, { openNotification } from './src/screens/Notificatio
 import NotificationSettingsScreen from './src/screens/NotificationSettingsScreen';
 import ReportScreen from './src/screens/ReportScreen';
 import AbcScreen from './src/screens/AbcScreen';
-import LessonScreen from './src/screens/LessonScreen';
-import TrainingScreen from './src/screens/TrainingScreen';
-import TrainingPlayerScreen from './src/screens/TrainingPlayerScreen';
-import TrainingTaskScreen, { TrainingTodoScreen } from './src/screens/TrainingTaskScreen';
 import IncidentScreen from './src/screens/IncidentScreen';
 import { modalOpen, whenNoModal } from './src/lib/modal';
 import { SessionReminderSync } from './src/components/SessionsSection';
 import RewardsScreen from './src/screens/RewardsScreen';
 import InviteScreen from './src/screens/InviteScreen';
-import CarePlanScreen from './src/screens/CarePlanScreen';
 import * as Linking from 'expo-linking';
 import { INVITE_FINAL, inviteErrorTitle, openInvite } from './src/lib/clinic';
 import { hintOf, errorText } from './src/lib/errors';
 import { clearPendingClinicInvite, getPendingClinicInvite, onClinicInvite, parseInviteUrl, setPendingClinicInvite } from './src/lib/clinicInvite';
-import { BillingProvider } from './src/billing';
 import Onboarding, { markOnboardingSeen, shouldShowOnboarding } from './src/components/Onboarding';
 import CodeStep from './src/components/CodeStep';
 import AccountGate from './src/components/AccountGate';
@@ -81,7 +73,6 @@ import { ParentTasksProvider } from './src/parentTasks';
 import { onNotificationTap, shouldAskPush } from './src/lib/notifications';
 import PushAsk from './src/components/PushAsk';
 import { canAskPushHere } from './src/lib/pushAsk';
-import { clearPendingInvite } from './src/lib/pendingInvite';
 import {
   LoginScreen, SignUpScreen, ForgotPasswordScreen, NewPasswordScreen, LinkConfirmScreen, EmailConfirmedScreen, PasswordChangeScreen, ChildHomeScreen, WelcomeScreen, ExpertAskScreen, ExpertCodeScreen,
 } from './src/screens/AuthScreens';
@@ -272,7 +263,6 @@ function Main() {
     };
     let fresh = false;
     (async () => {
-      clearPendingInvite(); // eski sürümün giriş ekranındaki kod kutusu kalktı; kod artık "Kodun var mı?" ekranında
       const [signedUp, show] = await Promise.all([takeJustSignedUp(), shouldShowOnboarding()]);
       fresh = (signedUp || show) && childCount.current === 0;
       if (show && childCount.current > 0) markOnboardingSeen();
@@ -307,33 +297,28 @@ function Main() {
     } else if (r.kind === 'family') {
       markOnboardingSeen();
       Alert.alert('Aileye katıldın', 'Ailenin çocuklarını, rutinlerini ve bildirimlerini artık görüyorsun.');
-    } else if (r.kind === 'guest') {
-      Alert.alert('Davet kodu kullanıldı', guestRedeemedText(r.trialEndsAt));
-      afterModal(() => setGuide('full'));
     } else {
       Alert.alert('Bu daveti zaten kabul ettin', `${r.invite.clinician || r.invite.clinic} ile paylaşım Uzmanım sekmesinde.`);
       afterModal(() => setGuide('full'));
     }
   };
   // Telefon bildirimine dokununca ilgili ekranı aç (uygulama kapalıyken açıldıysa da). Dokunuş hemen dinlenir, ekran ancak
-  // kurulum bitip gezinme kurulunca ve uzaktan ayar okununca açılır: önceden soğuk açılışta gezinme henüz yokken (açılış ekranı)
+  // kurulum bitip gezinme kurulunca açılır: önceden soğuk açılışta gezinme henüz yokken (açılış ekranı)
   // dokunuş düşüyor, uygulama yalnız ana ekranla açılıyordu (geri bildirim 7 Aralık 2026). Açık bir pencere varsa kapanınca açılır.
   const pendingTap = React.useRef<Record<string, any> | null>(null);
   const flushTap = React.useCallback(async () => {
     const data = pendingTap.current;
     if (!data || !ready || setupRef.current !== 'done') return;
     pendingTap.current = null;
-    await configLoaded();
     for (let i = 0; i < 20 && !navRef.isReady(); i++) await new Promise((res) => setTimeout(res, 150));
     if (!navRef.isReady()) return;
-    // Yeri olmayan tür (ör. clinic_revoked, bayrağı kapalı eğitim) bildirim listesini açar; dokunuş boşa gitmesin
+    // Yeri olmayan tür (ör. clinic_revoked, kaldırılan özellikler) bildirim listesini açar; dokunuş boşa gitmesin
     whenNoModal(() => { if (!openNotification(navRef, { kind: data.kind, data })) navRef.navigate('Notifications' as never); });
   }, [ready]);
   React.useEffect(() => onNotificationTap((data) => { pendingTap.current = data; flushTap(); }), [flushTap]);
   React.useEffect(() => { if (ready && setup === 'done') flushTap(); }, [ready, setup, flushTap]);
   if (!ready || setup === 'loading') return <Loading />;
   return (
-    <BillingProvider>
     <SetupCtx.Provider value={{ finish: finishSetup }}>
     <Stack.Navigator screenOptions={{ headerShown: false }} screenLayout={columnLayout} initialRouteName={setup === 'needed' ? 'Setup' : 'Tabs'}>
       <Stack.Screen name="Setup" component={SetupScreen} options={{ gestureEnabled: false }} />
@@ -356,19 +341,12 @@ function Main() {
       <Stack.Screen name="NotificationSettings" component={NotificationSettingsScreen} />
       <Stack.Screen name="Report" component={ReportScreen} />
       <Stack.Screen name="Abc" component={AbcScreen} />
-      <Stack.Screen name="Lesson" component={LessonScreen} options={{ presentation: 'modal' }} />
-      {/* Ebeveyn eğitimi ve davranış olayı (ortak akislar.md 23–24; 9 Kasım 2026) */}
-      <Stack.Screen name="Training" component={TrainingScreen} />
-      <Stack.Screen name="TrainingPlayer" component={TrainingPlayerScreen} options={{ presentation: 'modal', gestureEnabled: false }} />
-      <Stack.Screen name="TrainingTask" component={TrainingTaskScreen} options={{ presentation: 'modal' }} />
-      <Stack.Screen name="TrainingTodo" component={TrainingTodoScreen} options={{ presentation: 'modal' }} />
+      {/* Davranış olayı (ortak akislar.md 24; 9 Kasım 2026) */}
       <Stack.Screen name="Incident" component={IncidentScreen} options={{ presentation: 'modal', gestureEnabled: false }} />
       <Stack.Screen name="Rewards" component={RewardsScreen} />
       <Stack.Screen name="Invite" component={InviteScreen} options={{ presentation: 'modal', gestureEnabled: false }} />
-      <Stack.Screen name="CarePlan" component={CarePlanScreen} />
       <Stack.Screen name="Review" component={ReviewScreen} />
       <Stack.Screen name="Clinician" component={ClinicianScreen} />
-      <Stack.Screen name="GuestPass" component={GuestPassScreen} options={{ presentation: 'modal' }} />
       <Stack.Screen name="Intake" component={IntakeScreen} options={{ presentation: 'modal' }} />
     </Stack.Navigator>
     <CodeStep visible={codeStep} onResult={onCode} onSkip={() => { setCodeStep(false); afterModal(() => setGuide('full')); }} />
@@ -376,7 +354,6 @@ function Main() {
     <Onboarding visible={!!guide} mode="short" ask onClose={endGuide} />
     <PushAsk visible={pushAsk} onDone={() => setPushAsk(false)} />
     </SetupCtx.Provider>
-    </BillingProvider>
   );
 }
 
@@ -416,12 +393,12 @@ function Tracking({ userId }: { userId: string }) {
 }
 
 function Root() {
-  const { session, loading, recovery, passwordChange, childLinking, pendingLink, socialOpening, confirmedEmail } = useAuth();
+  const { session, loading, recovery, passwordChange, pendingLink, socialOpening, confirmedEmail } = useAuth();
   if (loading) return <Loading />;
   // E-posta bağlantısı web'de "Devam et"le doğrulanır (ortak akislar.md 30); açık oturum olsa da önce bu ekran
   if (pendingLink) return <LinkConfirmScreen />;
   // Eski sürümden kalan çocuk (anonim) oturumu ebeveyn paneline giremez; bilgi ekranı + ebeveyn girişine geçiş
-  if (session?.user.is_anonymous) return childLinking ? <Loading /> : <ChildHomeScreen />;
+  if (session?.user.is_anonymous) return <ChildHomeScreen />;
   if ((recovery || passwordChange) && session) return <NewPasswordScreen />;
   // Bağlantıyla e-posta onaylandı: hesabın e-postası görünür (akislar.md 30, satır 3)
   if (confirmedEmail !== null && session) return <EmailConfirmedScreen />;

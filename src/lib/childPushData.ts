@@ -22,3 +22,9 @@ export async function loadChildPush(childId: string): Promise<ChildPush> {
 
 /** Kanca dışı okuma (uyarılar için); kısa süre önce okunduysa önbellekten */
 export const fetchChildPush = (childId: string) => fetchCached(childPushKey(childId), () => loadChildPush(childId), 60_000);
+
+/** Bütün çocukların ayarı; birinin ayarı okunamazsa ötekilerinki yine gelir (kardeşin hatası uyarıyı kaldırmasın) */
+export async function pushByChild(ids: string[]): Promise<Record<string, ChildPush>> {
+  const l = await Promise.all(ids.map((id) => fetchChildPush(id).then((v) => [id, v] as const, () => null)));
+  return Object.fromEntries(l.filter((x) => x !== null));
+}

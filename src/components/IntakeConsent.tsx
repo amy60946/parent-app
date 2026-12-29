@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ScrollView } from './PageScroll';
 import { stateProps } from '../lib/a11y';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius } from '../theme';
@@ -27,7 +28,7 @@ export function useIntakeConsents() {
 export function AskIntakeConsent({ child, busy, onYes, onSkip }: { child: string; busy: boolean; onYes: () => void; onSkip: () => void }) {
   const [before, after] = INTAKE_CONSENT_TEXT.split(INTAKE_CONSENT_LINK);
   return (
-    <ScrollView contentContainerStyle={styles.ask} showsVerticalScrollIndicator={false}>
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.ask} showsVerticalScrollIndicator={false}>
       <View style={styles.icon}><Ionicons name="sparkles-outline" size={38} color={colors.ink} /></View>
       <Text style={styles.title} accessibilityRole="header">{intakeConsentTitle(child)}</Text>
       <Text style={styles.why}>{INTAKE_CONSENT_WHY}</Text>
@@ -101,7 +102,7 @@ export function IntakeConsentSheet({ visible, onClose }: { visible: boolean; onC
               </Text>
             </View>
             {!!g && (
-              <Pressable onPress={() => ask(c.id, c.name)} disabled={busy !== null} accessibilityRole="button" accessibilityLabel={`${c.name} için izni geri al`} style={[styles.withdraw, busy === c.id && { opacity: 0.45 }]}>
+              <Pressable needsOffscreenAlphaCompositing onPress={() => ask(c.id, c.name)} disabled={busy !== null} accessibilityRole="button" accessibilityLabel={`${c.name} için izni geri al`} style={[styles.withdraw, busy === c.id && { opacity: 0.45 }]}>
                 <Text style={{ fontSize: 14, fontWeight: '700', color: colors.text }}>Geri al</Text>
               </Pressable>
             )}

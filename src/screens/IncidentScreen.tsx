@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, Pressable, ScrollView, StyleSheet, Alert, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Alert, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
+import { ScrollView } from '../components/PageScroll';
 import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -7,11 +8,12 @@ import { colors, radius } from '../theme';
 import { IconButton } from '../components/ui';
 import DateField from '../components/DateField';
 import FieldPair from '../components/FieldPair';
-import { Bar, Field, Footer, Radio, Scale, s as p } from '../components/TrainingParts';
+import { Bar, Field, Footer, Radio, Scale, s as p } from '../components/FormParts';
 import { OTHER_CHOICE, RESPONSES, incidentError, noneError, reportIncident, reportable, useBehaviorDays, useTargetBehaviorsState } from '../lib/incidents';
 import { fromISO, todayISO } from '../dates';
 import { track } from '../lib/track';
 import { tick, tap } from '../lib/haptics';
+import LoadFailed from '../components/LoadFailed';
 
 // Davranış olayı bildir (ortak akislar.md 24 adım 2; rakibin aile uygulamasına sadık, ClinicApp behaviors/IncidentPreview.tsx ile aynı):
 // 1 "Hangi davranış oldu?" (uzmanın hedef davranışları + Hiçbiri) → 2 kayıt türüne göre ayrıntı (sıklık: tarih + kaç kez; ABC: tarih +
@@ -26,7 +28,7 @@ const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.g
 
 export default function IncidentScreen({ navigation, route }: any) {
   // Önce eldeki liste (ekran beklemeden açılır), arkada yenileme ("Moyo Mercek: G2")
-  const { list: all, refreshing } = useTargetBehaviorsState();
+  const { list: all, refreshing, failed, reload } = useTargetBehaviorsState();
   const links = useMemo(() => reportable(all).filter((l) => !route.params?.clinicId || l.clinicId === route.params.clinicId), [all, route.params?.clinicId]);
   const [linkId, setLinkId] = useState<string | null>(route.params?.linkId ?? null);
   const link = links.find((l) => l.linkId === linkId) ?? (links.length === 1 ? links[0] : undefined);
@@ -117,7 +119,7 @@ export default function IncidentScreen({ navigation, route }: any) {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
         <View style={styles.top}><View style={{ flex: 1 }} /><IconButton name="close" label="Kapat" onPress={close} /></View>
-        <Text style={[p.p, { textAlign: 'center', padding: 24 }]}>Uzmanın henüz bildirilecek bir davranış eklemedi.</Text>
+        {failed ? <LoadFailed onRetry={reload} /> : <Text style={[p.p, { textAlign: 'center', padding: 24 }]}>Uzmanın henüz bildirilecek bir davranış eklemedi.</Text>}
       </SafeAreaView>
     );
   }
@@ -125,7 +127,7 @@ export default function IncidentScreen({ navigation, route }: any) {
   if (step === 'thanks') {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-        <ScrollView contentContainerStyle={{ padding: 20, gap: 12, flexGrow: 1, justifyContent: 'center' }}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, gap: 12, flexGrow: 1, justifyContent: 'center' }}>
           <View style={p.intro}>
             <Ionicons name="checkmark-circle-outline" size={36} color={colors.easy.fg} />
             <Text style={[p.h, { textAlign: 'center' }]}>Bu olayı kaydettiğin için teşekkürler</Text>
@@ -151,7 +153,7 @@ export default function IncidentScreen({ navigation, route }: any) {
               {links.map((l) => {
                 const on = link?.linkId === l.linkId;
                 return (
-                  <Pressable key={l.linkId} onPress={() => { if (!on) tick(); setLinkId(l.linkId); setPick(null); }} style={[styles.chip, on && styles.chipOn]}
+                  <Pressable key={l.linkId} onPress={() => { if (on) return; tick(); reset(); setLinkId(l.linkId); }} style={[styles.chip, on && styles.chipOn]}
                     accessibilityRole="radio" {...stateProps({ selected: on }, 'radio')}>
                     <Text style={[styles.chipText, on && { color: colors.onSel }]}>{l.childName || 'Çocuk'}</Text>
                   </Pressable>
@@ -164,7 +166,7 @@ export default function IncidentScreen({ navigation, route }: any) {
           <>
             <Text style={p.h}>Hangi davranış oldu?</Text>
             {[...link.behaviors.map((x) => ({ id: x.id, title: x.title })), { id: NONE, title: 'Hiçbiri' }].map((o) => (
-              <Radio key={o.id} label={o.title} on={pick === o.id} onPress={() => { setPick(o.id); setStrategy(null); setAc(null); setCc(null); }} />
+              <Radio key={o.id} label={o.title} on={pick === o.id} onPress={() => { if (pick === o.id) return; reset(); setPick(o.id); }} />
             ))}
             {!!b && !!none.days && !none.days[b.id]?.[todayISO()] && (
               <View style={styles.noneRow}>
@@ -240,12 +242,12 @@ export default function IncidentScreen({ navigation, route }: any) {
           <IconButton name="close" label="Kapat" onPress={close} />
         </View>
         <Bar pct={(n / 3) * 100} tone={colors.progress} />
-        {!!link?.childName && <Text style={p.tiny}>{link.childName}</Text>}
+        {!!link?.childName && <Text style={[p.tiny, { fontSize: 13, fontWeight: '600', color: colors.text }]}>{link.childName} için</Text>}
       </View>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={{ padding: 20, gap: 12, flexGrow: 1 }} keyboardShouldPersistTaps="handled">{content}</ScrollView>
+        <ScrollView resetKey={step} contentContainerStyle={{ padding: 20, gap: 12, flexGrow: 1 }} keyboardShouldPersistTaps="handled">{content}</ScrollView>
         {/* Ortak Footer 14 pt içeride; düğmeler sayfa içeriğiyle (20) aynı hizada olsun */}
-        <View style={{ paddingHorizontal: 6, backgroundColor: colors.card }}>{footer}</View>
+        <View style={{ paddingHorizontal: 6 }}>{footer}</View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

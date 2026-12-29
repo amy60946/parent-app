@@ -89,7 +89,7 @@ export function GameSetupCard({ name, linked, code, busy, onIssue }: {
             )}
           </>
         ) : (
-          <Pressable style={[styles.cta, busy && { opacity: 0.6 }]} disabled={busy} onPress={() => { tap(); onIssue(); }} accessibilityRole="button">
+          <Pressable needsOffscreenAlphaCompositing style={[styles.cta, busy && { opacity: 0.6 }]} disabled={busy} onPress={() => { tap(); onIssue(); }} accessibilityRole="button">
             {busy ? <ActivityIndicator color={colors.onInk} /> : <Text style={styles.ctaText}>Giriş kodu üret</Text>}
           </Pressable>
         )}
