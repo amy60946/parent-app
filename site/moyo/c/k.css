@@ -219,7 +219,7 @@ body.sayfa-k .kd-izgara.goster .kd-g3 .kd-ok, body.sayfa-k .kd-izgara.goster .kd
 .kh-is-h { border: 1.5px dashed var(--soluk); background: #FFFFFF; }
 .kh-is-k { border: 1.5px solid var(--lacivert); background: var(--lacivert); }
 .kh-is-k::after { content: ""; position: absolute; left: 50%; top: 45%; width: 7px; height: 13px; margin: -7px 0 0 -4px;
-  border-right: 3px solid var(--lacivert); border-bottom: 3px solid var(--lacivert); transform: rotate(45deg); }
+  border-right: 3px solid #FFFFFF; border-bottom: 3px solid #FFFFFF; transform: rotate(45deg); }
 /* kalın hafta çizgisi: uçlarda görüşme noktası, ev günlerinde küçük beyaz nokta */
 .kh-hf-c { position: relative; height: 30px; }
 .kh-hf-c::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 8px; margin-top: -4px; background: var(--lacivert); }

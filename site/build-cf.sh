@@ -20,8 +20,8 @@ SEC='/*
   X-Frame-Options: DENY'
 # İçerik güvenlik politikası (CSP). Tanıtım sitesi: satır içi betikler özetleriyle izinli (__OZET__, derlemede hesaplanır; betik
 # değişince kendiliğinden yenilenir). Sayfada onclick="…" gibi satır içi olay kullanılmaz, çalışmaz. Ölçüm betikleri yalnız çerez onayıyla
-# (cerez.js: Google etiketi, Meta pikseli); sayım Supabase'e gider. Cloudflare Web Analytics bilerek izinli değil: çerez metni üçüncü taraf betiği yalnız onayla yükler (hukuk/40, hukuk/47). Sayfa başka siteye gömülemez, eklenti / base değiştirilemez.
-SITE_CSP="  Content-Security-Policy: default-src 'self'; script-src 'self' __OZET__ https://www.googletagmanager.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; media-src 'self' https:; connect-src 'self' https://*.supabase.co https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://www.facebook.com https://connect.facebook.net; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+# (cerez.js: Google etiketi); sayım Supabase'e gider. Cloudflare Web Analytics bilerek izinli değil: çerez metni üçüncü taraf betiği yalnız onayla yükler (hukuk/40, hukuk/47). Sayfa başka siteye gömülemez, eklenti / base değiştirilemez.
+SITE_CSP="  Content-Security-Policy: default-src 'self'; script-src 'self' __OZET__ https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; media-src 'self' https:; connect-src 'self' https://*.supabase.co https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 
 # Android App Links (ortak android/README.md): leikki.com.tr/d/* ve ebeveyn.leikki.com.tr/auth (eski moyoapp.com.tr adresleri de) Android'de de uygulamayı açsın.
 # Parmak izleri gizli değil (dosya herkese açık); virgülle ayrılır: yükleme anahtarı (Android derleme günlüğü "Yükleme anahtarı
@@ -59,7 +59,7 @@ site)
   cp -r "$ROOT/site/public/." "$OUT/"
   cp "$ROOT/site/d/index.html" "$OUT/davet/index.html"   # /d/* buraya yeniden yazılır (aşağıda)
   # Moyo Oyun'u indirme bağlantısı /oyun/indir (ortak akislar.md 32; kaynak ortak web/oyun): telefon doğru mağazaya, bilgisayar QR.
-  # /oyun/ Moyo Oyun tanıtım sayfası (24 Aralık 2026; Oyun penceresinin teslimi `Moyo-Oyun/tanitim-site/site`, olduğu gibi; indir/ ayrı).
+  # /oyun/ Moyo Oyun tanıtım sayfası (24 Aralık 2026; Oyun penceresinin teslimi, 29 Aralık 2026'dan beri `Moyo-Oyun/tanitim-site-gorsel/site`, olduğu gibi; indir/ ayrı).
   mkdir -p "$OUT/oyun" && cp -R "$ROOT/site/oyun/." "$OUT/oyun/"
   # Tanıtım sayfası (iskeletsiz yazılır) → tam belge; giriş/kayıt ebeveyn adresine, destek ve yasal kök yoluna
   python3 - "$ROOT/site/landing.html" "$OUT/index.html" "$EBEVEYN_URL" <<'PY'
@@ -97,13 +97,12 @@ printf '/d/*  /davet/  200\n' > "$OUT/_redirects"
   printf '/blog/moyo-nedir/  /blog/leikki-nedir/  301\n/blog/moyo-nedir  /blog/leikki-nedir/  301\n' >> "$OUT/_redirects"
   # Çerezsiz ziyaret sayımı (11 Aralık 2026; ortak sozlesme/admin.md "Tanıtım siteleri"): site/olcum.js, clinic-app
   # site/assets/olcum.js'in kopyası (eşit tutulur). Davet sayfasına eklenmez (adreste davet anahtarı var).
-  # Çerez bandı (ortak hukuk/47): site/cerez.js = clinic-app site/assets/cerez.js'in kopyası. Google Analytics ve Meta kimlikleri
-  # Cloudflare derleme değişkenlerinden (gizli değil): MOYO_GA_ID (G-…), MOYO_META_PIXEL_ID (rakam). Kimlikler boşken de bant gösterilir.
-  GA_ID="${MOYO_GA_ID:-}"; META_ID="${MOYO_META_PIXEL_ID:-}"
+  # Çerez bandı (ortak hukuk/47): site/cerez.js = clinic-app site/assets/cerez.js'in kopyası. Google Analytics kimliği
+  # Cloudflare derleme değişkenlerinden (gizli değil): MOYO_GA_ID (G-…). Kimlik boşken de bant gösterilir.
+  GA_ID="${MOYO_GA_ID:-}"
   [[ -z "$GA_ID" || "$GA_ID" =~ ^G-[A-Z0-9]{4,}$ ]] || { echo "MOYO_GA_ID biçimi hatalı (G-XXXXXXX)"; exit 1; }
-  [[ -z "$META_ID" || "$META_ID" =~ ^[0-9]{6,20}$ ]] || { echo "MOYO_META_PIXEL_ID biçimi hatalı (yalnız rakam)"; exit 1; }
   cp "$ROOT/site/olcum.js" "$OUT/olcum.js"
-  sed "s/__GA_ID__/$GA_ID/; s/__META_ID__/$META_ID/" "$ROOT/site/cerez.js" > "$OUT/cerez.js"
+  sed "s/__GA_ID__/$GA_ID/" "$ROOT/site/cerez.js" > "$OUT/cerez.js"
   find "$OUT" -name '*.html' -not -path "$OUT/davet/*" -print0 | xargs -0 perl -pi -e 's#</body>#<script src="/olcum.js" defer></script><script src="/cerez.js" defer></script></body>#'
   if grep -q olcum "$OUT/davet/index.html"; then echo "Davet sayfasına sayım eklenmemeli"; exit 1; fi
   if find "$OUT" -name '*.html' -not -path "$OUT/davet/*" -exec grep -L '/olcum.js' {} + | grep .; then echo "Sayım betiği eksik (yukarıda)"; exit 1; fi

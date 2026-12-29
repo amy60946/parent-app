@@ -377,10 +377,11 @@ function ChildForm({ first, onSaved, onBack }: { first: boolean; onSaved: (id: s
   const [name, setName] = useState('');
   const [gender, setGender] = useState<'kız' | 'erkek' | undefined>();
   const [birthday, setBirthday] = useState<string | undefined>();
-  const [avatar, setAvatarState] = useState(defaultChildAvatar());
-  const touched = useRef(false); // avatar elle seçilmediyse cinsiyet seçilince o cinsiyetin ilk Okti'si gelir
+  const [avatar, setAvatarState] = useState(() => defaultChildAvatar(children));
+  const touched = useRef(false); // resim elle seçilmediyse kardeşlerde olmayan ilk karakter
   const setAvatar = (a: string) => { touched.current = true; setAvatarState(a); };
-  const pickGender = (g: 'kız' | 'erkek' | undefined) => { setGender(g); if (!touched.current && !photo) setAvatarState(defaultChildAvatar(g)); };
+  useEffect(() => { if (!touched.current) setAvatarState(defaultChildAvatar(children)); }, [children]);
+  const pickGender = (g: 'kız' | 'erkek' | undefined) => { setGender(g); };
   const [busy, setBusy] = useState(false);
   const [picking, setPicking] = useState(false); // doğum günü seçicisi açıkken Kaydet gizli, seçici görünür kaydırılır
   const ios = useKeyboardHeight(), android = useAndroidKeyboard();
@@ -430,7 +431,7 @@ function ChildForm({ first, onSaved, onBack }: { first: boolean; onSaved: (id: s
         <View>
           <Text style={styles.label}>Avatar: fotoğraflarından seç ya da bir simge</Text>
           <View style={{ paddingVertical: 4 }}>
-            <ChildAvatarPicker avatar={avatar} photo={photo} onAvatar={setAvatar} onPhoto={setPhoto} gender={gender} />
+            <ChildAvatarPicker avatar={avatar} photo={photo} onAvatar={setAvatar} onPhoto={setPhoto} />
           </View>
         </View>
       </ScrollView>
@@ -524,7 +525,7 @@ function Nickname({ onDone }: { onDone: () => void }) {
           <TextInput accessibilityLabel="Takma adın" value={nick} onChangeText={setNick} maxLength={20} placeholder="Örn. Anne" placeholderTextColor={colors.muted} style={styles.input} />
         </View>
         <View>
-          <Text style={styles.label}>Oyundaki yüzün: Okti</Text>
+          <Text style={styles.label}>Oyundaki yüzün</Text>
           <ParentAvatarPicker value={avatar} onChange={setAvatar} />
         </View>
       </ScrollView>
