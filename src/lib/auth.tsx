@@ -374,15 +374,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // Okuma hata verirse açılış ekranında kalınmaz: bir kez daha denenir, olmazsa giriş ekranı açılır. İnternet yoksa ya da yanıt
   // gecikirse giriş ekranı değil, bağlantı beklenen ekran (sessionOpen.ts); geciken yanıt gelince ekran kendiliğinden değişir
+  const stopOpen = useRef(() => {});
   const openSession = useCallback(() => {
+    stopOpen.current(); // süren deneme bırakılır: geç gelen yanıtı yeni denemenin ya da çıkışın üstüne yazmaz
+    let live = true;
+    let next: ReturnType<typeof setTimeout> | undefined;
     const done = () => { clearTimeout(slow); setLoading(false); setReopening(false); };
     const slow = setTimeout(() => { setOffline(true); done(); }, SLOW_OPEN_MS);
+    stopOpen.current = () => { live = false; clearTimeout(slow); clearTimeout(next); };
     const read = (again: boolean) => {
       supabase.auth.getSession().then(({ data, error }) => {
+        if (!live) return;
         if (data.session) setSession(data.session);
         setOffline(waitingForConnection({ session: data.session, error }));
         done();
-      }).catch(() => { if (again) setTimeout(() => read(false), 700); else { setOffline(false); done(); } });
+      }).catch(() => {
+        if (!live) return;
+        if (again) next = setTimeout(() => read(false), 700); else { setOffline(false); done(); }
+      });
     };
     read(true);
   }, []);
@@ -395,11 +404,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (s || event === 'SIGNED_OUT') setOffline(false);
       if (event === 'PASSWORD_RECOVERY') setRecovery(true);
       // Bekleyen davet kodları da silinir: aynı cihazda sonra giren hesap öncekinin kodunu kullanmasın (güvenlik denetimi 22 Kasım 2026)
-      if (event === 'SIGNED_OUT') { setRecovery(false); setPasswordChange(false); setConfirmedEmail(null); clearPendingClinicInvite(); }
+      if (event === 'SIGNED_OUT') { stopOpen.current(); setLoading(false); setReopening(false); setRecovery(false); setPasswordChange(false); setConfirmedEmail(null); clearPendingClinicInvite(); }
     });
     Linking.getInitialURL().then((url) => handleUrl(url, 'initial'));
     const sub = Linking.addEventListener('url', ({ url }) => handleUrl(url, 'event'));
     return () => {
+      stopOpen.current();
       data.subscription.unsubscribe();
       sub.remove();
     };
