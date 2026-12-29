@@ -27,6 +27,7 @@ import MeScreen from './src/screens/MeScreen';
 import CareScreen from './src/screens/CareScreen';
 import ClinicianScreen from './src/screens/ClinicianScreen';
 import IntakeScreen from './src/screens/IntakeScreen';
+import ConnectionWait from './src/components/ConnectionWait';
 import Splash from './src/components/Splash';
 import ProgressScreen from './src/screens/ProgressScreen';
 import FamilyScreen from './src/screens/FamilyScreen';
@@ -400,7 +401,7 @@ function Tracking({ userId }: { userId: string }) {
 }
 
 function Root() {
-  const { session, loading, recovery, passwordChange, pendingLink, socialOpening, confirmedEmail } = useAuth();
+  const { session, loading, offline, recovery, passwordChange, pendingLink, socialOpening, confirmedEmail } = useAuth();
   if (loading) return <Loading />;
   // E-posta bağlantısı web'de "Devam et"le doğrulanır (ortak akislar.md 30); açık oturum olsa da önce bu ekran
   if (pendingLink) return <LinkConfirmScreen />;
@@ -409,6 +410,8 @@ function Root() {
   if ((recovery || passwordChange) && session) return <MfaGate key={`p-${session.user.id}`} mode="password"><NewPasswordScreen /></MfaGate>;
   // Bağlantıyla e-posta onaylandı: hesabın e-postası görünür (akislar.md 30, satır 3)
   if (confirmedEmail !== null && session) return <EmailConfirmedScreen />;
+  // Hesap cihazda duruyor, internet yok: giriş istenmez
+  if (!session && offline) return <ConnectionWait />;
   // Gösterge giriş ekranlarının yerine geçmez, üstünü örter: hata olursa kişi aynı ekranda, yazdıklarıyla kalır
   if (!session) return (
     <View style={{ flex: 1 }}>

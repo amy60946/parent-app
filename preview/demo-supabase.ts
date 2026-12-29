@@ -553,6 +553,13 @@ const auth = {
   async getSession() {
     const h = localStorage.getItem('demo-oturum-hata');
     if (h && h !== '0') { if (h !== 'hep') localStorage.setItem('demo-oturum-hata', String(Number(h) - 1)); throw new Error('Oturum okunamadı'); }
+    // 'demo-oturum-ag' = 'yok' iken saklı oturum yenilenemez (internet yok), 'yavas' iken yanıt hiç gelmez; değer kalkınca oturum gelir
+    for (;;) {
+      const ag = localStorage.getItem('demo-oturum-ag');
+      if (ag === 'yok') { sync(); if (sess()) return { data: { session: null }, error: { name: 'AuthRetryableFetchError', message: 'Failed to fetch', status: 0 } }; }
+      if (ag !== 'yavas') break;
+      await new Promise((r) => setTimeout(r, 300));
+    }
     sync(); return { data: { session: sess() }, error: null };
   },
   onAuthStateChange(cb: Listener) {

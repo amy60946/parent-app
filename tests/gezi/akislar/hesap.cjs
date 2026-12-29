@@ -133,6 +133,17 @@ module.exports = ({ akis, git, bas, yaz, yazGonder, bekle, esit, dogru, gorunur,
     await gorunur(p, /Bağlantı kurulamadı/, 'güvenlik durumu okunamadı'); await bas(p, 'Tekrar dene', { ms: 900 }); await gorunur(p, /Bağlantı kurulamadı/, 'hâlâ okunamıyor');
     await hata(p, '0'); await bas(p, 'Tekrar dene', { ms: 1800 }); dogru((await adlar(p)).some((x) => /^Rutinler/.test(x)), 'uygulama açılmalı');
   }, { yerel: { 'demo-oturum-hata': 'hep' } });
+  // Bir saatten uzun kapalı kalan uygulama internetsiz açılırsa giriş ekranı değil, bağlantı beklenen ekran
+  const agla = (p, v) => p.evaluate((v) => { if (v) localStorage.setItem('demo-oturum-ag', v); else localStorage.removeItem('demo-oturum-ag'); }, v);
+  akis('hesap: internetsiz açılış, giriş istenmez, tekrar dene', async (p) => {
+    await bekle(p, 900); await gorunur(p, /Şu an bağlanılamıyor/, 'bekleme ekranı'); dogru(!(await adlar(p)).includes('Hesabım var, giriş yap'), 'giriş ekranı açılmamalı');
+    await bas(p, 'Tekrar dene', { ms: 900 }); await gorunur(p, /Şu an bağlanılamıyor/, 'bağlantı hâlâ yok');
+    await agla(p, null); await bas(p, 'Tekrar dene', { ms: 1800 }); dogru((await adlar(p)).some((x) => /^Rutinler/.test(x)), 'uygulama açılmalı');
+  }, { yerel: { 'demo-oturum-ag': 'yok' } });
+  akis('hesap: açılışta yanıt gecikir, bağlantı gelince kendiliğinden açılır', async (p) => {
+    await bekle(p, 9000); await gorunur(p, /Şu an bağlanılamıyor/, 'bekleme ekranı');
+    await agla(p, null); await bekle(p, 2500); dogru((await adlar(p)).some((x) => /^Rutinler/.test(x)), 'uygulama kendiliğinden açılmalı');
+  }, { yerel: { 'demo-oturum-ag': 'yavas' } });
   // İki adımlı doğrulama (ortak uzman-guvenligi.md §1). Önizlemede geçerli kod 123456. Kodsuz oturumda hiçbir aile verisi istenmez.
   const mfaAc = async (p) => {
     await aile(p, 'Hesap'); await bas(p, 'İki adımlı doğrulama', { ms: 900 }); await bas(p, 'Aç', { ms: 900 });
