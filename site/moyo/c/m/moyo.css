@@ -486,4 +486,4 @@ body:has(.mc-bant) .dock { display: none !important; }   /* çerez bandı açık
 }
 
 /* Ekosistem kutusundaki uygulama simgeleri: Moyo Oyun'un görseli artık köşeli geliyor (Seki, 24 Aralık 2026) */
-.ekos img { border-radius: 23%; }
+.ekos img { border-radius: 23%; margin-bottom: 12px; }
