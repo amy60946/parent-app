@@ -27,6 +27,7 @@ import MeScreen from './src/screens/MeScreen';
 import CareScreen from './src/screens/CareScreen';
 import ClinicianScreen from './src/screens/ClinicianScreen';
 import IntakeScreen from './src/screens/IntakeScreen';
+import ConnectionWait from './src/components/ConnectionWait';
 import Splash from './src/components/Splash';
 import ProgressScreen from './src/screens/ProgressScreen';
 import FamilyScreen from './src/screens/FamilyScreen';
@@ -40,9 +41,10 @@ import LegalUpdateScreen from './src/screens/LegalUpdateScreen';
 import LegalDocsScreen from './src/screens/LegalDocsScreen';
 import KvkkScreen from './src/screens/KvkkScreen';
 import DeleteAccountScreen from './src/screens/DeleteAccountScreen';
+import LeaveFamilyScreen from './src/screens/LeaveFamilyScreen';
 import LegalTextScreen from './src/screens/LegalTextScreen';
 import { afterModal, SCREEN_MODAL_GAP } from './src/lib/modal';
-import { resetPlan } from './src/lib/plan';
+import { resetPlan } from './src/lib/recommend';
 import { acceptSignupConsent, legalPending } from './src/lib/legal';
 import ChatScreen from './src/screens/ChatScreen';
 import NotificationsScreen, { openNotification } from './src/screens/NotificationsScreen';
@@ -61,6 +63,8 @@ import { clearPendingClinicInvite, getPendingClinicInvite, onClinicInvite, parse
 import Onboarding, { markOnboardingSeen, shouldShowOnboarding } from './src/components/Onboarding';
 import CodeStep from './src/components/CodeStep';
 import AccountGate from './src/components/AccountGate';
+import MfaGate from './src/components/MfaGate';
+import SecurityScreen from './src/screens/SecurityScreen';
 import { FinishSignUpScreen } from './src/screens/SocialSignUpScreens';
 import SetupScreen from './src/screens/SetupScreen';
 import DeviceSetupScreen from './src/screens/DeviceSetupScreen';
@@ -152,7 +156,9 @@ function Main() {
   const [setup, setSetup] = React.useState<'loading' | 'needed' | 'done'>('loading');
   const afterDevice = React.useRef(false);
   React.useEffect(() => {
-    if (!ready || !session) return;
+    // Veri baştan okunuyor (ör. aileden ayrıldı): eski karar kalmaz, yoksa kurulum yerine boş sekmeler açılır
+    if (!ready) { setSetup('loading'); return; }
+    if (!session) return;
     // Açılışta store profili zaten okudu: ikinci istek yok ("Moyo Mercek: G2"); okunmadıysa eskisi gibi sor
     if (setupCompleted != null) { setSetup(setupCompleted ? 'done' : 'needed'); return; }
     // Okunamazsa kurulum bitmiş sayılmaz: birkaç saniyede bir yeniden denenir
@@ -335,7 +341,9 @@ function Main() {
       <Stack.Screen name="LegalText" component={LegalTextScreen} options={{ presentation: 'modal' }} />
       <Stack.Screen name="Kvkk" component={KvkkScreen} />
       <Stack.Screen name="DeleteAccount" component={DeleteAccountScreen} />
+      <Stack.Screen name="LeaveFamily" component={LeaveFamilyScreen} />
       <Stack.Screen name="PasswordChange" component={PasswordChangeScreen} />
+      <Stack.Screen name="Security" component={SecurityScreen} />
       <Stack.Screen name="Chat" component={ChatScreen} />
       <Stack.Screen name="Notifications" component={NotificationsScreen} />
       <Stack.Screen name="NotificationSettings" component={NotificationSettingsScreen} />
@@ -393,15 +401,17 @@ function Tracking({ userId }: { userId: string }) {
 }
 
 function Root() {
-  const { session, loading, recovery, passwordChange, pendingLink, socialOpening, confirmedEmail } = useAuth();
+  const { session, loading, offline, recovery, passwordChange, pendingLink, socialOpening, confirmedEmail } = useAuth();
   if (loading) return <Loading />;
   // E-posta bağlantısı web'de "Devam et"le doğrulanır (ortak akislar.md 30); açık oturum olsa da önce bu ekran
   if (pendingLink) return <LinkConfirmScreen />;
   // Eski sürümden kalan çocuk (anonim) oturumu ebeveyn paneline giremez; bilgi ekranı + ebeveyn girişine geçiş
   if (session?.user.is_anonymous) return <ChildHomeScreen />;
-  if ((recovery || passwordChange) && session) return <NewPasswordScreen />;
+  if ((recovery || passwordChange) && session) return <MfaGate key={`p-${session.user.id}`} mode="password"><NewPasswordScreen /></MfaGate>;
   // Bağlantıyla e-posta onaylandı: hesabın e-postası görünür (akislar.md 30, satır 3)
   if (confirmedEmail !== null && session) return <EmailConfirmedScreen />;
+  // Hesap cihazda duruyor, internet yok: giriş istenmez
+  if (!session && offline) return <ConnectionWait />;
   // Gösterge giriş ekranlarının yerine geçmez, üstünü örter: hata olursa kişi aynı ekranda, yazdıklarıyla kalır
   if (!session) return (
     <View style={{ flex: 1 }}>
@@ -410,6 +420,7 @@ function Root() {
     </View>
   );
   return (
+    <MfaGate key={session.user.id}>
     <AccountGate finish={<FinishFlow />}>
     <ClientConfigProvider>
     <StoreProvider userId={session?.user.id ?? null}>
@@ -429,6 +440,7 @@ function Root() {
     </StoreProvider>
     </ClientConfigProvider>
     </AccountGate>
+    </MfaGate>
   );
 }
 

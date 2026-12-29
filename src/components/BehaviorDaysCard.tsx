@@ -3,7 +3,9 @@ import { View, Text, Pressable, StyleSheet, Alert, ActivityIndicator } from 'rea
 import { stateProps } from '../lib/a11y';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, glass } from '../theme';
-import { BehaviorDays, BehaviorLink, DayMark, noneError, stripDays } from '../lib/incidents';
+import { BehaviorDays, BehaviorLink, DayMark, noneError, stripDays, useIncidents } from '../lib/incidents';
+import { localDay } from '../lib/incidentForm';
+import IncidentList from './IncidentList';
 import { DAY_SHORT, formatTR, fromISO } from '../dates';
 import { track } from '../lib/track';
 import { afterModal } from '../lib/modal';
@@ -164,6 +166,7 @@ function CardK1(c: Ctx) {
   const last = useRef<Row | undefined>(undefined); // sayfa kapanırken içeriği boşalmasın
   if (cur) last.current = cur;
   const shown = cur ?? last.current;
+  const past = useIncidents(!!cur); // sayfa açılınca okunur: noktalı günlerde ne bildirildiği görünsün
   const report = (r: Row) => { setOpen(null); afterModal(() => c.onReport(r.l.linkId, r.b.id)); };
   return (
     <View style={styles.card}>
@@ -181,9 +184,9 @@ function CardK1(c: Ctx) {
               <Title r={r} many={c.many} />
               <View style={styles.smalls}>{prev.map((d) => <Small key={d} m={row[d]} />)}</View>
             </Pressable>
-            <Pressable onPress={() => { if (now !== 'none') tap(); else tick(); c.toggle(r.l.linkId, r.b.id, c.today, now !== 'none'); }} disabled={now === 'incident' || !!c.busy}
-              style={styles.hit} accessibilityRole="button" accessibilityLabel={dayLabel(c.today, c.today, now)} accessibilityHint={hintOf(now)}
-              {...stateProps({ disabled: now === 'incident', selected: now === 'none' })}>
+            <Pressable onPress={() => { if (now === 'incident') { setOpen(r.b.id); return; } if (now !== 'none') tap(); else tick(); c.toggle(r.l.linkId, r.b.id, c.today, now !== 'none'); }} disabled={!!c.busy}
+              style={styles.hit} accessibilityRole="button" accessibilityLabel={dayLabel(c.today, c.today, now)} accessibilityHint={now === 'incident' ? 'Bildirilen olayı açar' : hintOf(now)}
+              {...stateProps({ selected: now === 'none' })}>
               <Big m={now} strong busy={c.busy === `${r.b.id}:${c.today}`} />
             </Pressable>
           </View>
@@ -202,6 +205,11 @@ function CardK1(c: Ctx) {
             <DayStrip r={shown} c={c} />
             <Legend />
             <Text style={styles.keyText}>Bir güne dokunarak "olmadı" diye işaretlersin; yeniden dokununca geri alınır.</Text>
+            <View>
+              <Text style={styles.title} accessibilityRole="header">Son 7 günde bildirilen olaylar</Text>
+              <IncidentList titles={false} rows={past.data?.filter((x) => x.behaviorId === shown.b.id && localDay(x.occurredAt) >= c.strip[0])}
+                error={past.error} onRetry={past.reload} empty="Bildirilmiş olay yok." />
+            </View>
           </View>
         )}
       </Sheet>

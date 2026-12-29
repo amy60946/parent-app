@@ -14,7 +14,7 @@ import { colors, radius, glass } from '../theme';
 import { COLUMN } from '../components/Column';
 import { useStore } from '../store';
 import { useCare, groupClinicians } from '../lib/care';
-import { ClinicLink, setHistoryShared, stopSharing } from '../lib/clinic';
+import { ClinicLink, setHistoryShared, stopSharing, stopSharingAll } from '../lib/clinic';
 import { historyConsent, removeText, unlinkText } from '../data/clinicTexts';
 import { formatTR, toISO } from '../dates';
 import { track } from '../lib/track';
@@ -155,7 +155,7 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, fai
       setBusy('all');
       const stopped: string[] = [];
       try {
-        for (const l of links) { await stopSharing(l.linkId); stopped.push(childName(l.childId)); }
+        await stopSharingAll(links.map((l) => l.linkId), (id) => stopped.push(childName(links.find((l) => l.linkId === id)!.childId)));
         track('clinic.remove', { n: links.length });
         setManage(false);
         afterModal(leave);
