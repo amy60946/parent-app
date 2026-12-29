@@ -21,13 +21,15 @@ const dugmeler = () => de('dugmeler');
 const icerir = (x, t) => (t instanceof RegExp ? t.test(x) : x.includes(t));
 const uyan = (ad) => (x) => (ad instanceof RegExp ? ad.test(x.ad) || ad.test(x.yazi) : x.ad === ad || x.yazi === ad);
 async function bas(p, ad, { sira = -1, ms = 500, uzun = false } = {}) {
-  let l = await dugmeler(); for (let y = 0; !l.some(uyan(ad)) && y <= 6000; y += 700) { if (!(await de('kaydir', y))) break; await uyu(300); l = await dugmeler(); }
+  // Yüklü bilgisayarda pencere geç açılabilir: önce kısa süre beklenir, sonra kaydırılarak aranır
+  let l = await dugmeler(); for (let t = 0; !l.some(uyan(ad)) && t < 2400; t += 300) { await uyu(300); l = await dugmeler(); }
+  for (let y = 0; !l.some(uyan(ad)) && y <= 6000; y += 700) { if (!(await de('kaydir', y))) break; await uyu(300); l = await dugmeler(); }
   const s = l.map((x, i) => [x, i]).filter(([x]) => uyan(ad)(x)).at(sira);
   if (!s) throw new Error(`"${ad}" düğmesi yok. Ekranda: ${l.map((x) => x.ad.slice(0, 28)).join(' · ').slice(0, 700)}`);
   if (s[0].kapali) throw new Error(`"${ad}" düğmesi kapalı`);
   await de(uzun ? 'uzun' : 'bas', s[1]); await uyu(ms);
 }
-async function doldur(sec, v, is = 'yaz') { const l = await de('alan'); const i = l.map((x, i) => [x, i]).filter(([x]) => sec(x)).at(-1)?.[1]; if (i == null) throw new Error(`yazı alanı yok; ekranda: ${l.map((x) => x.yer || x.ad).join(' · ')}`); await de(is, [i, v]); }
+async function doldur(sec, v, is = 'yaz') { let l = await de('alan'); for (let t = 0; !l.some(sec) && t < 2400; t += 300) { await uyu(300); l = await de('alan'); } const i = l.map((x, i) => [x, i]).filter(([x]) => sec(x)).at(-1)?.[1]; if (i == null) throw new Error(`yazı alanı yok; ekranda: ${l.map((x) => x.yer || x.ad).join(' · ')}`); await de(is, [i, v]); }
 const yazGonder = async (p, yer, deger) => { await doldur((x) => icerir(x.yer, yer) || icerir(x.ad, yer), deger, 'yazGonder'); await uyu(200); };
 const yaz = async (p, yer, deger) => { await doldur((x) => icerir(x.yer, yer) || icerir(x.ad, yer), deger); await uyu(200); };
 const metin = () => de('metin'); const git = async (p, e, a) => de('git', [e, a]); const db = async () => JSON.parse((await de('depo'))['pofi-onizleme-v14']);
