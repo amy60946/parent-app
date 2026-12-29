@@ -37,7 +37,7 @@ function Editor({ data }: { data: ChartData }) {
       clean();
       const d = new Directory(folder(), String(Date.now()));
       d.create({ intermediates: true, idempotent: true });
-      const f = new File(d, 'moyo-rutin-cizelgesi.pdf'); // dosya adında çocuğun adı yok
+      const f = new File(d, 'leikki-rutin-cizelgesi.pdf'); // dosya adında çocuğun adı yok
       f.create(); f.write(m.pdf, { encoding: 'base64' });
       if (m.is === 'yazdir') {
         // iOS'ta yazıcı penceresini kapatmak da hata döndürür; vazgeçmek uyarı göstermez

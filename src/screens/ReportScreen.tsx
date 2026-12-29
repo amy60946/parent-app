@@ -86,7 +86,7 @@ export default function ReportScreen({ navigation, route }: any) {
               {lines.map((l, i) => !!l && <Text key={i} style={styles.meta}>{l}</Text>)}
             </View>
             {!c || c.v < 1 ? (
-              <Text style={styles.body}>Bu rapor Moyo'nun yeni bir sürümünde açılabiliyor. Uygulamayı güncelleyip yeniden dene.</Text>
+              <Text style={styles.body}>Bu rapor Leikki'nin yeni bir sürümünde açılabiliyor. Uygulamayı güncelleyip yeniden dene.</Text>
             ) : (
               <>
                 {groups.map((g, i) => (
@@ -151,7 +151,7 @@ function Section({ s, wide }: { s: ReportSection; wide: boolean }) {
       {s.type === 'unknown' && (
         <>
           {!!s.alt && <Text style={styles.body}>{s.alt}</Text>}
-          <Text style={styles.label}>Bu bölümün görseli Moyo'nun yeni bir sürümünde görünür.</Text>
+          <Text style={styles.label}>Bu bölümün görseli Leikki'nin yeni bir sürümünde görünür.</Text>
         </>
       )}
       {s.type === 'table' && (wide ? <Table s={s} /> : s.rows.map((r, i) => (

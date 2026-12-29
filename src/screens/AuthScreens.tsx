@@ -25,7 +25,7 @@ const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim());
 
 /* ---------- Ortak parçalar ---------- */
 
-// Tanıtım sitesindeki tanım (moyoapp.com.tr/ebeveyn, 24 Kasım 2026), uygulamanın "sen" diliyle
+// Tanıtım sitesindeki tanım (leikki.com.tr/ebeveyn, 24 Kasım 2026), uygulamanın "sen" diliyle
 const MOYO_DEFINITION = 'Çocuğunun günlük rutinini planla, zorlandığı anları not et, ilerlemeyi gör.';
 
 // Uygulama simgesi (M1) marka yazısının üstünde (8 Aralık 2026). Ekran okuyucu atlar: yazının etiketi yeter.
@@ -55,7 +55,7 @@ export function Layout({ title, subtitle, onBack, logo, children }: {
           </View>
           {/* Giriş formunda simge küçük (56 pt): klavye açılınca şifre alanı küçük telefonda da görünür kalsın */}
           {logo && <View style={{ marginTop: 28 }}><AppIcon size={56} /></View>}
-          <Text style={[styles.brand, logo && { marginTop: 16 }]}>Moyo</Text>
+          <Text style={[styles.brand, logo && { marginTop: 16 }]}>Leikki</Text>
           <Text style={styles.title}>{title}</Text>
           {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
           <View style={{ gap: 12, marginTop: 24 }}>{children}</View>
@@ -124,9 +124,9 @@ export function ChildHomeScreen() {
       <FairyScene />
       <SafeAreaView style={[fairy.content, { justifyContent: 'center' }]}>
         <View style={[fairy.card, { alignItems: 'center', gap: 12 }]}>
-          <Text style={fairy.cardTitle}>Moyo ebeveyn uygulamasıdır</Text>
+          <Text style={fairy.cardTitle}>Leikki ebeveyn uygulamasıdır</Text>
           <Text style={{ color: '#E9E3FF', fontSize: 15, textAlign: 'center', lineHeight: 21 }}>
-            Çocuğunun giriş kodu Moyo Oyun'da kullanılır. Ebeveyn olarak devam etmek için giriş yap.
+            Çocuğunun giriş kodu Leikki Oyun'da kullanılır. Ebeveyn olarak devam etmek için giriş yap.
           </Text>
           <Pressable accessibilityRole="button" onPress={signOutLocal} style={[fairy.cta, { alignSelf: 'stretch' }]}>
             <Text style={fairy.ctaText}>Ebeveyn girişine geç</Text>
@@ -211,8 +211,8 @@ export function WelcomeScreen({ navigation }: any) {
           eski slogan kalktı. Geniş ekranda (web, iPad) içerik ve düğmeler ortada, en çok 420 nokta. */}
       <View style={[styles.narrow, { flex: 1, padding: 24, justifyContent: 'center', alignItems: 'center', gap: 16 }]}>
         <AppIcon />
-        <Image source={require('../../assets/brand-wordmark.png')} style={{ width: 180, height: 66, tintColor: colors.wordmark }} resizeMode="contain"
-          accessibilityRole="image" accessibilityLabel="Moyo" accessibilityIgnoresInvertColors />
+        <Image source={require('../../assets/brand-wordmark.png')} style={{ width: 148, height: 52, marginVertical: 6, tintColor: colors.wordmark }} resizeMode="contain"
+          accessibilityRole="image" accessibilityLabel="Leikki" accessibilityIgnoresInvertColors />
         <Text style={[styles.subtitle, { fontSize: 16, lineHeight: 23, textAlign: 'center', marginTop: 0 }]}>{MOYO_DEFINITION}</Text>
       </View>
       <View style={[styles.narrow, { padding: 24, gap: 12 }]}>
@@ -385,7 +385,7 @@ export function ForgotPasswordScreen({ navigation, route }: any) {
   return (
     <Layout title="Şifremi unuttum" subtitle="E-posta adresine şifre yenileme bağlantısı gönderelim." onBack={() => navigation.goBack()}>
       {sent ? (
-        <Sent icon="mail-open-outline" text={`${sent} adresine bir bağlantı gönderdik. E-postadaki bağlantıya dokun ve yeni şifreni belirle. Bağlantı telefonda Moyo'yu, bilgisayarda Moyo'nun web sayfasını açar.`} />
+        <Sent icon="mail-open-outline" text={`${sent} adresine bir bağlantı gönderdik. E-postadaki bağlantıya dokun ve yeni şifreni belirle. Bağlantı telefonda Leikki'yi, bilgisayarda Leikki'nin web sayfasını açar.`} />
       ) : (
         <>
           <Input value={email} onChangeText={setEmail} placeholder="E-posta" keyboardType="email-address"
@@ -453,7 +453,7 @@ export function LinkConfirmScreen() {
     <Layout title={copy.title} subtitle={copy.text}>
       <Cta label="Devam et" onPress={go} busy={busy} />
       {mobileBrowser() && (
-        <LinkText onPress={() => { Linking.openURL(appLinkFor(pendingLink)).catch(() => {}); /* uygulama yoksa hiçbir şey açılmaz: Devam et burada kalır */ }}>Moyo yüklüyse uygulamada aç</LinkText>
+        <LinkText onPress={() => { Linking.openURL(appLinkFor(pendingLink)).catch(() => {}); /* uygulama yoksa hiçbir şey açılmaz: Devam et burada kalır */ }}>Leikki yüklüyse uygulamada aç</LinkText>
       )}
       <LinkText onPress={dismissLink}>Vazgeç</LinkText>
     </Layout>
@@ -467,7 +467,7 @@ export function EmailConfirmedScreen() {
   const phoneWeb = web && mobileBrowser();
   return (
     <Layout title="E-postan onaylandı"
-      subtitle={`${confirmedEmail || 'Hesabın'} hesabı hazır.${phoneWeb ? ' Moyo uygulamasında e-posta ve şifrenle giriş yapabilirsin.' : ''}`}>
+      subtitle={`${confirmedEmail || 'Hesabın'} hesabı hazır.${phoneWeb ? ' Leikki uygulamasında e-posta ve şifrenle giriş yapabilirsin.' : ''}`}>
       <Cta label={web ? "Web'de devam et" : 'Devam et'} onPress={clearConfirmed} />
       {phoneWeb && <LinkText onPress={() => { Linking.openURL(APP_AUTH_URL).catch(() => {}); }}>Uygulamada devam et</LinkText>}
       <LinkText onPress={() => { clearConfirmed(); signOut(); }}>Bu e-posta senin değilse çıkış yap</LinkText>

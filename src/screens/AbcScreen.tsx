@@ -172,7 +172,7 @@ function AbcForm({ onDone, defaultChild, links }: { onDone: () => void; defaultC
     const webProblem = webVoiceProblem();
     if (webProblem) return Alert.alert('Ses kaydedilemiyor', webProblem);
     const perm = await requestRecordingPermissionsAsync();
-    if (!perm.granted) return Alert.alert('Mikrofon izni gerekli', 'Ayarlar > Moyo > Mikrofon');
+    if (!perm.granted) return Alert.alert('Mikrofon izni gerekli', 'Ayarlar > Leikki > Mikrofon');
     try {
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
       await recorder.prepareToRecordAsync();

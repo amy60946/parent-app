@@ -21,7 +21,7 @@ import { tick } from '../lib/haptics';
 // Giriş iki yerden: Bildirimler listesinin sağ üstündeki dişli ve Aile › Hesap › Bildirim ayarları.
 // Telefonun bildirim izni kapalıysa üstte bant + "Ayarları aç" (anahtarlar yine kaydedilir).
 // "Kampanya ve yenilikler" (tanıtım e-postası izni, ortak akislar.md 34) ayrı kart: metni sunucudan gelir, bayrak kapalıyken görünmez.
-const ANDROID_SETTINGS = 'Ayarlar › Uygulamalar › Moyo › Bildirimler';
+const ANDROID_SETTINGS = 'Ayarlar › Uygulamalar › Leikki › Bildirimler';
 // Rutinler ve tek adımlar ayrı ayrı seçilir (Oguz, 26 Aralık 2026; ortak akislar.md 25, öneri 20261226120000). Varsayılan ilk seçenek.
 const OFF = { mode: 'off' as const, title: 'Kapalı', text: 'Yalnız uygulamadaki Bildirimler listesinde görünür.' };
 const MODES: { key: NotifModeKey; title: string; options: { mode: NotifMode; title: string; text: string }[] }[] = [
@@ -41,7 +41,7 @@ const ROWS: { key: NotifPrefKey; title: string; text: string }[] = [
   // Moyo Ebeveyn 3 (kullanıcı kararı 30 Kasım 2026; ortak akislar.md 7.1): yalnız sunucu bu anahtarı döndürürse görünür
   { key: 'retry_done', title: 'Çocuğun tekrar deneyince', text: '"Tekrar dene" dediğin adımı çocuğun yeniden yapınca haber ver.' },
   { key: 'day_complete', title: 'Günün özeti', text: 'Çocuk bugünün bütün adımlarına yanıt verince (Yaptım ya da Yapamam) tek bildirim.' },
-  { key: 'tips', title: 'Hatırlatmalar ve ipuçları', text: 'Moyo\'yu kurarken ve kullanırken kısa hatırlatmalar.' },
+  { key: 'tips', title: 'Hatırlatmalar ve ipuçları', text: 'Leikki\'yi kurarken ve kullanırken kısa hatırlatmalar.' },
 ];
 
 export default function NotificationSettingsScreen({ navigation }: any) {
@@ -95,7 +95,7 @@ export default function NotificationSettingsScreen({ navigation }: any) {
       setDenied(true);
       Alert.alert('İzin gerekli', Platform.OS === 'android'
         ? `${ANDROID_SETTINGS} bölümünden izin ver, sonra tekrar aç.`
-        : 'Telefonun Ayarlar › Moyo › Bildirimler bölümünden izin ver, sonra tekrar aç.');
+        : 'Telefonun Ayarlar › Leikki › Bildirimler bölümünden izin ver, sonra tekrar aç.');
     } else if (Platform.OS !== 'web' && on && r !== 'ok') {
       setPush(false);
       Alert.alert('Bildirimler bu cihazda açılamadı', 'Biraz sonra tekrar dene.');
@@ -150,7 +150,7 @@ export default function NotificationSettingsScreen({ navigation }: any) {
             <Ionicons name="notifications-off-outline" size={20} color={colors.ink} />
             <View style={{ flex: 1, gap: 8 }}>
               <Text style={styles.h}>Telefon bildirimleri kapalı</Text>
-              <Text style={styles.cap}>Açmak için {Platform.OS === 'android' ? ANDROID_SETTINGS : 'Ayarlar › Moyo › Bildirimler'}.</Text>
+              <Text style={styles.cap}>Açmak için {Platform.OS === 'android' ? ANDROID_SETTINGS : 'Ayarlar › Leikki › Bildirimler'}.</Text>
               <Pressable onPress={() => Linking.openSettings()} style={styles.bannerBtn} accessibilityRole="button">
                 <Text style={styles.bannerBtnText}>Ayarları aç</Text>
               </Pressable>

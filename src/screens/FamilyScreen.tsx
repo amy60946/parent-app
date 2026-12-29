@@ -42,12 +42,13 @@ import { useTabBarScroll } from '../lib/tabBarScroll';
 import { errorText } from '../lib/errors';
 import { tick, tap } from '../lib/haptics';
 import { track } from '../lib/track';
+import { SITE_URL } from '../lib/addresses';
 import { useOnce } from '../lib/once';
 import RowTarget, { rowProps } from '../components/RowTarget';
 
 type Tab = 'general' | 'mail' | 'account';
 // Geri bildirim: destek sayfası (yasal metinlerdeki iletişim yolu; App Store destek adresiyle aynı)
-const SUPPORT_URL = 'https://moyoapp.com.tr/destek';
+const SUPPORT_URL = `${SITE_URL}/destek`;
 
 export default function FamilyScreen({ onLogout }: { onLogout?: () => void }) {
   const { parent, children, messages } = useStore();
@@ -304,12 +305,12 @@ function ChildInfo({ id }: { id: string }) {
         </Pressable>
       </Pressable>
       <Card style={{ gap: 10 }}>
-        <InfoTitle title="Oyundaki yaş grubu" style={styles.h} info="Moyo Oyun'un dili ve zorluğu buna göre ayarlanır. Otomatik seçilirse doğum gününden hesaplanır ve çocuk büyüdükçe kendiliğinden değişir." />
+        <InfoTitle title="Oyundaki yaş grubu" style={styles.h} info="Leikki Oyun'un dili ve zorluğu buna göre ayarlanır. Otomatik seçilirse doğum gününden hesaplanır ve çocuk büyüdükçe kendiliğinden değişir." />
         <AgeBandPicker value={c.ageBand} birthday={c.birthday} onChange={(b) => setChildAgeBand(c.id, b)} />
       </Card>
       <Card style={{ gap: 12 }}>
         {/* Oyunu indirme kartı (ortak akislar.md 32): indir → kodu yaz → bağlandı */}
-        <InfoTitle title="Moyo Oyun" style={styles.h} info={`${c.name} Moyo Oyun'u kendi tabletinde ya da telefonunda oynar. Oyunu indirip açınca giriş ekranındaki kutuya kodu yazar ya da oyunda "QR okut"a dokunur. Kod 15 dakika geçerlidir; yeni kod üretince eskisi geçersiz olur.`} />
+        <InfoTitle title="Leikki Oyun" style={styles.h} info={`${c.name} Leikki Oyun'u kendi tabletinde ya da telefonunda oynar. Oyunu indirip açınca giriş ekranındaki kutuya kodu yazar ya da oyunda "QR okut"a dokunur. Kod 15 dakika geçerlidir; yeni kod üretince eskisi geçersiz olur.`} />
         <GameSetupCard name={c.name} linked={c.linked} code={code} busy={busy} onIssue={issue} />
         {c.linked && (
           <Pressable accessibilityRole="button" onPress={unlink} style={styles.logout} accessibilityLabel="Cihaz bağlantısını kaldır">
@@ -642,7 +643,7 @@ function AddSheet({ visible, onClose }: { visible: boolean; onClose: () => void 
             <Info title="Ebeveyn daveti" text="Her yeni ebeveyn için ayrı bir kod üretilir. Diğer ebeveyn kodu kayıttan sonra açılan “Kodun var mı?” ekranına ya da Aile › Hesap › Kod gir bölümüne yazar. Kod 15 dakika geçerlidir." />
           </View>
           {code ? (
-            <CodeBox code={code} busy={busy} onRenew={invite} shareText={`Moyo'ya katılmak için davet kodun: ${code.code}\nKayıttan sonra açılan "Kodun var mı?" ekranına ya da Aile > Hesap > Kod gir bölümüne yaz. Kod 15 dakika geçerli.`} />
+            <CodeBox code={code} busy={busy} onRenew={invite} shareText={`Leikki'ye katılmak için davet kodun: ${code.code}\nKayıttan sonra açılan "Kodun var mı?" ekranına ya da Aile > Hesap > Kod gir bölümüne yaz. Kod 15 dakika geçerli.`} />
           ) : (
             <Pressable accessibilityRole="button" needsOffscreenAlphaCompositing
               style={[styles.cta, { backgroundColor: colors.cta }, busy && { opacity: 0.6 }]}

@@ -48,8 +48,8 @@ export default function DeviceSetupScreen({ navigation }: any) {
           <View style={styles.icon}><Ionicons name="tablet-portrait-outline" size={40} color={colors.ink} /></View>
           <Text style={styles.title} accessibilityRole="header">{title}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Text style={styles.text}>Son adım: Moyo Oyun'a giriş</Text>
-            <Info title="Hangi cihaz?" text={`${who} Moyo Oyun'u bir tablette ya da telefonda oynar; senin telefonun da olur. Oyunu indirip açınca giriş ekranında 'QR okut'a dokunur ya da 6 haneli kodu yazar. Kod 15 dakika geçerli ve tek kullanımlıktır; istediğin an Aile › çocuk › Giriş kodu bölümünden yenisini alırsın.`} />
+            <Text style={styles.text}>Son adım: Leikki Oyun'a giriş</Text>
+            <Info title="Hangi cihaz?" text={`${who} Leikki Oyun'u bir tablette ya da telefonda oynar; senin telefonun da olur. Oyunu indirip açınca giriş ekranında 'QR okut'a dokunur ya da 6 haneli kodu yazar. Kod 15 dakika geçerli ve tek kullanımlıktır; istediğin an Aile › çocuk › Giriş kodu bölümünden yenisini alırsın.`} />
           </View>
         </View>
         <Text style={styles.section}>Hangi çocukla başlayalım?</Text>
@@ -99,7 +99,7 @@ function DeviceSheet({ child, onClose }: { child: Child; onClose: () => void }) 
       <View style={styles.backdrop}>
         <View style={styles.sheet}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <Text style={[styles.h, { flex: 1, fontSize: 17 }]}>{child.name} için Moyo Oyun</Text>
+            <Text style={[styles.h, { flex: 1, fontSize: 17 }]}>{child.name} için Leikki Oyun</Text>
             <Pressable accessibilityRole="button" onPress={onClose} hitSlop={10} accessibilityLabel="Kapat"><Ionicons name="close" size={22} color={colors.ink} /></Pressable>
           </View>
           <ScrollView keyboardShouldPersistTaps="handled" style={{ flexShrink: 1 }} contentContainerStyle={{ paddingBottom: 4 }}>
