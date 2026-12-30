@@ -1,6 +1,6 @@
 import { Alert } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { PendingInviteRecord, inviteIsSure, parseRecord } from './inviteOwner';
+import { bindRecord, PendingInviteRecord, inviteIsSure, parseRecord } from './inviteOwner';
 
 // Uzman davet bağlantısı (ortak/sozlesme/akislar.md 10 adım 4–5b): parentapp://davet/<anahtar> ya da https://<alan adı>/d/<anahtar>.
 // Anahtar 32 karakterlik bağlantı anahtarı ya da 6 haneli kod. Kayıt/giriş tamamlanana kadar cihazda saklanır.
@@ -47,7 +47,7 @@ export const inviteFlowKey = async () => (flow ? getPendingClinicInvite() : null
 export async function bindInvite(to: { email?: string; social?: boolean }) {
   const r = await read();
   if (!r || isInviteToken(r.key)) return;
-  if (flow) await write({ key: r.key, email: to.email?.trim().toLowerCase(), socialAt: to.social ? Date.now() : undefined });
+  if (flow) await write(bindRecord(r, to, Date.now()));
   else if (r.socialAt) await write({ ...r, socialAt: undefined }); // yeni giriş, eski girişin bağını taşımaz
 }
 // Google / Apple girişi iptal edildi ya da olmadı

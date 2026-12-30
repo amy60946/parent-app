@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SOCIAL_MS, inviteIsSure, parseRecord } from '../src/lib/inviteOwner.ts';
+import { bindRecord, SOCIAL_MS, inviteIsSure, parseRecord } from '../src/lib/inviteOwner.ts';
 
 const ben = { id: 'u1', email: 'Ben@Ornek.test' }, baska = { id: 'u2', email: 'baska@ornek.test' };
 test('eski kayıt yalnız koddur, sahibi bilinmez', () => {
@@ -30,4 +30,13 @@ test('Google dönüşü kısa süre geçerli', () => {
 test('kullanan hesap yazıldıysa başkası kendiliğinden kullanamaz', () => {
   assert.equal(inviteIsSure({ key: 'ANNEM2', uid: 'u1' }, ben, false, false, 0), true);
   assert.equal(inviteIsSure({ key: 'ANNEM2', uid: 'u1' }, baska, true, true, 0), false);
+});
+
+test('Google denenip iptal edilince e-posta bağı durur', () => {
+  const kayit = bindRecord({ key: 'EVLAT2' }, { email: ' Ben@Ornek.test ' }, 1000);
+  assert.equal(kayit.email, 'ben@ornek.test');
+  const google = bindRecord(kayit, { social: true }, 2000);
+  assert.equal(google.email, 'ben@ornek.test'); assert.equal(google.socialAt, 2000);
+  assert.equal(inviteIsSure(google, { id: 'x', email: 'baska@ornek.test' }, true, false, 2001), false);
+  assert.equal(bindRecord({ key: 'EVLAT2', uid: 'u1' }, { social: true }, 1).uid, 'u1');
 });

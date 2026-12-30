@@ -136,9 +136,11 @@ export default function SetupScreen({ navigation, route }: any) {
     }
   };
 
+  // Yalnız bu ekrana taşınan kod silinir; bu arada açılan yeni uzman bağlantısı kurulumdan sonra işlenir
+  const dropCode = () => { if (failed) clearPendingClinicInvite(failed.code); setFailed(undefined); };
+
   const onCode = (r: CodeResult) => {
-    setFailed(undefined);
-    clearPendingClinicInvite();
+    dropCode();
     if (r.kind === 'invite') return navigation.navigate('Invite', { invite: r.invite, fromSetup: true });
     if (r.kind === 'family') { setJoined(true); setPhase('nickname'); return; }
     Alert.alert('Bu daveti zaten kabul ettin', 'Paylaşım Uzmanım sekmesinde.');
@@ -176,7 +178,7 @@ export default function SetupScreen({ navigation, route }: any) {
     );
   }
   if (phase === 'join') {
-    const leave = () => { setFailed(undefined); clearPendingClinicInvite(); setPhase(joinBack); };
+    const leave = () => { dropCode(); setPhase(joinBack); };
     return (
       <Shell onBack={sending ? undefined : leave}>
         <View style={{ flex: 1, justifyContent: 'center', gap: 10 }}>

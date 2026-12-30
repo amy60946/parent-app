@@ -6,7 +6,7 @@ Deneme, uygulamanın gerçek kodunun tarayıcıdaki derlemesiyle ve deneme verit
 
 | Ne | Sonuç |
 |---|---|
-| Baştan sona akışlar (aşağıdaki liste) | 243 / 243 geçti |
+| Baştan sona akışlar (aşağıdaki liste) | 246 / 246 geçti |
 | Her ekrandaki her düğme, internet varken | 418 düğme (oturum kapalıyken 21 daha). Bozuk düğme yok. Rutinler takviminde 12–17 Ekim günlerine araç basamadı (şerit kaydıkça yeniden çiziliyor); elle kaydırınca eski günlere ulaşıldığı ayrıca görüldü |
 | Aynı düğmeler, internet yokken | Sessizce başarısız olan kayıt işlemi yok |
 | Davet, giriş, geçiş, hesap, aile, uzman ve kurulum akışları iPhone simülatöründe | 109 / 109 geçti (e-posta, Google ve Apple düğmesiyle) |
@@ -307,6 +307,8 @@ Deneme, uygulamanın gerçek kodunun tarayıcıdaki derlemesiyle ve deneme verit
 - öteki cihazda aile değiştiyse eski aileye bakılıp geçilmez
 - çocuklar geç okunursa oyunun koşulları yine sorulur (kendi koşul ekranı açıkken de)
 - katılma sürerken gelen uzman bağlantısı silinmez
+- kayıttan dönülüp Google ile başka hesap seçilirse sorulur
+- kurulumda katılırken / vazgeçilirken gelen uzman bağlantısı silinmez
 
 ### uzman
 

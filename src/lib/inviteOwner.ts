@@ -24,3 +24,8 @@ export function inviteIsSure(r: PendingInviteRecord, user: { id: string; email?:
   if (flow) return true;
   return social && r.socialAt != null && now >= r.socialAt && now - r.socialAt < SOCIAL_MS;
 }
+
+// Kayıt ya da Google girişi başladı. Önceden yazılmış sahip (e-posta, hesap) Google denenince silinmez: iptal edilip başka hesapla
+// girilirse kod sorulmadan kullanılmasın
+export const bindRecord = (r: PendingInviteRecord, to: { email?: string; social?: boolean }, now: number): PendingInviteRecord =>
+  ({ ...r, email: to.email?.trim().toLowerCase() ?? r.email, socialAt: to.social ? now : undefined });

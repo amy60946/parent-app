@@ -96,4 +96,16 @@ module.exports = ({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, metin,
     await kes(p, ['join_family@3000']); await bas(p, 'Giriş yap', { ms: 1800 }); await koy(p, yeni); await kes(p, null); await bekle(p, 4000);
     esit(await aile(p, 'u5'), 'demo-family', 'katıldı'); esit(await depo(p), yeni, 'yeni bağlantı durmalı');
   }, s(TEK));
+  akis('sahip: kayıttan dönülüp Google ile başka hesap seçilirse sorulur', async (p) => {
+    await kodYaz(p); await bas(p, 'Hesabım var, bu kodla giriş yap', { ms: 900 }); await koy(p, JSON.stringify({ key: 'EVLAT2', email: 'ilk@ornek.test' }));
+    await p.evaluate(() => localStorage.setItem('demo-google', 'cocuksuz@ornek.test')); await bas(p, 'Google ile devam et', { ms: 2500 });
+    await gorunur(p, /Davet kodu kullanılsın mı\?[\s\S]*cocuksuz@ornek\.test/, 'sorulur'); esit(await aile(p, 'u5'), 'aile-5', 'sorulmadan geçmemeli');
+  }, s(TEK));
+  for (const [ad, katil] of [['katılırken', true], ['vazgeçilirken', false]]) akis(`sahip: kurulumda ${ad} gelen uzman bağlantısı silinmez`, async (p) => {
+    const yeni = 'b'.repeat(32);
+    await cik(p); await bas(p, 'Hesabım var, giriş yap', { ms: 900 }); await gir(p, 'bos@ornek.test'); await bas(p, 'Davet kodum var', { ms: 900 });
+    if (katil) { await yaz(p, 'Kod', 'EVLAT2'); await kes(p, ['join_family@3000']); await bas(p, 'Devam', { ms: 500 }); await koy(p, yeni); await kes(p, null); await bekle(p, 4000); await gorunur(p, /Aileye katıldın/, 'katıldı'); }
+    else { await koy(p, yeni); await bas(p, /^Kodsuz devam/, { ms: 900 }); }
+    esit(await depo(p), yeni, 'yeni bağlantı durmalı');
+  }, s(`d.families.push({ id: 'aile-6', name: null });` + kisi('u6', 'bos@ornek.test', 'aile-6', 'Ben', false)));
 };
