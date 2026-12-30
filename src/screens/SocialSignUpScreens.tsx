@@ -3,7 +3,7 @@ import { Alert } from 'react-native';
 import { useAuth } from '../lib/auth';
 import { NAMELESS, isHiddenEmail, signedUpWithApple, suggestedName } from '../lib/socialAccount';
 import { errorText } from '../lib/errors';
-import { getPendingClinicInvite } from '../lib/clinicInvite';
+import { takeInvite } from '../lib/clinicInvite';
 import { acceptSignupConsent, markSignupConsent } from '../lib/legal';
 import TermsCheck from '../components/TermsCheck';
 import { Cta, Input, Layout, LinkText } from './AuthScreens';
@@ -27,7 +27,7 @@ export function FinishSignUpScreen({ navigation, onDone }: any) {
     if (!apple && !name.trim()) return Alert.alert('Adını yaz.');
     setBusy(true);
     try {
-      await completeSignUp(name.trim() || NAMELESS, (await getPendingClinicInvite()) ?? undefined);
+      await completeSignUp(name.trim() || NAMELESS, (await takeInvite(session?.user, false)) ?? undefined);
       await markSignupConsent(email); // sunucuya yazılamazsa açılışta yeniden denenir (App.tsx)
       await acceptSignupConsent();
       onDone?.();

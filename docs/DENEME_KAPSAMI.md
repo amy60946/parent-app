@@ -6,7 +6,7 @@ Deneme, uygulamanın gerçek kodunun tarayıcıdaki derlemesiyle ve deneme verit
 
 | Ne | Sonuç |
 |---|---|
-| Baştan sona akışlar (aşağıdaki liste) | 227 / 227 geçti |
+| Baştan sona akışlar (aşağıdaki liste) | 238 / 238 geçti |
 | Her ekrandaki her düğme, internet varken | 418 düğme (oturum kapalıyken 21 daha). Bozuk düğme yok. Rutinler takviminde 12–17 Ekim günlerine araç basamadı (şerit kaydıkça yeniden çiziliyor); elle kaydırınca eski günlere ulaşıldığı ayrıca görüldü |
 | Aynı düğmeler, internet yokken | Sessizce başarısız olan kayıt işlemi yok |
 | Davet, giriş, geçiş, hesap, aile, uzman ve kurulum akışları iPhone simülatöründe | 93 / 93 geçti (e-posta, Google ve Apple düğmesiyle) |
@@ -20,7 +20,8 @@ Deneme, uygulamanın gerçek kodunun tarayıcıdaki derlemesiyle ve deneme verit
 4. Başka bir ailesi olan kişi sorulmadan o aileden çıkıyordu; artık önce sorulur.
 5. Zaten ailede olan kişi aynı ailenin kodunu yazınca "ailenden çıkacaksın" deniyordu.
 6. Hesap silme ekranında öteki ebeveynin adına gelen ek yanlıştı ("Anne da var").
-7. "Ben aileye katıldı" bildirimi: sunucu düzeltmesi hazır, canlıya henüz alınmadı.
+7. Bağımsız kod incelemesinin (30 Aralık) bulduğu nadir durumlar: bırakılmış kodun başka hesapta kullanılması, çocuklar okunamadığında aile değişiminin sorulmaması, aile değişince eski verinin ekranda kalabilmesi, katıldıktan hemen sonra kapanan uygulamada "kod kullanıldı" uyarısı, yarım kurulumda kodun geç kullanılması, oyun koşullarının geç sorulması, kod gönderilirken ekrandan çıkılabilmesi.
+8. "Ben aileye katıldı" bildirimi: sunucu düzeltmesi hazır, canlıya henüz alınmadı.
 
 ## Denenemeyenler
 
@@ -290,6 +291,18 @@ Deneme, uygulamanın gerçek kodunun tarayıcıdaki derlemesiyle ve deneme verit
 ### tanışma
 
 - sorular baştan sona
+
+### sahip
+
+- bırakılan kod başka girişte sorulur (Kullanma / Kodu kullan)
+- bırakılan kod Başla deyince kod ekranında görünür
+- geri dönülünce kod sonraki girişe geçmez
+- çocuklar okunamazsa aile sorulmadan değişmez
+- aile değişince okuma hatasında eski ailenin verisi kalmaz
+- katıldıktan hemen sonra kapanırsa kod "kullanıldı" demez
+- çocuğu olan yarım kurulumda kod önce sorulur / vazgeçerse kaldığı yer
+- katılınca oyunun koşulları hemen sorulur
+- kod gönderilirken ekrandan çıkılmaz
 
 ### uzman
 

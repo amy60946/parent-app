@@ -54,7 +54,7 @@ class Sayfa {
   getByLabel(t) { return new Yer('alan', (x) => icerir(x.ad, t)); } getByPlaceholder(t) { return new Yer('alan', (x) => icerir(x.yer, t)); }
   locator(s) { return new Yer('alan', /password/.test(s) ? (x) => x.gizli : s === 'textarea' ? (x) => x.cok : () => true); }
   // Sayfada çalıştırılan küçük işlevler: depo, ekrandaki yazı ve seçili düğmeler
-  async evaluate(f, a) { const d = await de('depo'), t = await metin(), l = await dugmeler(); const yeni = [], w = {};
+  async evaluate(f, a) { const d = await de('tumDepo'), t = await metin(), l = await dugmeler(); const yeni = [], w = {};
     const localStorage = { getItem: (k) => d[k] ?? null, setItem: (k, v) => yeni.push([k, String(v)]) }; const document = { body: { innerText: t }, querySelectorAll: (s) => { if (s !== '[role=radio][aria-checked=true]') throw new Error('cihazda yok: ' + s); return l.filter((x) => x.rol === 'radio' && x.secili).map((x) => ({ offsetParent: {}, getAttribute: () => x.ad })); } };
     const r = new Function('localStorage', 'document', 'window', 'a', `return (${f})(a)`)(localStorage, document, w, a); for (const y of yeni) await de('koy', y); if ('__kes' in w) await de('kes', w.__kes); return r; }
   async reload() { await baslat(await de('tumDepo')); }

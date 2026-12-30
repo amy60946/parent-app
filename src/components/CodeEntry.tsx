@@ -2,6 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { Alert, View, Text, TextInput, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
 import { colors, radius } from '../theme';
 import { useStore } from '../store';
+import { useAuth } from '../lib/auth';
 import { AppError, hintOf, errorText } from '../lib/errors';
 import { PendingInvite, inviteErrorTitle, openInvite } from '../lib/clinic';
 import { supabase } from '../lib/supabase';
@@ -23,17 +24,18 @@ const askSwitch = () => new Promise<boolean>((res) => Alert.alert('Şimdiki aile
   'Bu kodla başka bir aileye geçersin. Şimdiki ailendeki çocukları artık görmezsin; kayıtları öteki ebeveynde kalır.',
   [{ text: 'Vazgeç', style: 'cancel', onPress: () => res(false) }, { text: 'Aileye geç', onPress: () => res(true) }]));
 
-// Kendi ailesinin kodu mu (sunucu zaten yalnız kişinin kendi ailesine ait kodları okutur)
-const isOwnCode = async (code: string, familyId: string | null) => {
+// Kendi ailesinin kodu mu (sunucu zaten yalnız kişinin kendi ailesine ait kodları okutur). 'used': bu kişi zaten bu kodla katıldı
+const ownCode = async (code: string, familyId: string | null, me: string | undefined): Promise<false | 'own' | 'used'> => {
   if (!familyId) return false;
-  const { data } = await supabase.from('invite_codes').select('code').eq('code', code.trim().toUpperCase()).eq('family_id', familyId).eq('kind', 'parent').limit(1);
-  return !!data?.length;
+  const { data, error } = await supabase.from('invite_codes').select('code, used_by').eq('code', code.trim().toUpperCase()).eq('family_id', familyId).eq('kind', 'parent').limit(1);
+  if (error) throw new Error('network');
+  return !!data?.length && (me && data[0].used_by === me ? 'used' : 'own');
 };
 
 // null: kişi vazgeçti
 export function useRedeemCode() {
-  const { joinFamily, isOnlyParent, children, familyId } = useStore();
-  const hasChild = children.length > 0;
+  const { joinFamily, isOnlyParent, familyChildCount, familyId } = useStore();
+  const me = useAuth().session?.user.id;
   return useCallback(async (code: string): Promise<CodeResult | null> => {
     // 1) Uzman daveti
     try {
@@ -46,7 +48,11 @@ export function useRedeemCode() {
     }
     // 2) Eşin aile kodu. Kendi ailesinde kayıt olan tek ebeveyni sunucu almaz, veri silinmez; ne yapacağını sunucunun metni söyler.
     //    Zaten bu ailedeyse "ailenden çıkacaksın" denmez; sunucu "Zaten bu ailedesin" der.
-    if (hasChild && !(await isOwnCode(code, familyId)) && !(await isOnlyParent()) && !(await askSwitch())) return null;
+    //    Çocuk olup olmadığı sunucudan okunur: okunamazsa hata verir, sorulmadan aile değişmez.
+    const own = await ownCode(code, familyId, me);
+    // Katıldıktan hemen sonra uygulama kapandıysa kod yeniden gelir: iş bitmiş, "kullanıldı" uyarısı çıkmaz
+    if (own === 'used') return { kind: 'family' };
+    if (!own && (await familyChildCount()) > 0 && !(await isOnlyParent()) && !(await askSwitch())) return null;
     try {
       await joinFamily(code);
     } catch (e) {
@@ -54,15 +60,16 @@ export function useRedeemCode() {
       throw e;
     }
     return { kind: 'family' };
-  }, [joinFamily, isOnlyParent, hasChild, familyId]);
+  }, [joinFamily, isOnlyParent, familyChildCount, familyId, me]);
 }
 
 export const codeErrorText = (e: unknown) => (hintOf(e) === 'accepted' ? `${inviteErrorTitle('accepted')}.` : errorText(e));
 
 // Kod kutusu + Devam. Hata kutunun altında yazılır (ekran değişmez, ebeveyn aynı yerde düzeltir).
 // initial: kayıttan önce yazılan kod kullanılamadıysa kod ve nedeni hazır gelir.
-export default function CodeEntry({ onResult, autoFocus, initial }: {
-  onResult: (r: CodeResult) => void; autoFocus?: boolean; initial?: { code: string; error: string };
+// onBusy: istek sürerken ekrandaki öteki çıkışlar (geri, kodsuz devam, kapat) kapalı kalsın; yoksa kişi çıktıktan sonra ailesi değişir
+export default function CodeEntry({ onResult, autoFocus, initial, onBusy }: {
+  onResult: (r: CodeResult) => void; autoFocus?: boolean; initial?: { code: string; error?: string }; onBusy?: (busy: boolean) => void;
 }) {
   const redeem = useRedeemCode();
   const [code, setCode, codeNow] = useLive(initial?.code ?? '');
@@ -73,6 +80,7 @@ export default function CodeEntry({ onResult, autoFocus, initial }: {
     if (busyNow()) return;
     if (code.length !== 6) return setError('Kod 6 karakter olmalı.');
     setBusy(true);
+    onBusy?.(true);
     setError(undefined);
     try {
       const r = await redeem(code);
@@ -84,6 +92,7 @@ export default function CodeEntry({ onResult, autoFocus, initial }: {
       setError(codeErrorText(e));
     } finally {
       setBusy(false);
+      onBusy?.(false);
     }
   };
   return (

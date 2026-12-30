@@ -18,7 +18,7 @@ import ParentAvatarPicker from '../components/ParentAvatarPicker';
 import { Step, childSteps, familySteps, relateSteps } from '../data/intake';
 import { myAnswers, saveAnswer } from '../lib/intake';
 import { PendingInvite, openInvite, pendingInvites } from '../lib/clinic';
-import { clearPendingClinicInvite, getPendingClinicInvite, isInviteToken } from '../lib/clinicInvite';
+import { clearPendingClinicInvite, isInviteToken, takeInvite } from '../lib/clinicInvite';
 import { hintOf, errorText, NETWORK } from '../lib/errors';
 import { useSetup } from '../setupContext';
 import { useKeyboardHeight } from '../lib/useKeyboardHeight';
@@ -44,23 +44,27 @@ export default function SetupScreen({ navigation, route }: any) {
   const { children, joinedFamily } = useStore();
   const redeem = useRedeemCode();
   const { finish } = useSetup();
-  const [phase, setPhase] = useState<Phase>(joinedFamily ? 'nickname' : children.length ? 'children' : 'start');
+  const { session } = useAuth();
+  // Bekleyen kod yoksa kaldığı yer: katıldıysa takma ad, çocuk eklediyse çocukları, yoksa baştan
+  const base: Phase = joinedFamily ? 'nickname' : children.length ? 'children' : 'family';
+  const [phase, setPhase] = useState<Phase>(route.params?.linked ? 'askIntake' : 'start'); // davet ekranından dönüş ekranı yeniden kurar
   const [childId, setChildId] = useState<string | undefined>();
   const [joined, setJoined] = useState(!!joinedFamily); // katıldıktan sonra uygulama kapandıysa da aynı yerden sürer
-  const [failed, setFailed] = useState<{ code: string; error: string } | undefined>(); // önceden yazılan kod kullanılamadı
+  const [failed, setFailed] = useState<{ code: string; error?: string } | undefined>(); // önceden yazılan kod kullanılamadı
   const [joinBack, setJoinBack] = useState<Phase>('next');
   const [invited, setInvited] = useState(false); // uzman daveti bağlandı: sorular bağlantıdan sonra
   const [queue, setQueue] = useState<string[]>([]); // davetli akışta sırası gelecek çocuklar
   const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState(false); // kod gönderildi: yanıt gelene dek ekrandan çıkılmaz
 
   // Başlangıç: bekleyen uzman daveti varsa "Uzman bağla" (kod hazır); kapatılırsa aile sorularıyla sürer
   useEffect(() => {
     if (phase !== 'start') return;
     (async () => {
       let invite: PendingInvite | undefined;
-      let to: Phase = 'family';
+      let to: Phase = base;
       try {
-        const key = await getPendingClinicInvite();
+        const key = await takeInvite(session?.user);
         if (key && !isInviteToken(key)) {
           // Elle yazılan kod uzmanın da eşin de olabilir: tür Kod gir'dekiyle aynı yoldan anlaşılır
           try {
@@ -71,7 +75,7 @@ export default function SetupScreen({ navigation, route }: any) {
           } catch (e) {
             if (!NETWORK.test((e as Error)?.message ?? '')) await clearPendingClinicInvite();
             setFailed({ code: key, error: codeErrorText(e) });
-            setJoinBack('family');
+            setJoinBack(base);
             to = 'join';
             return;
           }
@@ -84,7 +88,7 @@ export default function SetupScreen({ navigation, route }: any) {
           }
           await clearPendingClinicInvite();
         }
-        if (!invite) invite = (await pendingInvites().catch(() => []))[0];
+        if (!invite && base === 'family') invite = (await pendingInvites().catch(() => []))[0];
       } finally {
         setPhase(to);
         if (invite) navigation.navigate('Invite', { invite, fromSetup: true });
@@ -112,7 +116,8 @@ export default function SetupScreen({ navigation, route }: any) {
   const addChild = async () => {
     setBusy(true);
     try {
-      const key = await getPendingClinicInvite();
+      const key = await takeInvite(session?.user);
+      if (key && !isInviteToken(key)) { setFailed({ code: key }); setJoinBack('next'); setPhase('join'); return; } // kurulum sürerken bağlantıyla gelen kod
       if (key) {
         try {
           const r = await openInvite(key);
@@ -153,7 +158,7 @@ export default function SetupScreen({ navigation, route }: any) {
   }
   if (phase === 'family') {
     return <Questionnaire key="family" steps={familySteps} childId={null}
-      onDone={() => (invited ? nextChild(children.map((c) => c.id)) : setPhase('next'))}
+      onDone={() => (invited ? nextChild(children.map((c) => c.id)) : setPhase(children.length ? 'children' : 'next'))}
       onBackFirst={invited ? () => setPhase('askIntake') : undefined}
       introAlt={invited || children.length ? undefined : { label: 'Davet kodum var', onPress: () => { setJoinBack('family'); setPhase('join'); } }} />;
   }
@@ -173,15 +178,15 @@ export default function SetupScreen({ navigation, route }: any) {
   if (phase === 'join') {
     const leave = () => { setFailed(undefined); clearPendingClinicInvite(); setPhase(joinBack); };
     return (
-      <Shell onBack={leave}>
+      <Shell onBack={sending ? undefined : leave}>
         <View style={{ flex: 1, justifyContent: 'center', gap: 10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, justifyContent: 'center' }}>
-            <Text style={styles.title} accessibilityRole="header">{failed ? 'Davet kodun kullanılamadı' : 'Kodu yaz'}</Text>
+            <Text style={styles.title} accessibilityRole="header">{failed?.error ? 'Davet kodun kullanılamadı' : 'Kodu yaz'}</Text>
             <Info title="Hangi kod?" text={'Eşin Leikki\'de Aile › + › Ebeveyn bölümünden 6 haneli bir kod üretir; bu kodla aynı aileye katılırsın, çocuklar ve rutinler ortak olur. Uzmanından kod aldıysan onu da buraya yazabilirsin.'} />
           </View>
           <Text style={[styles.text, { textAlign: 'center' }]}>{CODE_SOURCE}</Text>
-          <CodeEntry onResult={onCode} autoFocus={!failed} initial={failed} />
-          <Cta label="Kodsuz devam et" onPress={leave} ghost />
+          <CodeEntry onResult={onCode} autoFocus={!failed} initial={failed} onBusy={setSending} />
+          <Cta label="Kodsuz devam et" onPress={leave} ghost disabled={sending} />
         </View>
       </Shell>
     );

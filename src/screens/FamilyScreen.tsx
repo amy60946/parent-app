@@ -487,6 +487,7 @@ function Account({ onLogout }: { onLogout?: () => void }) {
 
 function CodeSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const navigation = useNavigation<any>();
+  const [busy, setBusy] = useState(false);
   const done = (r: CodeResult) => {
     onClose();
     if (r.kind === 'invite') afterModal(() => navigation.navigate('Invite', { invite: r.invite }));
@@ -494,13 +495,13 @@ function CodeSheet({ visible, onClose }: { visible: boolean; onClose: () => void
     else Alert.alert('Bu daveti zaten kabul ettin', `${r.invite.clinician || r.invite.clinic} ile paylaşım Uzmanım sekmesinde.`);
   };
   return (
-    <Sheet visible={visible} title="Kod gir" onClose={onClose}>
+    <Sheet visible={visible} title="Kod gir" onClose={() => { if (!busy) onClose(); }}>
       <View style={{ gap: 14 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <Text style={{ flex: 1, fontSize: 13, color: colors.muted }}>{CODE_SOURCE}</Text>
           <Info title="Hangi kod?" text={'Uygulama kodun kimden geldiğini kendisi anlar.\n\n• Uzman kodu (6 karakter): uzmanın davet ekranı açılır; onaylarsan çocuğunun rutinleri onunla paylaşılır.\n• Eşinin kodu (6 karakter): aynı aileye katılırsın. Eşin kodu Aile › + › Ebeveyn bölümünden üretir; kod 15 dakika geçerlidir.'} />
         </View>
-        <CodeEntry onResult={done} />
+        <CodeEntry onResult={done} onBusy={setBusy} />
       </View>
     </Sheet>
   );
