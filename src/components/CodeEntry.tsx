@@ -4,6 +4,7 @@ import { colors, radius } from '../theme';
 import { useStore } from '../store';
 import { AppError, hintOf, errorText } from '../lib/errors';
 import { PendingInvite, inviteErrorTitle, openInvite } from '../lib/clinic';
+import { supabase } from '../lib/supabase';
 import { track } from '../lib/track';
 import { tap } from '../lib/haptics';
 import { useLive } from '../lib/useLive';
@@ -22,9 +23,16 @@ const askSwitch = () => new Promise<boolean>((res) => Alert.alert('Şimdiki aile
   'Bu kodla başka bir aileye geçersin. Şimdiki ailendeki çocukları artık görmezsin; kayıtları öteki ebeveynde kalır.',
   [{ text: 'Vazgeç', style: 'cancel', onPress: () => res(false) }, { text: 'Aileye geç', onPress: () => res(true) }]));
 
+// Kendi ailesinin kodu mu (sunucu zaten yalnız kişinin kendi ailesine ait kodları okutur)
+const isOwnCode = async (code: string, familyId: string | null) => {
+  if (!familyId) return false;
+  const { data } = await supabase.from('invite_codes').select('code').eq('code', code.trim().toUpperCase()).eq('family_id', familyId).eq('kind', 'parent').limit(1);
+  return !!data?.length;
+};
+
 // null: kişi vazgeçti
 export function useRedeemCode() {
-  const { joinFamily, isOnlyParent, children } = useStore();
+  const { joinFamily, isOnlyParent, children, familyId } = useStore();
   const hasChild = children.length > 0;
   return useCallback(async (code: string): Promise<CodeResult | null> => {
     // 1) Uzman daveti
@@ -37,7 +45,8 @@ export function useRedeemCode() {
       if (hintOf(e) !== 'not_found') throw e;
     }
     // 2) Eşin aile kodu. Kendi ailesinde kayıt olan tek ebeveyni sunucu almaz, veri silinmez; ne yapacağını sunucunun metni söyler.
-    if (hasChild && !(await isOnlyParent()) && !(await askSwitch())) return null;
+    //    Zaten bu ailedeyse "ailenden çıkacaksın" denmez; sunucu "Zaten bu ailedesin" der.
+    if (hasChild && !(await isOwnCode(code, familyId)) && !(await isOnlyParent()) && !(await askSwitch())) return null;
     try {
       await joinFamily(code);
     } catch (e) {
@@ -45,7 +54,7 @@ export function useRedeemCode() {
       throw e;
     }
     return { kind: 'family' };
-  }, [joinFamily, isOnlyParent, hasChild]);
+  }, [joinFamily, isOnlyParent, hasChild, familyId]);
 }
 
 export const codeErrorText = (e: unknown) => (hintOf(e) === 'accepted' ? `${inviteErrorTitle('accepted')}.` : errorText(e));
