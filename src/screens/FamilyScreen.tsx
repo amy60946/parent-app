@@ -649,10 +649,10 @@ function AddSheet({ visible, onClose }: { visible: boolean; onClose: () => void 
         <>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <Text style={{ flex: 1, fontSize: 13, color: colors.muted }}>Diğer ebeveyn bu kodla aileye katılır.</Text>
-            <Info title="Ebeveyn daveti" text="Her yeni ebeveyn için ayrı bir kod üretilir. Diğer ebeveyn kodu kayıttan sonra açılan “Kodun var mı?” ekranına ya da Aile › Hesap › Kod gir bölümüne yazar. Kod 15 dakika geçerlidir." />
+            <Info title="Ebeveyn daveti" text="Her yeni ebeveyn için ayrı bir kod üretilir. Diğer ebeveyn Leikki'yi açıp Başla'ya dokunur, “Davet kodun var mı?” sorusuna Evet der ve kodu yazar. Hesabı varsa Aile › Hesap › Kod gir bölümüne yazar. Çocuklar ve rutinler ona hazır gelir. Kod 15 dakika geçerlidir." />
           </View>
           {code ? (
-            <CodeBox code={code} busy={busy} onRenew={invite} shareText={`Leikki'ye katılmak için davet kodun: ${code.code}\nKayıttan sonra açılan "Kodun var mı?" ekranına ya da Aile > Hesap > Kod gir bölümüne yaz. Kod 15 dakika geçerli.`} />
+            <CodeBox code={code} busy={busy} onRenew={invite} shareText={`Leikki'ye katılmak için davet kodun: ${code.code}\nLeikki'yi aç, Başla'ya dokun, "Davet kodun var mı?" sorusuna Evet de ve kodu yaz. Hesabın varsa Aile > Hesap > Kod gir bölümüne yaz. Kod 15 dakika geçerli.`} />
           ) : (
             <Pressable accessibilityRole="button" needsOffscreenAlphaCompositing
               style={[styles.cta, { backgroundColor: colors.cta }, busy && { opacity: 0.6 }]}

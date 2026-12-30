@@ -14,6 +14,7 @@ import * as Linking from 'expo-linking';
 import { useAuth, authErrorText, mobileBrowser, PASSWORD_CHANGED, PASSWORD_CHANGED_ONLY, CURRENT_PASSWORD_WRONG } from '../lib/auth';
 import { APP_AUTH_URL, appLinkFor, linkCopy } from '../lib/authLink';
 import { track } from '../lib/track';
+import { CODE_SOURCE } from '../components/CodeEntry';
 import { clearPendingClinicInvite, getPendingClinicInvite, isInviteToken, setPendingClinicInvite } from '../lib/clinicInvite';
 import { InviteInfo, inviteInfo } from '../lib/clinic';
 import { clearSignupConsent, markSignupConsent } from '../lib/legal';
@@ -237,7 +238,7 @@ const withoutCode = async (navigation: any) => {
 };
 export function ExpertAskScreen({ navigation }: any) {
   return (
-    <Layout title="Davet kodun var mı?" subtitle="Uzmanından aldığın kod." onBack={() => navigation.goBack()}>
+    <Layout title="Davet kodun var mı?" subtitle={`${CODE_SOURCE}.`} onBack={() => navigation.goBack()}>
       <Cta label="Hayır" onPress={() => withoutCode(navigation)} />
       <Pressable onPress={() => navigation.navigate('ExpertCode')} style={styles.ghost} accessibilityRole="button">
         <Text style={styles.ghostText}>Evet</Text>
@@ -249,18 +250,19 @@ export function ExpertAskScreen({ navigation }: any) {
 
 export function ExpertCodeScreen({ navigation }: any) {
   const [code, setCode, codeNow] = useLive('');
-  const next = async () => {
+  const next = async (to: 'SignUp' | 'Login') => {
     const code = codeNow();
-    if (code.length !== 6) return Alert.alert('Kod 6 karakter olmalı', 'Uzmanından aldığın kodu kontrol et.');
-    // Kayıtta sunucu daveti aileye bağlar (meta clinic_invite); kurulumda "Çocuğunu ekle" uzmanın önerisiyle açılır
+    if (code.length !== 6) return Alert.alert('Kod 6 karakter olmalı', `${CODE_SOURCE}: harfleri kontrol et.`);
+    // Kod cihazda bekler, oturum açılınca kendiliğinden kullanılır: uzman kodunda davet ekranı, eşin kodunda aileye katılma
     await setPendingClinicInvite(code);
-    navigation.navigate('SignUp');
+    navigation.navigate(to);
   };
   return (
-    <Layout title="Davet kodunu yaz" subtitle="Uzman kodunda bilgiler kayıttan sonra hazır gelir." onBack={() => navigation.goBack()}>
+    <Layout title="Davet kodunu yaz" subtitle={`${CODE_SOURCE}. Hesabın açılınca kendiliğinden kullanılır.`} onBack={() => navigation.goBack()}>
       <TextInput value={code} onChangeText={(v) => setCode(v.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 6))} placeholder="KOD" placeholderTextColor={colors.faint}
-        autoCapitalize="characters" autoCorrect={false} autoFocus onSubmitEditing={next} accessibilityLabel="Davet kodu" style={styles.bigCode} />
-      <Cta label="Devam" onPress={next} />
+        autoCapitalize="characters" autoCorrect={false} autoFocus onSubmitEditing={() => next('SignUp')} accessibilityLabel="Davet kodu" style={styles.bigCode} />
+      <Cta label="Devam" onPress={() => next('SignUp')} />
+      <LinkText onPress={() => next('Login')}>Hesabım var, bu kodla giriş yap</LinkText>
       <LinkText onPress={() => withoutCode(navigation)}>Kodsuz devam et</LinkText>
     </Layout>
   );
@@ -329,6 +331,12 @@ export function SignUpScreen({ navigation, route }: any) {
 
   return (
     <Layout title="Kayıt ol" subtitle="Çocuklarına sorumluluk ver, gelişimlerini birlikte takip edin." onBack={() => navigation.goBack()}>
+      {!!clinicKey && !isInviteToken(clinicKey) && (
+        <View style={styles.inviteBand} accessibilityRole="summary">
+          <Ionicons name="key-outline" size={20} color={colors.ink} />
+          <Text style={{ flex: 1, fontSize: 14, color: colors.text }}>Davet kodun {clinicKey}. Hesabın açılınca kullanılacak.</Text>
+        </View>
+      )}
       {clinic?.status === 'open' && (
         <View style={styles.inviteBand} accessibilityRole="summary">
           <Ionicons name="briefcase-outline" size={20} color={colors.ink} />

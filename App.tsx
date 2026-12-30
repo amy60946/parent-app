@@ -58,9 +58,10 @@ import RewardsScreen from './src/screens/RewardsScreen';
 import InviteScreen from './src/screens/InviteScreen';
 import * as Linking from 'expo-linking';
 import { INVITE_FINAL, inviteErrorTitle, openInvite } from './src/lib/clinic';
-import { hintOf, errorText } from './src/lib/errors';
-import { clearPendingClinicInvite, getPendingClinicInvite, onClinicInvite, parseInviteUrl, setPendingClinicInvite } from './src/lib/clinicInvite';
+import { hintOf, errorText, NETWORK } from './src/lib/errors';
+import { clearPendingClinicInvite, getPendingClinicInvite, isInviteToken, onClinicInvite, parseInviteUrl, setPendingClinicInvite } from './src/lib/clinicInvite';
 import Onboarding, { markOnboardingSeen, shouldShowOnboarding } from './src/components/Onboarding';
+import { codeErrorText, useRedeemCode } from './src/components/CodeEntry';
 import CodeStep from './src/components/CodeStep';
 import AccountGate from './src/components/AccountGate';
 import MfaGate from './src/components/MfaGate';
@@ -150,8 +151,13 @@ function Tabs() {
 // Yükleme: açılış ekranıyla aynı görünüm (yerel açılış görselinden fark edilmeden geçer)
 const Loading = Splash;
 
+const familyJoined = () => Alert.alert('Aileye katıldın', 'Ailenin çocuklarını, rutinlerini ve bildirimlerini artık görüyorsun.');
+
 function Main() {
   const { ready, children, setupCompleted } = useStore();
+  const redeem = useRedeemCode();
+  const redeemRef = React.useRef(redeem);
+  redeemRef.current = redeem;
   const { session } = useAuth();
   // İlk kurulum (kullanıcı kararları 27 Ekim 2026; ortak/sozlesme/akislar.md 16): bitmemişse uygulama "Setup" ile açılır.
   // Sunucuda kurulum alanı yoksa (öneri uygulanmadı) bitmiş sayılır ve aşağıdaki "Kodun var mı?" akışı sürer.
@@ -246,30 +252,39 @@ function Main() {
   React.useEffect(() => {
     if (!ready || setup !== 'done') return;
     let busy = false;
+    let fresh = false;
     // Uzman davet bağlantısı: daveti bu aileye bağla, hâlâ bekliyorsa davet ekranını aç (akislar.md 10 adım 5b)
+    // Girişten önce yazılan 6 haneli kod eşin aile kodu da olabilir: tür Kod gir'dekiyle aynı yoldan anlaşılır
     const claim = async (): Promise<boolean> => {
       const key = await getPendingClinicInvite();
       if (!key || busy) return false;
       busy = true;
       try {
-        const r = await openInvite(key);
+        const r = isInviteToken(key) ? await openInvite(key) : await redeemRef.current(key);
         await clearPendingClinicInvite();
+        if (!r) return false; // vazgeçti
         // Gezinme hazır olana kadar bekle (açılışta bağlantıyla gelindiyse); hazır olmazsa Görevler'deki bant hatırlatır
         for (let i = 0; i < 20 && !navRef.isReady(); i++) await new Promise((res) => setTimeout(res, 150));
-        if (r.kind === 'pending' && navRef.isReady()) { navRef.navigate('Invite', { invite: r.invite }); return true; }
-        if (r.kind === 'done') {
+        if (r.kind === 'family') {
+          fresh = false;
+          markOnboardingSeen();
+          familyJoined();
+        }
+        if ((r.kind === 'pending' || r.kind === 'invite') && navRef.isReady()) { navRef.navigate('Invite', { invite: r.invite }); return true; }
+        if (r.kind === 'done' || r.kind === 'accepted') {
           Alert.alert('Bu daveti zaten kabul ettin', `${r.invite.clinician || r.invite.clinic} ile paylaşım Uzmanım sekmesinde.`);
         }
       } catch (e) {
         const hint = hintOf(e);
-        if (hint && INVITE_FINAL.includes(hint)) await clearPendingClinicInvite();
-        Alert.alert(hint ? inviteErrorTitle(hint) : 'Davet açılamadı', errorText(e));
+        // 6 haneli kod sunucunun her reddinde silinir (yoksa her açılışta yeniden uyarır); bağlantı yoksa bekler
+        const text = codeErrorText(e);
+        if ((hint && INVITE_FINAL.includes(hint)) || (!isInviteToken(key) && !NETWORK.test((e as Error)?.message ?? ''))) await clearPendingClinicInvite();
+        Alert.alert(hint ? inviteErrorTitle(hint) : 'Davet kodun kullanılamadı', hint === 'accepted' ? undefined : text);
       } finally {
         busy = false;
       }
       return false;
     };
-    let fresh = false;
     (async () => {
       const [signedUp, show] = await Promise.all([takeJustSignedUp(), shouldShowOnboarding()]);
       fresh = (signedUp || show) && childCount.current === 0;
@@ -304,7 +319,7 @@ function Main() {
       afterModal(() => { if (navRef.isReady()) navRef.navigate('Invite', { invite: r.invite }); });
     } else if (r.kind === 'family') {
       markOnboardingSeen();
-      Alert.alert('Aileye katıldın', 'Ailenin çocuklarını, rutinlerini ve bildirimlerini artık görüyorsun.');
+      familyJoined();
     } else {
       Alert.alert('Bu daveti zaten kabul ettin', `${r.invite.clinician || r.invite.clinic} ile paylaşım Uzmanım sekmesinde.`);
       afterModal(() => setGuide('full'));

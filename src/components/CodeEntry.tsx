@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { View, Text, TextInput, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
+import { Alert, View, Text, TextInput, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
 import { colors, radius } from '../theme';
 import { useStore } from '../store';
 import { AppError, hintOf, errorText } from '../lib/errors';
@@ -17,8 +17,15 @@ export const CODE_SOURCE = 'Eşinden ya da uzmanından aldığın kod';
 
 const NOT_FOUND = 'Kod bulunamadı. Harfleri kontrol et ya da uzmanından/eşinden yeni kod iste.';
 
+// Ailesinde çocuk ve başka ebeveyn olan kişi eşin koduyla o aileden çıkar: sessizce olmaz, önce sorulur
+const askSwitch = () => new Promise<boolean>((res) => Alert.alert('Şimdiki ailenden çıkacaksın',
+  'Bu kodla başka bir aileye geçersin. Şimdiki ailendeki çocukları artık görmezsin; kayıtları öteki ebeveynde kalır.',
+  [{ text: 'Vazgeç', style: 'cancel', onPress: () => res(false) }, { text: 'Aileye geç', onPress: () => res(true) }]));
+
+// null: kişi vazgeçti
 export function useRedeemCode() {
-  const { joinFamily } = useStore();
+  const { joinFamily, isOnlyParent, children } = useStore();
+  const hasChild = children.length > 0;
   return useCallback(async (code: string): Promise<CodeResult | null> => {
     // 1) Uzman daveti
     try {
@@ -30,6 +37,7 @@ export function useRedeemCode() {
       if (hintOf(e) !== 'not_found') throw e;
     }
     // 2) Eşin aile kodu. Kendi ailesinde kayıt olan tek ebeveyni sunucu almaz, veri silinmez; ne yapacağını sunucunun metni söyler.
+    if (hasChild && !(await isOnlyParent()) && !(await askSwitch())) return null;
     try {
       await joinFamily(code);
     } catch (e) {
@@ -37,15 +45,20 @@ export function useRedeemCode() {
       throw e;
     }
     return { kind: 'family' };
-  }, [joinFamily]);
+  }, [joinFamily, isOnlyParent, hasChild]);
 }
 
+export const codeErrorText = (e: unknown) => (hintOf(e) === 'accepted' ? `${inviteErrorTitle('accepted')}.` : errorText(e));
+
 // Kod kutusu + Devam. Hata kutunun altında yazılır (ekran değişmez, ebeveyn aynı yerde düzeltir).
-export default function CodeEntry({ onResult, autoFocus }: { onResult: (r: CodeResult) => void; autoFocus?: boolean }) {
+// initial: kayıttan önce yazılan kod kullanılamadıysa kod ve nedeni hazır gelir.
+export default function CodeEntry({ onResult, autoFocus, initial }: {
+  onResult: (r: CodeResult) => void; autoFocus?: boolean; initial?: { code: string; error: string };
+}) {
   const redeem = useRedeemCode();
-  const [code, setCode, codeNow] = useLive('');
+  const [code, setCode, codeNow] = useLive(initial?.code ?? '');
   const [busy, setBusy, busyNow] = useLive(false);
-  const [error, setError] = useState<string | undefined>();
+  const [error, setError] = useState<string | undefined>(initial?.error);
   const submit = async () => {
     const code = codeNow();
     if (busyNow()) return;
@@ -59,8 +72,7 @@ export default function CodeEntry({ onResult, autoFocus }: { onResult: (r: CodeR
       setCode('');
       onResult(r);
     } catch (e) {
-      const hint = hintOf(e);
-      setError(hint === 'accepted' ? `${inviteErrorTitle(hint)}.` : errorText(e));
+      setError(codeErrorText(e));
     } finally {
       setBusy(false);
     }

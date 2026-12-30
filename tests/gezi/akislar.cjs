@@ -32,7 +32,7 @@ const gorunur = async (p, re, ne) => { for (let t = 0; t < 2400 && !re.test(awai
 const yerel = (d = 0) => { const x = new Date(); x.setDate(x.getDate() + d); return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Istanbul' }).format(x); };
 
 require('./akislar/rutin.cjs')({ akis, git, bas, yaz, yazGonder, bekle, esit, dogru, gorunur, db, yerel, metin, dugmeler });
-for (const f of ['odul', 'uzman', 'aile', 'hesap', 'diger', 'bildirim', 'saglam', 'kapsam']) { try { require.resolve(`./akislar/${f}.cjs`); } catch { continue; } require(`./akislar/${f}.cjs`)({ akis, git, bas, yaz, yazGonder, bekle, esit, dogru, gorunur, db, yerel, metin, dugmeler, cagrilar }); }
+for (const f of ['odul', 'uzman', 'aile', 'hesap', 'diger', 'bildirim', 'saglam', 'kapsam', 'davet']) { try { require.resolve(`./akislar/${f}.cjs`); } catch { continue; } require(`./akislar/${f}.cjs`)({ akis, git, bas, yaz, yazGonder, bekle, esit, dogru, gorunur, db, yerel, metin, dugmeler, cagrilar }); }
 
 // Toplu kayıt işlevi olmayan (eski) sunucu yolu da aynı denemelerden geçer
 for (const ad of ['rutin: hazır rutin ekle', 'rutin: yeni adım, düzenle, sil', 'rutin: farklı zorlukta şablonlar kendi incisiyle eklenir', 'odul: çocuğa oyunda hediye', 'saglam: hediyenin fiyatı değişince gönderilmez, yeni fiyat söylenir'])

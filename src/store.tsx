@@ -21,7 +21,7 @@ import { readFileBytes, readRecording } from './lib/files';
 import { TaskDayPart } from './data/dayParts';
 import { AgeBand, toAgeBand } from './data/ageBands';
 import { childAvatarId } from './data/avatars';
-import { toAppError, errorText, AppError } from './lib/errors';
+import { toAppError, errorText, AppError, NETWORK } from './lib/errors';
 import { afterModal, SCREEN_MODAL_GAP } from './lib/modal';
 
 export type Child = {
@@ -101,6 +101,7 @@ type Store = {
   // İlk kurulum bitti mi: açılışta okunan profilden (App ikinci kez okumasın; "Moyo Mercek: G2"). null = henüz okunmadı.
   // Profil yoksa bitmiş sayılır (intake.ts setupDone ile aynı kural); alan yanıtta yoksa null kalır, App eskisi gibi ayrıca okur.
   setupCompleted?: boolean | null;
+  joinedFamily?: boolean; // davet koduyla var olan aileye katıldı (profiles.invited_by): kurulumda çocuk adımları sorulmaz
   parent: Parent;
   children: Child[];
   tasks: Task[];
@@ -308,6 +309,7 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
   const [ready, setReady] = useState(false);
   const [familyId, setFamilyId] = useState<string | null>(null);
   const [setupCompleted, setSetupCompleted] = useState<boolean | null>(null);
+  const [joinedFamily, setJoinedFamily] = useState(false);
   const [parent, setParent] = useState<Parent>(emptyParent);
   const [children, setChildren] = useState<Child[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -428,6 +430,7 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
     if (!profile) { setSetupCompleted(true); setReady(true); return; }
     // Alan yanıtta yoksa (eski sunucu, önizleme) karar App'teki ayrı okumaya kalır (null)
     setSetupCompleted('setup_completed_at' in profile ? !!(profile as any).setup_completed_at : null);
+    setJoinedFamily(!!(profile as any).invited_by);
     setParent({ id: profile.id, nickname: profile.nickname, name: profile.name, avatar: profile.avatar });
     const f: string | null = profile.family_id;
     fid.current = f;
@@ -956,14 +959,21 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
   const joinFamily = useCallback(async (code: string) => {
     track('family.join');
     // Kod hatası (süresi doldu / kullanıldı / çok deneme) açık metinle gelir: ortak/sozlesme/durumlar.md 11
+    const before = fid.current;
     const { data, error } = await supabase.rpc('join_family', { p_code: code.trim().toUpperCase() });
-    if (error) throw toAppError(error);
     // Ret yanıtı 400 ile gelir; gövdeyle dönerse de başarı sayılmaz
     const r = data as { family_id?: string; message?: string; hint?: string } | null;
-    if (!r?.family_id) throw toAppError({ message: r?.message ?? 'Aileye katılamadın. Yeni kod iste ve yeniden dene.', hint: r?.hint });
+    if (error || !r?.family_id) {
+      const refused = error ? toAppError(error) : toAppError({ message: r?.message ?? 'Aileye katılamadın. Yeni kod iste ve yeniden dene.', hint: r?.hint });
+      // Yanıt yolda kaybolduysa (ya da ikinci denemede "kullanıldı" denirse) katılma olmuş olabilir: üyelik okunur
+      if (!NETWORK.test(refused.message) && refused.hint !== 'used') throw refused;
+      const { data: p } = await supabase.from('profiles').select('family_id, invited_by').eq('id', userId!).maybeSingle();
+      if (!before || !p?.invited_by || p.family_id === before) throw refused;
+    }
     staleCached(''); // dersler, taşlar ve tanışma yanıtları yeni aileyle birlikte gelir; eldeki eski okuma kalmasın
-    await refresh();
-  }, [refresh]);
+    // Katılma bitti: buradaki okuma hatası "katılamadın" diye görünmez, birazdan yeniden okunur
+    try { await refresh(); } catch { clearTimeout(retry.current); retry.current = setTimeout(() => refreshRef.current(), 4000); }
+  }, [refresh, userId]);
 
   // Ailede başka ebeveyn var mı?
   const isOnlyParent = useCallback(async () => {
@@ -1070,7 +1080,7 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
   const allTemplates = useMemo(() => [...customTemplates, ...baseTemplates], [customTemplates]);
 
   const value: Store = {
-    ready, familyId, setupCompleted,
+    ready, familyId, setupCompleted, joinedFamily,
     parent, children, tasks, completions, messages, savedIds, customTemplates, inviteCodes,
     addChild, renameChild, setChildAvatar, setChildAgeBand, childBalance, unlinkChildDevice, updateParent, addTasks, reorderTasks, updateTask, deleteTask, review,
     toggleSaved, addCustomTemplate, allTemplates, sendMessage, sendSticker, markThreadRead, sendPhoto, sendVoice, createInviteCode, createChildCode, joinFamily, refresh,
