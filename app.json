@@ -14,7 +14,11 @@
       "usesAppleSignIn": true,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "CFBundleDevelopmentRegion": "tr"
+        "CFBundleDevelopmentRegion": "tr",
+        "CFBundleAllowMixedLocalizations": false,
+        "CFBundleLocalizations": [
+          "tr"
+        ]
       },
       "privacyManifests": {
         "NSPrivacyTracking": false,

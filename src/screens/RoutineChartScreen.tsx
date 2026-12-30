@@ -46,7 +46,7 @@ function Editor({ data }: { data: ChartData }) {
         await Sharing.shareAsync(f.uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: 'Rutin çizelgesi' });
       }
     } catch {
-      Alert.alert('Çizelge açılamadı', 'Biraz sonra yeniden dene. Yazdırma olmazsa “PDF paylaş” ile kaydedip yazdırabilirsin.');
+      Alert.alert('Çizelge açılamadı', 'Biraz sonra yeniden dene. Yazdırma olmazsa “PDF kaydet” ile kaydedip yazdırabilirsin.');
     } finally {
       if (Platform.OS === 'ios') clean();
       busy.current = false;
