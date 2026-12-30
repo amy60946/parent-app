@@ -81,6 +81,7 @@ export default function CodeEntry({ onResult, autoFocus, initial, onBusy, onGive
     setBusy(true);
     onBusy?.(true);
     setError(undefined);
+    if (initial && code !== initial.code) onGiveUp?.(); // başka kod yazdı: bekleyen eski kod sonraki açılışta kullanılmasın
     try {
       const r = await redeem(code);
       if (!r) { onGiveUp?.(); return; } // aile değiştirmekten vazgeçti

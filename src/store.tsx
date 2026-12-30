@@ -990,6 +990,10 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
     track('family.join');
     // Kod hatası (süresi doldu / kullanıldı / çok deneme) açık metinle gelir: ortak/sozlesme/durumlar.md 11
     const before = fid.current;
+    // Onay penceresi açıkken başka sekmeden hesap değişmiş olabilir: istek o hesabın ailesini değiştirirdi
+    const { data: now0 } = await supabase.auth.getSession();
+    if (!now0.session) throw new Error('network');
+    if (now0.session.user.id !== userId) throw new AppError('Bu sırada başka bir hesaba geçildi. Kodu o hesapta yeniden yaz.', 'account_changed');
     const { data, error } = await supabase.rpc('join_family', { p_code: code.trim().toUpperCase() });
     // Ret yanıtı 400 ile gelir; gövdeyle dönerse de başarı sayılmaz
     const r = data as { family_id?: string; message?: string; hint?: string } | null;

@@ -20,6 +20,8 @@ export function parseRecord(raw: string | null): PendingInviteRecord | null {
 
 export function createInvites(store: InviteStore, tab: TabStore) {
   let flow: string | null = null; // süren girişte yazılan kod
+  let turn = 0; // akış değişince artar: önceden başlamış girişin geç gelen yanıtı sonradan yazılan kodu sahiplenmez
+  const setFlow = (k: string | null) => { flow = k; turn++; };
   let entering: Promise<unknown> = Promise.resolve(); // bu sekmede süren giriş isteği
   let tail: Promise<unknown> = Promise.resolve();
   // Okuyup değiştiren işlemler sırayla: okuma sürerken gelen yeni bağlantı, eski kaydın yazılmasıyla ezilmez.
@@ -35,29 +37,30 @@ export function createInvites(store: InviteStore, tab: TabStore) {
   // key verilirse yalnız o kod silinir: işlem sürerken gelen yeni bağlantı eski işlemle kaybolmaz
   const clear = (key?: string) => inLine(async () => {
     if (key) { const r = await read(); if (r && r.key !== key) return; }
-    flow = null; tab.del();
+    setFlow(null); tab.del();
     await store.del();
   });
   // Giriş başarıyla bitti. Kod daha önce başka hesaba bağlandıysa (ör. onay bekleyen kayıt) o kalır, bu hesaba sorulur.
-  const own = (uid: string) => inLine(async () => {
+  const own = (uid: string, started: number) => inLine(async () => {
     const r = await read();
-    if (r && !isInviteToken(r.key) && flow === r.key && !r.uid) await write({ key: r.key, uid });
+    if (r && !isInviteToken(r.key) && turn === started && flow === r.key && !r.uid) await write({ key: r.key, uid });
   });
 
   return {
     clear,
     peek: async () => (await inLine(read))?.key ?? null,
     // Bağlantıyla geldi: yazılmış sayılmaz
-    fromLink: (key: string) => inLine(async () => { flow = null; await write({ key }); }),
-    typed: (key: string) => inLine(async () => { flow = key; await write({ key }); }),
-    leave: () => { flow = null; },
+    fromLink: (key: string) => inLine(async () => { setFlow(null); await write({ key }); }),
+    typed: (key: string) => inLine(async () => { setFlow(key); await write({ key }); }),
+    leave: () => setFlow(null),
     flowKey: async () => { const r = await inLine(read); return r && r.key === flow ? flow : null; },
     socialStart: () => { if (flow) tab.set(flow); else tab.del(); },
     socialBack: () => { flow = flow ?? tab.get(); tab.del(); },
     socialEnd: () => tab.del(),
     // Giriş isteği bunun içinden geçer. uid: başarılı girişin hesabı; yoksa hiçbir şey bağlanmaz.
     enter: <T>(run: () => Promise<T>, uid: (r: T) => string | undefined): Promise<T> => {
-      const job = (async () => { const r = await run(); const id = uid(r); if (id) await own(id); return r; })();
+      const started = turn;
+      const job = (async () => { const r = await run(); const id = uid(r); if (id) await own(id, started); return r; })();
       entering = job.catch(() => {});
       return job;
     },

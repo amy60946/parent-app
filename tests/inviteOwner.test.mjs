@@ -56,3 +56,7 @@ test('okuma sürerken gelen uzman bağlantısı ezilmez ve silinmez', async () =
 test('sorulmadan alma (kayıt tamamlama): bağlı değilse beklemede kalır', async () => {
   const s = createInvites(depo(), kutu()); await s.typed('EVLAT2'); s.leave(); assert.equal(await s.take(ben), null); assert.equal(await s.peek(), 'EVLAT2');
 });
+test('geç gelen giriş yanıtı sonradan yazılan kodu sahiplenmez', async () => {
+  const s = createInvites(depo(), kutu()); let bitir; const g = s.enter(() => new Promise((r) => { bitir = r; }), (r) => r.id);
+  await s.typed('EVLAT2'); bitir(ben); await g; const ask = soran(false); await s.take(ben, ask); assert.deepEqual(ask.kodlar, ['EVLAT2']);
+});

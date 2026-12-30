@@ -317,14 +317,14 @@ export function SignUpScreen({ navigation, route }: any) {
     if (password.length < MIN_PASSWORD) return Alert.alert(`Şifre en az ${MIN_PASSWORD} karakter olmalı.`);
     if (!terms) return Alert.alert('Kullanım Koşulları', 'Hesap açmak için Kullanım Koşulları\'nı okuyup kabul etmelisin.');
     // Bağlantıdaki davet artık geçerli değilse (süresi doldu / kullanıldı) gönderilmez
-    const fresh = await getPendingClinicInvite(); // ekran açıkken gelen yeni uzman bağlantısı eskisinin yerine geçer
-    const key = fresh && fresh !== clinicKey && isInviteToken(fresh) ? fresh : clinicKey && (!clinic || clinic.status === 'open' || clinic.status === 'error') ? clinicKey : undefined;
+    // Ekran açıkken gelen yeni uzman bağlantısı eskisinin yerine geçer; bekleyen kayıt silindiyse ya da değiştiyse eskisi gönderilmez
+    const fresh = await getPendingClinicInvite();
+    const key = !fresh ? undefined : fresh !== clinicKey ? (isInviteToken(fresh) ? fresh : undefined)
+      : !clinic || clinic.status === 'open' || clinic.status === 'error' ? fresh : undefined;
     setBusy(true);
     try {
       // Kayıttan sonra uygulama daveti yeniden bağlamayı dener (aynı aile için zararsız), sonra davet ekranını açar
-      // Bu ekran açıkken yeni bağlantı geldiyse o kalır
-      if (key && isInviteToken(key)) { if (!(await getPendingClinicInvite())) await setPendingClinicInvite(key); }
-      else if (!key && clinicKey) await clearPendingClinicInvite(clinicKey);
+      if (!key && clinicKey) await clearPendingClinicInvite(clinicKey);
       await markSignupConsent(email); // oturum açılınca legal_accept('parent', …) ile yazılır (koşullar + aydınlatma gösterildi)
       const { needsConfirmation } = await signUp(email, password, name, key);
       if (needsConfirmation) setSentTo(email.trim());
