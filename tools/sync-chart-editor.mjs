@@ -24,7 +24,7 @@ let css = oku('rutin.css'); css = css.slice(0, css.indexOf('@media print')).repl
 const cik = { 'pictures.js': NOT + resim, 'editor.js': NOT + js, 'markup.js': NOT + `export const HTML = ${JSON.stringify(govde)};\nexport const LOGO = ${JSON.stringify(logo)};\nexport const CSS = ${JSON.stringify(css)};\n` };
 // Telefon: aynı düzenleyici uygulama içi sayfada (WebView) çalışır; ağa çıkmaz (CSP), veri __VERI__ yerine gömülür
 const betik = (m, ad) => m.replace(/export default /, `var ${ad} = `).replace(/<\/script/gi, '<\\/script');
-const sayfa = `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:"><style>__STIL__</style></head><body><div id="hazirla" class="r-uyg">${degis(govde, ['>PDF indir<', '>PDF paylaş<'])}</div><script>${betik(resim, 'RESIM')};${betik(js, 'DUZENLEYICI')};
+const sayfa = `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:"><style>__STIL__</style></head><body><div id="hazirla" class="r-uyg">${degis(govde, ['>PDF indir<', '>PDF kaydet<'])}</div><script>${betik(resim, 'RESIM')};${betik(js, 'DUZENLEYICI')};
 (function (V) {
   function de(o) { window.ReactNativeWebView.postMessage(JSON.stringify(o)); }
   var bar = document.querySelector('.r-secim'), rutin = {};

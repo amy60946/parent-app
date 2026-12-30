@@ -33,11 +33,14 @@ export default function SocialSignIn() {
     setBusy(true);
     if ((await f()) !== 'redirect') setBusy(false);
   };
+  const byApple = () => run(async () => (await signInWithApple()).outcome);
   return (
     <>
       {on.apple && (
-        <AppleAuthentication.AppleAuthenticationButton style={styles.apple} cornerRadius={26} onPress={() => run(async () => (await signInWithApple()).outcome)}
-          buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE} buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK} />
+        <Pressable accessible={false} accessibilityRole="button" onPress={byApple} style={styles.apple}>
+          <AppleAuthentication.AppleAuthenticationButton style={styles.appleIn} cornerRadius={0} onPress={byApple}
+            buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE} buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK} />
+        </Pressable>
       )}
       {on.google && (
         <Pressable needsOffscreenAlphaCompositing onPress={() => run(() => signInWithGoogle())} disabled={busy} style={[styles.btn, busy && { opacity: 0.7 }]} accessibilityRole="button"
@@ -51,7 +54,10 @@ export default function SocialSignIn() {
 }
 
 const styles = StyleSheet.create({
-  apple: { height: 52 },
+  // Apple düğmesinin yazısı kendi boyuna göre büyür (yaklaşık %43), ayrıca ayarlanamaz: düğme alçak tutulur, siyah zemin
+  // 52'ye tamamlar; yazı Google düğmesiyle aynı boyda olur (Oguz, 30 Aralık 2026). Zemine dokunmak da girişi açar.
+  apple: { height: 52, borderRadius: radius.pill, backgroundColor: '#000000', justifyContent: 'center', overflow: 'hidden' },
+  appleIn: { height: 40 },
   btn: { height: 52, borderRadius: radius.pill, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#747775', flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center' },
   text: { color: '#1F1F1F', fontSize: 15, fontWeight: '600' },
   or: { flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 4 },
