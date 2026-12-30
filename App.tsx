@@ -183,23 +183,29 @@ function Main() {
   setupRef.current = setup;
   const kidsRef = React.useRef(children);
   kidsRef.current = children;
+  // Bu açılışta aileye katıldıysa oyuna bağlı çocuklar geç de okunsa yeniden bakılır
+  const joinedKids = joinCount ? `${joinCount}:${children.filter((c) => c.linked).map((c) => c.id).join()}` : '';
   React.useEffect(() => {
     if (!ready || !session) return;
     let live = true;
+    let waits = false; // koşul ekranı açıkken katılma oldu: kapanınca yeniden bakılır
+    const open = () => navRef.isReady() && !!navRef.getRootState()?.routes.some((r) => r.name === 'LegalUpdate');
     const check = async () => {
       await acceptSignupConsent();
-      if (!live || setupRef.current !== 'done' || !navRef.isReady() || navRef.getRootState()?.routes.some((r) => r.name === 'LegalUpdate')) return;
+      if (!live || setupRef.current !== 'done' || !navRef.isReady()) return;
+      if (open()) { waits = true; return; }
       const linked = kidsRef.current.filter((c) => c.linked);
       try {
         const [parent, child] = await Promise.all([legalPending('parent'), linked.length ? legalPending('child') : Promise.resolve([])]);
         if (!live || (!parent?.length && !child?.length)) return;
-        whenNoModal(() => navRef.navigate('LegalUpdate', { parent: parent ?? [], child: child ?? [], kids: linked.map((c) => c.name).join(', ') }));
+        whenNoModal(() => live && !open() && navRef.navigate('LegalUpdate', { parent: parent ?? [], child: child ?? [], kids: linked.map((c) => c.name).join(', ') }));
       } catch { /* ağ: bir sonraki açılışta */ }
     };
     check();
     const sub = AppState.addEventListener('change', (st) => { if (st === 'active') check(); });
-    return () => { live = false; sub.remove(); };
-  }, [ready, setup, joinCount]); // eslint-disable-line react-hooks/exhaustive-deps
+    const nav = navRef.addListener('state', () => { if (waits && !open()) { waits = false; afterModal(check, SCREEN_MODAL_GAP); } });
+    return () => { live = false; sub.remove(); nav(); };
+  }, [ready, setup, joinedKids]); // eslint-disable-line react-hooks/exhaustive-deps
   const finishSetup = React.useCallback(async (how: SetupEnd) => {
     try { await completeSetup(); } catch (e) { Alert.alert('Kaydedilemedi', errorText(e)); return; }
     await takeJustSignedUp(); // kurulum bitti: "Kodun var mı?" artık gösterilmez
@@ -252,18 +258,19 @@ function Main() {
   React.useEffect(() => {
     if (!ready || setup !== 'done') return;
     let busy = false;
+    let missed = false;
     let fresh = false;
     // Uzman davet bağlantısı: daveti bu aileye bağla, hâlâ bekliyorsa davet ekranını aç (akislar.md 10 adım 5b)
     // Girişten önce yazılan 6 haneli kod eşin aile kodu da olabilir: tür Kod gir'dekiyle aynı yoldan anlaşılır
     const claim = async (): Promise<boolean> => {
-      if (busy) return false;
+      if (busy) { missed = true; return false; } // sürerken gelen bağlantı bitince işlenir
       busy = true;
       let key: string | null = null;
       try {
         key = await takeInvite(session?.user);
         if (!key) return false;
         const r = isInviteToken(key) ? await openInvite(key) : await redeemRef.current(key);
-        await clearPendingClinicInvite();
+        await clearPendingClinicInvite(key);
         if (!r) return false; // vazgeçti
         // Gezinme hazır olana kadar bekle (açılışta bağlantıyla gelindiyse); hazır olmazsa Görevler'deki bant hatırlatır
         for (let i = 0; i < 20 && !navRef.isReady(); i++) await new Promise((res) => setTimeout(res, 150));
@@ -284,10 +291,11 @@ function Main() {
         const hint = hintOf(e);
         // 6 haneli kod sunucunun her reddinde silinir (yoksa her açılışta yeniden uyarır); bağlantı yoksa bekler
         const text = codeErrorText(e);
-        if ((hint && INVITE_FINAL.includes(hint)) || (key && !isInviteToken(key) && !NETWORK.test((e as Error)?.message ?? ''))) await clearPendingClinicInvite();
+        if (key && ((hint && INVITE_FINAL.includes(hint)) || (!isInviteToken(key) && !NETWORK.test((e as Error)?.message ?? '')))) await clearPendingClinicInvite(key);
         Alert.alert(hint ? inviteErrorTitle(hint) : 'Davet kodun kullanılamadı', hint === 'accepted' ? undefined : text);
       } finally {
         busy = false;
+        if (missed) { missed = false; setTimeout(() => { claim().then((opened) => { if (opened && fresh) afterInvite.current = true; }); }, 0); }
       }
       return false;
     };

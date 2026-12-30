@@ -3,7 +3,7 @@
 export type PendingInviteRecord = {
   key: string;
   email?: string;    // kod bu adresle kayıt olurken yazıldı
-  socialAt?: number; // kod yazıldıktan sonra Google ile giriş başladı (web'de sayfa yenilenir)
+  socialAt?: number; // kod yazıldıktan sonra Google ile giriş başladı (web'de sayfa yenilenir); iptal edilirse silinir
   uid?: string;      // bu hesap kullanıyor (ağ hatasında sonraki açılışa kalır)
 };
 export const SOCIAL_MS = 10 * 60_000;
@@ -17,10 +17,10 @@ export function parseRecord(raw: string | null): PendingInviteRecord | null {
   } catch { return null; }
 }
 
-// Emin değilsek kod kendiliğinden kullanılmaz, kişiye sorulur
-export function inviteIsSure(r: PendingInviteRecord, user: { id: string; email?: string }, flow: boolean, now: number) {
+// Emin değilsek kod kendiliğinden kullanılmaz, kişiye sorulur. social: bu oturum, bu cihazda başlatılan Google girişinin dönüşüyle açıldı
+export function inviteIsSure(r: PendingInviteRecord, user: { id: string; email?: string }, flow: boolean, social: boolean, now: number) {
   if (r.uid) return r.uid === user.id;
-  if (flow) return true;
   if (r.email) return r.email === user.email?.trim().toLowerCase();
-  return r.socialAt != null && now >= r.socialAt && now - r.socialAt < SOCIAL_MS;
+  if (flow) return true;
+  return social && r.socialAt != null && now >= r.socialAt && now - r.socialAt < SOCIAL_MS;
 }

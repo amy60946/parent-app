@@ -134,6 +134,7 @@ type Store = {
   createChildCode: (childId: string) => Promise<IssuedCode>;
   joinFamily: (code: string) => Promise<void>;
   joinCount: number; // bu açılışta başka aileye geçildi (App: yeni çocukların oyun koşulları sorulur)
+  currentFamily: () => Promise<string>; // sunucudaki üyelik; öteki cihazda değiştiyse ekran da yenilenir
   familyChildCount: () => Promise<number>; // sunucudan; okunamazsa hata verir (boş liste "çocuk yok" sayılmaz)
   refresh: () => Promise<unknown>;
   isOnlyParent: () => Promise<boolean>;
@@ -424,6 +425,13 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
     sync.current!.reset(); mediaUrls.clear();
     Object.values(gate).forEach((g) => g.reset());
   }, [gate]);
+  // Okunamayan parça artan aralıkla yeniden denenir (4, 8, 16 … en çok 60 sn); hesap açıkken altı denemeden sonra öne gelişe kalır
+  const tries = useRef(0);
+  const retryLater = (always = true) => {
+    clearTimeout(retry.current);
+    if (!always && tries.current >= 6) return;
+    retry.current = setTimeout(() => { tries.current++; refreshRef.current(); }, Math.min(4000 * 2 ** tries.current, 60_000));
+  };
   const turn = useRef(0); // geç gelen eski okuma, sonradan değişen aileyi geri yazmaz
   // false: bir parça okunamadı, birazdan kendiliğinden yeniden denenir
   const refresh = useCallback(async (): Promise<boolean> => {
@@ -441,8 +449,7 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
     // Okunamadı (ağ / sunucu): kurulum bitmiş sayılmaz; karar App'teki okumaya kalır, birazdan yeniden denenir
     if (pErr) { 
       setSetupCompleted(null); setReady(true);
-      clearTimeout(retry.current);
-      retry.current = setTimeout(() => refreshRef.current(), 4000);
+      retryLater();
       return false;
     }
     if (!profile) { setSetupCompleted(true); setReady(true); return true; }
@@ -458,10 +465,8 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
       const [kids, steps, marks] = await Promise.all([loadChildren(f), loadTasks(f), loadCompletions(f), loadMessages(f), loadSaved(f), loadCodes(f)]);
       if (uidRef.current !== userId) return true;
       whole = kids && steps && marks;
-      if (!whole) {
-        clearTimeout(retry.current);
-        retry.current = setTimeout(() => refreshRef.current(), 4000);
-      }
+      if (whole) tries.current = 0;
+      else retryLater(false);
     }
     setReady(true);
     return whole;
@@ -999,13 +1004,23 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
     }
     if (uidRef.current !== userId) return; // yanıt beklerken hesap değişti: o hesabın verisine dokunulmaz
     if (now !== before) { forgetFamily(); fid.current = now!; setFamilyId(now!); }
+    tries.current = 0;
     // Katılma bitti: buradaki okuma hatası "katılamadın" diye görünmez, birazdan yeniden okunur
     try {
       for (let n = 0; n < 3 && !(await refresh()); n++) await new Promise((r) => setTimeout(r, 1200));
-    } catch { clearTimeout(retry.current); retry.current = setTimeout(() => refreshRef.current(), 4000); }
+    } catch { retryLater(); }
     refreshSessions().catch(() => {});
     setJoinCount((n) => n + 1);
   }, [refresh, forgetFamily, userId]);
+
+  // Aynı hesap başka cihazda aile değiştirmiş olabilir: bellekteki kimlikle sorulan çocuk sayısı boş döner, onay atlanırdı
+  const currentFamily = useCallback(async () => {
+    const { data, error } = await supabase.from('profiles').select('family_id').eq('id', userId!).maybeSingle();
+    if (error || !data?.family_id) throw new Error('network');
+    if (data.family_id !== fid.current) await refreshRef.current();
+    if (data.family_id !== fid.current) throw new Error('network');
+    return data.family_id as string;
+  }, [userId]);
 
   const familyChildCount = useCallback(async () => {
     const f = fid.current;
@@ -1051,7 +1066,7 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
     refreshSessions().catch(() => {});
     setReady(false); setSetupCompleted(null); // App, profili yeniden okuyunca başlangıcı (ayrılmadıysa sekmeleri) açar
     // Ayrılma bitti: buradaki okuma hatası "ayrılamadın" diye görünmez, birazdan yeniden okunur
-    try { await refresh(); } catch { clearTimeout(retry.current); retry.current = setTimeout(() => refreshRef.current(), 4000); }
+    try { await refresh(); } catch { retryLater(); }
     return left;
   }, [refresh, forgetFamily, userId]);
 
@@ -1117,7 +1132,7 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
   const allTemplates = useMemo(() => [...customTemplates, ...baseTemplates], [customTemplates]);
 
   const value: Store = {
-    ready, familyId, setupCompleted, joinedFamily, joinCount, familyChildCount,
+    ready, familyId, setupCompleted, joinedFamily, joinCount, currentFamily, familyChildCount,
     parent, children, tasks, completions, messages, savedIds, customTemplates, inviteCodes,
     addChild, renameChild, setChildAvatar, setChildAgeBand, childBalance, unlinkChildDevice, updateParent, addTasks, reorderTasks, updateTask, deleteTask, review,
     toggleSaved, addCustomTemplate, allTemplates, sendMessage, sendSticker, markThreadRead, sendPhoto, sendVoice, createInviteCode, createChildCode, joinFamily, refresh,

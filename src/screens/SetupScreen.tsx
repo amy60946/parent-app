@@ -69,11 +69,11 @@ export default function SetupScreen({ navigation, route }: any) {
           // Elle yazılan kod uzmanın da eşin de olabilir: tür Kod gir'dekiyle aynı yoldan anlaşılır
           try {
             const r = await redeem(key);
-            await clearPendingClinicInvite();
+            await clearPendingClinicInvite(key);
             if (r?.kind === 'invite') invite = r.invite;
             if (r?.kind === 'family') { track('code.redeem', { kind: 'family' }); setJoined(true); to = 'nickname'; return; }
           } catch (e) {
-            if (!NETWORK.test((e as Error)?.message ?? '')) await clearPendingClinicInvite();
+            if (!NETWORK.test((e as Error)?.message ?? '')) await clearPendingClinicInvite(key);
             setFailed({ code: key, error: codeErrorText(e) });
             setJoinBack(base);
             to = 'join';
@@ -86,7 +86,7 @@ export default function SetupScreen({ navigation, route }: any) {
           } catch (e) {
             Alert.alert('Uzman daveti açılamadı', `${errorText(e)}\n\nKurulumdan sonra Uzmanım sekmesinden kodla bağlanabilirsin.`);
           }
-          await clearPendingClinicInvite();
+          await clearPendingClinicInvite(key);
         }
         if (!invite && base === 'family') invite = (await pendingInvites().catch(() => []))[0];
       } finally {
@@ -121,10 +121,10 @@ export default function SetupScreen({ navigation, route }: any) {
       if (key) {
         try {
           const r = await openInvite(key);
-          await clearPendingClinicInvite();
+          await clearPendingClinicInvite(key);
           if (r.kind === 'pending') return navigation.navigate('Invite', { invite: r.invite, fromSetup: true });
         } catch (e) {
-          await clearPendingClinicInvite();
+          await clearPendingClinicInvite(key);
           Alert.alert('Uzman daveti açılamadı', `${errorText(e)}\n\nÇocuğunu kendin ekleyebilirsin; uzman kodunu sonra Aile › Hesap › Kod gir bölümüne yazabilirsin.`);
         }
       }

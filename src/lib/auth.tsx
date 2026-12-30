@@ -14,7 +14,7 @@ import { cancelSessionReminderSync } from './sessions';
 // Çıkışta: bellekteki veri boşalır, yoldaki yanıtlar ve hatırlatma eşitlemesi eski hesaba yazılmaz
 const leaveAccount = () => { cacheOwner(null); cancelSessionReminderSync(); };
 import { errorText } from './errors';
-import { clearPendingClinicInvite } from './clinicInvite';
+import { clearPendingClinicInvite, socialReturn, unbindSocial } from './clinicInvite';
 import { socialText } from './socialAccount';
 import { noResponse } from './oneTimeFetch';
 import { SLOW_OPEN_MS, waitingForConnection } from './sessionOpen';
@@ -221,6 +221,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const googleRuns = useRef(new Map<string, Promise<SocialOutcome>>());
   const finishGoogle = useCallback((link: GoogleLink): Promise<SocialOutcome> => {
     if (link.code === null) {
+      unbindSocial();
       if (!link.cancelled) Alert.alert('Google ile giriş yapılamadı', socialText.failed('Google'));
       return Promise.resolve(link.cancelled ? 'cancelled' : 'failed');
     }
@@ -229,8 +230,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (running) return running;
     const run = opening(async (): Promise<SocialOutcome> => {
       const before = (await supabase.auth.getSession()).data.session?.user;
+      socialReturn(true);
       const { data, error } = await supabase.auth.exchangeCodeForSession(code);
       if (error || !data.user) {
+        unbindSocial();
         const net = /network|fetch/i.test(error?.message ?? '');
         Alert.alert('Google ile giriş yapılamadı', net ? 'İnternet bağlantını kontrol et.' : socialText.failed('Google'));
         return 'failed';

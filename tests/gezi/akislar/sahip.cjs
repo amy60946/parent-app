@@ -6,6 +6,7 @@ module.exports = ({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, metin,
   const cocuk = (id, fam, ad) => `d.children.push({ ...d.children[0], id: '${id}', family_id: '${fam}', name: '${ad}', user_id: null });`;
   const KOD = `d.invite_codes.push({ code: 'EVLAT2', family_id: 'demo-family', kind: 'parent', child_id: null, created_by: 'demo-user', created_at: new Date().toISOString(), expires_at: new Date(Date.now() + 9e5).toISOString(), used_at: null, used_by: null });`;
   const TEK = `d.families.push({ id: 'aile-5', name: null });` + kisi('u5', 'cocuksuz@ornek.test', 'aile-5', 'Can');
+  const ONAY = `d.legal_documents.filter((x) => x.apps.includes('parent')).forEach((x) => d.legal_acceptances.push({ user_id: 'u5', doc_key: x.key, version: x.version, app: 'parent', accepted_at: new Date().toISOString() }));`; // kendi koşulları önceden onaylı
   const ES = `d.families.push({ id: 'aile-3', name: null });` + kisi('u3', 'uclu@ornek.test', 'aile-3', 'Ali') + kisi('es-3', 'es3@ornek.test', 'aile-3', 'Es') + cocuk('c-3', 'aile-3', 'Mert')
     + `d.tasks.push({ ...d.tasks[0], id: 't-3', family_id: 'aile-3', title: 'Eski ailenin adımı' }); d.task_assignments.push({ ...d.task_assignments[0], task_id: 't-3', child_id: 'c-3' });`;
   const YARIM = `d.families.push({ id: 'aile-4', name: null });` + kisi('u4', 'yarim@ornek.test', 'aile-4', 'Ben', false) + kisi('es-4', 'es4@ornek.test', 'aile-4', 'Es') + cocuk('c-4', 'aile-4', 'Efe');
@@ -61,12 +62,38 @@ module.exports = ({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, metin,
   }, s(YARIM));
   akis('sahip: katılınca oyunun koşulları hemen sorulur', async (p) => {
     await kodlaGir(p, 'cocuksuz@ornek.test'); await bekle(p, 1500); if (/Aileye katıldın/.test(await metin(p))) await bas(p, 'Tamam', { ms: 1500 });
-    await gorunur(p, /Koşullarımızı onayla/, 'öne gelmeyi beklemeden');
-  }, s(TEK));
+    await gorunur(p, /Koşullarımızı onayla[\s\S]*adına[\s\S]*kabul ediyorum/, 'öne gelmeyi beklemeden');
+  }, s(TEK + ONAY));
   akis('sahip: kod gönderilirken ekrandan çıkılmaz', async (p) => {
     await cik(p); await bas(p, 'Hesabım var, giriş yap', { ms: 900 }); await gir(p, 'bos@ornek.test'); await bas(p, 'Davet kodum var', { ms: 900 }); await yaz(p, 'Kod', 'EVLAT2');
     await kes(p, ['join_family@3000']); await bas(p, 'Devam', { ms: 500 }); const l = await dugmeler(p);
     dogru(!l.some((x) => (x.ad || x.yazi) === 'Geri'), 'geri olmamalı'); dogru(l.filter((x) => /Kodsuz devam/.test(x.ad || x.yazi)).every((x) => x.kapali), 'kodsuz devam kapalı olmalı');
     await kes(p, null); await gorunur(p, /./); await bekle(p, 4000); await gorunur(p, /Aileye katıldın[\s\S]*Nazlı/, 'katıldı');
   }, s(`d.families.push({ id: 'aile-6', name: null });` + kisi('u6', 'bos@ornek.test', 'aile-6', 'Ben', false)));
+  // İkinci inceleme (30 Aralık 2026)
+  akis('sahip: iptal edilen Google girişinden sonra başka hesap sorulmadan katılmaz', async (p) => {
+    await cik(p); await koy(p, JSON.stringify({ key: 'EVLAT2', socialAt: Date.now() })); await yenile(p);
+    await bas(p, 'Hesabım var, giriş yap', { ms: 900 }); await gir(p, 'cocuksuz@ornek.test');
+    await gorunur(p, /Davet kodu kullanılsın mı\?[\s\S]*cocuksuz@ornek\.test/, 'sorulur'); esit(await aile(p, 'u5'), 'aile-5', 'sorulmadan geçmemeli');
+  }, s(TEK));
+  akis('sahip: öteki cihazda aile değiştiyse eski aileye bakılıp geçilmez', async (p) => {
+    await cik(p); await bas(p, 'Hesabım var, giriş yap', { ms: 900 }); await gir(p, 'cocuksuz@ornek.test');
+    await git(p, 'Tabs', { screen: 'Aile' }); await bekle(p, 900); await bas(p, 'Hesap', { ms: 900 }); await bas(p, /^Kod gir/, { ms: 900 }); await yaz(p, 'Kod', 'EVLAT2');
+    const d = await db(p); d.profiles.find((x) => x.id === 'u5').family_id = 'aile-3'; await p.evaluate(([k, v]) => localStorage.setItem(k, v), ['pofi-onizleme-v14', JSON.stringify(d)]);
+    await bas(p, 'Devam', { ms: 2500 }); await gorunur(p, /Şimdiki ailenden çıkacaksın/, 'şimdiki ailesi için sorulur'); esit(await aile(p, 'u5'), 'aile-3', 'sorulmadan geçmemeli');
+  }, s(TEK + ES));
+  for (const [ad, once] of [['', ONAY], [', kendi koşul ekranı açıkken', '']]) akis(`sahip: çocuklar geç okunursa oyunun koşulları yine sorulur${ad}`, async (p) => {
+    await kodYaz(p); await bas(p, 'Hesabım var, bu kodla giriş yap', { ms: 900 }); await yaz(p, 'E-posta', 'cocuksuz@ornek.test'); await yaz(p, 'Şifre', SIFRE);
+    await kes(p, ['join_family@2500']); await bas(p, 'Giriş yap', { ms: 1800 }); await kes(p, ['children:select']); await bekle(p, 7000);
+    dogru(!/adına/.test(await metin(p)), 'çocuklar henüz okunmadı'); if (/Aileye katıldın/.test(await metin(p))) await bas(p, 'Tamam', { ms: 900 });
+    await kes(p, null); await bekle(p, 9000);
+    if (!once) { await p.getByRole('checkbox').first().click(); await bas(p, /^(Onayla|Kabul et|Devam)/, { ms: 2500 }); }
+    await gorunur(p, /Koşullarımızı onayla[\s\S]*adına[\s\S]*kabul ediyorum/, 'okununca sorulur');
+  }, s(TEK + once));
+  akis('sahip: katılma sürerken gelen uzman bağlantısı silinmez', async (p) => {
+    const yeni = 'a'.repeat(32);
+    await kodYaz(p); await bas(p, 'Hesabım var, bu kodla giriş yap', { ms: 900 }); await yaz(p, 'E-posta', 'cocuksuz@ornek.test'); await yaz(p, 'Şifre', SIFRE);
+    await kes(p, ['join_family@3000']); await bas(p, 'Giriş yap', { ms: 1800 }); await koy(p, yeni); await kes(p, null); await bekle(p, 4000);
+    esit(await aile(p, 'u5'), 'demo-family', 'katıldı'); esit(await depo(p), yeni, 'yeni bağlantı durmalı');
+  }, s(TEK));
 };

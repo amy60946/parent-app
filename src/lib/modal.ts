@@ -14,8 +14,14 @@ let openModals = 0;
 let waiting: (() => void)[] = [];
 export const modalOpen = () => openModals > 0;
 export function whenNoModal(fn: () => void) {
-  if (openModals === 0) fn();
+  if (openModals === 0 && !waiting.length) fn();
   else waiting.push(fn);
+}
+// Bekleyenler teker teker açılır; bu arada yeni bir pencere açıldıysa kalanlar o kapanınca sürer
+function drain() {
+  if (openModals > 0) return;
+  waiting.shift()?.();
+  if (waiting.length) setTimeout(drain, SCREEN_MODAL_GAP);
 }
 export function useModalOpen(visible: boolean) {
   useEffect(() => {
@@ -24,8 +30,7 @@ export function useModalOpen(visible: boolean) {
     return () => {
       openModals = Math.max(0, openModals - 1);
       if (openModals === 0 && waiting.length) {
-        const run = waiting; waiting = [];
-        setTimeout(() => run.forEach((f) => f()), MODAL_GAP);
+        setTimeout(drain, MODAL_GAP);
       }
     };
   }, [visible]);
