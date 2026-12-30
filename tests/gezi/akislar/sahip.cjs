@@ -135,7 +135,7 @@ module.exports = ({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, metin,
     await cik(p); await koy(p, JSON.stringify({ key: 'EVLAT2', uid: 'u5' })); await yenile(p);
     await bas(p, 'Başla', { ms: 900 }); await yaz(p, 'Davet kodu', 'YOKYO'); await bekle(p, 400); esit(await depo(p), null, 'eski kod silinmeli');
   }, s(TEK));
-  akis("sahip: Google'dan sayfa yenilenerek dönünce kod sorulmadan kullanılır", async (p) => {
+  if (!process.env.CIHAZ) akis("sahip: Google'dan sayfa yenilenerek dönünce kod sorulmadan kullanılır", async (p) => {
     await kodYaz(p); await bas(p, 'Hesabım var, bu kodla giriş yap', { ms: 900 }); await p.evaluate(() => { sessionStorage.setItem('invite-flow', 'EVLAT2'); localStorage.setItem('demo-google', 'cocuksuz@ornek.test'); });
     await p.goto(p.url().split('?')[0] + '?google=1&code=demo-google-1'); await bekle(p, 4500);
     dogru(!/kullanılsın mı/.test(await metin(p)), 'sorulmamalı'); esit(await aile(p, 'u5'), 'demo-family', 'katıldı'); esit(await depo(p), null, 'kod silinmeli');
