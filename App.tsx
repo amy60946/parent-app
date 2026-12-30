@@ -89,6 +89,8 @@ const navRef = createNavigationContainerRef<any>();
 const outerRef = createNavigationContainerRef<any>();
 const outerScreen = () => errorScreen(outerRef.getCurrentRoute()?.name);
 
+// Web'de tarayıcı sekmesi: ekranın iç adı ("Welcome") değil uygulamanın adı
+const TAB_TITLE = { formatter: () => 'Leikki' };
 const navTheme = { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: colors.bg } };
 // Gezinme seçeneklerine dinamik renk (colors.*) verilmez: kitaplık rengi kendi hesaplayabilir; sabit değer kullanılır.
 const BADGE_STYLE = { backgroundColor: PALETTE.badge[0], color: PALETTE.onBadge[0] };
@@ -367,7 +369,7 @@ function Main() {
 
 function AuthFlow() {
   return (
-    <NavigationContainer theme={navTheme} ref={outerRef} onReady={outerScreen} onStateChange={outerScreen}>
+    <NavigationContainer documentTitle={TAB_TITLE} theme={navTheme} ref={outerRef} onReady={outerScreen} onStateChange={outerScreen}>
       <Stack.Navigator screenOptions={{ headerShown: false }} screenLayout={columnLayout}>
         {/* ParentApp yalnızca ebeveyn uygulaması (çocuk girişi Pofi Adası oyununda). Açılış: Başla / Hesabım var (27 Ekim 2026) */}
         <Stack.Screen name="Welcome" component={WelcomeScreen} />
@@ -385,7 +387,7 @@ function AuthFlow() {
 // Google / Apple ile gelen yeni kişi: ad ve Kullanım Koşulları alınmadan aile açılmaz (ortak akislar.md 33)
 function FinishFlow({ onDone }: { onDone?: () => void }) {
   return (
-    <NavigationContainer theme={navTheme} ref={outerRef} onReady={outerScreen} onStateChange={outerScreen}>
+    <NavigationContainer documentTitle={TAB_TITLE} theme={navTheme} ref={outerRef} onReady={outerScreen} onStateChange={outerScreen}>
       <Stack.Navigator screenOptions={{ headerShown: false }} screenLayout={columnLayout}>
         <Stack.Screen name="FinishSignUp">{(props) => <FinishSignUpScreen {...props} onDone={onDone} />}</Stack.Screen>
         <Stack.Screen name="LegalText" component={LegalTextScreen} options={{ presentation: 'modal' }} />
@@ -426,7 +428,7 @@ function Root() {
     <StoreProvider userId={session?.user.id ?? null}>
       <ParentTasksProvider>
       <NotificationsProvider userId={session.user.id}>
-        <NavigationContainer theme={navTheme} ref={navRef}
+        <NavigationContainer documentTitle={TAB_TITLE} theme={navTheme} ref={navRef}
           onReady={() => trackScreen(navRef.getCurrentRoute()?.name)}
           onStateChange={() => trackScreen(navRef.getCurrentRoute()?.name)}>
           <StatusBar style="dark" />

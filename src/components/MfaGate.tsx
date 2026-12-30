@@ -51,7 +51,7 @@ export default function MfaGate({ mode = 'app', children }: { mode?: 'app' | 'pa
 
   if (gate === 'open') return children;
   if (gate === 'wait') return <Splash />;
-  if (gate === 'code') return <Column><MfaCodeScreen onDone={look} reset={mode === 'password'} /></Column>;
+  if (gate === 'code') return <Column><MfaCodeScreen onDone={look} /></Column>;
   return (
     <Column>
       <Layout title="Bağlantı kurulamadı" subtitle="Hesabının güvenlik durumu okunamadı. İnternet bağlantını kontrol edip yeniden dene.">

@@ -347,8 +347,8 @@ function deriveParentNotifications(x: Db): boolean {
 }
 const sess = () => db.sessions[APP] ?? null;
 const setSess = (s: Row | null) => { db.sessions[APP] = s; };
-// İki adımlı doğrulama (ortak uzman-guvenligi.md §1): localStorage 'demo-mfa' = 1 iken ayar görünür. Geçerli kod 123456, kurtarma kodları
-// AAAAAAAAA2 … AAAAAAAAA9. Kodsuz oturumda sunucu gibi aile verisi boş döner; okuma denemesi window.__kodsuzOkuma'ya yazılır (testi: hesap.cjs)
+// İki adımlı doğrulama (ortak uzman-guvenligi.md §1): localStorage 'demo-mfa' = 1 iken ayar görünür. Geçerli kod 123456.
+// Kodsuz oturumda sunucu gibi aile verisi boş döner; okuma denemesi window.__kodsuzOkuma'ya yazılır (testi: hesap.cjs)
 const mfaUser = () => db.users.find((x) => x.id === sess()?.user.id) as any;
 const mfaOn = () => !!mfaUser()?.totp?.some((f: Row) => f.status === 'verified');
 const mfaLocked = () => { try { return mfaOn() && JSON.parse(atob(String(sess()!.access_token).split('.')[1])).aal !== 'aal2'; } catch { return mfaOn(); } };
@@ -673,22 +673,11 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
   const uid = sess()?.user.id;
   if (!uid) return { data: null, error: { message: 'Önce giriş yapmalısın' } };
   if (name === 'account_mfa_state') {
-    const u = mfaUser(), on = localStorage.getItem('demo-mfa') === '1' || mfaOn();
+    const on = localStorage.getItem('demo-mfa') === '1' || mfaOn();
     if (!on) return { data: null, error: { message: 'Could not find the function', code: 'PGRST202' } };
-    if (!mfaOn() && u.kodlar) { delete u.kodlar; save(); }
-    return { data: { available: true, enabled: mfaOn(), ok: !mfaLocked(), aal2: mfaOn() && !mfaLocked(), recovery_left: (u.kodlar ?? []).length }, error: null };
-  }
-  if (name === 'account_mfa_recover') {
-    const u = mfaUser();
-    if (!(u.kodlar ?? []).includes(args.p_code)) return { data: null, error: { message: 'Kurtarma kodu doğru değil', code: 'P0001' } };
-    delete u.kodlar; u.totp = []; save();
-    return { data: { ok: true }, error: null };
+    return { data: { available: true, enabled: mfaOn(), ok: !mfaLocked(), aal2: mfaOn() && !mfaLocked() }, error: null };
   }
   if (mfaLocked() && name !== 'track_events') { ((window as any).__kodsuzOkuma ??= []).push(name); return { data: null, error: { message: 'Önce doğrulama kodunu gir', code: '42501', hint: 'mfa_required' } }; }
-  if (name === 'account_mfa_recovery_create') {
-    const u = mfaUser(); u.kodlar = Array.from({ length: 8 }, (_, i) => `AAAAAAAAA${i + 2}`); save();
-    return { data: u.kodlar, error: null };
-  }
   if (name === 'account_kind') return { data: myClinician() ? 'clinician' : me ? 'parent' : 'none', error: null };
   if (name === 'parent_signup_complete') {
     if (!me) newFamilyFor(uid, String(args.p_name).trim());

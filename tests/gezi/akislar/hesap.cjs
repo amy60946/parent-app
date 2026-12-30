@@ -153,25 +153,25 @@ module.exports = ({ akis, git, bas, yaz, yazGonder, bekle, esit, dogru, gorunur,
   const mfaAc = async (p) => {
     await aile(p, 'Hesap'); await bas(p, 'İki adımlı doğrulama', { ms: 900 }); await bas(p, 'Aç', { ms: 900 });
     await yaz(p, '6 haneli doğrulama kodu', '111111'); await bas(p, 'Doğrula', { ms: 700 }); await gorunur(p, /Kod doğru değil/, 'yanlış kod');
-    await yaz(p, '6 haneli doğrulama kodu', '123456'); await bas(p, 'Doğrula', { ms: 900 }); await gorunur(p, /AAAAAAAAA2/, 'kurtarma kodları');
+    await yaz(p, '6 haneli doğrulama kodu', '123456'); await bas(p, 'Doğrula', { ms: 900 }); await gorunur(p, /Telefonunu kaybedersen/, 'açık hâl');
   };
   const kodsuz = (p) => p.evaluate(() => window.__kodsuzOkuma ?? []);
   akis('hesap: iki adımlı doğrulama açık değilken satır yok', async (p) => { await aile(p, 'Hesap'); dogru(!(await adlar(p)).some((x) => /İki adımlı/.test(x)), 'satır görünmemeli'); });
   akis('hesap: iki adımlı doğrulama aç, girişte kod, kapat', async (p) => {
-    await mfaAc(p); dogru(!(await adlar(p)).includes('Geri'), 'kodlar kaydedilmeden geri düğmesi yok'); await bas(p, 'Kaydettim', { ms: 900 }); await gorunur(p, /8 kodun kaldı/, 'kalan kod');
+    await mfaAc(p);
     await bas(p, 'Geri', { ms: 700 }); await girisEkrani(p); await gir(p, POSTA, SIFRE); await gorunur(p, /Doğrulama kodu/, 'kod ekranı'); esit((await kodsuz(p)).length, 0, `kodsuz istek: ${await kodsuz(p)}`);
     await yaz(p, '6 haneli doğrulama kodu', '222222'); await bas(p, 'Devam et', { ms: 700 }); await gorunur(p, /Kod doğru değil/, 'yanlış kod');
     await yaz(p, '6 haneli doğrulama kodu', '123456'); await bas(p, 'Devam et', { ms: 1800 }); await gorunur(p, /Merhaba, Anne/, 'ana ekran'); esit((await kodsuz(p)).length, 0, 'kodsuz istek');
     await aile(p, 'Hesap'); await bas(p, 'İki adımlı doğrulama', { ms: 900 }); await bas(p, 'Kapat', { ms: 700 }); await gorunur(p, /İki adımlı doğrulama kapansın mı/, 'onay'); await bas(p, 'Kapat', { ms: 1000 }); await gorunur(p, /Açarsan yeni bir cihazda/, 'kapalı hâl');
     await bas(p, 'Geri', { ms: 700 }); await girisEkrani(p); await gir(p, POSTA, SIFRE); await gorunur(p, /Merhaba, Anne/, 'kodsuz giriş');
   }, { yerel: { 'demo-mfa': '1' } });
-  akis('hesap: kurtarma koduyla giriş', async (p) => {
-    await mfaAc(p); await bas(p, 'Kaydettim', { ms: 900 }); await bas(p, 'Geri', { ms: 700 }); await girisEkrani(p); await gir(p, POSTA, SIFRE); await bas(p, 'Doğrulama uygulamama erişemiyorum', { ms: 700 });
-    await yaz(p, 'Kurtarma kodu', 'BBBBBBBBBB'); await bas(p, 'Kodu kullan', { ms: 700 }); await gorunur(p, /Kurtarma kodu doğru değil/, 'yanlış kurtarma kodu');
-    await yaz(p, 'Kurtarma kodu', 'aaaaa-aaaa3'); await bas(p, 'Kodu kullan', { ms: 1200 }); await bas(p, 'Tamam', { ms: 700 }); esit(await oturum(p), null, 'oturum kapanır'); await bas(p, 'Hesabım var, giriş yap', { ms: 900 }); await gir(p, POSTA, SIFRE); await gorunur(p, /Merhaba, Anne/, 'yalnız şifreyle giriş');
+  akis('hesap: doğrulama uygulamasına erişemeyen desteğe yönlenir', async (p) => {
+    await mfaAc(p); await bas(p, 'Geri', { ms: 700 }); await girisEkrani(p); await gir(p, POSTA, SIFRE); await bas(p, 'Doğrulama uygulamama erişemiyorum', { ms: 700 });
+    await gorunur(p, /destek@leikki\.com\.tr adresine kayıtlı e-postandan yaz/, 'destek adresi'); dogru((await adlar(p)).includes('E-posta yaz'), 'e-posta düğmesi'); esit((await kodsuz(p)).length, 0, 'kodsuz istek');
+    await bas(p, 'Geri', { ms: 700 }); await yaz(p, '6 haneli doğrulama kodu', '123456'); await bas(p, 'Devam et', { ms: 1800 }); await gorunur(p, /Merhaba, Anne/, 'ana ekran');
   }, { yerel: { 'demo-mfa': '1' } });
   akis('hesap: iki adımlı doğrulamayla şifre değiştir ve hesap sil', async (p) => {
-    await mfaAc(p); await bas(p, 'Kaydettim', { ms: 900 });
+    await mfaAc(p);
     await git(p, 'PasswordChange'); await bekle(p, 900); await yaz(p, 'Mevcut şifre', SIFRE); await yaz(p, 'Yeni şifre (en az 8 karakter)', 'YeniSifre1'); await yazGonder(p, 'Yeni şifre (tekrar)', 'YeniSifre1'); await bekle(p, 1200);
     esit((await db(p)).users.find((u) => u.email === POSTA).password, 'YeniSifre1', 'yeni şifre'); await bas(p, 'Tamam', { ms: 700 });
     await git(p, 'DeleteAccount'); await bekle(p, 1200); await yaz(p, 'Onay için SİL yaz', 'SİL'); await bas(p, 'Hesabımı kalıcı olarak sil', { ms: 900 }); await yaz(p, 'Şifren', 'YeniSifre1'); await bas(p, 'Hesabımı sil', { ms: 1200 });
@@ -179,7 +179,7 @@ module.exports = ({ akis, git, bas, yaz, yazGonder, bekle, esit, dogru, gorunur,
     await yaz(p, '6 haneli doğrulama kodu', '123456'); await bas(p, 'Hesabımı sil', { ms: 1800 }); dogru(!(await db(p)).users.some((u) => u.email === POSTA), 'hesap silinmeli');
   }, { yerel: { 'demo-mfa': '1' } });
   if (!process.env.CIHAZ) akis('hesap: iki adımlı doğrulamayla şifre yenileme bağlantısı', async (p) => {
-    await mfaAc(p); await bas(p, 'Kaydettim', { ms: 900 }); await p.evaluate(() => { location.href = location.href.split('?')[0] + '?token_hash=abcdef1234567890abcdef1234567890&type=recovery'; }); await bekle(p, 2500);
+    await mfaAc(p); await p.evaluate(() => { location.href = location.href.split('?')[0] + '?token_hash=abcdef1234567890abcdef1234567890&type=recovery'; }); await bekle(p, 2500);
     await bas(p, 'Devam et', { ms: 900 }); await gorunur(p, /Hesap değişsin mi/, 'hesap değişimi sorusu'); await bas(p, 'Devam et', { ms: 1200 }); await gorunur(p, /Doğrulama uygulamandaki 6 haneli kodu yaz/, 'önce kod'); esit((await kodsuz(p)).length, 0, `kodsuz istek: ${await kodsuz(p)}`);
     await yaz(p, '6 haneli doğrulama kodu', '123456'); await bas(p, 'Devam et', { ms: 1200 }); await gorunur(p, /Yeni şifre belirle/, 'yeni şifre ekranı'); await yaz(p, 'Yeni şifre (en az 8 karakter)', 'YeniSifre1'); await yaz(p, 'Yeni şifre (tekrar)', 'YeniSifre1'); await bas(p, 'Şifreyi kaydet', { ms: 1500 });
     esit((await db(p)).users.find((u) => u.email === POSTA).password, 'YeniSifre1', 'yeni şifre');

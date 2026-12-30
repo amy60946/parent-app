@@ -1,33 +1,31 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Platform, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { usePreventRemove } from '@react-navigation/native';
 import * as Clipboard from 'expo-clipboard';
 import { ScrollView } from '../components/PageScroll';
 import { IconButton } from '../components/ui';
 import { QrCode } from '../components/QrCode';
 import { useAuth } from '../lib/auth';
 import { isPasswordless } from '../lib/socialAccount';
-import { mfaErrorText, newRecoveryCodes, removeTotp, startTotp, useMfa, verifyCode, type MfaInfo, type NewTotp } from '../lib/mfa';
+import { mfaErrorText, removeTotp, startTotp, useMfa, verifyCode, type MfaInfo, type NewTotp } from '../lib/mfa';
 import { formatTR, toISO } from '../dates';
+import { SUPPORT_MAIL } from '../lib/addresses';
 import { track } from '../lib/track';
 import { colors, glass, radius } from '../theme';
 import { Cta, LinkText } from './AuthScreens';
 import { CodeForm, MfaError } from './MfaScreens';
 
 // Aile › Hesap › İki adımlı doğrulama (ortak sozlesme/uzman-guvenligi.md §1). İsteğe bağlı: açan kişiden girişte kod istenir, kimse
-// zorlanmaz ve hatırlatılmaz. Kurtarma kodları bir kez görünür; kodlar hiçbir yere yazılmaz.
+// zorlanmaz ve hatırlatılmaz. Kodlar hiçbir yere yazılmaz.
 const day = (t?: string) => (t ? formatTR(toISO(new Date(t))) : '');
 
 export default function SecurityScreen({ navigation }: any) {
   const mfa = useMfa();
   const { session } = useAuth();
-  const [view, setView] = useState<'main' | 'add' | 'codes'>('main');
+  const [view, setView] = useState<'main' | 'add'>('main');
   const social = isPasswordless(session?.user); // Google / Apple hesabı: şifre yok
   const info = mfa.data;
   const apps = info?.apps ?? [];
-  // Kodlar "Kaydettim" denmeden kapanmaz (geri tuşu ve kaydırma dahil)
-  usePreventRemove(view === 'codes', () => Alert.alert('Önce kodlarını sakla', 'Bu kodlar bir daha gösterilmez. Sakladıysan "Kaydettim"e dokun.'));
   const back = () => (view === 'add' ? setView('main') : navigation.goBack());
 
   const remove = (f: MfaInfo['apps'][number]) => {
@@ -41,21 +39,17 @@ export default function SecurityScreen({ navigation }: any) {
         } },
       ]);
   };
-  const renew = () => Alert.alert('Yeni kurtarma kodları alınsın mı?', 'Eski kodların geçersiz olur.', [
-    { text: 'Vazgeç', style: 'cancel' }, { text: 'Yeni kod al', onPress: () => setView('codes') },
-  ]);
-  const added = () => { const first = !apps.length; track(first ? 'mfa.setup' : 'mfa.add'); mfa.reload(); setView(first ? 'codes' : 'main'); };
+  const added = () => { track(apps.length ? 'mfa.add' : 'mfa.setup'); mfa.reload(); setView('main'); };
 
   return (
     <SafeAreaView style={{ flex: 1 }}>
       <View style={styles.top}>
-        {view === 'codes' ? <View style={{ width: 40 }} /> : <IconButton name="chevron-back" label="Geri" onPress={back} />}
+        <IconButton name="chevron-back" label="Geri" onPress={back} />
         <Text style={styles.topTitle}>İki adımlı doğrulama</Text>
         <View style={{ width: 40 }} />
       </View>
       <ScrollView resetKey={view} contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 40 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         {view === 'add' ? <TotpSetup onDone={added} />
-          : view === 'codes' ? <RecoveryCodes onDone={() => { mfa.reload(); setView('main'); }} />
           : info === undefined ? (mfa.error
             ? <View style={styles.card}><MfaError text="Güvenlik bilgileri okunamadı." /><LinkText onPress={mfa.reload}>Tekrar dene</LinkText></View>
             : <ActivityIndicator color={colors.ink} />)
@@ -88,9 +82,8 @@ export default function SecurityScreen({ navigation }: any) {
                 <Text style={styles.link} onPress={() => setView('add')} accessibilityRole="button">Başka bir uygulama ekle</Text>
               </View>
               <View style={styles.card}>
-                <Text style={styles.h}>Kurtarma kodları</Text>
-                <Text style={styles.text}>{info.state.recoveryLeft ? `${info.state.recoveryLeft} kodun kaldı. Telefonunu kaybedersen biriyle girersin.` : 'Kodun yok. Telefonunu kaybedersen girebilmek için kod al.'}</Text>
-                <Text style={styles.link} onPress={info.state.recoveryLeft ? renew : () => setView('codes')} accessibilityRole="button">Yeni kod al</Text>
+                <Text style={styles.h}>Telefonunu kaybedersen</Text>
+                <Text style={styles.text}>{`Başka bir cihazına da doğrulama uygulaması eklersen oradaki kodla girersin. Eklemediysen ${SUPPORT_MAIL} adresine kayıtlı e-postandan yaz.`}</Text>
               </View>
             </>
           )}
@@ -131,31 +124,6 @@ function TotpSetup({ onDone }: { onDone: () => void }) {
   );
 }
 
-function RecoveryCodes({ onDone }: { onDone: () => void }) {
-  const [codes, setCodes] = useState<string[] | null>(null);
-  const [note, setNote] = useState('');
-  const load = useCallback(async () => {
-    setNote('');
-    try { setCodes(await newRecoveryCodes()); } catch (e) { setNote(mfaErrorText(e)); }
-  }, []);
-  useEffect(() => { load(); }, [load]);
-  if (!codes) return note
-    ? <><MfaError text={note} /><Cta label="Tekrar dene" onPress={load} /><LinkText onPress={onDone}>Şimdilik geç, sonra al</LinkText></>
-    : <ActivityIndicator color={colors.ink} />;
-  return (
-    <>
-      <View style={styles.card}>
-        <Text style={styles.h}>Kurtarma kodların</Text>
-        <Text style={styles.text}>Telefonunu kaybedersen bu kodlardan biriyle girersin. Her kod bir kez çalışır. Telefonundan ayrı, güvenli bir yerde sakla.</Text>
-        <View style={styles.codes}>{codes.map((c) => <Text key={c} style={styles.code} selectable>{c}</Text>)}</View>
-        <LinkText onPress={() => { Clipboard.setStringAsync(codes.join('\n')).then(() => Alert.alert('Kopyalandı')); }}>Kopyala</LinkText>
-        <Text style={styles.text}>Bu ekran kapanınca kodlar bir daha gösterilmez.</Text>
-      </View>
-      <Cta label="Kaydettim" onPress={onDone} />
-    </>
-  );
-}
-
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6 },
   topTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
@@ -164,6 +132,4 @@ const styles = StyleSheet.create({
   h: { fontSize: 15, fontWeight: '700', color: colors.text },
   text: { fontSize: 14, lineHeight: 20, color: colors.muted },
   link: { fontSize: 14, color: colors.link, fontWeight: '700', paddingVertical: 6 },
-  codes: { flexDirection: 'row', flexWrap: 'wrap' },
-  code: { width: '50%', textAlign: 'center', paddingVertical: 8, fontSize: 16, color: colors.text, fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }) },
 });
