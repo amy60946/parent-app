@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { stateProps } from '../lib/a11y';
 import * as AppleAuthentication from 'expo-apple-authentication';
@@ -26,12 +26,14 @@ export default function SocialSignIn() {
   const on = useSocialProviders();
   const { signInWithGoogle, signInWithApple } = useAuth();
   const [busy, setBusy] = useState(false);
+  const running = useRef(false); // Apple düğmesine tek dokunuş hem düğmeyi hem zemini çalıştırır; ikincisi ekran yenilenmeden gelir
   if (!on.google && !on.apple) return null;
   const run = async (f: () => Promise<SocialOutcome>) => {
-    if (busy) return;
+    if (running.current) return;
+    running.current = true;
     tap();
     setBusy(true);
-    if ((await f()) !== 'redirect') setBusy(false);
+    if ((await f()) !== 'redirect') { running.current = false; setBusy(false); }
   };
   const byApple = () => run(async () => (await signInWithApple()).outcome);
   return (
