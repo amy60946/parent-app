@@ -29,3 +29,13 @@ export function inviteIsSure(r: PendingInviteRecord, user: { id: string; email?:
 // girilirse kod sorulmadan kullanılmasın
 export const bindRecord = (r: PendingInviteRecord, to: { email?: string; social?: boolean }, now: number): PendingInviteRecord =>
   ({ ...r, email: to.email?.trim().toLowerCase() ?? r.email, socialAt: to.social ? now : undefined });
+
+// Okuyup değiştiren işlemler sırayla: okuma sürerken gelen yeni bağlantı, eski kaydın yazılmasıyla ezilmez
+export function createLine() {
+  let tail: Promise<unknown> = Promise.resolve();
+  return <T>(job: () => Promise<T>): Promise<T> => {
+    const p = tail.then(job, job);
+    tail = p.catch(() => {});
+    return p;
+  };
+}

@@ -252,7 +252,7 @@ export function WelcomeScreen({ navigation }: any) {
 // Kodsuz devam: önceki denemede yazılan kod kayda gitmesin. Uzmanın bağlantısından gelen anahtar kalır.
 const withoutCode = async (navigation: any) => {
   const k = await getPendingClinicInvite();
-  if (k && !isInviteToken(k)) await clearPendingClinicInvite();
+  if (k && !isInviteToken(k)) await clearPendingClinicInvite(k);
   navigation.navigate('SignUp');
 };
 export function ExpertAskScreen({ navigation }: any) {
@@ -321,9 +321,10 @@ export function SignUpScreen({ navigation, route }: any) {
     setBusy(true);
     try {
       // Kayıttan sonra uygulama daveti yeniden bağlamayı dener (aynı aile için zararsız), sonra davet ekranını açar
-      if (key && isInviteToken(key)) await setPendingClinicInvite(key);
+      // Bu ekran açıkken yeni bağlantı geldiyse o kalır
+      if (key && isInviteToken(key)) { if (!(await getPendingClinicInvite())) await setPendingClinicInvite(key); }
       else if (key) await bindInvite({ email }); // onay e-postasından dönünce yalnız bu adresle kendiliğinden kullanılır
-      else if (clinicKey) await clearPendingClinicInvite();
+      else if (clinicKey) await clearPendingClinicInvite(clinicKey);
       await markSignupConsent(email); // oturum açılınca legal_accept('parent', …) ile yazılır (koşullar + aydınlatma gösterildi)
       const { needsConfirmation } = await signUp(email, password, name, key);
       if (needsConfirmation) setSentTo(email.trim());

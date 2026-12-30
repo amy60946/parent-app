@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bindRecord, SOCIAL_MS, inviteIsSure, parseRecord } from '../src/lib/inviteOwner.ts';
+import { bindRecord, createLine, SOCIAL_MS, inviteIsSure, parseRecord } from '../src/lib/inviteOwner.ts';
 
 const ben = { id: 'u1', email: 'Ben@Ornek.test' }, baska = { id: 'u2', email: 'baska@ornek.test' };
 test('eski kayıt yalnız koddur, sahibi bilinmez', () => {
@@ -39,4 +39,13 @@ test('Google denenip iptal edilince e-posta bağı durur', () => {
   assert.equal(google.email, 'ben@ornek.test'); assert.equal(google.socialAt, 2000);
   assert.equal(inviteIsSure(google, { id: 'x', email: 'baska@ornek.test' }, true, false, 2001), false);
   assert.equal(bindRecord({ key: 'EVLAT2', uid: 'u1' }, { social: true }, 1).uid, 'u1');
+});
+
+test('okuyup değiştiren işlem sürerken gelen yazma ezilmez, hata sırayı durdurmaz', async () => {
+  const line = createLine(), bekle = () => new Promise((r) => setTimeout(r, 5)); let depo = 'eski';
+  const degistir = line(async () => { const r = depo; await bekle(); if (r === 'eski') depo = 'eski+uid'; });
+  const hata = line(async () => { throw new Error('x'); });
+  const yeni = line(async () => { depo = 'yeni'; });
+  await degistir; await assert.rejects(hata); await yeni;
+  assert.equal(depo, 'yeni');
 });

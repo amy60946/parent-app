@@ -108,4 +108,8 @@ module.exports = ({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, metin,
     else { await koy(p, yeni); await bas(p, /^Kodsuz devam/, { ms: 900 }); }
     esit(await depo(p), yeni, 'yeni bağlantı durmalı');
   }, s(`d.families.push({ id: 'aile-6', name: null });` + kisi('u6', 'bos@ornek.test', 'aile-6', 'Ben', false)));
+  akis('sahip: başka sekmede yazılan kod bu girişte sorulmadan kullanılmaz', async (p) => {
+    await kodYaz(p); await bas(p, 'Hesabım var, bu kodla giriş yap', { ms: 900 }); await koy(p, JSON.stringify({ key: 'BASKA3' })); await gir(p, 'cocuksuz@ornek.test');
+    await gorunur(p, /Davet kodu kullanılsın mı\?[\s\S]*BASKA3[\s\S]*cocuksuz@ornek\.test/, 'hangi kod olduğu sorulur'); await bas(p, 'Kullanma', { ms: 1200 }); esit(await aile(p, 'u5'), 'aile-5', 'aile'); esit(await depo(p), null, 'kod silinmeli');
+  }, s(TEK));
 };
