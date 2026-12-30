@@ -14,7 +14,7 @@ import { cancelSessionReminderSync } from './sessions';
 // Çıkışta: bellekteki veri boşalır, yoldaki yanıtlar ve hatırlatma eşitlemesi eski hesaba yazılmaz
 const leaveAccount = () => { cacheOwner(null); cancelSessionReminderSync(); };
 import { errorText } from './errors';
-import { clearPendingClinicInvite, socialReturn, unbindSocial } from './clinicInvite';
+import { clearPendingClinicInvite, enterWithInvite, socialBack, socialEnd } from './clinicInvite';
 import { socialText } from './socialAccount';
 import { noResponse } from './oneTimeFetch';
 import { SLOW_OPEN_MS, waitingForConnection } from './sessionOpen';
@@ -221,7 +221,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const googleRuns = useRef(new Map<string, Promise<SocialOutcome>>());
   const finishGoogle = useCallback((link: GoogleLink): Promise<SocialOutcome> => {
     if (link.code === null) {
-      unbindSocial();
+      socialEnd();
       if (!link.cancelled) Alert.alert('Google ile giriş yapılamadı', socialText.failed('Google'));
       return Promise.resolve(link.cancelled ? 'cancelled' : 'failed');
     }
@@ -230,10 +230,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (running) return running;
     const run = opening(async (): Promise<SocialOutcome> => {
       const before = (await supabase.auth.getSession()).data.session?.user;
-      socialReturn(true);
-      const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+      socialBack();
+      const { data, error } = await enterWithInvite(() => supabase.auth.exchangeCodeForSession(code), (r) => r.data.user?.id);
       if (error || !data.user) {
-        unbindSocial();
         const net = /network|fetch/i.test(error?.message ?? '');
         Alert.alert('Google ile giriş yapılamadı', net ? 'İnternet bağlantını kontrol et.' : socialText.failed('Google'));
         return 'failed';
@@ -249,14 +248,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signInWithGoogle = useCallback(async (email?: string): Promise<SocialOutcome> => {
     const web = Platform.OS === 'web';
     try {
-      const { data, error } = await supabase.auth.signInWithOAuth({
+      const { data, error } = await enterWithInvite(() => supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
           redirectTo: googleRedirectUrl(),
           skipBrowserRedirect: !web,
           queryParams: { prompt: 'select_account', ...(email ? { login_hint: email } : {}) }, // hangi hesap olduğu hep sorulur
         },
-      });
+      }), (r) => (r.data as { user?: { id: string } }).user?.id); // gerçekte sayfa Google'a gider, hesap dönüşte belli olur; önizlemede oturum burada açılır
       if (error) throw error;
       if (web) return 'redirect';
       const r = await WebBrowser.openAuthSessionAsync(data.url!, APP_AUTH_URL);
@@ -283,7 +282,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!token) throw new Error('apple token');
       return await opening(async () => {
         const before = (await supabase.auth.getSession()).data.session?.user;
-        const { data, error } = await supabase.auth.signInWithIdToken({ provider: 'apple', token, nonce: raw });
+        const { data, error } = await enterWithInvite(() => supabase.auth.signInWithIdToken({ provider: 'apple', token, nonce: raw }), (r) => r.data.user?.id);
         if (error) throw error;
         if (await leaveOtherAccount(before, data.user)) return { outcome: 'failed' as const };
         // Apple adı yalnız ilk girişte verir: "Kaydını tamamla" ekranında dolu gelsin
@@ -419,7 +418,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [handleUrl, openSession]);
 
   const signIn = useCallback(async (email: string, password: string) => {
-    const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    const { data, error } = await enterWithInvite(() => supabase.auth.signInWithPassword({ email: email.trim(), password }), (r) => r.data.user?.id);
     if (error) throw error;
     // Şifre bugünkü kurala uymuyorsa (sızıntı listesi, kısa) girişten sonra bir kez yenileme önerisi (akislar.md 28)
     if ((data as { weakPassword?: unknown } | null)?.weakPassword) {
@@ -432,11 +431,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // clinicInvite: uzman davet bağlantısı anahtarı ya da kodu; sunucu kayıtta daveti aileye bağlar (akislar.md 10 adım 5)
   const signUp = useCallback(async (email: string, password: string, name: string, clinicInvite?: string) => {
-    const { data, error } = await supabase.auth.signUp({
+    const { data, error } = await enterWithInvite(() => supabase.auth.signUp({
       email: email.trim(),
       password,
       options: { data: { name: name.trim(), ...(clinicInvite ? { clinic_invite: clinicInvite } : {}) }, emailRedirectTo: authRedirectUrl() },
-    });
+    }), (r) => (r.data.user?.identities?.length === 0 ? undefined : r.data.user?.id)); // e-posta kayıtlıysa kod o hesaba bağlanmaz
     if (error) throw error;
     // E-posta kayıtlıysa (Google ile açılmış hesap dahil) Supabase hata vermez, kimliksiz kullanıcı döner: gelmeyecek e-posta beklenmesin
     if (data.user && data.user.identities?.length === 0) throw Object.assign(new Error('E-posta kullanımda'), { code: 'user_already_exists' });

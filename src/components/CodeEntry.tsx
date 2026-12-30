@@ -67,8 +67,8 @@ export const codeErrorText = (e: unknown) => (hintOf(e) === 'accepted' ? `${invi
 // Kod kutusu + Devam. Hata kutunun altında yazılır (ekran değişmez, ebeveyn aynı yerde düzeltir).
 // initial: kayıttan önce yazılan kod kullanılamadıysa kod ve nedeni hazır gelir.
 // onBusy: istek sürerken ekrandaki öteki çıkışlar (geri, kodsuz devam, kapat) kapalı kalsın; yoksa kişi çıktıktan sonra ailesi değişir
-export default function CodeEntry({ onResult, autoFocus, initial, onBusy }: {
-  onResult: (r: CodeResult) => void; autoFocus?: boolean; initial?: { code: string; error?: string }; onBusy?: (busy: boolean) => void;
+export default function CodeEntry({ onResult, autoFocus, initial, onBusy, onGiveUp }: {
+  onResult: (r: CodeResult) => void; autoFocus?: boolean; initial?: { code: string; error?: string }; onBusy?: (busy: boolean) => void; onGiveUp?: () => void;
 }) {
   const redeem = useRedeemCode();
   const [code, setCode, codeNow] = useLive(initial?.code ?? '');
@@ -83,7 +83,7 @@ export default function CodeEntry({ onResult, autoFocus, initial, onBusy }: {
     setError(undefined);
     try {
       const r = await redeem(code);
-      if (!r) return;
+      if (!r) { onGiveUp?.(); return; } // aile değiştirmekten vazgeçti
       track('code.redeem', { kind: r.kind });
       setCode('');
       onResult(r);

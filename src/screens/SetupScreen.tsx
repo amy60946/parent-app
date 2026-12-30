@@ -187,7 +187,7 @@ export default function SetupScreen({ navigation, route }: any) {
             <Info title="Hangi kod?" text={'Eşin Leikki\'de Aile › + › Ebeveyn bölümünden 6 haneli bir kod üretir; bu kodla aynı aileye katılırsın, çocuklar ve rutinler ortak olur. Uzmanından kod aldıysan onu da buraya yazabilirsin.'} />
           </View>
           <Text style={[styles.text, { textAlign: 'center' }]}>{CODE_SOURCE}</Text>
-          <CodeEntry onResult={onCode} autoFocus={!failed} initial={failed} onBusy={setSending} />
+          <CodeEntry onResult={onCode} autoFocus={!failed} initial={failed} onBusy={setSending} onGiveUp={() => { if (failed) clearPendingClinicInvite(failed.code); }} />
           <Cta label="Kodsuz devam et" onPress={leave} ghost disabled={sending} />
         </View>
       </Shell>

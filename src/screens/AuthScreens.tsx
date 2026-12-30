@@ -16,7 +16,7 @@ import { useAuth, authErrorText, mobileBrowser, PASSWORD_CHANGED, PASSWORD_CHANG
 import { APP_AUTH_URL, appLinkFor, linkCopy } from '../lib/authLink';
 import { track } from '../lib/track';
 import { CODE_SOURCE } from '../components/CodeEntry';
-import { bindInvite, clearPendingClinicInvite, getPendingClinicInvite, inviteFlowKey, isInviteToken, leaveInviteFlow, setPendingClinicInvite, typedInvite } from '../lib/clinicInvite';
+import { clearPendingClinicInvite, getPendingClinicInvite, inviteFlowKey, isInviteToken, leaveInviteFlow, setPendingClinicInvite, typedInvite } from '../lib/clinicInvite';
 import { InviteInfo, inviteInfo } from '../lib/clinic';
 import { clearSignupConsent, markSignupConsent } from '../lib/legal';
 import { tap } from '../lib/haptics';
@@ -317,14 +317,14 @@ export function SignUpScreen({ navigation, route }: any) {
     if (password.length < MIN_PASSWORD) return Alert.alert(`Şifre en az ${MIN_PASSWORD} karakter olmalı.`);
     if (!terms) return Alert.alert('Kullanım Koşulları', 'Hesap açmak için Kullanım Koşulları\'nı okuyup kabul etmelisin.');
     // Bağlantıdaki davet artık geçerli değilse (süresi doldu / kullanıldı) gönderilmez
-    const key = clinicKey && (!clinic || clinic.status === 'open' || clinic.status === 'error') ? clinicKey : undefined;
+    const fresh = await getPendingClinicInvite(); // ekran açıkken gelen yeni uzman bağlantısı eskisinin yerine geçer
+    const key = fresh && fresh !== clinicKey && isInviteToken(fresh) ? fresh : clinicKey && (!clinic || clinic.status === 'open' || clinic.status === 'error') ? clinicKey : undefined;
     setBusy(true);
     try {
       // Kayıttan sonra uygulama daveti yeniden bağlamayı dener (aynı aile için zararsız), sonra davet ekranını açar
       // Bu ekran açıkken yeni bağlantı geldiyse o kalır
       if (key && isInviteToken(key)) { if (!(await getPendingClinicInvite())) await setPendingClinicInvite(key); }
-      else if (key) await bindInvite({ email }); // onay e-postasından dönünce yalnız bu adresle kendiliğinden kullanılır
-      else if (clinicKey) await clearPendingClinicInvite(clinicKey);
+      else if (!key && clinicKey) await clearPendingClinicInvite(clinicKey);
       await markSignupConsent(email); // oturum açılınca legal_accept('parent', …) ile yazılır (koşullar + aydınlatma gösterildi)
       const { needsConfirmation } = await signUp(email, password, name, key);
       if (needsConfirmation) setSentTo(email.trim());

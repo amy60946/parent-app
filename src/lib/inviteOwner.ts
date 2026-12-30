@@ -1,41 +1,81 @@
-// Cihazda bekleyen davet kodu kimin? (Oguz, 30 Aralık 2026 işi; bağımsız inceleme bulgusu.) Saf kural, testi tests/inviteOwner.test.mjs.
-// Kod cihazda durur; bir ebeveyn kodu yazıp girişi bırakır, sonra başkası aynı cihazda giriş yaparsa onun hesabı sessizce aile değiştirmemeli.
-export type PendingInviteRecord = {
-  key: string;
-  email?: string;    // kod bu adresle kayıt olurken yazıldı
-  socialAt?: number; // kod yazıldıktan sonra Google ile giriş başladı (web'de sayfa yenilenir); iptal edilirse silinir
-  uid?: string;      // bu hesap kullanıyor (ağ hatasında sonraki açılışa kalır)
-};
-export const SOCIAL_MS = 10 * 60_000;
+// Bekleyen davet kodunun sahibi (saf; testi tests/inviteOwner.test.mjs). Elle yazılan 6 haneli kod aileyi değiştirebilir, bu yüzden tek kural:
+// kod yalnız, yazıldığı sekmede (telefonda bu açılışta) süren ve BAŞARIYLA biten girişin hesabına bağlanır (uid) ve yalnız o hesapta
+// kendiliğinden kullanılır. Öteki her durumda (bırakılmış giriş, başka hesap, başka sekme, yarıda kalan kayıt) kişiye sorulur.
+export type PendingInviteRecord = { key: string; uid?: string };
+export type InviteStore = { get: () => Promise<string | null>; set: (v: string) => Promise<unknown>; del: () => Promise<unknown> };
+// Web'de Google girişi sayfayı yeniler: süren giriş yalnız o sekmenin deposunda beklenir. Telefonda sayfa yenilenmez, depo yoktur.
+export type TabStore = { get: () => string | null; set: (v: string) => void; del: () => void };
 
+export const isInviteToken = (key: string) => /^[0-9a-f]{32}$/.test(key);
+
+// Önceki sürüm yalnız kodu düz yazıyordu
 export function parseRecord(raw: string | null): PendingInviteRecord | null {
   if (!raw) return null;
-  if (raw[0] !== '{') return { key: raw }; // önceki sürüm yalnız kodu yazıyordu
+  if (!raw.startsWith('{')) return { key: raw };
   try {
     const r = JSON.parse(raw);
-    return typeof r?.key === 'string' ? r : null;
+    return typeof r?.key === 'string' && r.key ? { key: r.key, uid: typeof r.uid === 'string' ? r.uid : undefined } : null;
   } catch { return null; }
 }
 
-// Emin değilsek kod kendiliğinden kullanılmaz, kişiye sorulur. social: bu oturum, bu cihazda başlatılan Google girişinin dönüşüyle açıldı
-export function inviteIsSure(r: PendingInviteRecord, user: { id: string; email?: string }, flow: boolean, social: boolean, now: number) {
-  if (r.uid) return r.uid === user.id;
-  if (r.email) return r.email === user.email?.trim().toLowerCase();
-  if (flow) return true;
-  return social && r.socialAt != null && now >= r.socialAt && now - r.socialAt < SOCIAL_MS;
-}
-
-// Kayıt ya da Google girişi başladı. Önceden yazılmış sahip (e-posta, hesap) Google denenince silinmez: iptal edilip başka hesapla
-// girilirse kod sorulmadan kullanılmasın
-export const bindRecord = (r: PendingInviteRecord, to: { email?: string; social?: boolean }, now: number): PendingInviteRecord =>
-  ({ ...r, email: to.email?.trim().toLowerCase() ?? r.email, socialAt: to.social ? now : undefined });
-
-// Okuyup değiştiren işlemler sırayla: okuma sürerken gelen yeni bağlantı, eski kaydın yazılmasıyla ezilmez
-export function createLine() {
+export function createInvites(store: InviteStore, tab: TabStore) {
+  let flow: string | null = null; // süren girişte yazılan kod
+  let entering: Promise<unknown> = Promise.resolve(); // bu sekmede süren giriş isteği
   let tail: Promise<unknown> = Promise.resolve();
-  return <T>(job: () => Promise<T>): Promise<T> => {
+  // Okuyup değiştiren işlemler sırayla: okuma sürerken gelen yeni bağlantı, eski kaydın yazılmasıyla ezilmez.
+  // Onay penceresi ve ağ isteği sıranın dışında kalır.
+  const inLine = <T>(job: () => Promise<T>): Promise<T> => {
     const p = tail.then(job, job);
     tail = p.catch(() => {});
     return p;
+  };
+  const read = async () => parseRecord(await store.get());
+  const write = (r: PendingInviteRecord) => store.set(JSON.stringify(r));
+
+  // key verilirse yalnız o kod silinir: işlem sürerken gelen yeni bağlantı eski işlemle kaybolmaz
+  const clear = (key?: string) => inLine(async () => {
+    if (key) { const r = await read(); if (r && r.key !== key) return; }
+    flow = null; tab.del();
+    await store.del();
+  });
+  // Giriş başarıyla bitti. Kod daha önce başka hesaba bağlandıysa (ör. onay bekleyen kayıt) o kalır, bu hesaba sorulur.
+  const own = (uid: string) => inLine(async () => {
+    const r = await read();
+    if (r && !isInviteToken(r.key) && flow === r.key && !r.uid) await write({ key: r.key, uid });
+  });
+
+  return {
+    clear,
+    peek: async () => (await inLine(read))?.key ?? null,
+    // Bağlantıyla geldi: yazılmış sayılmaz
+    fromLink: (key: string) => inLine(async () => { flow = null; await write({ key }); }),
+    typed: (key: string) => inLine(async () => { flow = key; await write({ key }); }),
+    leave: () => { flow = null; },
+    flowKey: async () => { const r = await inLine(read); return r && r.key === flow ? flow : null; },
+    socialStart: () => { if (flow) tab.set(flow); else tab.del(); },
+    socialBack: () => { flow = flow ?? tab.get(); tab.del(); },
+    socialEnd: () => tab.del(),
+    // Giriş isteği bunun içinden geçer. uid: başarılı girişin hesabı; yoksa hiçbir şey bağlanmaz.
+    enter: <T>(run: () => Promise<T>, uid: (r: T) => string | undefined): Promise<T> => {
+      const job = (async () => { const r = await run(); const id = uid(r); if (id) await own(id); return r; })();
+      entering = job.catch(() => {});
+      return job;
+    },
+    // Oturum açıldı. ask: kod bu hesaba bağlı değilse sorulur (yoksa kod beklemede kalır); "hayır" kodu siler.
+    take: async (user: { id: string } | undefined, ask?: (key: string) => Promise<boolean>): Promise<string | null> => {
+      await entering;
+      const r = await inLine(read);
+      if (!r || !user) return null;
+      if (isInviteToken(r.key)) return r.key; // uzman bağlantısı: davet ekranında ayrıca onaylanır
+      if (r.uid !== user.id) {
+        if (!ask) return null;
+        if (!(await ask(r.key))) { await clear(r.key); return null; }
+      }
+      return inLine(async () => {
+        if ((await read())?.key !== r.key) return null; // bu arada yeni bağlantı geldi: o, kendi sırasında işlenir
+        await write({ key: r.key, uid: user.id });
+        return r.key;
+      });
+    },
   };
 }

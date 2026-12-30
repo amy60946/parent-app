@@ -72,7 +72,7 @@ module.exports = ({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, metin,
   }, s(`d.families.push({ id: 'aile-6', name: null });` + kisi('u6', 'bos@ornek.test', 'aile-6', 'Ben', false)));
   // İkinci inceleme (30 Aralık 2026)
   akis('sahip: iptal edilen Google girişinden sonra başka hesap sorulmadan katılmaz', async (p) => {
-    await cik(p); await koy(p, JSON.stringify({ key: 'EVLAT2', socialAt: Date.now() })); await yenile(p);
+    await cik(p); await koy(p, JSON.stringify({ key: 'EVLAT2' })); await yenile(p);
     await bas(p, 'Hesabım var, giriş yap', { ms: 900 }); await gir(p, 'cocuksuz@ornek.test');
     await gorunur(p, /Davet kodu kullanılsın mı\?[\s\S]*cocuksuz@ornek\.test/, 'sorulur'); esit(await aile(p, 'u5'), 'aile-5', 'sorulmadan geçmemeli');
   }, s(TEK));
@@ -97,7 +97,7 @@ module.exports = ({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, metin,
     esit(await aile(p, 'u5'), 'demo-family', 'katıldı'); esit(await depo(p), yeni, 'yeni bağlantı durmalı');
   }, s(TEK));
   akis('sahip: kayıttan dönülüp Google ile başka hesap seçilirse sorulur', async (p) => {
-    await kodYaz(p); await bas(p, 'Hesabım var, bu kodla giriş yap', { ms: 900 }); await koy(p, JSON.stringify({ key: 'EVLAT2', email: 'ilk@ornek.test' }));
+    await kodYaz(p); await bas(p, 'Hesabım var, bu kodla giriş yap', { ms: 900 }); await koy(p, JSON.stringify({ key: 'EVLAT2', uid: 'ilk' }));
     await p.evaluate(() => localStorage.setItem('demo-google', 'cocuksuz@ornek.test')); await bas(p, 'Google ile devam et', { ms: 2500 });
     await gorunur(p, /Davet kodu kullanılsın mı\?[\s\S]*cocuksuz@ornek\.test/, 'sorulur'); esit(await aile(p, 'u5'), 'aile-5', 'sorulmadan geçmemeli');
   }, s(TEK));
@@ -112,4 +112,9 @@ module.exports = ({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, metin,
     await kodYaz(p); await bas(p, 'Hesabım var, bu kodla giriş yap', { ms: 900 }); await koy(p, JSON.stringify({ key: 'BASKA3' })); await gir(p, 'cocuksuz@ornek.test');
     await gorunur(p, /Davet kodu kullanılsın mı\?[\s\S]*BASKA3[\s\S]*cocuksuz@ornek\.test/, 'hangi kod olduğu sorulur'); await bas(p, 'Kullanma', { ms: 1200 }); esit(await aile(p, 'u5'), 'aile-5', 'aile'); esit(await depo(p), null, 'kod silinmeli');
   }, s(TEK));
+  akis('sahip: kurulumda vazgeçilen kod sonraki açılışta yeniden sorulmaz', async (p) => {
+    await kodYaz(p); await bas(p, 'Hesabım var, bu kodla giriş yap', { ms: 900 }); await yaz(p, 'E-posta', 'yarim@ornek.test'); await yaz(p, 'Şifre', SIFRE); await kes(p, ['claim_clinic_invite']); await bas(p, 'Giriş yap', { ms: 2500 });
+    await gorunur(p, /İnternet|bağlan/i, 'ağ hatası kod ekranında'); await kes(p, null); await bas(p, 'Devam', { ms: 1500 }); await bas(p, 'Vazgeç', { ms: 1000 }); esit(await depo(p), null, 'kod silinmeli'); esit(await aile(p, 'u4'), 'aile-4', 'aile');
+    await yenile(p); dogru(!/Şimdiki ailenden çıkacaksın/.test(await metin(p)), 'yeniden sorulmamalı');
+  }, s(YARIM));
 };

@@ -6,7 +6,7 @@ Deneme, uygulamanın gerçek kodunun tarayıcıdaki derlemesiyle ve deneme verit
 
 | Ne | Sonuç |
 |---|---|
-| Baştan sona akışlar (aşağıdaki liste) | 247 / 247 geçti |
+| Baştan sona akışlar (aşağıdaki liste) | 248 / 248 geçti |
 | Her ekrandaki her düğme, internet varken | 418 düğme (oturum kapalıyken 21 daha). Bozuk düğme yok. Rutinler takviminde 12–17 Ekim günlerine araç basamadı (şerit kaydıkça yeniden çiziliyor); elle kaydırınca eski günlere ulaşıldığı ayrıca görüldü |
 | Aynı düğmeler, internet yokken | Sessizce başarısız olan kayıt işlemi yok |
 | Davet, giriş, geçiş, hesap, aile, uzman ve kurulum akışları iPhone simülatöründe | 109 / 109 geçti (e-posta, Google ve Apple düğmesiyle) |
@@ -310,6 +310,7 @@ Deneme, uygulamanın gerçek kodunun tarayıcıdaki derlemesiyle ve deneme verit
 - kayıttan dönülüp Google ile başka hesap seçilirse sorulur
 - kurulumda katılırken / vazgeçilirken gelen uzman bağlantısı silinmez
 - başka sekmede yazılan kod bu girişte sorulmadan kullanılmaz
+- kurulumda vazgeçilen kod sonraki açılışta yeniden sorulmaz
 
 ### uzman
 

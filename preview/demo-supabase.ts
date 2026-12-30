@@ -574,7 +574,7 @@ const auth = {
     if (!u) return fail('Invalid login credentials', 'invalid_credentials');
     setSess({ user: { id: u.id, email: u.email }, access_token: 'demo' });
     save(); emit('SIGNED_IN');
-    return { data: { session: sess() }, error: null };
+    return { data: { session: sess(), user: sess()!.user }, error: null };
   },
   async signUp({ email, password, options }: { email: string; password: string; options?: { data?: Row } }) {
     sync();
