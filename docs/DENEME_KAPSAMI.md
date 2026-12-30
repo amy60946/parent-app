@@ -7,7 +7,7 @@ Deneme, uygulamanın gerçek kodunun tarayıcıdaki derlemesiyle ve deneme verit
 | Ne | Sonuç |
 |---|---|
 | Baştan sona akışlar (aşağıdaki liste) | 227 / 227 geçti |
-| Her ekrandaki her düğme, internet varken | 418 düğme (oturum kapalıyken 21 daha). Bozuk düğme yok. Rutinler takviminde 6 eski güne araç ulaşamadı (Ekim'in 12–17'si, kaydırma alanının dışında); öteki günler çalıştı |
+| Her ekrandaki her düğme, internet varken | 418 düğme (oturum kapalıyken 21 daha). Bozuk düğme yok. Rutinler takviminde 12–17 Ekim günlerine araç basamadı (şerit kaydıkça yeniden çiziliyor); elle kaydırınca eski günlere ulaşıldığı ayrıca görüldü |
 | Aynı düğmeler, internet yokken | Sessizce başarısız olan kayıt işlemi yok |
 | Uygulamanın çağırdığı sunucu işlevleri | 64'ün 61'i tetiklendi |
 
