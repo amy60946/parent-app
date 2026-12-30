@@ -6,10 +6,10 @@ Deneme, uygulamanın gerçek kodunun tarayıcıdaki derlemesiyle ve deneme verit
 
 | Ne | Sonuç |
 |---|---|
-| Baştan sona akışlar (aşağıdaki liste) | 238 / 238 geçti |
+| Baştan sona akışlar (aşağıdaki liste) | 243 / 243 geçti |
 | Her ekrandaki her düğme, internet varken | 418 düğme (oturum kapalıyken 21 daha). Bozuk düğme yok. Rutinler takviminde 12–17 Ekim günlerine araç basamadı (şerit kaydıkça yeniden çiziliyor); elle kaydırınca eski günlere ulaşıldığı ayrıca görüldü |
 | Aynı düğmeler, internet yokken | Sessizce başarısız olan kayıt işlemi yok |
-| Davet, giriş, geçiş, hesap, aile, uzman ve kurulum akışları iPhone simülatöründe | 93 / 93 geçti (e-posta, Google ve Apple düğmesiyle) |
+| Davet, giriş, geçiş, hesap, aile, uzman ve kurulum akışları iPhone simülatöründe | 109 / 109 geçti (e-posta, Google ve Apple düğmesiyle) |
 | Uygulamanın çağırdığı sunucu işlevleri | 64'ün 61'i tetiklendi |
 
 ## Bu taramada bulunup düzeltilenler
@@ -303,6 +303,10 @@ Deneme, uygulamanın gerçek kodunun tarayıcıdaki derlemesiyle ve deneme verit
 - çocuğu olan yarım kurulumda kod önce sorulur / vazgeçerse kaldığı yer
 - katılınca oyunun koşulları hemen sorulur
 - kod gönderilirken ekrandan çıkılmaz
+- iptal edilen Google girişinden sonra başka hesap sorulmadan katılmaz
+- öteki cihazda aile değiştiyse eski aileye bakılıp geçilmez
+- çocuklar geç okunursa oyunun koşulları yine sorulur (kendi koşul ekranı açıkken de)
+- katılma sürerken gelen uzman bağlantısı silinmez
 
 ### uzman
 
