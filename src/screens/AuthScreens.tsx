@@ -16,7 +16,7 @@ import { useAuth, authErrorText, mobileBrowser, PASSWORD_CHANGED, PASSWORD_CHANG
 import { APP_AUTH_URL, appLinkFor, linkCopy } from '../lib/authLink';
 import { track } from '../lib/track';
 import { CODE_SOURCE } from '../components/CodeEntry';
-import { clearPendingClinicInvite, getPendingClinicInvite, inviteFlowKey, isInviteToken, leaveInviteFlow, setPendingClinicInvite, typedInvite } from '../lib/clinicInvite';
+import { clearPendingClinicInvite, getPendingClinicInvite, inviteFlowKey, isInviteToken, leaveInviteFlow, setPendingClinicInvite, typedInvite, typingInvite } from '../lib/clinicInvite';
 import { InviteInfo, inviteInfo } from '../lib/clinic';
 import { clearSignupConsent, markSignupConsent } from '../lib/legal';
 import { tap } from '../lib/haptics';
@@ -279,7 +279,7 @@ export function ExpertCodeScreen({ navigation, route }: any) {
   };
   return (
     <Layout title="Davet kodunu yaz" subtitle={`${CODE_SOURCE}. Hesabın açılınca kendiliğinden kullanılır.`} onBack={() => navigation.goBack()}>
-      <TextInput value={code} onChangeText={(v) => setCode(v.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 6))} placeholder="KOD" placeholderTextColor={colors.faint}
+      <TextInput value={code} onChangeText={(v) => { const c = v.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 6); setCode(c); typingInvite(c); }} placeholder="KOD" placeholderTextColor={colors.faint}
         autoCapitalize="characters" autoCorrect={false} autoFocus onSubmitEditing={() => next('SignUp')} accessibilityLabel="Davet kodu" style={styles.bigCode} />
       <Cta label="Devam" onPress={() => next('SignUp')} />
       <LinkText onPress={() => next('Login')}>Hesabım var, bu kodla giriş yap</LinkText>

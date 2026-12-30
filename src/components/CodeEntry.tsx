@@ -8,7 +8,7 @@ import { PendingInvite, inviteErrorTitle, openInvite } from '../lib/clinic';
 import { supabase } from '../lib/supabase';
 import { track } from '../lib/track';
 import { tap } from '../lib/haptics';
-import { clearPendingClinicInvite, getPendingClinicInvite, isInviteToken } from '../lib/clinicInvite';
+import { clearPendingClinicInvite, typingInvite } from '../lib/clinicInvite';
 import { useLive } from '../lib/useLive';
 
 // Tek kod kutusu (kullanıcı kararı 26 Ekim 2026, "B"): ebeveyn kodun türünü bilmek zorunda değil.
@@ -67,13 +67,6 @@ export const codeErrorText = (e: unknown) => (hintOf(e) === 'accepted' ? `${invi
 
 // Kod kutusu + Devam. Hata kutunun altında yazılır (ekran değişmez, ebeveyn aynı yerde düzeltir).
 // initial: kayıttan önce yazılan kod kullanılamadıysa kod ve nedeni hazır gelir.
-// Elle kod yazılınca bekleyen başka kod düşer: düzeltilen ya da vazgeçilen kod sonraki açılışta kendiliğinden kullanılmasın.
-// Uzman bağlantısı kalır.
-const dropPending = async (keep?: string) => {
-  const k = await getPendingClinicInvite();
-  if (k && !isInviteToken(k) && k !== keep) await clearPendingClinicInvite(k);
-};
-
 // onBusy: istek sürerken ekrandaki öteki çıkışlar (geri, kodsuz devam, kapat) kapalı kalsın; yoksa kişi çıktıktan sonra ailesi değişir
 export default function CodeEntry({ onResult, autoFocus, initial, onBusy }: {
   onResult: (r: CodeResult) => void; autoFocus?: boolean; initial?: { code: string; error?: string }; onBusy?: (busy: boolean) => void;
@@ -91,7 +84,7 @@ export default function CodeEntry({ onResult, autoFocus, initial, onBusy }: {
     setError(undefined);
     try {
       const r = await redeem(code);
-      if (!r) { await dropPending(); return; } // aile değiştirmekten vazgeçti
+      if (!r) { await clearPendingClinicInvite(code); return; } // aile değiştirmekten vazgeçti
       track('code.redeem', { kind: r.kind });
       setCode('');
       onResult(r);
@@ -106,7 +99,7 @@ export default function CodeEntry({ onResult, autoFocus, initial, onBusy }: {
     <View style={{ gap: 10 }}>
       <TextInput
         value={code}
-        onChangeText={(v) => { const c = v.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 6); setCode(c); setError(undefined); dropPending(c); }}
+        onChangeText={(v) => { const c = v.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 6); setCode(c); setError(undefined); typingInvite(c); }}
         placeholder="KOD"
         placeholderTextColor={colors.faint}
         autoCapitalize="characters"

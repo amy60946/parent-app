@@ -131,4 +131,8 @@ module.exports = ({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, metin,
     await git(p, 'Tabs', { screen: 'Aile' }); await bekle(p, 900); await bas(p, 'Hesap', { ms: 900 }); await bas(p, /^Kod gir/, { ms: 900 }); await yaz(p, 'Kod', 'YOKYOK'); await bas(p, 'Devam', { ms: 1500 }); esit(await depo(p), null, 'eski kod silinmeli');
     await yenile(p); esit(await aile(p, 'u5'), 'aile-5', 'eski kodla katılmamalı');
   }, s(TEK + ONAY));
+  akis('sahip: onay bekleyen kayıtta kod düzeltilmeye başlanınca eski kod silinir', async (p) => {
+    await cik(p); await koy(p, JSON.stringify({ key: 'EVLAT2', uid: 'u5' })); await yenile(p);
+    await bas(p, 'Başla', { ms: 900 }); await yaz(p, 'Davet kodu', 'YOKYO'); await bekle(p, 400); esit(await depo(p), null, 'eski kod silinmeli');
+  }, s(TEK));
 };

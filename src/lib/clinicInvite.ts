@@ -40,6 +40,12 @@ export const getPendingClinicInvite = invites.peek;
 export const clearPendingClinicInvite = invites.clear;
 // Kod ekranında yazıldı: bu kişinin süren girişi
 export const typedInvite = invites.typed;
+// Kod kutusunda yazılıyor (kod girilen her ekran): bekleyen başka kod düşer; düzeltilen kod sonraki açılışta kendiliğinden
+// kullanılmasın. Uzman bağlantısı kalır.
+export const typingInvite = async (code: string) => {
+  const k = await getPendingClinicInvite();
+  if (k && !isInviteToken(k) && k !== code) await clearPendingClinicInvite(k);
+};
 // Karşılama / "Davet kodun var mı?" ekranına dönüldü: sonraki giriş başka birinin olabilir
 export const leaveInviteFlow = invites.leave;
 export const inviteFlowKey = invites.flowKey;
