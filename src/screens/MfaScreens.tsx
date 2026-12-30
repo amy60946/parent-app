@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
-import { Alert, StyleSheet, Text } from 'react-native';
+import { Alert, Linking, StyleSheet, Text } from 'react-native';
 import { useAuth } from '../lib/auth';
-import { mfaErrorText, spendRecoveryCode, verifyCode } from '../lib/mfa';
-import { cleanCode, cleanRecovery } from '../lib/mfaCore';
-import { isPasswordless } from '../lib/socialAccount';
-import { SITE_HOST } from '../lib/addresses';
+import { mfaErrorText, verifyCode } from '../lib/mfa';
+import { cleanCode } from '../lib/mfaCore';
+import { SUPPORT_MAIL } from '../lib/addresses';
 import { useLive } from '../lib/useLive';
 import { track } from '../lib/track';
 import { colors } from '../theme';
@@ -35,49 +34,28 @@ export function CodeForm({ label, run }: { label: string; run: (code: string) =>
   );
 }
 
-// reset: şifre yenileme bağlantısından gelindi, koddan sonra yeni şifre ekranı açılır
-export function MfaCodeScreen({ onDone, reset }: { onDone: () => void; reset?: boolean }) {
+export function MfaCodeScreen({ onDone }: { onDone: () => void }) {
   const { signOut } = useAuth();
-  const [recover, setRecover] = useState(false);
-  if (recover) return <RecoverScreen onBack={() => setRecover(false)} reset={reset} />;
+  const [noApp, setNoApp] = useState(false);
+  if (noApp) return <NoAppScreen onBack={() => setNoApp(false)} />;
   return (
     <Layout title="Doğrulama kodu" subtitle="Doğrulama uygulamandaki 6 haneli kodu yaz.">
       <CodeForm label="Devam et" run={async (c) => { await verifyCode(c); track('mfa.code'); onDone(); }} />
-      <LinkText onPress={() => setRecover(true)}>Doğrulama uygulamama erişemiyorum</LinkText>
+      <LinkText onPress={() => setNoApp(true)}>Doğrulama uygulamama erişemiyorum</LinkText>
       <LinkText onPress={signOut}>Çıkış yap</LinkText>
     </Layout>
   );
 }
 
-function RecoverScreen({ onBack, reset }: { onBack: () => void; reset?: boolean }) {
-  const { signOutLocal, session } = useAuth();
-  const again = isPasswordless(session?.user) ? 'Yeniden giriş yaparsın' : 'Şifrenle yeniden girersin';
-  const [code, setCode, codeNow] = useLive('');
-  const [busy, setBusy, busyNow] = useLive(false);
-  const [note, setNote] = useState('');
-  const submit = async () => {
-    if (busyNow()) return;
-    const c = cleanRecovery(codeNow());
-    if (c.length < 10) return setNote('Kurtarma kodu 10 karakterdir.');
-    setBusy(true); setNote('');
-    try {
-      await spendRecoveryCode(c);
-      track('mfa.recover');
-      // Sunucu bütün oturumları kapattı; bu cihazdaki de kapanır
-      Alert.alert('İki adımlı doğrulama kapandı', reset
-        ? 'Şifreni yenilemek için yeni bir bağlantı iste.'
-        : 'Yeniden giriş yap. İstersen Aile › Hesap bölümünden yeniden açarsın.');
-      await signOutLocal();
-    } catch (e) { setNote(mfaErrorText(e)); } finally { setBusy(false); }
-  };
+// Telefonu yanında olmayan destek ekibine yazar (kurtarma kodu yok: Oguz, 30 Aralık 2026)
+function NoAppScreen({ onBack }: { onBack: () => void }) {
+  const write = () => { Linking.openURL(`mailto:${SUPPORT_MAIL}?subject=${encodeURIComponent('İki adımlı doğrulama')}`)
+    .catch(() => Alert.alert('E-posta uygulaması açılamadı', `${SUPPORT_MAIL} adresine yaz.`)); };
   return (
-    <Layout title="Kurtarma kodu" onBack={onBack}
-      subtitle={`Kurtarma kodlarından birini yaz. İki adımlı doğrulama kapanır ve bütün cihazlardan çıkış yapılır. ${again}; istersen ayarlardan yeniden açarsın.`}>
-      <Input value={code} onChangeText={(t) => { setCode(t); setNote(''); }} placeholder="Kurtarma kodu" autoCapitalize="characters" autoCorrect={false}
-        autoComplete="off" onSubmitEditing={submit} returnKeyType="done" />
-      <MfaError text={note} />
-      <Cta label="Kodu kullan" onPress={submit} busy={busy} />
-      <Text style={styles.small}>{`Kurtarma kodun yoksa destek@${SITE_HOST} adresine kayıtlı e-postandan yaz. Kimliğini doğruladıktan sonra yardımcı oluruz.`}</Text>
+    <Layout title="Uygulamana erişemiyor musun?" onBack={onBack}
+      subtitle={`${SUPPORT_MAIL} adresine kayıtlı e-postandan yaz. Kimliğini doğruladıktan sonra yardımcı oluruz.`}>
+      <Text style={styles.small}>Başka bir cihazına da doğrulama uygulaması eklediysen oradaki kodla girebilirsin.</Text>
+      <Cta label="E-posta yaz" onPress={write} />
     </Layout>
   );
 }

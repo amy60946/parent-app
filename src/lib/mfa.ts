@@ -56,20 +56,8 @@ export async function startTotp(): Promise<NewTotp> {
   if (error) throw error;
   return { id: data.id, uri: data.totp.uri, secret: data.totp.secret };
 }
-// Kapatılınca sunucu kalan kurtarma kodlarını account_mfa_state çağrısında siler: çağıran ardından yeniden okur
 export async function removeTotp(id: string) {
   const { error } = await supabase.auth.mfa.unenroll({ factorId: id });
-  if (error) throw error;
-}
-
-export async function newRecoveryCodes(): Promise<string[]> {
-  const { data, error } = await supabase.rpc('account_mfa_recovery_create');
-  if (error) throw error;
-  if (!Array.isArray(data) || !data.length) throw new Error('Kurtarma kodları alınamadı.');
-  return data as string[];
-}
-export async function spendRecoveryCode(code: string) {
-  const { error } = await supabase.rpc('account_mfa_recover', { p_code: code });
   if (error) throw error;
 }
 
