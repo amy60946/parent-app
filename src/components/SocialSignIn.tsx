@@ -4,6 +4,7 @@ import { stateProps } from '../lib/a11y';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import Svg, { Path } from 'react-native-svg';
 import { colors, radius } from '../theme';
+import { socialEnd, socialStart } from '../lib/clinicInvite';
 import { useAuth, type SocialOutcome } from '../lib/auth';
 import { useSocialProviders } from '../lib/socialProviders';
 import { tap } from '../lib/haptics';
@@ -33,7 +34,10 @@ export default function SocialSignIn() {
     running.current = true;
     tap();
     setBusy(true);
-    if ((await f()) !== 'redirect') { running.current = false; setBusy(false); }
+    socialStart();
+    const r = await f();
+    if (r === 'cancelled' || r === 'failed') socialEnd();
+    if (r !== 'redirect') { running.current = false; setBusy(false); }
   };
   const byApple = () => run(async () => (await signInWithApple()).outcome);
   return (

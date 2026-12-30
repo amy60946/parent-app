@@ -487,6 +487,7 @@ function Account({ onLogout }: { onLogout?: () => void }) {
 
 function CodeSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const navigation = useNavigation<any>();
+  const [busy, setBusy] = useState(false);
   const done = (r: CodeResult) => {
     onClose();
     if (r.kind === 'invite') afterModal(() => navigation.navigate('Invite', { invite: r.invite }));
@@ -494,13 +495,13 @@ function CodeSheet({ visible, onClose }: { visible: boolean; onClose: () => void
     else Alert.alert('Bu daveti zaten kabul ettin', `${r.invite.clinician || r.invite.clinic} ile paylaşım Uzmanım sekmesinde.`);
   };
   return (
-    <Sheet visible={visible} title="Kod gir" onClose={onClose}>
+    <Sheet visible={visible} title="Kod gir" onClose={() => { if (!busy) onClose(); }}>
       <View style={{ gap: 14 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <Text style={{ flex: 1, fontSize: 13, color: colors.muted }}>{CODE_SOURCE}</Text>
           <Info title="Hangi kod?" text={'Uygulama kodun kimden geldiğini kendisi anlar.\n\n• Uzman kodu (6 karakter): uzmanın davet ekranı açılır; onaylarsan çocuğunun rutinleri onunla paylaşılır.\n• Eşinin kodu (6 karakter): aynı aileye katılırsın. Eşin kodu Aile › + › Ebeveyn bölümünden üretir; kod 15 dakika geçerlidir.'} />
         </View>
-        <CodeEntry onResult={done} />
+        <CodeEntry onResult={done} onBusy={setBusy} />
       </View>
     </Sheet>
   );
@@ -649,10 +650,10 @@ function AddSheet({ visible, onClose }: { visible: boolean; onClose: () => void 
         <>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <Text style={{ flex: 1, fontSize: 13, color: colors.muted }}>Diğer ebeveyn bu kodla aileye katılır.</Text>
-            <Info title="Ebeveyn daveti" text="Her yeni ebeveyn için ayrı bir kod üretilir. Diğer ebeveyn kodu kayıttan sonra açılan “Kodun var mı?” ekranına ya da Aile › Hesap › Kod gir bölümüne yazar. Kod 15 dakika geçerlidir." />
+            <Info title="Ebeveyn daveti" text="Her yeni ebeveyn için ayrı bir kod üretilir. Diğer ebeveyn Leikki'yi açıp Başla'ya dokunur, “Davet kodun var mı?” sorusuna Evet der ve kodu yazar. Hesabı varsa Aile › Hesap › Kod gir bölümüne yazar. Çocuklar ve rutinler ona hazır gelir. Kod 15 dakika geçerlidir." />
           </View>
           {code ? (
-            <CodeBox code={code} busy={busy} onRenew={invite} shareText={`Leikki'ye katılmak için davet kodun: ${code.code}\nKayıttan sonra açılan "Kodun var mı?" ekranına ya da Aile > Hesap > Kod gir bölümüne yaz. Kod 15 dakika geçerli.`} />
+            <CodeBox code={code} busy={busy} onRenew={invite} shareText={`Leikki'ye katılmak için davet kodun: ${code.code}\nLeikki'yi aç, Başla'ya dokun, "Davet kodun var mı?" sorusuna Evet de ve kodu yaz. Hesabın varsa Aile > Hesap > Kod gir bölümüne yaz. Kod 15 dakika geçerli.`} />
           ) : (
             <Pressable accessibilityRole="button" needsOffscreenAlphaCompositing
               style={[styles.cta, { backgroundColor: colors.cta }, busy && { opacity: 0.6 }]}

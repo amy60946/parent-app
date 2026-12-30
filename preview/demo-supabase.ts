@@ -574,7 +574,7 @@ const auth = {
     if (!u) return fail('Invalid login credentials', 'invalid_credentials');
     setSess({ user: { id: u.id, email: u.email }, access_token: 'demo' });
     save(); emit('SIGNED_IN');
-    return { data: { session: sess() }, error: null };
+    return { data: { session: sess(), user: sess()!.user }, error: null };
   },
   async signUp({ email, password, options }: { email: string; password: string; options?: { data?: Row } }) {
     sync();
@@ -654,7 +654,7 @@ const auth = {
     if (mfaOn()) { setSess({ ...sess()!, access_token: 'demo' }); save(); emit('SIGNED_IN'); } // bağlantı yeni oturum açar: ikinci adım yok
     return { data: { user: sess()?.user ?? null, session: sess() }, error: null };
   },
-  async exchangeCodeForSession(code?: string): Promise<any> { return code?.startsWith('demo-google') ? this.signInWithOAuth() : { data: {}, error: null }; },
+  async exchangeCodeForSession(code?: string): Promise<any> { await new Promise((r) => setTimeout(r, 700)); return code?.startsWith('demo-google') ? this.signInWithOAuth() : { data: {}, error: null }; },
   startAutoRefresh() {},
   stopAutoRefresh() {},
 };
@@ -922,7 +922,7 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
     // sunucudaki join_family ile aynı: kendi ailesinde kayıt olan tek ebeveyn katılamaz (veri silinmez)
     if (old && !db.profiles.some((x: Row) => x.family_id === old && x.id !== uid) && [...db.children, ...db.tasks].some((x: Row) => x.family_id === old))
       return { data: null, error: { message: 'Kendi hesabında kayıtlı çocuk ya da görev var; katılırsan silinir. Önce onları sil ya da başka bir e-postayla katıl.', code: 'P0001' } };
-    me.family_id = inv.family_id;
+    me.family_id = inv.family_id; me.invited_by = inv.created_by ?? 'demo-user';
     inv.used_at = now(); inv.used_by = uid;
     if (old && !db.profiles.some((p: Row) => p.family_id === old)) {
       const fam = db.families.filter((f: Row) => f.id === old);
@@ -939,7 +939,7 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
     if (!old || !rest.length) return { data: null, error: { message: 'Ailedeki tek ebeveyn sensin, bu yüzden ayrılamazsın.', hint: 'last_parent' } };
     const fam = { id: `fam-${Date.now()}`, name: null, created_at: now() };
     db.families.push(fam);
-    me.family_id = fam.id; me.setup_completed_at = null;
+    me.family_id = fam.id; me.setup_completed_at = null; me.invited_by = null;
     db.invite_codes = db.invite_codes.filter((i: Row) => !(i.family_id === old && !i.used_at)); // geri dönüş yolu kalmasın
     save();
     return { data: { family_id: fam.id }, error: null };

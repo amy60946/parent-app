@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 import { View, Text, TextInput, Pressable, Image, Alert, StyleSheet, KeyboardAvoidingView, Platform, ActivityIndicator, TextInputProps } from 'react-native';
 import { ScrollView } from '../components/PageScroll';
 import { stateProps } from '../lib/a11y';
@@ -14,7 +15,8 @@ import * as Linking from 'expo-linking';
 import { useAuth, authErrorText, mobileBrowser, PASSWORD_CHANGED, PASSWORD_CHANGED_ONLY, CURRENT_PASSWORD_WRONG } from '../lib/auth';
 import { APP_AUTH_URL, appLinkFor, linkCopy } from '../lib/authLink';
 import { track } from '../lib/track';
-import { clearPendingClinicInvite, getPendingClinicInvite, isInviteToken, setPendingClinicInvite } from '../lib/clinicInvite';
+import { CODE_SOURCE } from '../components/CodeEntry';
+import { clearPendingClinicInvite, getPendingClinicInvite, inviteFlowKey, isInviteToken, leaveInviteFlow, setPendingClinicInvite, typedInvite, typingInvite } from '../lib/clinicInvite';
 import { InviteInfo, inviteInfo } from '../lib/clinic';
 import { clearSignupConsent, markSignupConsent } from '../lib/legal';
 import { tap } from '../lib/haptics';
@@ -141,11 +143,26 @@ export function ChildHomeScreen() {
 
 /* ---------- Ebeveyn girişi ---------- */
 
+function CodeBand({ code, text }: { code: string; text: string }) {
+  return (
+    <View style={styles.inviteBand} accessibilityRole="summary">
+      <Ionicons name="key-outline" size={20} color={colors.ink} />
+      <Text style={{ flex: 1, fontSize: 14, color: colors.text }}>Davet kodun {code}. {text}</Text>
+    </View>
+  );
+}
+
 export function LoginScreen({ navigation }: any) {
   const { signIn, resendConfirmation } = useAuth();
   const [email, setEmail, emailNow] = useLive('');
   const [password, setPassword, passwordNow] = useLive('');
   const [busy, setBusy, busyNow] = useLive(false);
+  const [code, setCode] = useState<string | null>(null); // az önce yazılan kod: hangi hesapla kullanılacağı girişten önce görünür
+  useFocusEffect(useCallback(() => {
+    let live = true;
+    inviteFlowKey().then((k) => { if (live) setCode(k && !isInviteToken(k) ? k : null); });
+    return () => { live = false; };
+  }, []));
 
   const submit = async () => {
     const email = emailNow(), password = passwordNow();
@@ -177,6 +194,7 @@ export function LoginScreen({ navigation }: any) {
 
   return (
     <Layout title="Ebeveyn girişi" subtitle="Ailenin rutinlerine kaldığın yerden devam et." logo>
+      {!!code && <CodeBand code={code} text="Giriş yapınca kullanılacak." />}
       <SocialSignIn />
       <Input value={email} onChangeText={setEmail} placeholder="E-posta" keyboardType="email-address"
         autoCapitalize="none" autoComplete="email" textContentType="emailAddress" />
@@ -193,9 +211,21 @@ export function LoginScreen({ navigation }: any) {
 
 /* ---------- Açılış: Başla / Hesabım var (kullanıcı kararı 27 Ekim 2026; marka tasarımı sonra) ---------- */
 
+// Bu ekrana dönüldü: süren davet girişi bırakıldı. Web'de Google'dan dönünce sayfa bu ekranla açılır; giriş bitene dek bırakılmış sayılmaz.
+const useLeaveInviteFlow = () => {
+  const { socialOpening } = useAuth();
+  useFocusEffect(useCallback(() => { if (!socialOpening) leaveInviteFlow(); }, [socialOpening]));
+};
+
 export function WelcomeScreen({ navigation }: any) {
   // Uzman davet bağlantısıyla gelindiyse kod sorusu atlanır
-  const start = async () => navigation.navigate((await getPendingClinicInvite()) ? 'SignUp' : 'ExpertAsk');
+  // Önceden kalan 6 haneli kod kod ekranında gösterilir: kişi "Devam" ya da "Kodsuz devam et" der
+  const start = async () => {
+    const k = await getPendingClinicInvite();
+    if (k && !isInviteToken(k)) navigation.navigate('ExpertCode', { code: k });
+    else navigation.navigate(k ? 'SignUp' : 'ExpertAsk');
+  };
+  useLeaveInviteFlow();
   // Web (tanıtım sayfasındaki "Ücretsiz başla" / "Giriş yap", 4 Kasım 2026): /app/?kayit ya da #kayit → kayıt akışı, ?giris / #giris → giriş
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
@@ -232,12 +262,13 @@ export function WelcomeScreen({ navigation }: any) {
 // Kodsuz devam: önceki denemede yazılan kod kayda gitmesin. Uzmanın bağlantısından gelen anahtar kalır.
 const withoutCode = async (navigation: any) => {
   const k = await getPendingClinicInvite();
-  if (k && !isInviteToken(k)) await clearPendingClinicInvite();
+  if (k && !isInviteToken(k)) await clearPendingClinicInvite(k);
   navigation.navigate('SignUp');
 };
 export function ExpertAskScreen({ navigation }: any) {
+  useLeaveInviteFlow();
   return (
-    <Layout title="Davet kodun var mı?" subtitle="Uzmanından aldığın kod." onBack={() => navigation.goBack()}>
+    <Layout title="Davet kodun var mı?" subtitle={`${CODE_SOURCE}.`} onBack={() => navigation.goBack()}>
       <Cta label="Hayır" onPress={() => withoutCode(navigation)} />
       <Pressable onPress={() => navigation.navigate('ExpertCode')} style={styles.ghost} accessibilityRole="button">
         <Text style={styles.ghostText}>Evet</Text>
@@ -247,20 +278,21 @@ export function ExpertAskScreen({ navigation }: any) {
   );
 }
 
-export function ExpertCodeScreen({ navigation }: any) {
-  const [code, setCode, codeNow] = useLive('');
-  const next = async () => {
+export function ExpertCodeScreen({ navigation, route }: any) {
+  const [code, setCode, codeNow] = useLive<string>(route.params?.code ?? '');
+  const next = async (to: 'SignUp' | 'Login') => {
     const code = codeNow();
-    if (code.length !== 6) return Alert.alert('Kod 6 karakter olmalı', 'Uzmanından aldığın kodu kontrol et.');
-    // Kayıtta sunucu daveti aileye bağlar (meta clinic_invite); kurulumda "Çocuğunu ekle" uzmanın önerisiyle açılır
-    await setPendingClinicInvite(code);
-    navigation.navigate('SignUp');
+    if (code.length !== 6) return Alert.alert('Kod 6 karakter olmalı', `${CODE_SOURCE}: harfleri kontrol et.`);
+    // Kod cihazda bekler, oturum açılınca kendiliğinden kullanılır: uzman kodunda davet ekranı, eşin kodunda aileye katılma
+    await typedInvite(code);
+    navigation.navigate(to);
   };
   return (
-    <Layout title="Davet kodunu yaz" subtitle="Uzman kodunda bilgiler kayıttan sonra hazır gelir." onBack={() => navigation.goBack()}>
-      <TextInput value={code} onChangeText={(v) => setCode(v.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 6))} placeholder="KOD" placeholderTextColor={colors.faint}
-        autoCapitalize="characters" autoCorrect={false} autoFocus onSubmitEditing={next} accessibilityLabel="Davet kodu" style={styles.bigCode} />
-      <Cta label="Devam" onPress={next} />
+    <Layout title="Davet kodunu yaz" subtitle={`${CODE_SOURCE}. Hesabın açılınca kendiliğinden kullanılır.`} onBack={() => navigation.goBack()}>
+      <TextInput value={code} onChangeText={(v) => { const c = v.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 6); setCode(c); typingInvite(c); }} placeholder="KOD" placeholderTextColor={colors.faint}
+        autoCapitalize="characters" autoCorrect={false} autoFocus onSubmitEditing={() => next('SignUp')} accessibilityLabel="Davet kodu" style={styles.bigCode} />
+      <Cta label="Devam" onPress={() => next('SignUp')} />
+      <LinkText onPress={() => next('Login')}>Hesabım var, bu kodla giriş yap</LinkText>
       <LinkText onPress={() => withoutCode(navigation)}>Kodsuz devam et</LinkText>
     </Layout>
   );
@@ -295,12 +327,14 @@ export function SignUpScreen({ navigation, route }: any) {
     if (password.length < MIN_PASSWORD) return Alert.alert(`Şifre en az ${MIN_PASSWORD} karakter olmalı.`);
     if (!terms) return Alert.alert('Kullanım Koşulları', 'Hesap açmak için Kullanım Koşulları\'nı okuyup kabul etmelisin.');
     // Bağlantıdaki davet artık geçerli değilse (süresi doldu / kullanıldı) gönderilmez
-    const key = clinicKey && (!clinic || clinic.status === 'open' || clinic.status === 'error') ? clinicKey : undefined;
+    // Ekran açıkken gelen yeni uzman bağlantısı eskisinin yerine geçer; bekleyen kayıt silindiyse ya da değiştiyse eskisi gönderilmez
+    const fresh = await getPendingClinicInvite();
+    const key = !fresh ? undefined : fresh !== clinicKey ? (isInviteToken(fresh) ? fresh : undefined)
+      : !clinic || clinic.status === 'open' || clinic.status === 'error' ? fresh : undefined;
     setBusy(true);
     try {
       // Kayıttan sonra uygulama daveti yeniden bağlamayı dener (aynı aile için zararsız), sonra davet ekranını açar
-      if (key) await setPendingClinicInvite(key);
-      else if (clinicKey) await clearPendingClinicInvite();
+      if (!key && clinicKey) await clearPendingClinicInvite(clinicKey);
       await markSignupConsent(email); // oturum açılınca legal_accept('parent', …) ile yazılır (koşullar + aydınlatma gösterildi)
       const { needsConfirmation } = await signUp(email, password, name, key);
       if (needsConfirmation) setSentTo(email.trim());
@@ -329,6 +363,9 @@ export function SignUpScreen({ navigation, route }: any) {
 
   return (
     <Layout title="Kayıt ol" subtitle="Çocuklarına sorumluluk ver, gelişimlerini birlikte takip edin." onBack={() => navigation.goBack()}>
+      {!!clinicKey && !isInviteToken(clinicKey) && (
+        <CodeBand code={clinicKey} text="Hesabın açılınca kullanılacak." />
+      )}
       {clinic?.status === 'open' && (
         <View style={styles.inviteBand} accessibilityRole="summary">
           <Ionicons name="briefcase-outline" size={20} color={colors.ink} />

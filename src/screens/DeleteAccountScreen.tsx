@@ -165,7 +165,7 @@ export default function DeleteAccountScreen({ navigation }: any) {
         ) : (
           <View style={styles.card}>
             <Text style={styles.h}>Yalnız senin hesabın silinir.</Text>
-            <Text style={styles.text}>Ailende {other ? memberName(other) : 'başka bir ebeveyn'} da var. Aile, çocuklar ve kayıtlar onda kalır.</Text>
+            <Text style={styles.text}>Aile, çocuklar ve kayıtlar ailendeki öteki ebeveynde{other ? ` (${memberName(other)})` : ''} kalır.</Text>
           </View>
         )}
         <Text style={styles.cap}>

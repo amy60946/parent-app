@@ -1,11 +1,14 @@
 import React, { useCallback, useState } from 'react';
-import { View, Text, TextInput, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
+import { Alert, View, Text, TextInput, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
 import { colors, radius } from '../theme';
 import { useStore } from '../store';
+import { useAuth } from '../lib/auth';
 import { AppError, hintOf, errorText } from '../lib/errors';
 import { PendingInvite, inviteErrorTitle, openInvite } from '../lib/clinic';
+import { supabase } from '../lib/supabase';
 import { track } from '../lib/track';
 import { tap } from '../lib/haptics';
+import { clearPendingClinicInvite, typingInvite } from '../lib/clinicInvite';
 import { useLive } from '../lib/useLive';
 
 // Tek kod kutusu (kullanıcı kararı 26 Ekim 2026, "B"): ebeveyn kodun türünü bilmek zorunda değil.
@@ -17,8 +20,22 @@ export const CODE_SOURCE = 'Eşinden ya da uzmanından aldığın kod';
 
 const NOT_FOUND = 'Kod bulunamadı. Harfleri kontrol et ya da uzmanından/eşinden yeni kod iste.';
 
+// Ailesinde çocuk ve başka ebeveyn olan kişi eşin koduyla o aileden çıkar: sessizce olmaz, önce sorulur
+const askSwitch = () => new Promise<boolean>((res) => Alert.alert('Şimdiki ailenden çıkacaksın',
+  'Bu kodla başka bir aileye geçersin. Şimdiki ailendeki çocukları artık görmezsin; kayıtları öteki ebeveynde kalır.',
+  [{ text: 'Vazgeç', style: 'cancel', onPress: () => res(false) }, { text: 'Aileye geç', onPress: () => res(true) }]));
+
+// Kendi ailesinin kodu mu (sunucu zaten yalnız kişinin kendi ailesine ait kodları okutur). 'used': bu kişi zaten bu kodla katıldı
+const ownCode = async (code: string, familyId: string, me: string | undefined): Promise<false | 'own' | 'used'> => {
+  const { data, error } = await supabase.from('invite_codes').select('code, used_by').eq('code', code.trim().toUpperCase()).eq('family_id', familyId).eq('kind', 'parent').limit(1);
+  if (error) throw new Error('network');
+  return !!data?.length && (me && data[0].used_by === me ? 'used' : 'own');
+};
+
+// null: kişi vazgeçti
 export function useRedeemCode() {
-  const { joinFamily } = useStore();
+  const { joinFamily, isOnlyParent, currentFamily, familyChildCount } = useStore();
+  const me = useAuth().session?.user.id;
   return useCallback(async (code: string): Promise<CodeResult | null> => {
     // 1) Uzman daveti
     try {
@@ -30,6 +47,12 @@ export function useRedeemCode() {
       if (hintOf(e) !== 'not_found') throw e;
     }
     // 2) Eşin aile kodu. Kendi ailesinde kayıt olan tek ebeveyni sunucu almaz, veri silinmez; ne yapacağını sunucunun metni söyler.
+    //    Zaten bu ailedeyse "ailenden çıkacaksın" denmez; sunucu "Zaten bu ailedesin" der.
+    //    Çocuk olup olmadığı sunucudan okunur: okunamazsa hata verir, sorulmadan aile değişmez.
+    const own = await ownCode(code, await currentFamily(), me);
+    // Katıldıktan hemen sonra uygulama kapandıysa kod yeniden gelir: iş bitmiş, "kullanıldı" uyarısı çıkmaz
+    if (own === 'used') return { kind: 'family' };
+    if (!own && (await familyChildCount()) > 0 && !(await isOnlyParent()) && !(await askSwitch())) return null;
     try {
       await joinFamily(code);
     } catch (e) {
@@ -37,39 +60,47 @@ export function useRedeemCode() {
       throw e;
     }
     return { kind: 'family' };
-  }, [joinFamily]);
+  }, [joinFamily, isOnlyParent, currentFamily, familyChildCount, me]);
 }
 
+export const codeErrorText = (e: unknown) => (hintOf(e) === 'accepted' ? `${inviteErrorTitle('accepted')}.` : errorText(e));
+
 // Kod kutusu + Devam. Hata kutunun altında yazılır (ekran değişmez, ebeveyn aynı yerde düzeltir).
-export default function CodeEntry({ onResult, autoFocus }: { onResult: (r: CodeResult) => void; autoFocus?: boolean }) {
+// initial: kayıttan önce yazılan kod kullanılamadıysa kod ve nedeni hazır gelir.
+// onBusy: istek sürerken ekrandaki öteki çıkışlar (geri, kodsuz devam, kapat) kapalı kalsın; yoksa kişi çıktıktan sonra ailesi değişir
+export default function CodeEntry({ onResult, autoFocus, initial, onBusy }: {
+  onResult: (r: CodeResult) => void; autoFocus?: boolean; initial?: { code: string; error?: string }; onBusy?: (busy: boolean) => void;
+}) {
   const redeem = useRedeemCode();
-  const [code, setCode, codeNow] = useLive('');
+  const [code, setCode, codeNow] = useLive(initial?.code ?? '');
   const [busy, setBusy, busyNow] = useLive(false);
-  const [error, setError] = useState<string | undefined>();
+  const [error, setError] = useState<string | undefined>(initial?.error);
   const submit = async () => {
     const code = codeNow();
     if (busyNow()) return;
     if (code.length !== 6) return setError('Kod 6 karakter olmalı.');
     setBusy(true);
+    onBusy?.(true);
     setError(undefined);
     try {
       const r = await redeem(code);
+      await clearPendingClinicInvite(code); // kullanıldı ya da aile değiştirmekten vazgeçti: sonraki açılışta yeniden sorulmaz
       if (!r) return;
       track('code.redeem', { kind: r.kind });
       setCode('');
       onResult(r);
     } catch (e) {
-      const hint = hintOf(e);
-      setError(hint === 'accepted' ? `${inviteErrorTitle(hint)}.` : errorText(e));
+      setError(codeErrorText(e));
     } finally {
       setBusy(false);
+      onBusy?.(false);
     }
   };
   return (
     <View style={{ gap: 10 }}>
       <TextInput
         value={code}
-        onChangeText={(v) => { setCode(v.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 6)); setError(undefined); }}
+        onChangeText={(v) => { const c = v.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 6); setCode(c); setError(undefined); typingInvite(c); }}
         placeholder="KOD"
         placeholderTextColor={colors.faint}
         autoCapitalize="characters"

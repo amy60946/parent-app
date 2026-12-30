@@ -5,6 +5,10 @@ const G: any = globalThis;
 const kokler = new Set<any>(); // React ağacının kökleri: geliştirici aracı kancası, React yüklenmeden önce kurulmalı
 G.__REACT_DEVTOOLS_GLOBAL_HOOK__ = { isDisabled: false, supportsFiber: true, renderers: new Map(), inject: () => 1, checkDCE() {}, onScheduleFiberRoot() {}, onCommitFiberRoot: (_: number, r: any) => kokler.add(r), onCommitFiberUnmount() {}, onPostCommitFiberRoot() {}, setStrictMode() {} };
 const m = new Map<string, string>();
+// Uygulama AsyncStorage'a (AS), deneme veritabanı m'ye yazar: başlangıçtan beri hangisi değiştiyse o geçerlidir (silinen de)
+const ilk = new Map<string, string>();
+const tumDepo = async () => { const a = Object.fromEntries(await AS.multiGet(await AS.getAllKeys())) as Record<string, string | null>, son: Record<string, string> = {};
+  for (const k of new Set([...Object.keys(a), ...m.keys()])) { const v = m.has(k) && m.get(k) !== ilk.get(k) ? m.get(k) : a[k]; if (v != null) son[k] = v; } return son; };
 G.localStorage = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, String(v)); }, removeItem: (k: string) => { m.delete(k); }, clear: () => m.clear(), key: (i: number) => [...m.keys()][i] ?? null, get length() { return m.size; } };
 G.__cagrilar = [];
 const RN = require('react-native');
@@ -65,12 +69,12 @@ const emir: Record<string, (a: any) => any> = {
   bas: (i) => { const d = son[i]; if (!d) throw new Error('düğme kayboldu'); d.bas(); }, uzun: (i) => son[i].uzun(),
   yazGonder: ([i, v]) => { const a = alanlar[i]; a.onChangeText?.(v); a.onSubmitEditing?.({ nativeEvent: { text: v } }); }, // son harf ve "return" aynı anda: ekran arada yeniden çizilmez
   yaz: ([i, v]) => { alanlar[i].onChangeText?.(v); if (!alanlar[i].onChangeText) alanlar[i].onChange?.({ nativeEvent: { text: v } }); }, bitir: (i) => { alanlar[i].onBlur?.({ nativeEvent: {} }); alanlar[i].onSubmitEditing?.({ nativeEvent: { text: alanlar[i].value } }); },
-  depo: () => Object.fromEntries(m), koy: ([k, v]) => { m.set(k, v); }, cagrilar: () => G.__cagrilar, kes: (v) => { G.__kes = v; }, sonUyari: () => sonUyari,
+  depo: () => Object.fromEntries(m), tumDepo, koy: async ([k, v]) => { m.set(k, v); ilk.set(k, v); await AS.setItem(k, v); }, cagrilar: () => G.__cagrilar, kes: (v) => { G.__kes = v; }, sonUyari: () => sonUyari,
 };
 export const cihaz = `${Platform.OS === 'ios' ? (Platform.isPad ? 'ipad' : 'iphone') : 'android'}`;
 // Bilgisayar yanıt verirse deneme verisiyle, vermezse (elle bakış) depo.json ile açılır
 export function baglan(hazir: Record<string, string>, basla: () => void) {
-  let acildi = false; const ac = async (d: Record<string, string>, temizle: boolean) => { if (acildi) return; acildi = true; for (const [k, v] of Object.entries(d)) m.set(k, v); if (temizle) { await AS.clear().catch(() => {}); await AS.multiSet(Object.entries(d)).catch(() => {}); } basla(); };
+  let acildi = false; const ac = async (d: Record<string, string>, temizle: boolean) => { if (acildi) return; acildi = true; for (const [k, v] of Object.entries(d)) m.set(k, v); if (temizle) { await AS.clear().catch(() => {}); await AS.multiSet(Object.entries(d)).catch(() => {}); for (const [k, v] of Object.entries(d)) ilk.set(k, v); } basla(); };
   const s = new WebSocket(`ws://127.0.0.1:${{ iphone: 8799, ipad: 8798, android: 8797 }[cihaz]}`); s.onopen = () => s.send(JSON.stringify({ merhaba: cihaz })); s.onerror = () => ac(hazir, false); setTimeout(() => ac(hazir, false), 4000);
   s.onmessage = async (e) => { const { n, is, a } = JSON.parse(String(e.data)); let r: any = { n }; try { r.v = is === 'ac' ? await ac(a, true) : await emir[is](a); } catch (x: any) { r.h = String(x?.message ?? x); } s.send(JSON.stringify(r)); };
 }
