@@ -36,6 +36,6 @@ CIHAZ=ipad KIMLIK=<simülatör kimliği> node tests/gezi/akislar.cjs
 CIHAZ=android KIMLIK=emulator-5560 ADB=<adb yolu> node tests/gezi/akislar.cjs
 ```
 
-Deneme derlemesi: uygulamanın ayrı bir kopyasında `src/lib/supabase.ts` yerine `preview/demo-supabase.ts` konur, giriş dosyası önce köprüyü sonra `App.tsx`'i açar, `App.tsx`'te gezinme başvurusu dışarı verilir (Android kopyasında `usesCleartextTraffic`). Kopya depoya girmez.
+Deneme derlemesi: uygulamanın ayrı bir kopyasında `src/lib/supabase.ts` yerine `preview/demo-supabase.ts` konur, giriş dosyası önce köprüyü sonra `App.tsx`'i açar, `App.tsx`'te gezinme başvurusu dışarı verilir (Android kopyasında `usesCleartextTraffic`). Kopya depoya girmez. Paket gerçek sürümdeki gibi `--minify false` ile hazırlanır: küçültülmüş pakette Hermes bazı işlevlerden boş yanıt döndürür, yanlış hata görünür.
 
 Bununla görülmeyenlere elle bakılır: dokunmanın üst üste binen bir yüzeye gitmesi, klavyenin alanı kapatması, sistem pencereleri (fotoğraf, tarih, paylaş), PDF ve ekranın görünüşü.
