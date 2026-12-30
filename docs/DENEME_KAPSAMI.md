@@ -9,6 +9,7 @@ Deneme, uygulamanın gerçek kodunun tarayıcıdaki derlemesiyle ve deneme verit
 | Baştan sona akışlar (aşağıdaki liste) | 227 / 227 geçti |
 | Her ekrandaki her düğme, internet varken | 418 düğme (oturum kapalıyken 21 daha). Bozuk düğme yok. Rutinler takviminde 12–17 Ekim günlerine araç basamadı (şerit kaydıkça yeniden çiziliyor); elle kaydırınca eski günlere ulaşıldığı ayrıca görüldü |
 | Aynı düğmeler, internet yokken | Sessizce başarısız olan kayıt işlemi yok |
+| Davet, giriş, geçiş, hesap, aile, uzman ve kurulum akışları iPhone simülatöründe | 93 / 93 geçti (e-posta, Google ve Apple düğmesiyle) |
 | Uygulamanın çağırdığı sunucu işlevleri | 64'ün 61'i tetiklendi |
 
 ## Bu taramada bulunup düzeltilenler
@@ -23,7 +24,7 @@ Deneme, uygulamanın gerçek kodunun tarayıcıdaki derlemesiyle ve deneme verit
 
 ## Denenemeyenler
 
-- **Gerçek Google ve Apple hesabıyla giriş.** Taklit Google girişiyle denendi. Apple düğmesi tarayıcıda çıkmadığı için Apple ile giriş bu turda hiç denenmedi.
+- **Gerçek Google ve Apple hesabıyla giriş.** İkisi de taklit girişle denendi (Apple iPhone simülatöründe); Google ve Apple'ın kendi pencereleri açılmadı.
 - **Gerçek telefon ve tablet:** bu değişiklikler henüz bir TestFlight sürümünde değil.
 - **Telefon bildirimi kaydı** (`register_push_token`, `unregister_push_token`): yalnız gerçek cihazda çalışır.
 - **Kendi hata kaydımız** (`track_app_errors`): ayarı kapalı olduğu için uygulama çağırmaz.
