@@ -6,7 +6,7 @@ Deneme, uygulamanın gerçek kodunun tarayıcıdaki derlemesiyle ve deneme verit
 
 | Ne | Sonuç |
 |---|---|
-| Baştan sona akışlar (aşağıdaki liste) | 252 / 252 geçti |
+| Baştan sona akışlar (aşağıdaki liste) | 254 / 254 geçti |
 | Her ekrandaki her düğme, internet varken | 418 düğme (oturum kapalıyken 21 daha). Bozuk düğme yok. Rutinler takviminde 12–17 Ekim günlerine araç basamadı (şerit kaydıkça yeniden çiziliyor); elle kaydırınca eski günlere ulaşıldığı ayrıca görüldü |
 | Aynı düğmeler, internet yokken | Sessizce başarısız olan kayıt işlemi yok |
 | Davet, giriş, geçiş, hesap, aile, uzman ve kurulum akışları iPhone simülatöründe | 109 / 109 geçti (e-posta, Google ve Apple düğmesiyle) |
@@ -313,6 +313,8 @@ Deneme, uygulamanın gerçek kodunun tarayıcıdaki derlemesiyle ve deneme verit
 - kurulumda vazgeçilen kod sonraki açılışta yeniden sorulmaz
 - kayıt ve kurulum ekranında kod düzeltilmeye başlanınca, Kod gir ekranında başka kod yazılınca eski kod silinir
 - onay açıkken hesap değişirse aile değişmez
+- Google'dan sayfa yenilenerek dönünce kod sorulmadan kullanılır
+- bağlantı yokken uzman bağlantısı kurulumda silinmez
 
 ### uzman
 

@@ -83,10 +83,11 @@ export default function SetupScreen({ navigation, route }: any) {
           try {
             const r = await openInvite(key);
             if (r.kind === 'pending') invite = r.invite;
+            await clearPendingClinicInvite(key);
           } catch (e) {
+            if (!NETWORK.test((e as Error)?.message ?? '')) await clearPendingClinicInvite(key); // bağlantı yoksa bekler: kurulum bitince App dener
             Alert.alert('Uzman daveti açılamadı', `${errorText(e)}\n\nKurulumdan sonra Uzmanım sekmesinden kodla bağlanabilirsin.`);
           }
-          await clearPendingClinicInvite(key);
         }
         if (!invite && base === 'family') invite = (await pendingInvites().catch(() => []))[0];
       } finally {
@@ -124,7 +125,7 @@ export default function SetupScreen({ navigation, route }: any) {
           await clearPendingClinicInvite(key);
           if (r.kind === 'pending') return navigation.navigate('Invite', { invite: r.invite, fromSetup: true });
         } catch (e) {
-          await clearPendingClinicInvite(key);
+          if (!NETWORK.test((e as Error)?.message ?? '')) await clearPendingClinicInvite(key);
           Alert.alert('Uzman daveti açılamadı', `${errorText(e)}\n\nÇocuğunu kendin ekleyebilirsin; uzman kodunu sonra Aile › Hesap › Kod gir bölümüne yazabilirsin.`);
         }
       }

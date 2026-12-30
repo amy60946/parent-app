@@ -158,7 +158,11 @@ export function LoginScreen({ navigation }: any) {
   const [password, setPassword, passwordNow] = useLive('');
   const [busy, setBusy, busyNow] = useLive(false);
   const [code, setCode] = useState<string | null>(null); // az önce yazılan kod: hangi hesapla kullanılacağı girişten önce görünür
-  useEffect(() => { inviteFlowKey().then((k) => setCode(k && !isInviteToken(k) ? k : null)); }, []);
+  useFocusEffect(useCallback(() => {
+    let live = true;
+    inviteFlowKey().then((k) => { if (live) setCode(k && !isInviteToken(k) ? k : null); });
+    return () => { live = false; };
+  }, []));
 
   const submit = async () => {
     const email = emailNow(), password = passwordNow();
@@ -207,6 +211,12 @@ export function LoginScreen({ navigation }: any) {
 
 /* ---------- Açılış: Başla / Hesabım var (kullanıcı kararı 27 Ekim 2026; marka tasarımı sonra) ---------- */
 
+// Bu ekrana dönüldü: süren davet girişi bırakıldı. Web'de Google'dan dönünce sayfa bu ekranla açılır; giriş bitene dek bırakılmış sayılmaz.
+const useLeaveInviteFlow = () => {
+  const { socialOpening } = useAuth();
+  useFocusEffect(useCallback(() => { if (!socialOpening) leaveInviteFlow(); }, [socialOpening]));
+};
+
 export function WelcomeScreen({ navigation }: any) {
   // Uzman davet bağlantısıyla gelindiyse kod sorusu atlanır
   // Önceden kalan 6 haneli kod kod ekranında gösterilir: kişi "Devam" ya da "Kodsuz devam et" der
@@ -215,7 +225,7 @@ export function WelcomeScreen({ navigation }: any) {
     if (k && !isInviteToken(k)) navigation.navigate('ExpertCode', { code: k });
     else navigation.navigate(k ? 'SignUp' : 'ExpertAsk');
   };
-  useFocusEffect(useCallback(() => { leaveInviteFlow(); }, []));
+  useLeaveInviteFlow();
   // Web (tanıtım sayfasındaki "Ücretsiz başla" / "Giriş yap", 4 Kasım 2026): /app/?kayit ya da #kayit → kayıt akışı, ?giris / #giris → giriş
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
@@ -256,7 +266,7 @@ const withoutCode = async (navigation: any) => {
   navigation.navigate('SignUp');
 };
 export function ExpertAskScreen({ navigation }: any) {
-  useFocusEffect(useCallback(() => { leaveInviteFlow(); }, []));
+  useLeaveInviteFlow();
   return (
     <Layout title="Davet kodun var mı?" subtitle={`${CODE_SOURCE}.`} onBack={() => navigation.goBack()}>
       <Cta label="Hayır" onPress={() => withoutCode(navigation)} />

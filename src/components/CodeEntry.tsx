@@ -84,7 +84,8 @@ export default function CodeEntry({ onResult, autoFocus, initial, onBusy }: {
     setError(undefined);
     try {
       const r = await redeem(code);
-      if (!r) { await clearPendingClinicInvite(code); return; } // aile değiştirmekten vazgeçti
+      await clearPendingClinicInvite(code); // kullanıldı ya da aile değiştirmekten vazgeçti: sonraki açılışta yeniden sorulmaz
+      if (!r) return;
       track('code.redeem', { kind: r.kind });
       setCode('');
       onResult(r);

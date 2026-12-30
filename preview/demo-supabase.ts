@@ -654,7 +654,7 @@ const auth = {
     if (mfaOn()) { setSess({ ...sess()!, access_token: 'demo' }); save(); emit('SIGNED_IN'); } // bağlantı yeni oturum açar: ikinci adım yok
     return { data: { user: sess()?.user ?? null, session: sess() }, error: null };
   },
-  async exchangeCodeForSession(code?: string): Promise<any> { return code?.startsWith('demo-google') ? this.signInWithOAuth() : { data: {}, error: null }; },
+  async exchangeCodeForSession(code?: string): Promise<any> { await new Promise((r) => setTimeout(r, 700)); return code?.startsWith('demo-google') ? this.signInWithOAuth() : { data: {}, error: null }; },
   startAutoRefresh() {},
   stopAutoRefresh() {},
 };
