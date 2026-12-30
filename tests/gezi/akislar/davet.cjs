@@ -31,6 +31,10 @@ module.exports = ({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, metin,
     await kodla(p, 'EVLAT2'); await bas(p, 'Google ile devam et', { ms: 2000 }); await onay(p); await bas(p, (await adlar(p)).filter((x) => /^Hesabımı aç/.test(x)).at(-1), { ms: 2200 });
     await gorunur(p, /Aileye katıldın[\s\S]*Nazlı/, 'aile ve çocuklar'); await soruYok(p); await bitir(p); await gorunur(p, /Merhaba, Baba/, 'ana ekran');
   }, s);
+  if (/iphone|ipad/.test(process.env.CIHAZ ?? '')) akis('davet: kodla Apple', async (p) => {
+    await kodla(p, 'EVLAT2'); await bas(p, 'Apple ile devam et', { ms: 2000 }); await onay(p); await bas(p, (await adlar(p)).filter((x) => /^Hesabımı aç/.test(x)).at(-1), { ms: 2200 });
+    await gorunur(p, /Aileye katıldın[\s\S]*Nazlı/, 'aile ve çocuklar'); await soruYok(p); await bitir(p); await gorunur(p, /Merhaba, /, 'ana ekran');
+  }, s);
   akis('davet: katıldıktan sonra uygulama kapanırsa aynı yerden', async (p) => {
     await kodla(p, 'EVLAT2'); await kayit(p); await gorunur(p, /Aileye katıldın/, 'katıldı'); await p.reload(); await bekle(p, 2500); await gorunur(p, /Aileye katıldın[\s\S]*Nazlı/, 'aynı ekran'); await bitir(p); await gorunur(p, /Merhaba, Baba/, 'ana ekran');
   }, s);

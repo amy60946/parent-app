@@ -65,7 +65,7 @@ const emir: Record<string, (a: any) => any> = {
   bas: (i) => { const d = son[i]; if (!d) throw new Error('düğme kayboldu'); d.bas(); }, uzun: (i) => son[i].uzun(),
   yazGonder: ([i, v]) => { const a = alanlar[i]; a.onChangeText?.(v); a.onSubmitEditing?.({ nativeEvent: { text: v } }); }, // son harf ve "return" aynı anda: ekran arada yeniden çizilmez
   yaz: ([i, v]) => { alanlar[i].onChangeText?.(v); if (!alanlar[i].onChangeText) alanlar[i].onChange?.({ nativeEvent: { text: v } }); }, bitir: (i) => { alanlar[i].onBlur?.({ nativeEvent: {} }); alanlar[i].onSubmitEditing?.({ nativeEvent: { text: alanlar[i].value } }); },
-  depo: () => Object.fromEntries(m), koy: ([k, v]) => { m.set(k, v); }, cagrilar: () => G.__cagrilar, kes: (v) => { G.__kes = v; }, sonUyari: () => sonUyari,
+  depo: () => Object.fromEntries(m), tumDepo: async () => ({ ...Object.fromEntries((await AS.multiGet(await AS.getAllKeys())).filter(([, v]: any) => v != null)), ...Object.fromEntries(m) }), koy: ([k, v]) => { m.set(k, v); }, cagrilar: () => G.__cagrilar, kes: (v) => { G.__kes = v; }, sonUyari: () => sonUyari,
 };
 export const cihaz = `${Platform.OS === 'ios' ? (Platform.isPad ? 'ipad' : 'iphone') : 'android'}`;
 // Bilgisayar yanıt verirse deneme verisiyle, vermezse (elle bakış) depo.json ile açılır

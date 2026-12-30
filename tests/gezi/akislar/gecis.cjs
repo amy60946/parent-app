@@ -28,7 +28,7 @@ module.exports = ({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, metin,
     await gorunur(p, /Aileni tanıyalım/, 'sorular davetten sonra'); await bas(p, 'Sonra', { ms: 800 }); await gorunur(p, /Takma ad/, 'seni nasıl görsün');
   }, { veri: UZMAN });
   akis('gecis: uzman bağlantısı (/d/…), kayıtlı ebeveyn girer', async (p) => {
-    await cik(p); await p.evaluate((t) => localStorage.setItem('pending-clinic-invite', t), TOKEN); await giris(p, DEMO, DEMO_SIFRE); await davetEkrani(p);
+    await cik(p); await p.evaluate((t) => localStorage.setItem('pending-clinic-invite', t), TOKEN); await p.reload(); await bekle(p, 2000); await giris(p, DEMO, DEMO_SIFRE); await davetEkrani(p);
   }, { veri: UZMAN });
   akis('gecis: uzman kodu, kayıtlı ebeveyn girer', async (p) => {
     await cik(p); await kodYaz(p, 'UZM4N9'); await bas(p, 'Hesabım var, bu kodla giriş yap', { ms: 900 }); await gir(p, DEMO, DEMO_SIFRE); await davetEkrani(p);
@@ -41,7 +41,8 @@ module.exports = ({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, metin,
   }, { veri: KOD + YARIM });
   akis('gecis: ayrılan ebeveyn kodla geri döner', async (p) => {
     await git(p, 'LeaveFamily'); await bekle(p, 900); await bas(p, 'Aileden ayrıl', { ms: 2500 }); await gorunur(p, /Başlayalım/, 'kurulum');
-    await p.evaluate(() => { const k = Object.keys(localStorage).find((x) => x.startsWith('pofi-onizleme')); const d = JSON.parse(localStorage.getItem(k)); d.invite_codes.push({ code: 'DON222', family_id: 'demo-family', kind: 'parent', child_id: null, created_by: 'u-baba', created_at: new Date().toISOString(), expires_at: new Date(Date.now() + 9e5).toISOString(), used_at: null }); localStorage.setItem(k, JSON.stringify(d)); });
+    // Ayrılınca eski kodlar kapanır: öteki ebeveyn yeni kod üretmiş gibi
+    await p.evaluate(() => { const k = 'pofi-onizleme-v14'; const d = JSON.parse(localStorage.getItem(k)); d.invite_codes.push({ code: 'DON222', family_id: 'demo-family', kind: 'parent', child_id: null, created_by: 'u-baba', created_at: new Date().toISOString(), expires_at: new Date(Date.now() + 9e5).toISOString(), used_at: null }); localStorage.setItem(k, JSON.stringify(d)); });
     await p.reload(); await bekle(p, 2200); await bas(p, 'Davet kodum var', { ms: 800 }); await yaz(p, 'Kod', 'DON222'); await bas(p, 'Devam', { ms: 2000 }); await gorunur(p, /Aileye katıldın[\s\S]*Nazlı/, 'geri döndü'); esit((await profil(p, DEMO)).family_id, 'demo-family', 'aile');
   }, { veri: BABA });
   akis('gecis: aynı telefonda başka hesap, öncekinden iz kalmaz', async (p) => {
