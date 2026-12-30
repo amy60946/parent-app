@@ -8,6 +8,7 @@ import { PendingInvite, inviteErrorTitle, openInvite } from '../lib/clinic';
 import { supabase } from '../lib/supabase';
 import { track } from '../lib/track';
 import { tap } from '../lib/haptics';
+import { clearPendingClinicInvite, getPendingClinicInvite, isInviteToken } from '../lib/clinicInvite';
 import { useLive } from '../lib/useLive';
 
 // Tek kod kutusu (kullanıcı kararı 26 Ekim 2026, "B"): ebeveyn kodun türünü bilmek zorunda değil.
@@ -66,9 +67,16 @@ export const codeErrorText = (e: unknown) => (hintOf(e) === 'accepted' ? `${invi
 
 // Kod kutusu + Devam. Hata kutunun altında yazılır (ekran değişmez, ebeveyn aynı yerde düzeltir).
 // initial: kayıttan önce yazılan kod kullanılamadıysa kod ve nedeni hazır gelir.
+// Elle kod yazılınca bekleyen başka kod düşer: düzeltilen ya da vazgeçilen kod sonraki açılışta kendiliğinden kullanılmasın.
+// Uzman bağlantısı kalır.
+const dropPending = async (keep?: string) => {
+  const k = await getPendingClinicInvite();
+  if (k && !isInviteToken(k) && k !== keep) await clearPendingClinicInvite(k);
+};
+
 // onBusy: istek sürerken ekrandaki öteki çıkışlar (geri, kodsuz devam, kapat) kapalı kalsın; yoksa kişi çıktıktan sonra ailesi değişir
-export default function CodeEntry({ onResult, autoFocus, initial, onBusy, onGiveUp }: {
-  onResult: (r: CodeResult) => void; autoFocus?: boolean; initial?: { code: string; error?: string }; onBusy?: (busy: boolean) => void; onGiveUp?: () => void;
+export default function CodeEntry({ onResult, autoFocus, initial, onBusy }: {
+  onResult: (r: CodeResult) => void; autoFocus?: boolean; initial?: { code: string; error?: string }; onBusy?: (busy: boolean) => void;
 }) {
   const redeem = useRedeemCode();
   const [code, setCode, codeNow] = useLive(initial?.code ?? '');
@@ -81,10 +89,9 @@ export default function CodeEntry({ onResult, autoFocus, initial, onBusy, onGive
     setBusy(true);
     onBusy?.(true);
     setError(undefined);
-    if (initial && code !== initial.code) onGiveUp?.(); // başka kod yazdı: bekleyen eski kod sonraki açılışta kullanılmasın
     try {
       const r = await redeem(code);
-      if (!r) { onGiveUp?.(); return; } // aile değiştirmekten vazgeçti
+      if (!r) { await dropPending(); return; } // aile değiştirmekten vazgeçti
       track('code.redeem', { kind: r.kind });
       setCode('');
       onResult(r);
@@ -99,7 +106,7 @@ export default function CodeEntry({ onResult, autoFocus, initial, onBusy, onGive
     <View style={{ gap: 10 }}>
       <TextInput
         value={code}
-        onChangeText={(v) => { setCode(v.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 6)); setError(undefined); }}
+        onChangeText={(v) => { const c = v.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 6); setCode(c); setError(undefined); dropPending(c); }}
         placeholder="KOD"
         placeholderTextColor={colors.faint}
         autoCapitalize="characters"

@@ -117,13 +117,18 @@ module.exports = ({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, metin,
     await gorunur(p, /İnternet|bağlan/i, 'ağ hatası kod ekranında'); await kes(p, null); await bas(p, 'Devam', { ms: 1500 }); await bas(p, 'Vazgeç', { ms: 1000 }); esit(await depo(p), null, 'kod silinmeli'); esit(await aile(p, 'u4'), 'aile-4', 'aile');
     await yenile(p); dogru(!/Şimdiki ailenden çıkacaksın/.test(await metin(p)), 'yeniden sorulmamalı');
   }, s(YARIM));
-  akis('sahip: kurulumda kod düzeltilince eski kod silinir', async (p) => {
+  akis('sahip: kurulumda kod düzeltilmeye başlanınca eski kod silinir', async (p) => {
     await kodYaz(p); await bas(p, 'Hesabım var, bu kodla giriş yap', { ms: 900 }); await yaz(p, 'E-posta', 'bos@ornek.test'); await yaz(p, 'Şifre', SIFRE); await kes(p, ['claim_clinic_invite']); await bas(p, 'Giriş yap', { ms: 2500 });
-    await kes(p, null); await yaz(p, 'Kod', 'YOKYOK'); await bas(p, 'Devam', { ms: 1500 }); esit(await depo(p), null, 'eski kod silinmeli'); await yenile(p); esit(await aile(p, 'u6'), 'aile-6', 'eski kodla katılmamalı');
+    await kes(p, null); await yaz(p, 'Kod', 'YOKYO'); await bekle(p, 400); esit(await depo(p), null, 'eski kod silinmeli'); await yenile(p); esit(await aile(p, 'u6'), 'aile-6', 'eski kodla katılmamalı');
   }, s(`d.families.push({ id: 'aile-6', name: null });` + kisi('u6', 'bos@ornek.test', 'aile-6', 'Ben', false)));
   akis('sahip: onay açıkken hesap değişirse aile değişmez', async (p) => {
     await kodlaGir(p, 'uclu@ornek.test'); await gorunur(p, /Şimdiki ailenden çıkacaksın/, 'soru');
     const d = await db(p); d.sessions.parent = { user: { id: 'u5', email: 'cocuksuz@ornek.test' }, access_token: 'demo' }; await p.evaluate(([k, v]) => localStorage.setItem(k, v), ['pofi-onizleme-v14', JSON.stringify(d)]);
     await bas(p, 'Aileye geç', { ms: 2000 }); esit(await aile(p, 'u5'), 'aile-5', 'yeni hesap'); esit(await aile(p, 'u3'), 'aile-3', 'eski hesap');
   }, s(TEK + ES));
+  akis('sahip: Kod gir ekranında başka kod yazılınca bekleyen kod silinir', async (p) => {
+    await kodYaz(p); await bas(p, 'Hesabım var, bu kodla giriş yap', { ms: 900 }); await yaz(p, 'E-posta', 'cocuksuz@ornek.test'); await yaz(p, 'Şifre', SIFRE); await kes(p, ['claim_clinic_invite']); await bas(p, 'Giriş yap', { ms: 2500 }); await bas(p, 'Tamam', { ms: 700 }); await kes(p, null);
+    await git(p, 'Tabs', { screen: 'Aile' }); await bekle(p, 900); await bas(p, 'Hesap', { ms: 900 }); await bas(p, /^Kod gir/, { ms: 900 }); await yaz(p, 'Kod', 'YOKYOK'); await bas(p, 'Devam', { ms: 1500 }); esit(await depo(p), null, 'eski kod silinmeli');
+    await yenile(p); esit(await aile(p, 'u5'), 'aile-5', 'eski kodla katılmamalı');
+  }, s(TEK + ONAY));
 };
