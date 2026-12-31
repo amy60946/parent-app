@@ -57,6 +57,13 @@ export default function SetupScreen({ navigation, route }: any) {
   const [busy, setBusy] = useState(false);
   const [sending, setSending] = useState(false); // kod gönderildi: yanıt gelene dek ekrandan çıkılmaz
 
+  // Kapatılan davet Uzmanım'da bekler, çocuk eklerken yeniden açılmaz.
+  const shown = useRef(new Set<string>());
+  const showInvite = (invite: PendingInvite) => {
+    shown.current.add(invite.code);
+    navigation.navigate('Invite', { invite, fromSetup: true });
+  };
+
   // Başlangıç: bekleyen uzman daveti varsa "Uzman bağla" (kod hazır); kapatılırsa aile sorularıyla sürer
   useEffect(() => {
     if (phase !== 'start') return;
@@ -92,7 +99,7 @@ export default function SetupScreen({ navigation, route }: any) {
         if (!invite && base === 'family') invite = (await pendingInvites().catch(() => []))[0];
       } finally {
         setPhase(to);
-        if (invite) navigation.navigate('Invite', { invite, fromSetup: true });
+        if (invite) showInvite(invite);
       }
     })();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -123,14 +130,14 @@ export default function SetupScreen({ navigation, route }: any) {
         try {
           const r = await openInvite(key);
           await clearPendingClinicInvite(key);
-          if (r.kind === 'pending') return navigation.navigate('Invite', { invite: r.invite, fromSetup: true });
+          if (r.kind === 'pending') return showInvite(r.invite);
         } catch (e) {
           if (!NETWORK.test((e as Error)?.message ?? '')) await clearPendingClinicInvite(key);
           Alert.alert('Uzman daveti açılamadı', `${errorText(e)}\n\nÇocuğunu kendin ekleyebilirsin; uzman kodunu sonra Aile › Hesap › Kod gir bölümüne yazabilirsin.`);
         }
       }
-      const inv = (await pendingInvites().catch(() => []))[0];
-      if (inv) return navigation.navigate('Invite', { invite: inv, fromSetup: true });
+      const inv = (await pendingInvites().catch(() => [])).find((i) => !shown.current.has(i.code));
+      if (inv) return showInvite(inv);
       setPhase('childForm');
     } finally {
       setBusy(false);
@@ -142,7 +149,7 @@ export default function SetupScreen({ navigation, route }: any) {
 
   const onCode = (r: CodeResult) => {
     dropCode();
-    if (r.kind === 'invite') return navigation.navigate('Invite', { invite: r.invite, fromSetup: true });
+    if (r.kind === 'invite') return showInvite(r.invite);
     if (r.kind === 'family') { setJoined(true); setPhase('nickname'); return; }
     Alert.alert('Bu daveti zaten kabul ettin', 'Paylaşım Uzmanım sekmesinde.');
   };
@@ -543,13 +550,17 @@ function Loading({ onDone }: { onDone: () => void }) {
 
 // joined: eşinin koduyla katıldı; aynı ekran aileyi ve çocukları da gösterir, düğme uygulamayı açar
 function Nickname({ joined, onDone }: { joined?: boolean; onDone: () => void }) {
-  const { parent, updateParent, children } = useStore();
+  const { parent, saveNickname, children } = useStore();
   const [nick, setNick] = useState(parent.nickname && parent.nickname !== 'Ben' ? parent.nickname : '');
   const [avatar, setAvatar] = useState(parentAvatarId(parent.avatar));
-  const save = () => {
+  const [saving, setSaving] = useState(false);
+  const save = async () => {
     if (!nick.trim()) return Alert.alert('Takma adını yaz', 'Örneğin Anne, Baba, Teyze.');
-    updateParent({ nickname: nick.trim(), avatar });
-    onDone();
+    setSaving(true);
+    try {
+      if (await saveNickname(nick.trim(), avatar)) await onDone();
+    } catch (e) { Alert.alert('Kaydedilemedi', errorText(e)); }
+    finally { setSaving(false); }
   };
   return (
     <Shell>
@@ -577,7 +588,7 @@ function Nickname({ joined, onDone }: { joined?: boolean; onDone: () => void }) 
           <ParentAvatarPicker value={avatar} onChange={setAvatar} />
         </View>
       </ScrollView>
-      <Cta label={joined ? "Leikki'yi aç" : 'İleri'} onPress={save} disabled={!nick.trim()} />
+      <Cta label={joined ? "Leikki'yi aç" : 'İleri'} onPress={save} busy={saving} disabled={!nick.trim()} />
     </Shell>
   );
 }

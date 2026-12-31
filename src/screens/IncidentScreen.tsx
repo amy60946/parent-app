@@ -37,7 +37,7 @@ export default function IncidentScreen({ navigation, route }: any) {
   const { list: all, refreshing, failed, reload } = useTargetBehaviorsState();
   const links = useMemo(() => reportable(all).filter((l) => !route.params?.clinicId || l.clinicId === route.params.clinicId), [all, route.params?.clinicId]);
   const [linkId, setLinkId] = useState<string | null>(route.params?.linkId ?? null);
-  const link = links.find((l) => l.linkId === linkId) ?? (links.length === 1 ? links[0] : undefined);
+  const link = links.find((l) => l.linkId === linkId) ?? (!linkId && links.length === 1 ? links[0] : undefined);
   useEffect(() => { if (!linkId && links.length === 1) setLinkId(links[0].linkId); }, [links, linkId]);
 
   const [step, setStep] = useState<Step>('pick');
@@ -77,6 +77,14 @@ export default function IncidentScreen({ navigation, route }: any) {
   const home = () => navigation.popTo('Tabs', { screen: 'Ben' });
 
   const b = link?.behaviors.find((x) => x.id === pick);
+  // İlk çizimde önbellek görünebilir. Odak yenilemesi başladıktan sonra bir kez ilerle.
+  const [opening, setOpening] = useState<boolean | null>(route.params?.fromNotification ? null : false);
+  useEffect(() => { if (route.params?.fromNotification) setOpening(true); }, []);
+  useEffect(() => {
+    if (!opening || refreshing || all === undefined || failed) return;
+    setOpening(false);
+    if (b) setStep('details');
+  }, [opening, all, refreshing, failed, b]);
   const other = pick === NONE;
   const at = (() => { const d = fromISO(date); const [h, m] = time.split(':').map(Number); d.setHours(h || 0, m || 0, 0, 0); return d; })();
   const dateErr = at.getTime() > Date.now() + 5 * 60e3 ? 'Olay zamanı ileri olamaz.'
@@ -94,7 +102,7 @@ export default function IncidentScreen({ navigation, route }: any) {
       && (!has('duration') || f.minutes !== ''));
   const strategyOk = detailsOk && (other || strategy === NONE || (!!strategy && !!b?.strategies.includes(strategy))) && response !== null;
   // Seçili davranış listede yok (uzman kaldırdı ya da kaydı kapattı; bildirimden ya da karttan gelince de olabilir): boş adımda kalınmaz
-  const lost = !!link && !!pick && !other && !b && !refreshing;
+  const lost = opening !== null && !!pick && (!link || (!other && !b)) && !refreshing && all !== undefined && !failed;
   useEffect(() => { if (lost && step !== 'thanks') { reset(); setNote('Uzmanın bu davranışı listeden kaldırmış. Olan davranışı aşağıdan seç.'); } }, [lost]);
 
   const sent = () => { tried.current = null; past.reload(); setStep('thanks'); };
@@ -147,7 +155,7 @@ export default function IncidentScreen({ navigation, route }: any) {
   // "davranış yok" demeden önce süren yenileme beklenir
   const wanted = route.params?.behaviorId ?? null;
   const awaited = refreshing && (!links.length || (!!wanted && !links.some((l) => l.behaviors.some((x) => x.id === wanted))));
-  if (all === undefined || awaited) {
+  if (all === undefined || awaited || (opening !== false && !failed)) {
     return <SafeAreaView style={styles.safe}><ActivityIndicator color={colors.ink} style={{ marginTop: 60 }} /></SafeAreaView>;
   }
   if (!links.length) {
@@ -181,7 +189,7 @@ export default function IncidentScreen({ navigation, route }: any) {
   if (step === 'pick') {
     content = (
       <>
-        {links.length > 1 && (
+        {(links.length > 1 || !link) && (
           <View style={{ gap: 8 }}>
             <Text style={p.label}>Hangi çocuğun?</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

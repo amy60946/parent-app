@@ -161,7 +161,8 @@ function Main() {
   const { session } = useAuth();
   // İlk kurulum (kullanıcı kararları 27 Ekim 2026; ortak/sozlesme/akislar.md 16): bitmemişse uygulama "Setup" ile açılır.
   // Sunucuda kurulum alanı yoksa (öneri uygulanmadı) bitmiş sayılır ve aşağıdaki "Kodun var mı?" akışı sürer.
-  const [setup, setSetup] = React.useState<'loading' | 'needed' | 'done'>('loading');
+  const [setupAttempt, retrySetup] = React.useReducer((n: number) => n + 1, 0);
+  const [setup, setSetup] = React.useState<'loading' | 'offline' | 'needed' | 'done'>('loading');
   const afterDevice = React.useRef(false);
   React.useEffect(() => {
     // Veri baştan okunuyor (ör. aileden ayrıldı): eski karar kalmaz, yoksa kurulum yerine boş sekmeler açılır
@@ -171,11 +172,16 @@ function Main() {
     if (setupCompleted != null) { setSetup(setupCompleted ? 'done' : 'needed'); return; }
     // Okunamazsa kurulum bitmiş sayılmaz: birkaç saniyede bir yeniden denenir
     let live = true;
+    let timer: ReturnType<typeof setTimeout>;
     const ask = () => setupDone(session.user.id).then((d) => { if (live) setSetup(d ? 'done' : 'needed'); })
-      .catch(() => { if (live) setTimeout(ask, 4000); });
+      .catch(() => {
+        if (!live) return;
+        setSetup('offline');
+        timer = setTimeout(ask, 4000);
+      });
     ask();
-    return () => { live = false; };
-  }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
+    return () => { live = false; clearTimeout(timer); };
+  }, [ready, setupAttempt]); // eslint-disable-line react-hooks/exhaustive-deps
   // Yasal metinler (hukuk/50 §1.1, §2; ortak proposed/20261027200000_legal.sql): kayıtta işaretlenen koşullar oturum açılınca
   // yazılır; ilk kurulum bittiyse açılışta ve öne gelişte güncellenen metin varsa yeniden onay ekranı. Pofi Adası metinleri
   // yalnız oyuna bağlı çocuğu olan veliye sorulur. Sunucuda işlev yoksa (null) hiçbir şey olmaz.
@@ -355,6 +361,7 @@ function Main() {
   React.useEffect(() => onNotificationTap((data) => { pendingTap.current = data; flushTap(); }), [flushTap]);
   React.useEffect(() => { if (ready && setup === 'done') flushTap(); }, [ready, setup, flushTap]);
   if (!ready || setup === 'loading') return <Loading />;
+  if (setup === 'offline') return <ConnectionWait onRetry={() => { setSetup('loading'); retrySetup(); }} />;
   return (
     <SetupCtx.Provider value={{ finish: finishSetup }}>
     <Stack.Navigator screenOptions={{ headerShown: false }} screenLayout={columnLayout} initialRouteName={setup === 'needed' ? 'Setup' : 'Tabs'}>

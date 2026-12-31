@@ -116,6 +116,7 @@ type Store = {
   setChildAgeBand: (childId: string, band: AgeBand | null) => void;
   childBalance: (childId: string) => Promise<number>;
   unlinkChildDevice: (childId: string) => Promise<void>;
+  saveNickname: (nickname: string, avatar: string) => Promise<boolean>;
   updateParent: (p: Partial<Parent>) => void;
   addTasks: (t: Omit<Task, 'id' | 'sortOrder'>[], onSaved?: (ids: string[]) => void, opt?: TaskSaveOpt) => Promise<boolean>; // yazıldı mı (yazılamazsa uyarıyı kendisi gösterir)
   reorderTasks: (orderedIds: string[]) => void; // verilen görevleri bu sırayla diz
@@ -661,6 +662,13 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
     setChildren((p) => p.map((c) => (c.id === childId ? { ...c, linked: false } : c)));
   }, []);
 
+  const saveNickname = useCallback(async (nickname: string, avatar: string) => {
+    if (!userId) return false;
+    const ok = await run(() => supabase.from('profiles').update({ nickname, avatar }).eq('id', userId));
+    if (ok) setParent((x) => ({ ...x, nickname, avatar }));
+    return ok;
+  }, [userId, run]);
+
   // Profil alanları her tuşta değişir; sunucuya kısa bir beklemeyle tek seferde yazılır.
   const parentPatch = useRef<Row>({});
   const parentTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -1138,7 +1146,7 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
   const value: Store = {
     ready, familyId, setupCompleted, joinedFamily, joinCount, currentFamily, familyChildCount,
     parent, children, tasks, completions, messages, savedIds, customTemplates, inviteCodes,
-    addChild, renameChild, setChildAvatar, setChildAgeBand, childBalance, unlinkChildDevice, updateParent, addTasks, reorderTasks, updateTask, deleteTask, review,
+    addChild, renameChild, setChildAvatar, setChildAgeBand, childBalance, unlinkChildDevice, saveNickname, updateParent, addTasks, reorderTasks, updateTask, deleteTask, review,
     toggleSaved, addCustomTemplate, allTemplates, sendMessage, sendSticker, markThreadRead, sendPhoto, sendVoice, createInviteCode, createChildCode, joinFamily, refresh,
     isOnlyParent, leaveFamily, deleteAccount,
   };
