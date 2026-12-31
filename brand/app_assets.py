@@ -128,7 +128,7 @@ def m1(T, f, ios=True, base=True, edge=True):
 
 def m1_svg():
     """Kitte başvuru için SVG (iOS maskesi yok; köşesi yuvarlak)."""
-    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Moyo simgesi">%s'
+    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Leikki simgesi">%s'
             '<filter id="g" x="-20%%" y="-20%%" width="140%%" height="150%%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.3" flood-color="#0B0830" flood-opacity=".35"/></filter>'
             '<rect width="100" height="100" rx="22" fill="url(#z)"/><rect x="1.1" y="1.1" width="97.8" height="97.8" rx="21.3" fill="none" stroke="url(#k)" stroke-width="2.2"/>'
             '<g fill="url(#i)" filter="url(#g)" transform="translate(20 23) scale(0.3)">%s</g></svg>\n' % (M1_DEFS, MARK_PATHS))

@@ -1,11 +1,11 @@
-# Moyo yeni görünüm · uygulama kılavuzu
+# Leikki yeni görünüm · uygulama kılavuzu
 
 Kullanıcı isteği 7 Aralık 2026 (Koordinatör penceresinden): "Moyo arayüzlerinde logodaki mor ton kullanılsın; uygulamadaki lacivert
 renkler beyaza (açık tona) dönsün; düğmeler vb. siyah ve mor; mor en az oranda; Moyo Mercek'teki arayüz diline benzesin."
-Durum: **karar verildi 8 Aralık 2026: mor Az (ACCENT_LEVEL 1), moyo yazısı siyah, koyu görünüm sonraki iş.** Ana dala ve TestFlight'a kullanıcı onayıyla.
+Durum: **karar verildi 8 Aralık 2026: mor Az (ACCENT_LEVEL 1), leikki yazısı siyah, koyu görünüm sonraki iş.** Ana dala ve TestFlight'a kullanıcı onayıyla.
 
-Dayanak Moyo Mercek'in yeni görünümü: clinic-app `src/theme.ts` ve `docs/tasarim/yeni-gorunum-uygulama.md`. Jeton adları ve nötr
-değerler aynıdır; Moyo'ya özgü olan mor (anlam jetonları) ve aşağıdaki çizgi kuralıdır.
+Dayanak Leikki Uzman'ın yeni görünümü: clinic-app `src/theme.ts` ve `docs/tasarim/yeni-gorunum-uygulama.md`. Jeton adları ve nötr
+değerler aynıdır; Leikki'ye özgü olan mor (anlam jetonları) ve aşağıdaki çizgi kuralıdır.
 
 ## 1. Renkler: `src/theme.ts`
 
@@ -85,7 +85,7 @@ topu) `colors.white` / `colors.onSel` yap.
 ## 5. Dokunulmayacaklar
 
 - `src/theme.ts`, `src/lib/appearance*.ts`, `src/components/BehaviorDaysCard*.tsx`, `App.tsx` (ana oturumda).
-- `src/components/LiquidTabBar.tsx`, `src/lib/incidents.ts`, `src/lib/haptics*.ts`, `src/lib/cache*.ts` (Moyo Mercek penceresinde: G2, G3, G6).
+- `src/components/LiquidTabBar.tsx`, `src/lib/incidents.ts`, `src/lib/haptics*.ts`, `src/lib/cache*.ts` (Leikki Uzman penceresinde: G2, G3, G6).
 - Marka ve çizim: `src/components/Splash.tsx` (açılış görseli, marka laciverti), `FairyScene.tsx`, avatar çizimleri, `QrCode.tsx`
   (kare kod hep siyah / beyaz), `src/data/*`, `Pearl` simgesinin sabitleri.
 - Aileye / uzmana giden içerik ve paylaşılan metin (varsa HTML, .ics, paylaşım metni): hep açık görünüm, sabit kalır.

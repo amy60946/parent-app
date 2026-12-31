@@ -4,7 +4,7 @@
 
 30 Kasım 2026 · "Moyo Ebeveyn: 7" (kullanıcı: "Moyo ebeveyn ücretsiz olsun") için döküm. Kod değişmedi; sözleşme (ortak `ekonomi.md` 9, `family_access`) koordinatörden gelince bu listeye göre değişecek. Satır numaraları ana dalın 30 Kasım hâline göredir.
 
-**Karar (kullanıcı, 30 Kasım 2026; ortak `DURUM.md` 30 Kasım Koordinatör satırı):** Moyo Ebeveyn ücretsiz, kod durur: Üyelik ekranı ve kilitler bayrakla gizlenir, App Store abonelikleri satıştan kalkar, aile davet ödülü kapanır. Sunucu sözleşmesi (C3) koordinatörden gelecek; uygulama ondan sonra değişir.
+**Karar (kullanıcı, 30 Kasım 2026; ortak `DURUM.md` 30 Kasım Koordinatör satırı):** Leikki Ebeveyn ücretsiz, kod durur: Üyelik ekranı ve kilitler bayrakla gizlenir, App Store abonelikleri satıştan kalkar, aile davet ödülü kapanır. Sunucu sözleşmesi (C3) koordinatörden gelecek; uygulama ondan sonra değişir.
 
 ## Bugün nasıl çalışıyor
 
@@ -64,4 +64,4 @@
 
 ## 7 Aralık 2026: deneme sayacı kalktı
 
-Kullanıcı kararı (Moyo Mercek penceresinden; ortak `akislar.md` 5.8a): ücretsiz kullanım olduğu için deneme sayacı ve deneme metinleri bayraktan bağımsız kalktı: bant ("Ücretsiz deneme · N gün kaldı", "Ücretsiz deneme süresi bitti"), Aile › Hesap › Üyelik satırındaki "Deneme · N gün", Üyelik ekranındaki "Ücretsiz deneme süren bitti" başlığı ve "denemende N gün kaldı" cümlesi. Sunucu `family_access` hâlâ `trial` ve `days_left` döndürebilir; ekranda kullanılmaz. Duranlar (aile davet programı kapalı, bayrak arkasında): davet kodundaki "deneme süresi 7 gün uzar" metinleri ve hesap silmedeki deneme hakkı notu (yasal metin; Koordinatör `hukuk/50` ile birlikte).
+Kullanıcı kararı (Leikki Uzman penceresinden; ortak `akislar.md` 5.8a): ücretsiz kullanım olduğu için deneme sayacı ve deneme metinleri bayraktan bağımsız kalktı: bant ("Ücretsiz deneme · N gün kaldı", "Ücretsiz deneme süresi bitti"), Aile › Hesap › Üyelik satırındaki "Deneme · N gün", Üyelik ekranındaki "Ücretsiz deneme süren bitti" başlığı ve "denemende N gün kaldı" cümlesi. Sunucu `family_access` hâlâ `trial` ve `days_left` döndürebilir; ekranda kullanılmaz. Duranlar (aile davet programı kapalı, bayrak arkasında): davet kodundaki "deneme süresi 7 gün uzar" metinleri ve hesap silmedeki deneme hakkı notu (yasal metin; Koordinatör `hukuk/50` ile birlikte).
