@@ -18,7 +18,7 @@
 | M5 | "Belgesi incelendi" rozeti | Uzmanın adının yanında rozet | belge denetimi ayarı | `a686dfb` | `VerifiedBadge.tsx` |
 | M6 | Uygulamadan randevu alma | Uzmanın boş saatlerinden seçip istek gönderme | `requests_open` | `5e04b2c` | `SessionsSection` ve `sessions.ts` içindeki bölümler |
 
-Bunlarla birlikte `app.json` gizlilik bildiriminden **telefon numarası** ve **satın alma geçmişi** de çıktı: Moyo ikisini de toplamıyor. App Store Connect'teki gizlilik etiketi ile yasal metinlerdeki RevenueCat cümleleri koordinatörün işidir.
+Bunlarla birlikte `app.json` gizlilik bildiriminden **telefon numarası** ve **satın alma geçmişi** de çıktı: Leikki ikisini de toplamıyor. App Store Connect'teki gizlilik etiketi ile yasal metinlerdeki RevenueCat cümleleri koordinatörün işidir.
 
 ## İlk mağaza sürümünden çıkarılan sorular (28 Aralık 2026, Oguz)
 

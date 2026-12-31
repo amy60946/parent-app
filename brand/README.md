@@ -1,12 +1,12 @@
-# Moyo marka kiti
+# Leikki marka kiti
 
-Kullanıcı isteği (11 Kasım 2026): küçük harf "moyo" sözcük logosu ("y" harfinde hareket), uzman ürününde yanında ince, düz
-"mercek"; renk ve yazı tipi için verilen referans temel alınır; üç uygulama iconu (Moyo, Moyo Mercek, Moyo Oyun) tek aile.
-Kitin tek sahibi bu depodur (Ebeveyn penceresi); Moyo Mercek ve Oyun pencereleri seçimden sonra buradan alır.
+28 Aralık 2026 itibarıyla sözcük logosu küçük harfle "leikki" yazılır.
+Leikki, Leikki Uzman ve Leikki Oyun uygulama simgeleri aynı aileye aittir.
+Kitin tek sahibi bu depodur (Ebeveyn penceresi); Leikki Uzman ve Oyun pencereleri seçimden sonra buradan alır.
 
-**Uygulama simgesi (1 Aralık 2026): M1.** Kullanıcı kararı (Moyo Mercek penceresinde, 30112026 listesi): "Simge: 10.1 ve M1 mevcuttakiler". Mavi zemin (#6670EE → #4C57D9), açık mavi ışık kenarı (#B8BDFF → #6A74E4, iOS maskesini izler), işaret 1E beyazdan açık leylaka (%60), yumuşak gölge. `app_assets.py` `m1()` üretir: `assets/icon.png`, `assets/favicon.png`, Android ön plan ve zemin; başvuru SVG'si `svg/moyo/moyo-simge-m1.svg`. Açılış ve davet kartı (yazı) değişmedi; tanıtım sitesinin simgesi tanıtım sayfalarıyla en son. Aşağıdaki "lacivert zemin + yeşil işaret" simge için artık geçerli değil.
+**Uygulama simgesi (1 Aralık 2026): M1.** Kullanıcı kararı (Leikki Uzman penceresinde, 30112026 listesi): "Simge: 10.1 ve M1 mevcuttakiler". Mavi zemin (#6670EE → #4C57D9), açık mavi ışık kenarı (#B8BDFF → #6A74E4, iOS maskesini izler), işaret 1E beyazdan açık leylaka (%60), yumuşak gölge. `app_assets.py` `m1()` üretir: `assets/icon.png`, `assets/favicon.png`, Android ön plan ve zemin; başvuru SVG'si `svg/moyo/moyo-simge-m1.svg`. Açılış ve davet kartı (yazı) değişmedi; tanıtım sitesinin simgesi tanıtım sayfalarıyla en son. Aşağıdaki "lacivert zemin + yeşil işaret" simge için artık geçerli değil.
 
-**Durum (18 Kasım 2026):** Moyo'nun yazısı **seçenek 6** (yalnız "moyo"; m ve y köşeleri yuvarlak, y'de top yok) ve uygulama simgesindeki **işaret 1E** (yalnız simgede ve profil resminde; yazıyla yan yana kullanılmaz). Kullanıcı: "%60 ve 6 ile ilerle, seti üret, ürünlere (web app) ve app ikonlarına uygula." Set Marketing penceresinde üretildi (marketing deposu `marka/moyo-set-2026-11-18/`), kaynak SVG'ler `svg/moyo/`; uygulama görselleri `app_assets.py`. Renk: simge lacivert zemin + yeşil işaret; yazı koyu zeminde beyaz, açık zeminde siyah #171717 (8 Aralık 2026 kararı); yazıda yeşil kullanılmaz. Oranlar: iOS ve site simgesi %60, Android ön plan %46, sekme simgesi %68, profil %56. Önceki "C Top, ayarlı" (D) ve iki satırlı "mo / yo" simge Moyo için kalktı; **Moyo Mercek ve Moyo Oyun kilit ve simgeleri hâlâ D / aile 3** (`kit.py` `SELECTED`, ayrı karar). Yazı tipi seçim bekliyor.
+**18 Kasım 2026 seti:** Eski sözcük logosu **seçenek 6** idi (m ve y köşeleri yuvarlak, y'de top yok). **İşaret 1E** yalnız simgede ve profil resminde kullanılır, yazıyla yan yana kullanılmaz. Kullanıcı: "%60 ve 6 ile ilerle, seti üret, ürünlere (web app) ve app ikonlarına uygula." Set Marketing penceresinde üretildi (marketing deposu `marka/moyo-set-2026-11-18/`), kaynak SVG'ler `svg/moyo/`; uygulama görselleri `app_assets.py`. Renk: simge lacivert zemin + yeşil işaret; yazı koyu zeminde beyaz, açık zeminde siyah #171717 (8 Aralık 2026 kararı); yazıda yeşil kullanılmaz. Oranlar: iOS ve site simgesi %60, Android ön plan %46, sekme simgesi %68, profil %56. Önceki "C Top, ayarlı" (D) ve iki satırlı "mo / yo" simge Leikki için kalktı; **Leikki Uzman ve Leikki Oyun kilit ve simgeleri hâlâ D / aile 3** (`kit.py` `SELECTED`, ayrı karar). Yazı tipi seçim bekliyor.
 
 | Yol | Ne |
 |---|---|
@@ -26,12 +26,12 @@ Gerekenler: `pip install fonttools brotli uharfbuzz cairosvg`.
 
 - **Sözcük logo:** A Kıvrım (kuyruk içe kıvrılır) · B Gülüş (kuyruk sola uzanıp yükselir) · C Top (kısa kanca + ayrı duran top).
   m ve o harfleri Poppins ExtraBold'un dış çizgisi; "y" özgün çizim ("u" gövdesi + `kit.tail()`). Dosyalarda yazı tipi yok, yalnız yol.
-- **D "C Top, ayarlı"** (12 Kasım 2026): Moyo Mercek penceresinin logo atölyesinde kaydedilen ayar ("Moyo c top adjusted"): C'nin kuyruğu,
+- **D "C Top, ayarlı"** (12 Kasım 2026): Leikki Uzman penceresinin logo atölyesinde kaydedilen ayar ("Moyo c top adjusted"): C'nin kuyruğu,
   harfler arası mürekkep boşluğu x yüksekliğinin m–o %7,9 · o–y %8,1 · y–o %8,8'i (`INK_GAPS`), ürün adı büyük harfle ("Mercek"),
-  Poppins 300, −0,03 em, son "o"dan 0,5 x yüksekliği uzakta (`SUFFIX`). Mercek penceresi bunun A'nın yerine geçtiğini iletti;
+  Poppins 300, −0,03 em, son "o"dan 0,5 x yüksekliği uzakta (`SUFFIX`). Leikki Uzman penceresi bunun A'nın yerine geçtiğini iletti;
   kullanıcı onayı bekleniyor, onaylanırsa `SELECTED['logo'] = 'd'`.
-- **Icon ailesi:** 1 Sözcük · 2 y işareti · 3 İki satır ("mo" / "yo"). Ürün rengi: Moyo lacivert zemin, yeşil harf; Moyo Mercek
-  beyaz zemin, lacivert harf, yeşil mercek sapı; Moyo Oyun yeşil zemin, lacivert harf.
+- **Icon ailesi:** 1 Sözcük · 2 y işareti · 3 İki satır ("mo" / "yo"). Ürün rengi: Leikki lacivert zemin, yeşil harf; Leikki Uzman
+  beyaz zemin, lacivert harf, yeşil mercek sapı; Leikki Oyun yeşil zemin, lacivert harf.
 - **Yazı tipi:** referans sitenin yazısı Galano Grotesque (René Bieder, ücretli: aile 250–300 USD liste fiyatı, web ve uygulama
   lisansı ayrıca ve yıllık). Ona en yakın açık lisanslı yazı Outfit; on aday aynı metinle yan yana karşılaştırıldı (tek katlı "a",
   düz kuyruklu "y", yuvarlak gövdeler). Önizleme ve yeni tanıtım sayfası Outfit ile yazıldı. Outfit'te ₺ işareti yok: fiyat "TL" yazılır.
