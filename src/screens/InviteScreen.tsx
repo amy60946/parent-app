@@ -35,7 +35,11 @@ type Stage = 'form' | 'done';
 // Aynı uzmana başka çocuk (Uzmanım › uzman › Paylaşılan çocuklar › Ekle): kod yok, aynı bilgi ve onay, o çocuk seçili
 type AddChild = { clinicId: string; childId: string; clinician: string; clinic: string; title: string };
 
-export default function InviteScreen({ navigation, route }: any) {
+export default function InviteScreen(props: any) {
+  return <InviteForm key={props.route.params?.invite?.code} {...props} />;
+}
+
+function InviteForm({ navigation, route }: any) {
   const add: AddChild | undefined = route.params?.add;
   const fromSetup = !!route.params?.fromSetup;
   const { children, refresh, createChildCode } = useStore();

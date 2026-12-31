@@ -7,7 +7,7 @@ import { useAuth } from '../lib/auth';
 import LoadFailed from './LoadFailed';
 
 /** Açılışta internet yok: hesap duruyor, giriş istenmez. Bağlantı gelince ekran kendiliğinden kapanır (auth.tsx `offline`). */
-export default function ConnectionWait() {
+export default function ConnectionWait({ onRetry }: { onRetry?: () => void }) {
   const { retryOpen, reopening } = useAuth();
   const { top, bottom } = useSafeAreaInsets();
   return (
@@ -15,7 +15,7 @@ export default function ConnectionWait() {
       <StatusBar style="dark" />
       {reopening
         ? <ActivityIndicator color={colors.muted} accessibilityLabel="Bağlanılıyor" />
-        : <LoadFailed onRetry={retryOpen} text="Şu an bağlanılamıyor. İnternet bağlantını kontrol et. Bağlantı gelince hesabın kendiliğinden açılır." />}
+        : <LoadFailed onRetry={onRetry ?? retryOpen} text="Şu an bağlanılamıyor. İnternet bağlantını kontrol et. Bağlantı gelince hesabın kendiliğinden açılır." />}
     </View>
   );
 }
