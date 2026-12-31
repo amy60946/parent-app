@@ -11,7 +11,10 @@ module.exports = ({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, metin,
     + `d.tasks.push({ ...d.tasks[0], id: 't-3', family_id: 'aile-3', title: 'Eski ailenin adımı' }); d.task_assignments.push({ ...d.task_assignments[0], task_id: 't-3', child_id: 'c-3' });`;
   const YARIM = `d.families.push({ id: 'aile-4', name: null });` + kisi('u4', 'yarim@ornek.test', 'aile-4', 'Ben', false) + kisi('es-4', 'es4@ornek.test', 'aile-4', 'Es') + cocuk('c-4', 'aile-4', 'Efe');
   const s = (v) => ({ veri: KOD + v });
-  const cik = async (p) => { await git(p, 'Tabs', { screen: 'Aile' }); await bekle(p, 1000); await bas(p, 'Hesap', { ms: 900 }); await bas(p, 'Çıkış Yap', { ms: 700 }); await bas(p, 'Çıkış yap', { ms: 1200 }); };
+  const karsilama = (p, adim) => process.env.CIHAZ
+    ? gorunur(p, /Hesabım var, giriş yap/, adim)
+    : p.getByText('Başla', { exact: true }).first().waitFor({ state: 'visible', timeout: 10000 }).catch((e) => { throw new Error(adim + ': ' + e.message); });
+  const cik = async (p) => { await git(p, 'Tabs', { screen: 'Aile' }); await bekle(p, 1000); await bas(p, 'Hesap', { ms: 900 }); await bas(p, 'Çıkış Yap', { ms: 700 }); await bas(p, 'Çıkış yap', { ms: 0 }); await karsilama(p, 'çıkış sonrası karşılama'); };
   const kodYaz = async (p) => { await cik(p); await bas(p, 'Başla', { ms: 700 }); await bas(p, 'Evet', { ms: 700 }); await yaz(p, 'Davet kodu', 'EVLAT2'); };
   const gir = async (p, posta) => { await yaz(p, 'E-posta', posta); await yaz(p, 'Şifre', SIFRE); await bas(p, 'Giriş yap', { ms: 2200 }); };
   const kodlaGir = async (p, posta) => { await kodYaz(p); await bas(p, 'Hesabım var, bu kodla giriş yap', { ms: 900 }); await gorunur(p, /Davet kodun EVLAT2\. Giriş yapınca/, 'kod girişte görünür'); await gir(p, posta); };
@@ -20,7 +23,7 @@ module.exports = ({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, metin,
   const kes = (p, v) => p.evaluate((x) => { window.__kes = x; }, v);
   const depo = (p) => p.evaluate((k) => localStorage.getItem(k), BEKLEYEN);
   const koy = (p, v) => p.evaluate(([k, v]) => localStorage.setItem(k, v), [BEKLEYEN, v]);
-  const birak = async (p) => { await kodYaz(p); await bas(p, 'Devam', { ms: 900 }); await yenile(p); }; // kodu yazdı, girişi bırakıp uygulamayı kapattı
+  const birak = async (p) => { await kodYaz(p); await bas(p, 'Devam', { ms: 900 }); await p.reload(); await karsilama(p, 'yenileme sonrası karşılama'); }; // kodu yazdı, girişi bırakıp uygulamayı kapattı
 
   for (const [sec, son] of [['Kullanma', 'aile-5'], ['Kodu kullan', 'demo-family']]) akis(`sahip: bırakılan kod başka girişte sorulur, ${sec}`, async (p) => {
     await birak(p); await bas(p, 'Hesabım var, giriş yap', { ms: 900 }); dogru(!/Davet kodun/.test(await metin(p)), 'bırakılan kod süren giriş sayılmamalı'); await gir(p, 'cocuksuz@ornek.test');
