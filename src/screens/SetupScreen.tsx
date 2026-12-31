@@ -1,6 +1,7 @@
 import { trLower } from '../lib/trCase';
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { View, Text, TextInput, Pressable, Alert, StyleSheet, ActivityIndicator, Animated, Easing, KeyboardAvoidingView, Platform } from 'react-native';
+import SetupAccount from '../components/SetupAccount';
 import { ScrollView } from '../components/PageScroll';
 import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -160,14 +161,14 @@ export default function SetupScreen({ navigation, route }: any) {
   if (phase === 'start') return <Shell><ActivityIndicator color={colors.ink} style={{ flex: 1 }} /></Shell>;
   if (phase === 'askIntake') {
     return (
-      <Center icon="clipboard-outline" title="Aileni tanıyalım" text="Birkaç kısa soru; öneriler ailene göre gelsin."
+      <Center showAccount icon="clipboard-outline" title="Aileni tanıyalım" text="Birkaç kısa soru; öneriler ailene göre gelsin."
         foot="Yaklaşık 3 dakika"
         primary={{ label: 'Başlayalım', onPress: () => { track('intake.invited', { start: true }); setPhase('family'); } }}
         secondary={{ label: 'Sonra', onPress: () => { track('intake.invited', { start: false }); setPhase('nickname'); } }} />
     );
   }
   if (phase === 'family') {
-    return <Questionnaire key="family" steps={familySteps} childId={null}
+    return <Questionnaire key="family" showAccount steps={familySteps} childId={null}
       onDone={() => (invited ? nextChild(children.map((c) => c.id)) : setPhase(children.length ? 'children' : 'next'))}
       onBackFirst={invited ? () => setPhase('askIntake') : undefined}
       introAlt={invited || children.length ? undefined : { label: 'Davet kodum var', onPress: () => { setJoinBack('family'); setPhase('join'); } }} />;
@@ -197,6 +198,7 @@ export default function SetupScreen({ navigation, route }: any) {
           <Text style={[styles.text, { textAlign: 'center' }]}>{CODE_SOURCE}</Text>
           <CodeEntry onResult={onCode} autoFocus={!failed} initial={failed} onBusy={setSending} />
           <Cta label="Kodsuz devam et" onPress={leave} ghost disabled={sending} />
+          {failed && !sending && <SetupAccount />}
         </View>
       </Shell>
     );
@@ -260,6 +262,7 @@ function Progress({ value }: { value: number }) {
 
 type Btn = { label: string; onPress: () => void; busy?: boolean; disabled?: boolean };
 type CenterProps = {
+  showAccount?: boolean;
   icon: keyof typeof Ionicons.glyphMap; title: string; text?: string; primary: Btn; secondary?: Btn; info?: string;
   points?: { icon: string; text: string }[]; foot?: string; source?: string;
 };
@@ -268,7 +271,17 @@ function Center({ onBack, progress, ...body }: CenterProps & { onBack?: () => vo
 }
 
 // Bilgi ekranı gövdesi: simge, başlık, metin, isteğe bağlı maddeler, kaynak ve alt not
-function CenterBody({ icon, title, text, primary, secondary, info, points, foot, source }: CenterProps) {
+function CenterBody({ showAccount, ...props }: CenterProps) {
+  if (!showAccount) return <CenterContent {...props} />;
+  return (
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, gap: 12 }}>
+      <CenterContent {...props} />
+      <SetupAccount />
+    </ScrollView>
+  );
+}
+
+function CenterContent({ icon, title, text, primary, secondary, info, points, foot, source }: CenterProps) {
   return (
     <>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 }}>
@@ -312,8 +325,9 @@ function Cta({ label, onPress, busy, disabled, ghost }: Btn & { ghost?: boolean 
 
 /* ---------- soru akışı ---------- */
 
-export function Questionnaire({ steps, childId, childName, onDone, onBackFirst, introAlt }: {
+export function Questionnaire({ steps, childId, childName, onDone, onBackFirst, introAlt, showAccount }: {
   steps: Step[]; childId: string | null; childName?: string; onDone: () => void; onBackFirst?: () => void;
+  showAccount?: boolean;
   introAlt?: Btn; // ilk bilgi ekranında ikinci düğme
 }) {
   const { session } = useAuth();
@@ -373,7 +387,7 @@ export function Questionnaire({ steps, childId, childName, onDone, onBackFirst, 
   let body: React.ReactNode;
   if (step.kind !== 'question') {
     body = <CenterBody icon={step.icon as any} title={step.title} text={step.text} primary={{ label: (step.kind === 'intro' && step.cta) || 'Devam', onPress: () => go(i + 1) }}
-      secondary={i === 0 ? introAlt : undefined}
+      showAccount={showAccount && i === 0} secondary={i === 0 ? introAlt : undefined}
       points={step.kind === 'intro' ? step.points : undefined} foot={step.kind === 'intro' ? step.foot : undefined}
       source={step.kind === 'note' ? step.source : undefined} />;
   } else {
@@ -521,6 +535,7 @@ function ChildrenList({ onContinue, onAdd }: { onContinue: () => void; onAdd: ()
         <Text style={[styles.cap, { textAlign: 'center' }]}>Sonra başka çocuk da ekleyebilirsin</Text>
         <Cta label="Devam" onPress={() => { commit(); onContinue(); }} disabled={!children.length} />
         <Cta label="Başka çocuk ekle" onPress={() => { commit(); onAdd(); }} ghost />
+        <SetupAccount />
       </View>
     </Shell>
   );
@@ -589,6 +604,7 @@ function Nickname({ joined, onDone }: { joined?: boolean; onDone: () => void }) 
         </View>
       </ScrollView>
       <Cta label={joined ? "Leikki'yi aç" : 'İleri'} onPress={save} busy={saving} disabled={!nick.trim()} />
+      {joined && !saving && <SetupAccount />}
     </Shell>
   );
 }

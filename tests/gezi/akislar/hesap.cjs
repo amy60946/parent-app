@@ -12,6 +12,12 @@ module.exports = ({ akis, git, bas, yaz, yazGonder, bekle, esit, dogru, gorunur,
   akis('hesap: çıkış ve yeniden giriş', async (p) => {
     await cik(p); esit(await oturum(p), null, 'oturum'); await bas(p, 'Hesabım var, giriş yap', { ms: 900 }); await gir(p, POSTA, SIFRE); esit(await oturum(p), POSTA, 'oturum'); await gorunur(p, /Merhaba, Anne/, 'ana ekran'); await gorunur(p, /Nazlı/, 'aynı aile');
   });
+  akis('hesap: yarım kurulumda başka hesapla giriş', async (p) => {
+    await gorunur(p, /Ailene özel planı hazırlayalım/, 'kurulum'); await gorunur(p, /demo@parentapp\.app/, 'açık hesap');
+    await bas(p, 'Başka hesapla giriş yap', { ms: 700 }); esit(await oturum(p), POSTA, 'onay öncesi oturum');
+    await bas(p, 'Çıkış yap', { ms: 1200 }); esit(await oturum(p), null, 'oturum'); await gorunur(p, /Hesabım var, giriş yap/, 'karşılama');
+    await bas(p, 'Hesabım var, giriş yap', { ms: 900 }); await gorunur(p, /Google ile devam et/, 'giriş ekranı');
+  }, { veri: "d.children = []; d.tasks = []; d.task_assignments = []; d.completions = []; d.intake_answers = []; d.clinic_links = []; Object.assign(d.profiles.find((x) => x.id === 'demo-user'), { setup_completed_at: null, nickname: '' });" });
   akis('hesap: klavyedeki return ile giriş', async (p) => { await girisEkrani(p); await yaz(p, 'E-posta', POSTA); await yazGonder(p, 'Şifre', SIFRE); await bekle(p, 1500); esit(await oturum(p), POSTA, 'oturum'); });
   akis('hesap: klavyedeki return ile kayıt', async (p) => {
     await kayitEkrani(p); await yaz(p, 'Adın', 'Deniz'); await yaz(p, 'E-posta', 'klavye@ornek.test'); await p.getByRole('checkbox').locator('visible=true').last().click({ position: { x: 12, y: 11 }, force: true }); await bekle(p, 300);
