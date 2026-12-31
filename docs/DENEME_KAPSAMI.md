@@ -6,7 +6,7 @@ Deneme, uygulamanın gerçek kodunun tarayıcıdaki derlemesiyle ve deneme verit
 
 | Ne | Sonuç |
 |---|---|
-| Baştan sona akışlar (aşağıdaki liste) | 254 / 254 geçti |
+| Baştan sona akışlar (aşağıdaki liste) | 255 akış, 254 geçti, 1 yeni akış henüz denenmedi |
 | Her ekrandaki her düğme, internet varken | 418 düğme (oturum kapalıyken 21 daha). Bozuk düğme yok. Rutinler takviminde 12–17 Ekim günlerine araç basamadı (şerit kaydıkça yeniden çiziliyor); elle kaydırınca eski günlere ulaşıldığı ayrıca görüldü |
 | Aynı düğmeler, internet yokken | Sessizce başarısız olan kayıt işlemi yok |
 | Davet, giriş, geçiş, hesap, aile, uzman ve kurulum akışları iPhone simülatöründe | 119 / 119 geçti (e-posta, Google ve Apple düğmesiyle) |
@@ -159,6 +159,7 @@ Deneme, uygulamanın gerçek kodunun tarayıcıdaki derlemesiyle ve deneme verit
 
 ### hesap
 
+- yarım kurulumda başka hesapla giriş (henüz denenmedi)
 - Google ile yeni kişi
 - Google kaydından vazgeç
 - KVKK başvurusu

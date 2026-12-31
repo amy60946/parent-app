@@ -1,6 +1,7 @@
 import { shareMessage } from '../lib/shareText';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, TextInput, Pressable, Alert, StyleSheet, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
+import SetupAccount from '../components/SetupAccount';
 import { ScrollView } from '../components/PageScroll';
 import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -358,6 +359,7 @@ function InviteForm({ navigation, route }: any) {
           <Text style={[styles.cap, { textAlign: 'center' }]}>Reddetmen uygulamayı kullanmanı engellemez.</Text>
         </View>
       )}
+      {fromSetup && !busy && <SetupAccount />}
     </Screen>
   );
 }
