@@ -20,8 +20,7 @@ const ornekle = (l, en) => { const say = {}; return l.map((x, i) => [x, i]).filt
 const iz = (p) => p.evaluate(() => { const h = document.body.innerHTML.replace(/ data-gezi="\d+"/g, ''); return h.length + ':' + [...h].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7); });
 
 const satirlar = (p) => p.evaluate(() => document.body.innerText.split('\n').map((x) => x.trim()).filter(Boolean));
-const YAZMA = /insert|update|upsert|delete|_save|respond|review_|_set\b|create_|cancel|request|decide|approve|remove|buy|gift/;
-const UYARI = /tekrar dene|kaydedilemedi|gönderilemedi|yüklenemedi|bağlantı|yapılamadı|açılamadı/i;
+const { yazmaHatasi, uyariDenetimi } = require('./kes.cjs');
 
 (async () => {
   let b = await tarayici(); const depo = await temizHal(b); const disari = await temizHal(b, { veri: 'd.sessions.parent = null' }); // oturum kapalı hâl
@@ -48,8 +47,12 @@ const UYARI = /tekrar dene|kaydedilemedi|gönderilemedi|yüklenemedi|bağlantı|
         if (son) {
           const degisti = (await iz(p)) !== once || !!p.sonPencere;
           // Bağlantı kopukken yazma işlemi: ekranda yeni bir uyarı çıkmalı; hata uyarıdan geç gelebilir
-          let yazi; if (kes && yeni.some((c) => c.hata && YAZMA.test(c.ad))) { await p.waitForTimeout(1500); yazi = (await satirlar(p)).filter((x) => !oncekiYazi.has(x)).join(' / ').slice(0, 200); }
-          sonuc.push({ ekran: e.ad || e.ekran, dugme: ad, kapali: l[i].kapali, degisti, cagri: yeni.map((c) => c.ad + (c.hata ? ' ✖' + c.hata.slice(0, 80) : '')), hata: p.hatalar, uyari: p.sonPencere, ...(yazi !== undefined && { yazi }) });
+          let denetim;
+          if (kes && yeni.some(yazmaHatasi)) {
+            await p.waitForTimeout(1500);
+            denetim = uyariDenetimi(oncekiYazi, await satirlar(p));
+          }
+          sonuc.push({ ekran: e.ad || e.ekran, dugme: ad, kapali: l[i].kapali, degisti, cagri: yeni.map((c) => c.ad + (c.hata ? ' ✖' + c.hata.slice(0, 80) : '')), hata: p.hatalar, uyari: p.sonPencere, ...denetim });
           say(await cagrilar(p));
           if (yol.length < DERIN) { const l2 = await liste(p); ornekle(l2.map((x) => (onceki.has(x.ad) ? { ...x, kapali: true } : x)), 3).forEach(([, j]) => is.push([e, [...yol, j]])); }
         }
@@ -77,7 +80,7 @@ const UYARI = /tekrar dene|kaydedilemedi|gönderilemedi|yüklenemedi|bağlantı|
   await b.close();
   yaz();
   const h = sonuc.filter((s) => s.hata?.length); const y = sonuc.filter((s) => !s.degisti && !s.cagri.length && !s.hata?.length);
-  if (kes) { const u = sonuc.filter((x) => x.yazi !== undefined); const sessiz = u.filter((x) => !UYARI.test(x.yazi)); console.log(`bağlantı kopukken yazma: ${u.length} · uyarısız: ${sessiz.length}`); sessiz.forEach((x) => console.log(`  ${x.ekran} › ${x.dugme}: ${x.yazi || '(yeni yazı yok)'}`)); if (sessiz.length) process.exitCode = 1; }
+  if (kes) { const u = sonuc.filter((x) => x.yazi !== undefined); const sessiz = u.filter((x) => !x.uyarili); console.log(`bağlantı kopukken yazma: ${u.length} · uyarısız: ${sessiz.length}`); sessiz.forEach((x) => console.log(`  ${x.ekran} › ${x.dugme}: ${x.yazi || '(yeni yazı yok)'}`)); if (sessiz.length) process.exitCode = 1; }
   // Uygulama hatası (yavaş makinede basılamayan düğme sayılmaz)
   const gercek = h.filter((x) => x.hata.some((t) => !/^(TIKLANAMADI|DENEME)/.test(t))); gercek.slice(0, 20).forEach((x) => console.log(`HATA ${x.ekran} › ${x.dugme}: ${x.hata.join(' · ').slice(0, 200)}`)); if (gercek.length) process.exitCode = 1;
   console.log(`${n} dokunuş · hata ${h.length} · yanıtsız ${y.length} · ${[...rpc.keys()].filter((k) => k.startsWith('rpc')).length} sunucu işlevi · ${out}`);
