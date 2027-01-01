@@ -3,6 +3,8 @@ import { notificationResolver } from './lib/notificationResolve';
 import React, { createContext, useContext, useMemo, useState, useCallback, useEffect, useRef } from 'react';
 import { Alert, AppState } from 'react-native';
 import { Difficulty, difficultyMeta } from './theme';
+import { appleDeleteStep, type AppleGrant } from './lib/deleteAccountCore';
+import { mfaState } from './lib/mfa';
 import { flagFresh } from './clientConfig';
 import { Template, Category, templates as baseTemplates, toCategory, categorySkill, skillLabels } from './data/templates';
 import { fromISO, toISO, todayISO } from './dates';
@@ -140,7 +142,7 @@ type Store = {
   refresh: () => Promise<unknown>;
   isOnlyParent: () => Promise<boolean>;
   leaveFamily: () => Promise<boolean>;
-  deleteAccount: (uid: string) => Promise<void>;
+  deleteAccount: (uid: string, apple?: AppleGrant) => Promise<void>;
 };
 
 const Ctx = createContext<Store | null>(null);
@@ -1099,7 +1101,7 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
     }
   };
 
-  const deleteAccount = useCallback(async (uid: string) => {
+  const deleteAccount = useCallback(async (uid: string, apple?: AppleGrant) => {
     const f = fid.current;
     // Silme isteğinden hemen önce: beklerken hesap değiştiyse yeni hesap silinmez
     const same = async () => {
@@ -1111,12 +1113,21 @@ export function StoreProvider({ userId, children: kids }: { userId: string | nul
     try { purge = await flagFresh('account_media_purge'); }
     catch { throw new AppError('Bağlantı kurulamadı. Hesabın silinmedi; biraz sonra yeniden dene.'); }
     await same();
-    if (purge) {
-      const { error } = await supabase.rpc('delete_account');
-      if (error) throw toAppError(error);
-      return;
+    const removeMedia = !purge && f && (await isOnlyParent());
+    if (apple?.code) {
+      const state = await mfaState();
+      const current = (await supabase.auth.getSession()).data.session?.user.id;
+      const step = appleDeleteStep(uid, current, state, Date.now() - apple.receivedAt);
+      if (step === 'changed') throw new AppError('Bu arada başka bir hesapla giriş yapılmış. Hesabın silinmedi.');
+      if (step === 'error') throw new AppError('Güvenlik bilgileri okunamadı. Tekrar dene.');
+      if (step === 'verify') throw new AppError('Doğrulama kodunu gir.', 'mfa_required');
+      if (step === 'restart') throw new AppError('Apple ile yeniden giriş yapıp tekrar dene.', 'recent_login_required');
+      // Tek kullanımlık kodu isteği beklemeden tüket. İzin kaldırılamasa da silme sürer (TN3194).
+      const code = apple.code;
+      apple.code = '';
+      await supabase.functions.invoke('apple-revoke', { body: { app: 'com.parentapp.ios', code } }).catch(() => {});
     }
-    if (f && (await isOnlyParent())) {
+    if (removeMedia && f) {
       await same();
       // Storage dosyaları veritabanından silinemez; önce Storage API ile silinir:
       // mesaj medyası ve çocuk fotoğrafları ('mail', alt klasör avatars/ dahil), zor an sesleri ('abc')
