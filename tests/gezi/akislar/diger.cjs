@@ -15,25 +15,20 @@ module.exports = ({ akis, yerel, git, bas, yaz, yazGonder, bekle, esit, dogru, g
     throw new Error(`soru akışı bitmedi: ${iz.slice(-5).join(' > ')}`);
   };
   module.exports.yuru = yuru;
-  const bos = { veri: 'd.intake_answers = [];' }, izinli = { ...bos, yerel: { 'demo-intake-consent': '1' } };
+  const bos = { veri: 'd.intake_answers = [];' };
 
   const YENI = { veri: "d.children = []; d.tasks = []; d.task_assignments = []; d.completions = []; d.intake_answers = []; d.clinic_links = []; Object.assign(d.profiles.find((x) => x.id === 'demo-user'), { setup_completed_at: null, nickname: '' });" };
 
-  // Dokuz hassas yanıt (src/lib/intakeConsentRule.ts) yalnız izin varken yazılır
-  const HASSAS = /^child_(therapists|organizing|effort_avoid|waiting|rules_argue|tantrums|feelings|worry|transitions)$/;
+  // İlk mağaza sürümünde sorulmayan dokuz soru (docs/KAPALI_OZELLIKLER.md)
+  const ILK_SURUMDE_YOK = /^child_(therapists|organizing|effort_avoid|waiting|rules_argue|tantrums|feelings|worry|transitions)$/;
   const anaEkran = (a) => a.some((x) => /Bugün, ana sayfa|^Tamam$/.test(x));
   const SABAH = require('../../../src/data/routines.json').routines?.find((r) => r.id === 'morning').items.map((x) => x.time), kay = (s, dk) => { const [a, b] = s.split(':').map(Number), t = a * 60 + b + dk; return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
   const cocuk = (d, ad) => d.children.find((c) => c.name === ad);
 
-  akis('tanışma: sorular, izin verilir, sonra geri alınır', async (p) => {
-    await git(p, 'Intake'); await bekle(p, 1200); await yuru(p, anaEkran, true); let d = await db(p); const say = (d) => d.intake_answers.filter((a) => HASSAS.test(a.question_key));
-    esit(say(d).length, 18, 'iki çocuk için dokuz yanıt'); dogru(d.intake_answers.length > 24, `yalnız ${d.intake_answers.length} yanıt`); if ((await adlar(p)).includes('Tamam')) await bas(p, 'Tamam');
-    await git(p, 'Tabs', { screen: 'Aile' }); await bekle(p, 1000); await bas(p, 'Hesap', { ms: 900 }); await bas(p, 'Kişisel öneri izni', { ms: 900 }); const k = (await adlar(p)).find((x) => /geri al|kaldır|kapat/i.test(x) && x !== 'Kapat'); dogru(k, (await adlar(p)).join(' · '));
-    await bas(p, k, { sira: 0, ms: 900 }); const e = (await adlar(p)).filter((x) => /geri al|kaldır|sil/i.test(x)).at(-1); if (e && say(await db(p)).length === 18) await bas(p, e, { ms: 1200 }); d = await db(p); esit(say(d).length, 9, 'yalnız o çocuğun yanıtları silinir');
-  }, izinli);
-  akis('tanışma: izin verilmez, öteki sorular sürer', async (p) => {
-    await git(p, 'Intake'); await bekle(p, 1200); await yuru(p, anaEkran, false); const d = await db(p); esit(d.intake_answers.filter((a) => HASSAS.test(a.question_key)).length, 0, 'hassas yanıt'); dogru(d.intake_answers.length > 8, `yalnız ${d.intake_answers.length} yanıt`);
-  }, izinli);
+  akis('tanışma: sorular baştan sona', async (p) => {
+    await git(p, 'Intake'); await bekle(p, 1200); await yuru(p, anaEkran, false); const d = await db(p); dogru(d.intake_answers.length > 8, `yalnız ${d.intake_answers.length} yanıt`);
+    esit(d.intake_answers.filter((a) => ILK_SURUMDE_YOK.test(a.question_key)).length, 0, 'çalıştığı uzman ve sıklık soruları sorulmaz');
+  }, bos);
   akis('kurulum: çocuğun adını düzelt', async (p) => {
     await git(p, 'Setup'); await bekle(p, 1200); await bas(p, 'Nazlı adını düzenle'); await yazGonder(p, /yeni ad/, 'Nazlıcan'); await bekle(p, 700); dogru(cocuk(await db(p), 'Nazlıcan'), 'klavyeden onay');
     await bas(p, 'Arven adını düzenle'); await yaz(p, /yeni ad/, 'Arvenim'); await bas(p, 'Devam', { ms: 900 }); dogru(cocuk(await db(p), 'Arvenim'), 'Devam yazılanı kaydetmeli');
@@ -45,11 +40,11 @@ module.exports = ({ akis, yerel, git, bas, yaz, yazGonder, bekle, esit, dogru, g
     const d = await db(p); esit(d.children.map((c) => [c.name, c.family_id]), [['Deniz', 'demo-family']], 'çocuk'); const u = d.profiles.find((x) => x.id === 'demo-user'); esit(u.nickname, 'Annesi', 'takma ad'); dogru(u.setup_completed_at, 'kurulum bitti kaydı'); dogru(d.intake_answers.length > 8, `yalnız ${d.intake_answers.length} yanıt`);
   }, YENI);
   akis('aile: profilini düzenle', async (p) => {
-    await git(p, 'Tabs', { screen: 'Aile' }); await bekle(p, 1000); await bas(p, 'Profili düzenle', { ms: 700 }); await bas(p, 'Okti, Kaptan'); await yaz(p, 'Çocuğunun sana seslendiği ad', 'Annecik'); await bas(p, 'Kaydet', { ms: 1500 });
+    await git(p, 'Tabs', { screen: 'Aile' }); await bekle(p, 1000); await bas(p, 'Profili düzenle', { ms: 700 }); await bas(p, 'Kaptan Seki'); await yaz(p, 'Çocuğunun sana seslendiği ad', 'Annecik'); await bas(p, 'Kaydet', { ms: 1500 });
     const u = (await db(p)).profiles.find((x) => x.id === 'demo-user'); esit(u.nickname, 'Annecik', 'seslenilen ad'); esit(u.avatar, 'okti_baba_2', 'resim (Kaptan)');
   });
   akis('aile: çocuğun adı ve resmi', async (p) => {
-    await git(p, 'Tabs', { screen: 'Aile' }); await bekle(p, 1000); await bas(p, 'Nazlı', { ms: 900 }); const once = cocuk(await db(p), 'Nazlı'); await bas(p, 'Nazlı profilini düzenle', { ms: 700 }); await bas(p, 'Pilot'); await yaz(p, 'İsim', 'Nazlım'); await bas(p, 'Kaydet', { ms: 1200 });
+    await git(p, 'Tabs', { screen: 'Aile' }); await bekle(p, 1000); await bas(p, 'Nazlı', { ms: 900 }); const once = cocuk(await db(p), 'Nazlı'); await bas(p, 'Nazlı profilini düzenle', { ms: 700 }); await bas(p, 'Pilot Kömür'); await yaz(p, 'İsim', 'Nazlım'); await bas(p, 'Kaydet', { ms: 1200 });
     const c = (await db(p)).children.find((x) => x.id === once.id); esit(c.name, 'Nazlım', 'ad'); dogru(c.avatar !== once.avatar, 'resim değişmedi');
   });
   akis('bildirim listesi: tümü okundu', async (p) => {
@@ -118,4 +113,10 @@ module.exports = ({ akis, yerel, git, bas, yaz, yazGonder, bekle, esit, dogru, g
     await git(p, 'Abc', { new: true }); await bekle(p, 1000); const once = (await db(p)).abc_events.length; esit((await dugmeler(p)).filter((x) => /^(Nazlı|Arven)$/.test(x.ad || x.yazi)).length, 2, 'çocuk seçenekleri'); await bas(p, /^Kaydet/, { ms: 900 });
     await gorunur(p, /Hangi çocuk/, 'çocuk sorusu'); esit((await db(p)).abc_events.length, once, 'kayıt');
   });
+  // Kişisel öneriler (lib/recommend.ts): hedeflerden en çok üç adım; seçilen adım listedeki gibi eklenir
+  akis('öneri: yanıtlardan adım önerisi', async (p) => {
+    const cocuk = (await db(p)).children.find((x) => x.family_id === 'demo-family').name; await git(p, 'CreateTask'); await bekle(p, 1500); await gorunur(p, new RegExp(`${cocuk} için öneriler`), 'öneri başlığı');
+    const once = (await db(p)).tasks.length; await bas(p, /Yatmadan 20 dakika.*Hedefin/, { ms: 600 }); await bas(p, /Devam · 1 adım/, { ms: 1200 }); await bas(p, /Adımı ekle|Ekle/, { ms: 1500 });
+    esit((await db(p)).tasks.length, once + 1, 'eklenen adım');
+  }, { veri: `const c = d.children.find((x) => x.family_id === 'demo-family'); d.intake_answers = [{ id: 'child_goals', user_id: d.sessions.parent.user.id, family_id: 'demo-family', child_id: c.id, question_key: 'child_goals', answer: ['bedtime'], version: 'v1', updated_at: new Date().toISOString() }];` });
 };

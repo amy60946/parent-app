@@ -3,7 +3,7 @@
 /* Resimli rutin çizelgesi (22 Aralık 2026). Resimler resimler.js'ten.
    Her şey tarayıcıda: yazılan ad ve adımlar sunucuya gönderilmez, cihaza kaydedilmez, sayfa kapanınca silinir.
    Önizleme, yazdırma ve PDF aynı tuvalden (canvas) çıkar; görülen kâğıt basılan kâğıttır. */
-/* AYAR yalnız Moyo web uygulamasında dolu gelir (tools/sync-chart-editor.mjs bu dosyayı oraya kopyalar); tanıtım sayfasında boştur. */
+/* AYAR yalnız Leikki web uygulamasında dolu gelir (tools/sync-chart-editor.mjs bu dosyayı oraya kopyalar); tanıtım sayfasında boştur. */
 export default function duzenleyici(AYAR) {
   'use strict';
   var R = AYAR.resim || window.MOYO_RESIM, INK = '#171717', GRI = '#5C5C5C', W = '#FFFFFF';
@@ -237,7 +237,7 @@ export default function duzenleyici(AYAR) {
     else yazi(x, baslik, KENAR, 112, EN - 2 * KENAR, 60, 1, 'left');
     if (LOGO) { x.save(); x.translate(KENAR, 1356); x.scale(.027, .027); x.fillStyle = INK; x.fill(new Path2D(LOGO)); x.restore(); }
     x.fillStyle = GRI; x.font = '600 18px ' + FONT; x.textBaseline = 'alphabetic'; x.textAlign = 'right';
-    x.fillText((AYAR.rutin ? 'moyoapp.com.tr' : 'moyoapp.com.tr/rutin-kartlari') + (toplam > 1 ? '   ' + no + ' / ' + toplam : ''), EN - KENAR, 1356);
+    x.fillText((AYAR.rutin ? 'leikki.com.tr' : 'leikki.com.tr/rutin-kartlari') + (toplam > 1 ? '   ' + no + ' / ' + toplam : ''), EN - KENAR, 1356);
     kagitlar.append(t); return x;
   }
   var UST = 200, ALT = 1310;
@@ -317,7 +317,7 @@ export default function duzenleyici(AYAR) {
     try {
       hazirla();
       var u = URL.createObjectURL(pdf()), a = document.createElement('a');
-      a.href = u; a.download = 'moyo-' + secili + '.pdf';   /* çocuğun adı dosya adına yazılmaz */
+      a.href = u; a.download = 'leikki-' + secili + '.pdf';   /* çocuğun adı dosya adına yazılmaz */
       document.body.append(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000);
       $('r-cikis-durum').textContent = 'PDF hazırlandı. İnmediyse “Yazdır” düğmesini kullan.';
     } catch (e) { $('r-cikis-durum').textContent = 'PDF hazırlanamadı. “Yazdır” düğmesiyle de PDF olarak kaydedebilirsin.'; }

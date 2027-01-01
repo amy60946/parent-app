@@ -3,7 +3,7 @@ import { Alert } from 'react-native';
 import { useAuth } from '../lib/auth';
 import { NAMELESS, isHiddenEmail, signedUpWithApple, suggestedName } from '../lib/socialAccount';
 import { errorText } from '../lib/errors';
-import { getPendingClinicInvite } from '../lib/clinicInvite';
+import { takeInvite } from '../lib/clinicInvite';
 import { acceptSignupConsent, markSignupConsent } from '../lib/legal';
 import TermsCheck from '../components/TermsCheck';
 import { Cta, Input, Layout, LinkText } from './AuthScreens';
@@ -27,7 +27,7 @@ export function FinishSignUpScreen({ navigation, onDone }: any) {
     if (!apple && !name.trim()) return Alert.alert('Adını yaz.');
     setBusy(true);
     try {
-      await completeSignUp(name.trim() || NAMELESS, (await getPendingClinicInvite()) ?? undefined);
+      await completeSignUp(name.trim() || NAMELESS, (await takeInvite(session?.user, false)) ?? undefined);
       await markSignupConsent(email); // sunucuya yazılamazsa açılışta yeniden denenir (App.tsx)
       await acceptSignupConsent();
       onDone?.();
@@ -55,7 +55,7 @@ export function FinishSignUpScreen({ navigation, onDone }: any) {
 export function ClinicianAccountScreen() {
   const { session, signOut } = useAuth();
   return (
-    <Layout title="Bu bir uzman hesabı" subtitle={`${session?.user.email ?? 'Bu hesap'} Moyo Uzman'da kullanılıyor. Moyo'ya ebeveyn olarak girmek için başka bir e-posta ya da Google hesabı kullan.`}>
+    <Layout title="Bu bir uzman hesabı" subtitle={`${session?.user.email ?? 'Bu hesap'} Leikki Uzman'da kullanılıyor. Leikki'ye ebeveyn olarak girmek için başka bir e-posta ya da Google hesabı kullan.`}>
       <Cta label="Başka hesapla gir" onPress={signOut} />
     </Layout>
   );

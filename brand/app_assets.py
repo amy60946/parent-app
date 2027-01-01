@@ -14,9 +14,8 @@ Yazdığı dosyalar (depo kökünden):
   assets/android-icon-background.png  1024 × 1024 düz lacivert
   assets/android-icon-foreground.png  1024 × 1024 saydam, yeşil işaret %46
   assets/android-icon-monochrome.png  1024 × 1024 saydam, beyaz işaret %46
-  assets/splash-icon.png              1024 × 1024 saydam; beyaz "moyo" tuvalin %64'ü (zemin app.json'da #16113A)
-  assets/brand-mark.png               360 × 132 saydam, beyaz "moyo" (Aile davet et kartı)
-  assets/brand-wordmark.png           360 × 132 saydam, lacivert "moyo" (açık zeminli karşılama ve giriş ekranı, 24 Kasım 2026)
+  assets/splash-icon.png              1024 × 1024 saydam; beyaz "leikki" tuvalin %52,7'si: harf boyu eski "moyo" ile aynı (zemin app.json'da #16113A)
+  assets/brand-wordmark.png           444 × 156 saydam, siyah #171717 "leikki" (açık zeminli karşılama ekranı; ekranda 148 × 52)
   site/public/img/parentapp-simge.png 256 × 256 (tanıtım sitesi; sitenin geri kalanı Moyo Mercek penceresinde)
 Depodaki PNG'ler Marketing setinin piksel denetiminden geçmiş dosyalarıdır (birebir kopya); bu betik aynı SVG'lerden üretir,
 fark yalnız kenar yumuşatmasındadır (%0,4'ten az piksel).
@@ -66,7 +65,7 @@ def save(img, rel):
 
 def wordmark_on_canvas(size, width_pct):
     """Beyaz yazı kare saydam tuvalin ortasında, genişliği tuvalin width_pct'i kadar."""
-    t = svg('moyo-yazi-beyaz.svg')
+    t = svg('leikki-yazi-beyaz.svg')
     vb = [float(v) for v in t.split('viewBox="', 1)[1].split('"', 1)[0].split()]
     w = size * width_pct / 100.0
     h = w * vb[3] / vb[2]
@@ -129,7 +128,7 @@ def m1(T, f, ios=True, base=True, edge=True):
 
 def m1_svg():
     """Kitte başvuru için SVG (iOS maskesi yok; köşesi yuvarlak)."""
-    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Moyo simgesi">%s'
+    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Leikki simgesi">%s'
             '<filter id="g" x="-20%%" y="-20%%" width="140%%" height="150%%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.3" flood-color="#0B0830" flood-opacity=".35"/></filter>'
             '<rect width="100" height="100" rx="22" fill="url(#z)"/><rect x="1.1" y="1.1" width="97.8" height="97.8" rx="21.3" fill="none" stroke="url(#k)" stroke-width="2.2"/>'
             '<g fill="url(#i)" filter="url(#g)" transform="translate(20 23) scale(0.3)">%s</g></svg>\n' % (M1_DEFS, MARK_PATHS))
@@ -142,9 +141,8 @@ def main():
         save(_layer(1024, '<rect width="1024" height="1024" fill="url(#z)"/>').convert('RGB'), 'assets/android-icon-background.png'),
         save(m1(1024, 46, base=False), 'assets/android-icon-foreground.png'),
         save(png(svg('moyo-android-tek-renk.svg'), 1024), 'assets/android-icon-monochrome.png'),
-        save(wordmark_on_canvas(1024, 64), 'assets/splash-icon.png'),
-        save(png(svg('moyo-yazi-beyaz.svg'), 360, 132), 'assets/brand-mark.png'),
-        save(png(svg('moyo-yazi-lacivert.svg'), 360, 132), 'assets/brand-wordmark.png'),
+        save(wordmark_on_canvas(1024, 52.7), 'assets/splash-icon.png'),
+        save(png(svg('leikki-yazi-siyah.svg'), 444, 156), 'assets/brand-wordmark.png'),
         # Tanıtım sitesinin simgesi şimdilik eski işaretle (tanıtım sayfaları en son; M1'e geçince: m1(256, 60).convert('RGB'))
         save(flat(png(svg('moyo-simge-1024.svg'), 256)), 'site/public/img/parentapp-simge.png'),
     ]

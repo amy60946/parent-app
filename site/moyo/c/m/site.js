@@ -11,8 +11,8 @@ window.MERCEK_PRICES = { draft: true, solo: { m: 1199.99, y: 11999.99 }, clinic:
   root.classList.add('js');
   var each = function (sel, fn) { Array.prototype.forEach.call(d.querySelectorAll(sel), fn); };
 
-  /* 1. Adresler (6 Kasım 2026, ortak DURUM "Alan adı ve adresler"): uygulama https://uzman.moyoapp.com.tr (?kayit kayıt, ?kod kod),
-     yasal metinler https://moyoapp.com.tr/yasal/<anahtar>, destek https://moyoapp.com.tr/destek; bağlantılarda sabit yazılı.
+  /* 1. Adresler (6 Kasım 2026, ortak DURUM "Alan adı ve adresler"): uygulama https://uzman.leikki.com.tr (?kayit kayıt, ?kod kod),
+     yasal metinler https://leikki.com.tr/yasal/<anahtar>, destek https://leikki.com.tr/destek; bağlantılarda sabit yazılı.
      Önizlemede window.CLINICAPP_URL / window.CLINICAPP_LEGAL (legal işlevinin adresi) ile değiştirilir. */
   var app = window.CLINICAPP_URL;
   if (app) each('[data-app]', function (a) { a.href = app; a.target = '_blank'; a.rel = 'noopener'; });
@@ -52,7 +52,7 @@ window.MERCEK_PRICES = { draft: true, solo: { m: 1199.99, y: 11999.99 }, clinic:
     var low = Math.min(P.solo.m, P.clinic.m);
     each('[data-from]', function (el) { el.textContent = tl(low) + fromSuffix(low); });
     var g = Math.min(gift(P.solo), gift(P.clinic));
-    each('[data-gift]', function (el) { el.textContent = g + ' ay ücretsiz'; el.hidden = !g; });
+    each('[data-gift]', function (el) { el.textContent = '12 ay, ' + (12 - g) + ' ay fiyatına'; el.hidden = !g; });
     each('[data-draft]', function (el) { el.hidden = !P.draft; });
   };
   each('[data-period]', function (b) {

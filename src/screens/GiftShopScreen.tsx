@@ -90,7 +90,7 @@ export default function GiftShopScreen({ navigation }: any) {
     gift.current = { key: '', id: '' };
     track('gift.send', { item: chosen.id, stones: chosen.stones });
     pt.reload();
-    setSent(`${child.name} Moyo Oyun'u açınca ${giftName(chosen.id)} posta kutusunda olacak.`);
+    setSent(`${child.name} Leikki Oyun'u açınca ${giftName(chosen.id)} posta kutusunda olacak.`);
     setPick(null); setNote('');
   };
 
@@ -131,7 +131,7 @@ export default function GiftShopScreen({ navigation }: any) {
           <View style={{ gap: 12, marginBottom: 4 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <Text style={[styles.cap, { flex: 1, fontSize: 13 }]}>Adımlarından kazandığın Güneş Taşı ile çocuğuna oyunda hediye gönder.</Text>
-              <Info title="Hediye dükkânı" text="Kendine ya da ailece adım ekle (Adım ayrıntıları › Ebeveynler), 'Yaptım' de: Kolay 1, Orta 2, Zor 3 Güneş Taşı. Seçtiğin eşya çocuğunun Moyo Oyun'daki posta kutusuna düşer; notun da yanında görünür." />
+              <Info title="Hediye dükkânı" text="Kendine ya da ailece adım ekle (Adım ayrıntıları › Ebeveynler), 'Yaptım' de: Kolay 1, Orta 2, Zor 3 Güneş Taşı. Seçtiğin eşya çocuğunun Leikki Oyun'daki posta kutusuna düşer; notun da yanında görünür." />
             </View>
             <Segmented options={giftKinds} value={kind} onChange={setKind} />
             {items === null && <ActivityIndicator color={colors.ink} />}

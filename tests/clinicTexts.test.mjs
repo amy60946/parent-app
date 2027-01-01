@@ -22,15 +22,15 @@ test('ayrıntılı liste kapsamı eksik söylemez', () => {
   const d = shareDetails('Deniz Ak', true);
   const part = (t) => { const x = d.find((y) => y.title === t); return [x?.text, ...(x?.items ?? [])].join(' '); };
   assert.ok(part('Kim görür').includes('klinik sahibi ve görevlendirdiği ekip'));
-  for (const w of ['ebeveynlerin adı', 'değişiklik geçmişiyle', '"Yapamam" yanıtları', 'Onay ve ret kararların', 'Güneş Taşı sayısı', 'senin eklediğin sesli notlar', 'kendiliğinden ses kaydetmez', '"Bugün olmadı"', 'Randevulara', 'Paylaşımdan önceki']) assert.ok(part('Uzman görür').includes(w), w);
-  for (const w of ['mesajlardaki fotoğraf ve sesler', 'profil fotoğrafı', 'ödüller', 'oyun kaydı', 'Tanışma yanıtların']) assert.ok(part('Uzman görmez').includes(w), w);
+  for (const w of ['ebeveynlerin adı', 'değişiklik geçmişiyle', '"Yapamam" yanıtları', 'onay ve ret kararların', 'Güneş Taşı sayısı', 'senin eklediğin sesli notlar', 'kendiliğinden ses kaydetmez', '"Bugün olmadı"', 'randevulara', 'paylaşımdan önceki']) assert.ok(part('Uzman görür').includes(w), w);
+  for (const w of ['mesajlar (içindeki fotoğraf ve sesler dahil)', 'profil fotoğrafı', 'ödüller', 'oyun kaydı', 'tanışma yanıtların']) assert.ok(part('Uzman görmez').includes(w), w);
   assert.ok(!part('Uzman görmez').includes('sesli not'));
   // Koddan çıkan özellikler (28 Aralık 2026) paylaşım listesinde anılmaz: olmayan bir şey için onay alınmaz
   assert.doesNotMatch(d.map((x) => [x.text, ...(x.items ?? [])].join(' ')).join(' '), /[Tt]akip planı|ders|eğitim|[Pp]rogram/);
   assert.doesNotMatch(historyConsent('Nazlı', 'Deniz Ak'), /[Pp]rogram|[Tt]akip planı/);
   assert.ok(part(SHARE_TERM).includes('Yalnız aşağıda "Uzman görür" altında yazanları kapsar')); // kapalı tanım
   assert.ok(!JSON.stringify(d).includes('sınırlı olma'));
-  assert.ok(part('Paylaşımı durdurma').includes('İstediğin an'));
+  assert.ok(part('Paylaşımı durdurma').includes('istediğin an'));
   assert.ok(part('Uzman ne yapabilir').includes('değiştiremez'));
 });
 test('doğrulama cümlesi: davette ikinci yarısı da var, zaten bağlı uzmanda yok', () => {
@@ -39,11 +39,20 @@ test('doğrulama cümlesi: davette ikinci yarısı da var, zaten bağlı uzmanda
   assert.ok(id(false).endsWith('doğrulamaz.'));
 });
 
-test('Moyo ekibi satırı: amaçlar tam liste, rıza cümlesinden ayrı', () => {
+test('Leikki ekibi satırı: amaçlar tam liste, rıza cümlesinden ayrı', () => {
   assert.ok(!/\bgibi\b|vb\.|gerekli durum|açık rıza/.test(MOYO_ACCESS));
-  assert.ok(!shareConsent("Nazlı'nın", 'D', 'K').includes('Moyo ekibi'));
+  assert.ok(!shareConsent("Nazlı'nın", 'D', 'K').includes('Leikki ekibi'));
   for (const inv of [true, false]) {
-    const t = shareDetails('D', inv).find((x) => x.title === 'Moyo ekibi').text;
+    const t = shareDetails('D', inv).find((x) => x.title === 'Leikki ekibi').text;
     for (const w of ['gerekçe yazarak', 'silinemez bir kayda', 'ekibimize gösterilmez', 'rızanın parçası değildir']) assert.ok(t.includes(w), w);
   }
+});
+
+test('hukuk/30 §1.1–1.2 v5 örneği ve ekip erişimi', () => {
+  assert.equal(shareConsent("Nazlı'nın", 'Uzm. Psk. Ayşe Yılmaz', ''),
+    "Nazlı'nın takibi için Takip Bilgileri'ni Uzm. Psk. Ayşe Yılmaz ve kliniğiyle paylaşmaya açık rıza veriyorum.");
+  assert.equal(MOYO_ACCESS, 'Leikki ekibi destek, hata giderme, güvenlik ve kanuni yükümlülük için uzmanının sana gönderdiği raporları açabilir; her açılış kayda geçer.');
+  const details = shareDetails('Deniz Ak', true);
+  assert.doesNotMatch(JSON.stringify(details), /Moyo/);
+  assert.match(details.find(x => x.title === 'Leikki ekibi').text, /rapora yazdığı not ekibimize gösterilmez/);
 });

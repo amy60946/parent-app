@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, Alert, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
 import { ScrollView } from '../components/PageScroll';
 import { stateProps } from '../lib/a11y';
@@ -9,7 +9,11 @@ import { IconButton } from '../components/ui';
 import DateField from '../components/DateField';
 import FieldPair from '../components/FieldPair';
 import { Bar, Field, Footer, Radio, Scale, s as p } from '../components/FormParts';
-import { OTHER_CHOICE, RESPONSES, incidentError, noneError, reportIncident, reportable, useBehaviorDays, useTargetBehaviorsState } from '../lib/incidents';
+import { type IncidentInput, OTHER_CHOICE, RESPONSES, incidentError, knownIncidents, noneError, reportIncident, reportable, sentIncident, useBehaviorDays, useIncidents,
+  useTargetBehaviorsState } from '../lib/incidents';
+import { changedMeanwhile, choiceOk, countProblem, maybeSaved, minutesLabel, minutesProblem } from '../lib/incidentForm';
+import IncidentList from '../components/IncidentList';
+import Sheet from '../components/Sheet';
 import { fromISO, todayISO } from '../dates';
 import { track } from '../lib/track';
 import { tick, tap } from '../lib/haptics';
@@ -22,6 +26,8 @@ import LoadFailed from '../components/LoadFailed';
 // Birden çok çocuk uzmanla paylaşılmışsa 1. adımın üstünde çocuk seçilir. `clinicId` verilirse yalnız o uzmanın paylaşımları.
 // Rapor Aşama 2 (2 Aralık 2026; ortak akislar.md 24 adım 6): uzman tetikleyici / sonuç listesi yazdıysa ABC'de önce ve sonra
 // çiplerle seçilir, "Diğer" seçilince serbest metin; liste boşsa bugünkü serbest metin.
+// Birden çok kayıt türü (23 Kasım, tamamlandı 28 Aralık 2026): seçili her türün alanı sorulur; sayı birden büyükse süre tek olay içindir.
+// Uzman form açıkken davranışı kaldırır ya da istediği bilgiyi değiştirirse form takılmaz, ilgili adıma döner. "Bildirilen olaylar" son 30 gün.
 type Step = 'pick' | 'details' | 'strategy' | 'thanks';
 const NONE = '__none__';
 const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -31,7 +37,7 @@ export default function IncidentScreen({ navigation, route }: any) {
   const { list: all, refreshing, failed, reload } = useTargetBehaviorsState();
   const links = useMemo(() => reportable(all).filter((l) => !route.params?.clinicId || l.clinicId === route.params.clinicId), [all, route.params?.clinicId]);
   const [linkId, setLinkId] = useState<string | null>(route.params?.linkId ?? null);
-  const link = links.find((l) => l.linkId === linkId) ?? (links.length === 1 ? links[0] : undefined);
+  const link = links.find((l) => l.linkId === linkId) ?? (!linkId && links.length === 1 ? links[0] : undefined);
   useEffect(() => { if (!linkId && links.length === 1) setLinkId(links[0].linkId); }, [links, linkId]);
 
   const [step, setStep] = useState<Step>('pick');
@@ -44,10 +50,14 @@ export default function IncidentScreen({ navigation, route }: any) {
   const [strategy, setStrategy] = useState<string | null>(null);
   const [response, setResponse] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState(''); // uzman form açıkken bir şey değiştirdiyse adımın üstünde kısa açıklama
+  const [history, setHistory] = useState(false);
+  const past = useIncidents(links.length > 0);
+  const tried = useRef<{ input: IncidentInput; known: Set<string> } | null>(null); // yanıtı gelmeyen son gönderim
   const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
   const reset = () => {
     setPick(null); setDate(todayISO()); setTime(hhmm(new Date())); setF({ name: '', count: '', minutes: '', before: '', after: '', tried: '' });
-    setAc(null); setCc(null); setStrategy(null); setResponse(null); setStep('pick');
+    setAc(null); setCc(null); setStrategy(null); setResponse(null); setStep('pick'); setNote(''); tried.current = null;
   };
   const close = () => navigation.goBack();
   // "Bugün olmadı" kısa yolu (rapor Aşama 2 adım 7): seçili hedef davranış bugün hiç olmadıysa form doldurulmadan işaretlenir.
@@ -67,6 +77,14 @@ export default function IncidentScreen({ navigation, route }: any) {
   const home = () => navigation.popTo('Tabs', { screen: 'Ben' });
 
   const b = link?.behaviors.find((x) => x.id === pick);
+  // İlk çizimde önbellek görünebilir. Odak yenilemesi başladıktan sonra bir kez ilerle.
+  const [opening, setOpening] = useState<boolean | null>(route.params?.fromNotification ? null : false);
+  useEffect(() => { if (route.params?.fromNotification) setOpening(true); }, []);
+  useEffect(() => {
+    if (!opening || refreshing || all === undefined || failed) return;
+    setOpening(false);
+    if (b) setStep('details');
+  }, [opening, all, refreshing, failed, b]);
   const other = pick === NONE;
   const at = (() => { const d = fromISO(date); const [h, m] = time.split(':').map(Number); d.setHours(h || 0, m || 0, 0, 0); return d; })();
   const dateErr = at.getTime() > Date.now() + 5 * 60e3 ? 'Olay zamanı ileri olamaz.'
@@ -76,22 +94,28 @@ export default function IncidentScreen({ navigation, route }: any) {
   const has = (t: 'frequency' | 'abc' | 'duration') => !!b?.logTypes.includes(t);
   const aList = b?.antecedentOptions ?? [], cList = b?.consequenceOptions ?? [];
   // Sunucu kuralı: her biri için "Diğer" dışında bir seçim ya da serbest metin yeter (abc_required)
-  const abOk = (list: string[], choice: string | null, text: string) =>
-    (list.length && choice !== OTHER_CHOICE ? !!choice : !!text.trim()); // liste varken yazı alanı yalnız "Diğer"de görünür: gizli eski yazı sayılmaz
-  const detailsOk = !dateErr && (other ? !!f.name.trim()
-    : !!b && (!has('frequency') || Number(f.count) >= 1)
+  const abOk = (list: string[], choice: string | null, text: string) => choiceOk(list, choice, text, OTHER_CHOICE);
+  const countErr = other || has('frequency') ? countProblem(f.count) : '', minutesErr = other || has('duration') ? minutesProblem(f.minutes) : '';
+  const detailsOk = !dateErr && !countErr && !minutesErr && (other ? !!f.name.trim()
+    : !!b && (!has('frequency') || f.count !== '')
       && (!has('abc') || (abOk(aList, ac, f.before) && abOk(cList, cc, f.after)))
-      && (!has('duration') || (f.minutes !== '' && Number(f.minutes) <= 1440)));
-  const strategyOk = (other || strategy !== null) && response !== null;
+      && (!has('duration') || f.minutes !== ''));
+  const strategyOk = detailsOk && (other || strategy === NONE || (!!strategy && !!b?.strategies.includes(strategy))) && response !== null;
+  // Seçili davranış listede yok (uzman kaldırdı ya da kaydı kapattı; bildirimden ya da karttan gelince de olabilir): boş adımda kalınmaz
+  const lost = opening !== null && !!pick && (!link || (!other && !b)) && !refreshing && all !== undefined && !failed;
+  useEffect(() => { if (lost && step !== 'thanks') { reset(); setNote('Uzmanın bu davranışı listeden kaldırmış. Olan davranışı aşağıdan seç.'); } }, [lost]);
 
+  const sent = () => { tried.current = null; past.reload(); setStep('thanks'); };
   const send = async () => {
     if (!link) return;
     setBusy(true);
+    setNote('');
+    let input: IncidentInput | null = null;
     try {
       const num = (v: string) => (v === '' ? undefined : Number(v));
       // Listeden seçimde serbest metin gitmez; "Diğer"de yazılan metin gider
       const textOf = (list: string[], choice: string | null, text: string) => (list.length && choice !== OTHER_CHOICE ? '' : text.trim());
-      await reportIncident(other ? {
+      input = other ? {
         linkId: link.linkId, occurredAt: at.toISOString(), otherBehavior: f.name.trim(), count: num(f.count), durationMin: num(f.minutes),
         antecedent: f.before.trim(), consequence: f.after.trim(), strategy: f.tried.trim(), response: response ?? undefined,
       } : {
@@ -100,19 +124,38 @@ export default function IncidentScreen({ navigation, route }: any) {
         antecedent: has('abc') ? textOf(aList, ac, f.before) : '', consequence: has('abc') ? textOf(cList, cc, f.after) : '',
         antecedentChoice: has('abc') && aList.length && ac ? ac : undefined, consequenceChoice: has('abc') && cList.length && cc ? cc : undefined,
         strategy: strategy && strategy !== NONE ? strategy : '', response: response ?? undefined,
-      });
+      };
+      // Önceki deneme yanıtsız kaldıysa kayıt sunucuya ulaşmış olabilir: ikinci kez göndermeden önce bakılır
+      const before = tried.current;
+      if (before && await sentIncident(before.input, before.known)) {
+        if (JSON.stringify(before.input) !== JSON.stringify(input)) Alert.alert('Olay daha önce ulaşmış', 'İlk gönderdiğin hâli uzmanında görünüyor. Sonradan yaptığın değişiklik eklenmedi.');
+        sent();
+        return;
+      }
+      const known = knownIncidents();
+      tried.current = { input, known };
+      await reportIncident(input);
       track('incident.report', { type: other ? 'other' : b!.logTypes.join('+'), strategy: other ? !!f.tried.trim() : strategy !== NONE,
         ...(!other && has('abc') && (aList.length || cList.length) ? { choice: true } : {}) });
       if (!other) none.reload(); // "Başka bir olay bildir"de "Bugün olmadı" kısa yolu güncel olsun
-      setStep('thanks');
-    } catch (e) { Alert.alert('Gönderilemedi', incidentError(e)); } finally { setBusy(false); }
+      sent();
+    } catch (e) {
+      const m = (e as Error | undefined)?.message ?? '';
+      const changed = changedMeanwhile(m);
+      if (!maybeSaved(m)) tried.current = null;
+      if (changed) {
+        reload();
+        if (changed === 'behavior') { reset(); setNote('Uzmanın bu davranışı listeden kaldırmış. Olan davranışı aşağıdan seç.'); }
+        else { setStep('details'); setNote('Uzmanın bu davranış için istediği bilgileri değiştirmiş. Boş kalan yeri doldurup yeniden gönder.'); }
+      } else Alert.alert('Gönderilemedi', incidentError(e));
+    } finally { setBusy(false); }
   };
 
   // Bildirimden gelindiyse (yeni eklenen hedef davranış) eldeki liste o paylaşımı ya da davranışı henüz içermeyebilir:
   // "davranış yok" demeden önce süren yenileme beklenir
   const wanted = route.params?.behaviorId ?? null;
   const awaited = refreshing && (!links.length || (!!wanted && !links.some((l) => l.behaviors.some((x) => x.id === wanted))));
-  if (all === undefined || awaited) {
+  if (all === undefined || awaited || (opening !== false && !failed)) {
     return <SafeAreaView style={styles.safe}><ActivityIndicator color={colors.ink} style={{ marginTop: 60 }} /></SafeAreaView>;
   }
   if (!links.length) {
@@ -146,7 +189,7 @@ export default function IncidentScreen({ navigation, route }: any) {
   if (step === 'pick') {
     content = (
       <>
-        {links.length > 1 && (
+        {(links.length > 1 || !link) && (
           <View style={{ gap: 8 }}>
             <Text style={p.label}>Hangi çocuğun?</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -164,6 +207,7 @@ export default function IncidentScreen({ navigation, route }: any) {
         )}
         {link && (
           <>
+            {!!note && <Text style={p.p} accessibilityLiveRegion="polite">{note}</Text>}
             <Text style={p.h}>Hangi davranış oldu?</Text>
             {[...link.behaviors.map((x) => ({ id: x.id, title: x.title })), { id: NONE, title: 'Hiçbiri' }].map((o) => (
               <Radio key={o.id} label={o.title} on={pick === o.id} onPress={() => { if (pick === o.id) return; reset(); setPick(o.id); }} />
@@ -177,11 +221,18 @@ export default function IncidentScreen({ navigation, route }: any) {
                 </Pressable>
               </View>
             )}
+            <Pressable onPress={() => setHistory(true)} hitSlop={8} style={{ alignSelf: 'flex-start', marginTop: 12 }} accessibilityRole="button">
+              <Text style={styles.noneLink}>Bildirilen olaylar</Text>
+            </Pressable>
+            <Sheet visible={history} title="Bildirilen olaylar" onClose={() => setHistory(false)}>
+              <Text style={p.tiny}>{link.childName ? `${link.childName} için son 30 gün` : 'Son 30 gün'}</Text>
+              <IncidentList rows={past.data?.filter((x) => x.childId === link.childId)} error={past.error} onRetry={past.reload} empty="Son 30 günde bildirilmiş olay yok." />
+            </Sheet>
           </>
         )}
       </>
     );
-    footer = <Footer back="Vazgeç" onBack={close} next="İleri" disabled={!link || !pick} onNext={() => setStep('details')} />;
+    footer = <Footer back="Vazgeç" onBack={close} next="İleri" disabled={!link || !(other || b)} onNext={() => { setNote(''); setStep('details'); }} />;
   } else if (step === 'details') {
     const when = (
       <View style={{ gap: 6 }}>
@@ -200,17 +251,19 @@ export default function IncidentScreen({ navigation, route }: any) {
     const after = !other && cList.length
       ? <Choices label="Bu olaydan sonra ne oldu?" list={cList} value={cc} onChange={setCc} text={f.after} onText={set('after')} placeholder="ör. Bağırdı, bir ayrıcalık kaldırıldı" />
       : afterText;
-    const minutes = <Field label="Ne kadar sürdü? (dakika)" value={f.minutes} onChange={set('minutes')} placeholder="0" numeric />;
-    const count = <Field label="Kaç kez oldu?" value={f.count} onChange={set('count')} placeholder="0" numeric />;
+    const under = (text: string) => !!text && <Text style={[p.tiny, { color: colors.danger }]} accessibilityLiveRegion="polite">{text}</Text>;
+    const minutes = <View style={{ gap: 6 }}><Field label={minutesLabel(f.count, other || has('frequency'))} value={f.minutes} onChange={set('minutes')} placeholder="0" numeric />{under(minutesErr)}</View>;
+    const count = <View style={{ gap: 6 }}><Field label="Kaç kez oldu?" value={f.count} onChange={set('count')} placeholder="0" numeric />{under(countErr)}</View>;
     content = (
       <>
         <Text style={p.tiny}>{other ? 'Diğer olay' : b?.title}</Text>
+        {!!note && <Text style={p.p} accessibilityLiveRegion="polite">{note}</Text>}
         {other ? (
           <>
             <Field label="Ne oldu?" value={f.name} onChange={set('name')} placeholder="Davranışın adı" max={120} />
-            {when}{before}{after}{minutes}{count}
+            {when}{before}{after}{count}{minutes}
           </>
-        ) : <>{when}{has('frequency') && count}{has('abc') && <>{before}{after}</>}{has('duration') && minutes}</>}
+        ) : <>{when}{has('frequency') && count}{has('duration') && minutes}{has('abc') && <>{before}{after}</>}</>}
       </>
     );
     footer = <Footer back="Geri" onBack={() => setStep('pick')} next="İleri" disabled={!detailsOk} onNext={() => setStep('strategy')} />;

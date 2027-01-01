@@ -100,4 +100,4 @@ export const reportPage = (d: PrintDoc, u: number, pageMargin: boolean) => `<!do
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><title>Rapor</title>
 <style>@page{size:A4${pageMargin ? ';margin:14mm' : ''}}html,body{margin:0;padding:0;background:#FFFFFF}${reportStyle(u)}</style></head><body>${reportBody(d)}</body></html>`;
 
-export const pdfName = (iso: string) => `moyo-rapor-${iso}`; // çocuğun adı yazılmaz
+export const pdfName = (iso: string) => `leikki-rapor-${iso}`; // çocuğun adı yazılmaz

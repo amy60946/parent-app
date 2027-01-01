@@ -1,4 +1,4 @@
-/* Rutin resimleri: Moyo için çizilmiş özgün sahneler (22 Aralık 2026). 100 × 100; işin nesnesi öne çıkar, çocuk yalnız nesneyle anlatılamayan işlerde görünür (Oguz, 22 Aralık 2026).
+/* Rutin resimleri: Leikki için çizilmiş özgün sahneler (22 Aralık 2026). 100 × 100; işin nesnesi öne çıkar, çocuk yalnız nesneyle anlatılamayan işlerde görünür (Oguz, 22 Aralık 2026).
    parça = [dolgu, yol, çizgi kalınlığı ya da 0, döndürme [derece, x, y]]; dolgu renk ya da geçiş { g: [x1, y1, x2, y2] ya da [x, y, yarıçap], c: [renkler] }.
    window.MOYO_RESIM[ad] = { ad: okunan ad, zemin, parca: [...], ara: adımın yazısından resmi bulan düzenli ifade } */
 (function () {
