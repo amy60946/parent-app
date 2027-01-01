@@ -11,10 +11,7 @@ module.exports = ({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, metin,
     + `d.tasks.push({ ...d.tasks[0], id: 't-3', family_id: 'aile-3', title: 'Eski ailenin adımı' }); d.task_assignments.push({ ...d.task_assignments[0], task_id: 't-3', child_id: 'c-3' });`;
   const YARIM = `d.families.push({ id: 'aile-4', name: null });` + kisi('u4', 'yarim@ornek.test', 'aile-4', 'Ben', false) + kisi('es-4', 'es4@ornek.test', 'aile-4', 'Es') + cocuk('c-4', 'aile-4', 'Efe');
   const s = (v) => ({ veri: KOD + v });
-  const karsilama = (p, adim) => process.env.CIHAZ
-    ? gorunur(p, /Hesabım var, giriş yap/, adim)
-    : p.getByText('Başla', { exact: true }).first().waitFor({ state: 'visible', timeout: 10000 }).catch((e) => { throw new Error(adim + ': ' + e.message); });
-  const cik = async (p) => { await git(p, 'Tabs', { screen: 'Aile' }); await bekle(p, 1000); await bas(p, 'Hesap', { ms: 900 }); await bas(p, 'Çıkış Yap', { ms: 700 }); await bas(p, 'Çıkış yap', { ms: 0 }); await karsilama(p, 'çıkış sonrası karşılama'); };
+  const { cik, cikisSonrasiYenile } = require('./cikis.cjs')({ git, bas, bekle, gorunur, db, dogru });
   const kodYaz = async (p) => { await cik(p); await bas(p, 'Başla', { ms: 700 }); await bas(p, 'Evet', { ms: 700 }); await yaz(p, 'Davet kodu', 'EVLAT2'); };
   const gir = async (p, posta) => { await yaz(p, 'E-posta', posta); await yaz(p, 'Şifre', SIFRE); await bas(p, 'Giriş yap', { ms: 2200 }); };
   const kodlaGir = async (p, posta) => { await kodYaz(p); await bas(p, 'Hesabım var, bu kodla giriş yap', { ms: 900 }); await gorunur(p, /Davet kodun EVLAT2\. Giriş yapınca/, 'kod girişte görünür'); await gir(p, posta); };
@@ -23,7 +20,7 @@ module.exports = ({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, metin,
   const kes = (p, v) => p.evaluate((x) => { window.__kes = x; }, v);
   const depo = (p) => p.evaluate((k) => localStorage.getItem(k), BEKLEYEN);
   const koy = (p, v) => p.evaluate(([k, v]) => localStorage.setItem(k, v), [BEKLEYEN, v]);
-  const birak = async (p) => { await kodYaz(p); await bas(p, 'Devam', { ms: 900 }); await p.reload(); await karsilama(p, 'yenileme sonrası karşılama'); }; // kodu yazdı, girişi bırakıp uygulamayı kapattı
+  const birak = async (p) => { await kodYaz(p); await bas(p, 'Devam', { ms: 900 }); await cikisSonrasiYenile(p); }; // kodu yazdı, girişi bırakıp uygulamayı kapattı
 
   for (const [sec, son] of [['Kullanma', 'aile-5'], ['Kodu kullan', 'demo-family']]) akis(`sahip: bırakılan kod başka girişte sorulur, ${sec}`, async (p) => {
     await birak(p); await bas(p, 'Hesabım var, giriş yap', { ms: 900 }); dogru(!/Davet kodun/.test(await metin(p)), 'bırakılan kod süren giriş sayılmamalı'); await gir(p, 'cocuksuz@ornek.test');
@@ -75,7 +72,7 @@ module.exports = ({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, metin,
   }, s(`d.families.push({ id: 'aile-6', name: null });` + kisi('u6', 'bos@ornek.test', 'aile-6', 'Ben', false)));
   // İkinci inceleme (30 Aralık 2026)
   akis('sahip: iptal edilen Google girişinden sonra başka hesap sorulmadan katılmaz', async (p) => {
-    await cik(p); await koy(p, JSON.stringify({ key: 'EVLAT2' })); await yenile(p);
+    await cik(p); await koy(p, JSON.stringify({ key: 'EVLAT2' })); await cikisSonrasiYenile(p);
     await bas(p, 'Hesabım var, giriş yap', { ms: 900 }); await gir(p, 'cocuksuz@ornek.test');
     await gorunur(p, /Davet kodu kullanılsın mı\?[\s\S]*cocuksuz@ornek\.test/, 'sorulur'); esit(await aile(p, 'u5'), 'aile-5', 'sorulmadan geçmemeli');
   }, s(TEK));
@@ -135,7 +132,7 @@ module.exports = ({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, metin,
     await yenile(p); esit(await aile(p, 'u5'), 'aile-5', 'eski kodla katılmamalı');
   }, s(TEK + ONAY));
   akis('sahip: onay bekleyen kayıtta kod düzeltilmeye başlanınca eski kod silinir', async (p) => {
-    await cik(p); await koy(p, JSON.stringify({ key: 'EVLAT2', uid: 'u5' })); await yenile(p);
+    await cik(p); await koy(p, JSON.stringify({ key: 'EVLAT2', uid: 'u5' })); await cikisSonrasiYenile(p);
     await bas(p, 'Başla', { ms: 900 }); await yaz(p, 'Davet kodu', 'YOKYO'); await bekle(p, 400); esit(await depo(p), null, 'eski kod silinmeli');
   }, s(TEK));
   if (!process.env.CIHAZ) akis("sahip: Google'dan sayfa yenilenerek dönünce kod sorulmadan kullanılır", async (p) => {
@@ -144,7 +141,7 @@ module.exports = ({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, metin,
     dogru(!/kullanılsın mı/.test(await metin(p)), 'sorulmamalı'); esit(await aile(p, 'u5'), 'demo-family', 'katıldı'); esit(await depo(p), null, 'kod silinmeli');
   }, s(TEK + ONAY));
   akis('sahip: bağlantı yokken uzman bağlantısı kurulumda silinmez', async (p) => {
-    const bag = 'b'.repeat(32); await cik(p); await koy(p, JSON.stringify({ key: bag })); await yenile(p); await bas(p, 'Hesabım var, giriş yap', { ms: 900 });
+    const bag = 'b'.repeat(32); await cik(p); await koy(p, JSON.stringify({ key: bag })); await cikisSonrasiYenile(p); await bas(p, 'Hesabım var, giriş yap', { ms: 900 });
     await yaz(p, 'E-posta', 'bos@ornek.test'); await yaz(p, 'Şifre', SIFRE); await kes(p, ['claim_clinic_invite']); await bas(p, 'Giriş yap', { ms: 2500 }); dogru((await depo(p) || '').includes(bag), 'bağlantı durmalı'); await kes(p, null);
   }, s(`d.families.push({ id: 'aile-6', name: null });` + kisi('u6', 'bos@ornek.test', 'aile-6', 'Ben', false)));
 };
