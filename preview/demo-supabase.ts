@@ -8,7 +8,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { BEHAVIOR_TABLES, seedBehaviors } from './demo-behaviors';
 
 type Row = Record<string, any>;
-type Err = { message: string; code?: string } | null;
+type Err = { message: string; code?: string; hint?: string } | null;
 type Db = { users: Row[]; blobs: Record<string, string>; sessions: Record<string, Row | null> } & Record<string, any>;
 
 // ParentApp ve ClinicApp önizlemeleri aynı sayfada (aynı tarayıcı deposunda) birlikte çalışabilir:
@@ -46,6 +46,7 @@ const childPushOn = (c: Row): Row => ({ child_id: c.id, family_id: c.family_id, 
 // önizlemesiyle ortak (demo-behaviors.ts kopya); alan yoksa burada bir kez eklenir, ClinicApp önizlemesi bilinmeyen alanı yok sayar.
 function seedBehaviorOptions(x: Db) {
   x.behavior_none_days = x.behavior_none_days ?? [];
+  for (const i of (x.behavior_incidents ?? []) as Row[]) if (i.behavior_id && !i.behavior_title) i.behavior_title = (x.clinic_target_behaviors ?? []).find((b: Row) => b.id === i.behavior_id)?.title ?? '';
   // "Bugün olmadı" örnek günleri (ana ekrandaki şerit boş, ✓ ve ● üçünü de göstersin); bir kez
   if (!x.noneSeeded) {
     x.noneSeeded = true;
@@ -141,10 +142,10 @@ function seed(): Db {
     ['decor_sandcastle', 3], ['decor_palm', 5]] as [string, number][]).forEach(([item_id, stones], sort) => db.gift_items.push({ item_id, stones, sort }));
   // Yasal metinler (ortak 20261027200000_legal.sql; başlıklar canlıdaki 20261123220000_legal_seed.sql ile aynı; taslaklar). Demo ebeveyn henüz onaylamadı: açılışta onay ekranı görünür.
   ([
-    ['kosullar-parentapp', 'Moyo Ebeveyn Kullanım Koşulları', ['parent'], true],
-    ['aydinlatma-ebeveyn', 'Moyo Ebeveyn Aydınlatma Metni', ['parent'], true],
-    ['kosullar-gameapp', 'Moyo Oyun Kullanım Koşulları', ['child'], true],
-    ['aydinlatma-cocuk', 'Moyo Oyun Aydınlatma Metni (Veli ve Çocuk)', ['child'], true],
+    ['kosullar-parentapp', 'Leikki Ebeveyn Kullanım Koşulları', ['parent'], true],
+    ['aydinlatma-ebeveyn', 'Leikki Ebeveyn Aydınlatma Metni', ['parent'], true],
+    ['kosullar-gameapp', 'Leikki Oyun Kullanım Koşulları', ['child'], true],
+    ['aydinlatma-cocuk', 'Leikki Oyun Aydınlatma Metni (Veli ve Çocuk)', ['child'], true],
     ['gizlilik', 'Gizlilik Politikası', ['parent', 'child', 'web'], false],
     ['alt-isleyenler', 'Hizmet Sağlayıcılar (Alt İşleyenler) Listesi', ['parent', 'web'], false],
     ['kvkk-basvuru', 'KVKK Başvuru Usulü', ['parent', 'child', 'web'], false],
@@ -334,7 +335,7 @@ function deriveParentNotifications(x: Db): boolean {
         open.data = { ...open.data, behavior_ids: ids, count: ids.length };
       } else {
         x.notifications.push({ id: nextId++, user_id: p.id, app: 'parent', kind: 'target_behavior_added',
-          title: `Uzmanın ${child} için bir hedef davranış ekledi`, body: "Olay olduğunda Moyo'dan bildirebilirsin.",
+          title: `Uzmanın ${child} için bir hedef davranış ekledi`, body: "Olay olduğunda Leikki'den bildirebilirsin.",
           data: { behavior_id: b.id, behavior_ids: [b.id], link_id: b.link_id, count: 1 }, family_id: l.family_id, child_id: l.child_id,
           created_at: now(), read_at: null });
       }
@@ -346,6 +347,12 @@ function deriveParentNotifications(x: Db): boolean {
 }
 const sess = () => db.sessions[APP] ?? null;
 const setSess = (s: Row | null) => { db.sessions[APP] = s; };
+// İki adımlı doğrulama (ortak uzman-guvenligi.md §1): localStorage 'demo-mfa' = 1 iken ayar görünür. Geçerli kod 123456.
+// Kodsuz oturumda sunucu gibi aile verisi boş döner; okuma denemesi window.__kodsuzOkuma'ya yazılır (testi: hesap.cjs)
+const mfaUser = () => db.users.find((x) => x.id === sess()?.user.id) as any;
+const mfaOn = () => !!mfaUser()?.totp?.some((f: Row) => f.status === 'verified');
+const mfaLocked = () => { try { return mfaOn() && JSON.parse(atob(String(sess()!.access_token).split('.')[1])).aal !== 'aal2'; } catch { return mfaOn(); } };
+const aalToken = (aal: string) => `x.${btoa(JSON.stringify({ aal }))}.x`;
 const save = () => {
   try { localStorage.setItem(KEY, JSON.stringify(db)); } catch { /* sığmazsa (ör. büyük fotoğraflar) yalnızca bu oturumda kalır */ }
 };
@@ -445,6 +452,7 @@ class Query implements PromiseLike<{ data: any; error: Err; count?: number }> {
   delete() { this.op = 'delete'; return this; }
 
   private run() {
+    if (mfaLocked()) { ((window as any).__kodsuzOkuma ??= []).push(this.table); return { data: this.one ? null : [], error: null }; }
     sync();
     const rows: Row[] = db[this.table] ?? (db[this.table] = []);
     const hit = (r: Row) => this.filters.every((f) => f(r));
@@ -520,7 +528,42 @@ const googleSess = (u: any) => ({ access_token: `x.${btoa(JSON.stringify({ amr: 
   user: { id: u.id, email: u.email, app_metadata: u.google ? (/(appleid|icloud)\.com$/.test(u.email) ? { provider: 'apple', providers: ['apple'] } : { provider: 'google', providers: ['google'] }) : { provider: 'email', providers: ['email', 'google'] }, user_metadata: u.meta ?? {} } });
 
 const auth = {
-  async getSession() { sync(); return { data: { session: sess() }, error: null }; },
+  mfa: {
+    async listFactors() { sync(); const all = (mfaUser()?.totp ?? []) as Row[]; return { data: { all, totp: all.filter((f) => f.status === 'verified') }, error: null }; },
+    async enroll({ friendlyName }: Row) {
+      const u = mfaUser(); if (!u) return fail('Oturum yok');
+      const f = { id: uuid(), factor_type: 'totp', status: 'unverified', friendly_name: friendlyName, created_at: now() };
+      u.totp = [...(u.totp ?? []), f]; save();
+      return { data: { id: f.id, type: 'totp', totp: { qr_code: '', secret: 'JBSWY3DPEHPK3PXP', uri: 'otpauth://totp/Leikki:demo%40parentapp.app?secret=JBSWY3DPEHPK3PXP&issuer=Leikki' } }, error: null };
+    },
+    async challengeAndVerify({ factorId, code }: Row) {
+      const f = mfaUser()?.totp?.find((x: Row) => x.id === factorId);
+      if (!f || code !== '123456') return fail('Invalid TOTP code entered', 'mfa_verification_failed');
+      f.status = 'verified';
+      setSess({ ...sess()!, access_token: aalToken('aal2') }); save(); emit('MFA_CHALLENGE_VERIFIED');
+      return { data: {}, error: null };
+    },
+    async unenroll({ factorId }: Row) {
+      const u = mfaUser(); if (mfaLocked()) return fail('AAL2 required', 'insufficient_aal');
+      u.totp = (u.totp ?? []).filter((x: Row) => x.id !== factorId); save();
+      return { data: { id: factorId }, error: null };
+    },
+  },
+  // Deneme (tests/gezi): localStorage 'demo-oturum-hata' = n ise ilk n okuma hata fırlatır (bozuk depo, kilit); 'hep' ise hepsi
+  async getSession() {
+    const h = localStorage.getItem('demo-oturum-hata');
+    if (h && h !== '0') { if (h !== 'hep') localStorage.setItem('demo-oturum-hata', String(Number(h) - 1)); throw new Error('Oturum okunamadı'); }
+    // 'demo-oturum-ag' = 'yok' iken saklı oturum yenilenemez (internet yok), 'yavas' iken yanıt hiç gelmez; değer kalkınca oturum gelir
+    // 'gec': bu değer varken başlayan okuma 24 sn sonra, başladığı andaki oturumla döner
+    if (localStorage.getItem('demo-oturum-ag') === 'gec') { sync(); const o = sess(); await new Promise((r) => setTimeout(r, 24000)); return { data: { session: o }, error: null }; }
+    for (;;) {
+      const ag = localStorage.getItem('demo-oturum-ag');
+      if (ag === 'yok') { sync(); if (sess()) return { data: { session: null }, error: { name: 'AuthRetryableFetchError', message: 'Failed to fetch', status: 0 } }; }
+      if (ag !== 'yavas') break;
+      await new Promise((r) => setTimeout(r, 300));
+    }
+    sync(); return { data: { session: sess() }, error: null };
+  },
   onAuthStateChange(cb: Listener) {
     listeners.push(cb);
     return { data: { subscription: { unsubscribe() { listeners.splice(listeners.indexOf(cb), 1); } } } };
@@ -531,7 +574,7 @@ const auth = {
     if (!u) return fail('Invalid login credentials', 'invalid_credentials');
     setSess({ user: { id: u.id, email: u.email }, access_token: 'demo' });
     save(); emit('SIGNED_IN');
-    return { data: { session: sess() }, error: null };
+    return { data: { session: sess(), user: sess()!.user }, error: null };
   },
   async signUp({ email, password, options }: { email: string; password: string; options?: { data?: Row } }) {
     sync();
@@ -597,6 +640,7 @@ const auth = {
     const u = db.users.find((x) => x.id === sess()?.user.id);
     // Supabase "Require current password when updating" açık (ortak akislar.md 31)
     if (u && password && current_password !== undefined && current_password !== u.password) return fail('Current password is incorrect', 'current_password_mismatch');
+    if (u && password && mfaLocked()) return fail('AAL2 session is required', 'insufficient_aal');
     if (u && password && u.password === password) return fail('New password should be different from the old password.', 'same_password');
     if (u && password) u.password = password;
     save();
@@ -606,8 +650,11 @@ const auth = {
   async resend() { return { data: {}, error: null }; },
   async setSession() { return { data: {}, error: null }; },
   // E-posta bağlantısı (akislar.md 30): önizlemede her anahtar geçerli; açık oturumun kullanıcısı döner
-  async verifyOtp() { return { data: { user: sess()?.user ?? null, session: sess() }, error: null }; },
-  async exchangeCodeForSession(code?: string): Promise<any> { return code?.startsWith('demo-google') ? this.signInWithOAuth() : { data: {}, error: null }; },
+  async verifyOtp() {
+    if (mfaOn()) { setSess({ ...sess()!, access_token: 'demo' }); save(); emit('SIGNED_IN'); } // bağlantı yeni oturum açar: ikinci adım yok
+    return { data: { user: sess()?.user ?? null, session: sess() }, error: null };
+  },
+  async exchangeCodeForSession(code?: string): Promise<any> { await new Promise((r) => setTimeout(r, 700)); return code?.startsWith('demo-google') ? this.signInWithOAuth() : { data: {}, error: null }; },
   startAutoRefresh() {},
   stopAutoRefresh() {},
 };
@@ -619,12 +666,18 @@ const makeCode = () => Array.from({ length: 6 }, () => CODE_CHARS[Math.floor(Mat
 
 async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Err }> {
   // `demo-eski-sunucu` = 1: bu işlevler yokmuş gibi (uygulama eski yola düşer)
-  if ((name === 'family_tasks_save' || name === 'parent_stone_balance' || (name === 'send_gift' && 'p_gift_id' in args)) && localStorage.getItem('demo-eski-sunucu') === '1') return { data: null, error: { message: `Could not find the function public.${name}`, code: 'PGRST202' } as Err };
+  if ((name === 'family_tasks_save' || name === 'parent_stone_balance' || name === 'family_links_revoke' || (name === 'send_gift' && 'p_gift_id' in args) || (['give_reward', 'deduct_sun_stones'].includes(name) && 'p_request_id' in args)) && localStorage.getItem('demo-eski-sunucu') === '1') return { data: null, error: { message: `Could not find the function public.${name}`, code: 'PGRST202' } as Err };
   await new Promise((r) => setTimeout(r, 120));
   sync();
   const me = myProfile();
   const uid = sess()?.user.id;
   if (!uid) return { data: null, error: { message: 'Önce giriş yapmalısın' } };
+  if (name === 'account_mfa_state') {
+    const on = localStorage.getItem('demo-mfa') === '1' || mfaOn();
+    if (!on) return { data: null, error: { message: 'Could not find the function', code: 'PGRST202' } };
+    return { data: { available: true, enabled: mfaOn(), ok: !mfaLocked(), aal2: mfaOn() && !mfaLocked() }, error: null };
+  }
+  if (mfaLocked() && name !== 'track_events') { ((window as any).__kodsuzOkuma ??= []).push(name); return { data: null, error: { message: 'Önce doğrulama kodunu gir', code: '42501', hint: 'mfa_required' } }; }
   if (name === 'account_kind') return { data: myClinician() ? 'clinician' : me ? 'parent' : 'none', error: null };
   if (name === 'parent_signup_complete') {
     if (!me) newFamilyFor(uid, String(args.p_name).trim());
@@ -713,26 +766,6 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
     if (name === 'support_suggestions_set') { if (args.p_on) localStorage.removeItem(KEY); else localStorage.setItem(KEY, '1'); }
     return { data: { available: localStorage.getItem('demo-support') === '1', on: !localStorage.getItem(KEY), other_off: false }, error: null };
   }
-  // Tanışmadaki dokuz sorunun izni (ortak öneri 20261224200000): önizlemede bayrak localStorage 'demo-intake-consent' = '1' iken açık
-  if (name === 'intake_consents' || name === 'intake_consent_set') {
-    const uid = sess()?.user.id;
-    if (!uid || !myProfile()?.family_id) return { data: null, error: { message: 'Yalnız ebeveyn', code: '42501' } };
-    const KEY = 'demo-intake-consents', flag = localStorage.getItem('demo-intake-consent') === '1';
-    let all: Row[] = [];
-    try { all = JSON.parse(localStorage.getItem(KEY) ?? '[]'); } catch {}
-    if (name === 'intake_consent_set') {
-      if (args.p_on && !flag) return { data: null, error: { message: 'Bu ayar şu an kullanılamıyor' } };
-      const had = all.some((c) => c.user_id === uid && c.child_id === args.p_child);
-      if (args.p_on && !had) all.push({ user_id: uid, child_id: args.p_child, version: args.p_version, at: now() });
-      if (!args.p_on) {
-        all = all.filter((c) => !(c.user_id === uid && c.child_id === args.p_child));
-        db.intake_answers = db.intake_answers.filter((a: Row) => !(a.user_id === uid && a.child_id === args.p_child && /^child_(therapists|organizing|effort_avoid|waiting|rules_argue|tantrums|feelings|worry|transitions)$/.test(a.question_key)));
-        save();
-      }
-      localStorage.setItem(KEY, JSON.stringify(all));
-    }
-    return { data: { available: flag, children: all.filter((c) => c.user_id === uid) }, error: null };
-  }
   // Uzmandan gelen raporlar (ortak öneri 20261123100000): önizlemede kurgusal iki örnek, ilk açılışta "görüldü".
   // demo-report-2 içerik biçimi v2 (rapor Aşama 1b, öneri 20261202100000): haftalık sütun, rutin çizgisi, pay çubukları, önce / sonra.
   if (name === 'family_reports' || name === 'family_report') {
@@ -771,7 +804,7 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
           lines: [{ name: title, kind, style: 'solid', values, hollow: [] }], phases: [], medians: false, sessions: [0, 2],
           alt: `${title}, haftalık: ${values.map((v) => v ?? 'kayıt yok').join(', ')}.` },
       ];
-      return { data: { ...row, content: { v: 2, ...head, footer: "Sizin Moyo'da bıraktığınız kayıtların özetidir; tanı ya da değerlendirme değildir.", sections: [
+      return { data: { ...row, content: { v: 2, ...head, footer: "Sizin Leikki'de bıraktığınız kayıtların özetidir; tanı ya da değerlendirme değildir.", sections: [
         { type: 'list', title: 'Kısaca', items: ["Son 4 haftada planlanan rutin adımlarının %70'i tamamlandı.", '4 hedef davranış için kayıt girdiniz.', 'Değişimi görmek için en az 6 haftalık rapor gerekiyor.'] },
         ...beh('Ekranı kapatırken ağlama', 'Sıklık, ABC', 'abc', [4, 4, 3, 1], '4 haftada 12 olay kaydettiniz; son hafta 1.'),
         ...beh('Kardeşine vurma', 'Sıklık', 'frequency', [4, 5, 4, 3], '4 haftada 16 olay kaydettiniz; son hafta 3.'),
@@ -889,7 +922,7 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
     // sunucudaki join_family ile aynı: kendi ailesinde kayıt olan tek ebeveyn katılamaz (veri silinmez)
     if (old && !db.profiles.some((x: Row) => x.family_id === old && x.id !== uid) && [...db.children, ...db.tasks].some((x: Row) => x.family_id === old))
       return { data: null, error: { message: 'Kendi hesabında kayıtlı çocuk ya da görev var; katılırsan silinir. Önce onları sil ya da başka bir e-postayla katıl.', code: 'P0001' } };
-    me.family_id = inv.family_id;
+    me.family_id = inv.family_id; me.invited_by = inv.created_by ?? 'demo-user';
     inv.used_at = now(); inv.used_by = uid;
     if (old && !db.profiles.some((p: Row) => p.family_id === old)) {
       const fam = db.families.filter((f: Row) => f.id === old);
@@ -898,6 +931,18 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
     }
     save();
     return { data: { family_id: inv.family_id }, error: null };
+  }
+  // Aileden ayrıl: yalnız kendi üyeliği; tek ebeveyn ayrılamaz, kullanılmamış davet kodları kapanır
+  if (name === 'family_leave') {
+    const old = me?.family_id;
+    const rest = db.profiles.filter((p: Row) => p.family_id === old && p.id !== uid);
+    if (!old || !rest.length) return { data: null, error: { message: 'Ailedeki tek ebeveyn sensin, bu yüzden ayrılamazsın.', hint: 'last_parent' } };
+    const fam = { id: `fam-${Date.now()}`, name: null, created_at: now() };
+    db.families.push(fam);
+    me.family_id = fam.id; me.setup_completed_at = null; me.invited_by = null;
+    db.invite_codes = db.invite_codes.filter((i: Row) => !(i.family_id === old && !i.used_at)); // geri dönüş yolu kalmasın
+    save();
+    return { data: { family_id: fam.id }, error: null };
   }
   if (name === 'delete_account') {
     const fid = me?.family_id;
@@ -912,7 +957,7 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
     return { data: null, error: null };
   }
   // Klinik (ClinicApp) fonksiyonları: sunucudaki 20261019000000_clinic.sql ile aynı kurallar
-  const err = (message: string) => ({ data: null, error: { message } });
+  const err = (message: string) => ({ data: null, error: { message, code: 'P0001' } }); // sunucunun her reddinde kod vardır
   const clinicActive = (id: string) => {
     const c = db.clinics.find((x: Row) => x.id === id);
     return !!c && (['small', 'business', 'custom'].includes(c.plan) || (c.plan === 'trial' && c.trial_ends_at > now()));
@@ -1014,6 +1059,14 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
     Object.assign(l, { status: 'revoked', revoked_at: now(), revoked_by: uid });
     save();
     return { data: null, error: null };
+  }
+  if (name === 'family_links_revoke') {
+    const ids: string[] = args.p_link_ids ?? [], ls = db.clinic_links.filter((x: Row) => ids.includes(x.id) && x.family_id === me?.family_id);
+    if (!ids.length || ls.length !== ids.length) return err('Paylaşım bulunamadı');
+    const acik = ls.filter((l: Row) => l.status === 'active');
+    acik.forEach((l: Row) => Object.assign(l, { status: 'revoked', revoked_at: now(), revoked_by: uid }));
+    save();
+    return { data: acik.length, error: null };
   }
   if (name === 'family_clinic_links') {
     const rows = db.clinic_links.filter((l: Row) => l.family_id === me?.family_id && l.status === 'active').map((l: Row) => {
@@ -1137,10 +1190,10 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
 
   // Güneş Taşı ve ödüller (20261021160000_sun_stones_rewards.sql)
   const stones = (cid: string) => db.sun_stone_ledger.filter((l: Row) => l.child_id === cid).reduce((a: number, l: Row) => a + l.amount, 0);
-  const spend = (cid: string, amount: number, reason: string, note: string | null) => {
+  const spend = (cid: string, amount: number, reason: string, note: string | null, ref = uuid()) => {
     const bal = stones(cid);
-    if (bal < amount) return { data: null, error: { message: `Yeterli Güneş Taşı yok (bakiye ${bal}, gereken ${amount})`, hint: 'not_enough_stones' } };
-    db.sun_stone_ledger.push({ id: db.sun_stone_ledger.length + 1, family_id: me.family_id, child_id: cid, amount: -amount, reason, ref: uuid(), note, created_by: uid, created_at: now() });
+    if (bal < amount) return { data: null, error: { message: `Yeterli Güneş Taşı yok (bakiye ${bal}, gereken ${amount})`, hint: 'not_enough_stones', code: 'P0001' } };
+    db.sun_stone_ledger.push({ id: db.sun_stone_ledger.length + 1, family_id: me.family_id, child_id: cid, amount: -amount, reason, ref, note, created_by: uid, created_at: now() });
     return null;
   };
   // Yasal metinler ve KVKK başvurusu (ortak 20261027200000_legal.sql)
@@ -1151,7 +1204,7 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
   if (name === 'legal_documents_for') return { data: legalFor(args.p_app), error: null };
   if (name === 'legal_pending') return { data: legalPend(args.p_app), error: null };
   if (name === 'legal_accept') {
-    if (args.p_app === 'child' && !me) return err('Moyo Oyun koşullarını veli Moyo\'da onaylar');
+    if (args.p_app === 'child' && !me) return err('Leikki Oyun koşullarını veli Leikki\'de onaylar');
     for (const x of args.p_docs ?? []) {
       if (!db.legal_acceptances.some((a: Row) => a.user_id === uid && a.doc_key === x.key && a.version === x.version))
         db.legal_acceptances.push({ user_id: uid, doc_key: x.key, version: x.version, app: args.p_app, accepted_at: now() });
@@ -1260,21 +1313,24 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
     if (Date.parse(at) > Date.now() + 5 * 60e3 || Date.parse(at) < Date.now() - 30 * 864e5) return err('date_out_of_range');
     const b = args.p_behavior ? db.clinic_target_behaviors.find((x: Row) => x.id === args.p_behavior && x.link_id === l.id && !x.archived && x.parent_logging) : null;
     if (args.p_behavior && !b) return err('behavior_not_found');
-    if (b?.log_type === 'frequency' && !(args.p_count >= 1)) return err('count_required');
+    const asks = (k: string) => !!b && (Array.isArray(b.log_types) && b.log_types.length ? b.log_types : [b.log_type]).includes(k); // seçili her tür zorunlu
+    if (asks('frequency') && !(args.p_count >= 1)) return err('count_required');
+    if (args.p_count != null && !(args.p_count >= 1 && args.p_count <= 1000)) return err('new row violates check constraint "behavior_incidents_count_check"');
+    if (args.p_duration_min != null && !(args.p_duration_min >= 0 && args.p_duration_min <= 1440)) return err('new row violates check constraint "behavior_incidents_duration_min_check"');
     // Seçim: uzmanın listesindeki metin ya da "Diğer"; ABC'de her biri için Diğer dışı seçim ya da serbest metin yeter (öneri 20261202110000)
     const ac = String(args.p_antecedent_choice ?? '').trim(), cc = String(args.p_consequence_choice ?? '').trim();
     const okChoice = (v: string, list: unknown) => !v || (!!b && (v === 'Diğer' ? Array.isArray(list) && list.length > 0 : Array.isArray(list) && list.includes(v)));
     if (!okChoice(ac, b?.antecedent_options)) return err('antecedent_choice_invalid');
     if (!okChoice(cc, b?.consequence_options)) return err('consequence_choice_invalid');
     const filled = (choice: string, text: unknown) => (!!choice && choice !== 'Diğer') || !!String(text ?? '').trim();
-    if (b?.log_type === 'abc' && (!filled(ac, args.p_antecedent) || !filled(cc, args.p_consequence))) return err('abc_required');
-    if (b?.log_type === 'duration' && args.p_duration_min == null) return err('duration_required');
+    if (asks('abc') && (!filled(ac, args.p_antecedent) || !filled(cc, args.p_consequence))) return err('abc_required');
+    if (asks('duration') && args.p_duration_min == null) return err('duration_required');
     if (!b && !String(args.p_other_behavior ?? '').trim()) return err('behavior_required');
     const id = uuid(), t = b?.log_type ?? null;
-    db.behavior_incidents.push({ id, link_id: l.id, family_id: fam, child_id: l.child_id, behavior_id: b?.id ?? null, log_type: t,
+    db.behavior_incidents.push({ id, link_id: l.id, family_id: fam, child_id: l.child_id, behavior_id: b?.id ?? null, log_type: t, log_types: b ? b.log_types ?? [t] : null, behavior_title: b?.title ?? '',
       other_behavior: b ? '' : String(args.p_other_behavior).trim().slice(0, 120), occurred_at: at,
-      count: !b || t === 'frequency' ? args.p_count ?? null : null, duration_min: !b || t === 'duration' ? args.p_duration_min ?? null : null,
-      antecedent: !b || t === 'abc' ? String(args.p_antecedent ?? '').trim() : '', consequence: !b || t === 'abc' ? String(args.p_consequence ?? '').trim() : '',
+      count: !b || asks('frequency') ? args.p_count ?? null : null, duration_min: !b || asks('duration') ? args.p_duration_min ?? null : null,
+      antecedent: !b || asks('abc') ? String(args.p_antecedent ?? '').trim() : '', consequence: !b || asks('abc') ? String(args.p_consequence ?? '').trim() : '',
       strategy: String(args.p_strategy ?? '').trim().slice(0, 200), response: args.p_response ?? null, reporter_id: uid,
       antecedent_choice: ac || null, consequence_choice: cc || null,
       reporter_name: (String(me?.name ?? '').trim() || me?.nickname) ?? '', created_at: now() });
@@ -1344,6 +1400,9 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
   }
   if (name === 'give_reward') {
     if (!myChild(args.p_child_id)) return err('Çocuk bulunamadı');
+    const eskiOdul = args.p_request_id && db.reward_requests.find((x: Row) => x.id === args.p_request_id);
+    if (eskiOdul) return eskiOdul.child_id === args.p_child_id && eskiOdul.reward_id === args.p_reward_id && eskiOdul.quantity === (args.p_quantity ?? 1)
+      ? { data: { balance: stones(args.p_child_id) }, error: null } : err('Ödül kimliği geçersiz');
     if (!access().full) return premiumErr('ödül verme');
     const r = db.rewards.find((x: Row) => x.id === args.p_reward_id && x.family_id === me.family_id && x.active);
     if (!r || ((r.child_ids ?? []).length && !r.child_ids.includes(args.p_child_id))) return err('Ödül bulunamadı');
@@ -1351,15 +1410,18 @@ async function rpc(name: string, args: Row = {}): Promise<{ data: any; error: Er
     const label = r.unit ? `${r.title} · ${r.unit_amount * q} ${r.unit === 'minute' ? 'dakika' : 'TL'}` : r.title;
     const bad = spend(args.p_child_id, r.cost * q, 'reward', label);
     if (bad) return bad;
-    db.reward_requests.push({ id: uuid(), family_id: me.family_id, child_id: args.p_child_id, reward_id: r.id, title: r.title, quantity: q, cost: r.cost * q, unit: r.unit, amount: r.unit ? r.unit_amount * q : null, source: 'parent', status: 'approved', created_at: now(), decided_at: now() });
+    db.reward_requests.push({ id: args.p_request_id ?? uuid(), family_id: me.family_id, child_id: args.p_child_id, reward_id: r.id, title: r.title, quantity: q, cost: r.cost * q, unit: r.unit, amount: r.unit ? r.unit_amount * q : null, source: 'parent', status: 'approved', created_at: now(), decided_at: now() });
     save();
     return { data: { balance: stones(args.p_child_id) }, error: null };
   }
   if (name === 'deduct_sun_stones') {
     if (!myChild(args.p_child_id)) return err('Çocuk bulunamadı');
     if (!(args.p_amount >= 1 && args.p_amount <= 100)) return err('Düşülecek taş 1–100 arası olmalı');
+    const eskiDusme = args.p_request_id && db.sun_stone_ledger.find((x: Row) => x.reason === 'penalty' && x.ref === args.p_request_id);
+    if (eskiDusme) return eskiDusme.amount === -args.p_amount && (eskiDusme.note ?? null) === (args.p_note ?? null) && eskiDusme.child_id === args.p_child_id
+      ? { data: { balance: stones(args.p_child_id) }, error: null } : { data: null, error: { message: 'Bu işlem kimliği başka bir düşmede kullanıldı', hint: 'tx_mismatch', code: 'P0001' } as Err };
     if (!access().full) return premiumErr('Güneş Taşı düşme');
-    const bad = spend(args.p_child_id, args.p_amount, 'penalty', args.p_note ?? null);
+    const bad = spend(args.p_child_id, args.p_amount, 'penalty', args.p_note ?? null, args.p_request_id ?? undefined);
     if (bad) return bad;
     save();
     return { data: { balance: stones(args.p_child_id) }, error: null };
@@ -1396,6 +1458,7 @@ const storage = {
       return { data: { path }, error: null };
     },
     async createSignedUrl(path: string) {
+      sync();
       return { data: { signedUrl: db.blobs[path] ?? '' }, error: null };
     },
     async createSignedUrls(paths: string[]) {
@@ -1479,6 +1542,14 @@ function kaydet(tur: string, ad: string, hata?: string | null) {
 export const isSupabaseConfigured = true;
 export const MAIL_BUCKET = 'mail';
 // Uygulama kodu gerçek istemcinin tipleriyle derlensin diye SupabaseClient olarak sunulur
+// Şifre denetimi ayrı istemciyle: açık oturum değişmez (src/lib/supabase.ts probeClient)
+export const probeClient = () => ({ auth: {
+  async signInWithPassword({ email, password }: { email: string; password: string }) {
+    sync(); const u = db.users.find((x) => x.email.toLowerCase() === email.toLowerCase() && x.password === password);
+    return u ? { data: {}, error: null } : fail('Invalid login credentials', 'invalid_credentials');
+  },
+  async signOut(_?: unknown) { return { error: null }; },
+} });
 export const supabase = {
   auth,
   from: (t: string) => new Query(t),

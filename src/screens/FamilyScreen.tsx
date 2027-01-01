@@ -13,7 +13,6 @@ import { colors, radius, glass } from '../theme';
 import { Avatar, Segmented, Card } from '../components/ui';
 import DateField from '../components/DateField';
 import Sheet from '../components/Sheet';
-import { IntakeConsentSheet, useIntakeConsents } from '../components/IntakeConsent';
 import { SupportSuggestionsSheet, useSupportSuggestions } from '../components/SupportSuggestions';
 import { showSuggestions } from '../lib/supportSuggestionsRule';
 import { CodeBox } from '../components/CodeBox';
@@ -29,6 +28,7 @@ import { AgeBand, ageBands, ageBandLabel, suggestAgeBand } from '../data/ageBand
 import { useStore } from '../store';
 import { useAuth } from '../lib/auth';
 import { isPasswordless } from '../lib/socialAccount';
+import { useMfa } from '../lib/mfa';
 import { formatTR, toISO, todayISO } from '../dates';
 import { IssuedCode } from '../store';
 import { PendingInvite, pendingInvites } from '../lib/clinic';
@@ -42,12 +42,13 @@ import { useTabBarScroll } from '../lib/tabBarScroll';
 import { errorText } from '../lib/errors';
 import { tick, tap } from '../lib/haptics';
 import { track } from '../lib/track';
+import { SITE_URL } from '../lib/addresses';
 import { useOnce } from '../lib/once';
 import RowTarget, { rowProps } from '../components/RowTarget';
 
 type Tab = 'general' | 'mail' | 'account';
 // Geri bildirim: destek sayfası (yasal metinlerdeki iletişim yolu; App Store destek adresiyle aynı)
-const SUPPORT_URL = 'https://moyoapp.com.tr/destek';
+const SUPPORT_URL = `${SITE_URL}/destek`;
 
 export default function FamilyScreen({ onLogout }: { onLogout?: () => void }) {
   const { parent, children, messages } = useStore();
@@ -142,7 +143,7 @@ function MyProfile() {
       <Text style={styles.h}>Profilim</Text>
       {edit ? (
         <Card style={{ gap: 14 }}>
-          <Text style={styles.cap}>Oyundaki yüzün: Okti</Text>
+          <Text style={styles.cap}>Oyundaki yüzün</Text>
           <ParentAvatarPicker value={draft.avatar} onChange={(a) => setDraft((d) => ({ ...d, avatar: a }))} size={60} />
           <Field label="Takma ad" value={draft.nickname} onChange={(v) => setDraft((d) => ({ ...d, nickname: v }))} placeholder="Çocuğunun sana seslendiği ad" />
           <Field label="İsim" value={draft.name} onChange={(v) => setDraft((d) => ({ ...d, name: v }))} />
@@ -260,7 +261,7 @@ function ChildInfo({ id }: { id: string }) {
         {edit ? (
           <View style={{ gap: 14 }}>
             <Text style={styles.cap}>Avatar: fotoğraflarından seç ya da bir simge</Text>
-            <ChildAvatarPicker avatar={draft.avatar} photo={draft.photo} gender={c.gender}
+            <ChildAvatarPicker avatar={draft.avatar} photo={draft.photo}
               onAvatar={(a) => setDraft((d) => ({ ...d, avatar: a }))} onPhoto={(p) => setDraft((d) => ({ ...d, photo: p }))} />
             <Field label="İsim" value={draft.name} onChange={(v) => setDraft((d) => ({ ...d, name: v }))} />
             <EditButtons onCancel={() => setEdit(false)} onSave={saveEdit} busy={saving} disabled={!draft.name.trim()} />
@@ -304,12 +305,12 @@ function ChildInfo({ id }: { id: string }) {
         </Pressable>
       </Pressable>
       <Card style={{ gap: 10 }}>
-        <InfoTitle title="Oyundaki yaş grubu" style={styles.h} info="Moyo Oyun'un dili ve zorluğu buna göre ayarlanır. Otomatik seçilirse doğum gününden hesaplanır ve çocuk büyüdükçe kendiliğinden değişir." />
+        <InfoTitle title="Oyundaki yaş grubu" style={styles.h} info="Leikki Oyun'un dili ve zorluğu buna göre ayarlanır. Otomatik seçilirse doğum gününden hesaplanır ve çocuk büyüdükçe kendiliğinden değişir." />
         <AgeBandPicker value={c.ageBand} birthday={c.birthday} onChange={(b) => setChildAgeBand(c.id, b)} />
       </Card>
       <Card style={{ gap: 12 }}>
         {/* Oyunu indirme kartı (ortak akislar.md 32): indir → kodu yaz → bağlandı */}
-        <InfoTitle title="Moyo Oyun" style={styles.h} info={`${c.name} Moyo Oyun'u kendi tabletinde ya da telefonunda oynar. Oyunu indirip açınca giriş ekranındaki kutuya kodu yazar ya da oyunda "QR okut"a dokunur. Kod 15 dakika geçerlidir; yeni kod üretince eskisi geçersiz olur.`} />
+        <InfoTitle title="Leikki Oyun" style={styles.h} info={`${c.name} Leikki Oyun'u kendi tabletinde ya da telefonunda oynar. Oyunu indirip açınca giriş ekranındaki kutuya kodu yazar ya da oyunda "QR okut"a dokunur. Kod 15 dakika geçerlidir; yeni kod üretince eskisi geçersiz olur.`} />
         <GameSetupCard name={c.name} linked={c.linked} code={code} busy={busy} onIssue={issue} />
         {c.linked && (
           <Pressable accessibilityRole="button" onPress={unlink} style={styles.logout} accessibilityLabel="Cihaz bağlantısını kaldır">
@@ -414,7 +415,7 @@ function Mail() {
 
 /* ---------- Hesap ---------- */
 
-type AccountRow = 'manage' | 'password' | 'join' | 'clinic' | 'notifications' | 'notifSettings' | 'guide' | 'legal' | 'feedback' | 'other' | 'consent' | 'suggestions';
+type AccountRow = 'manage' | 'password' | 'security' | 'join' | 'clinic' | 'notifications' | 'notifSettings' | 'guide' | 'legal' | 'feedback' | 'other' | 'consent' | 'suggestions';
 
 // Moyo ücretsiz (8 Aralık 2026): Üyelik satırı yok; App Store aboneliği olan aile iOS Ayarlar › Abonelikler'den yönetir.
 // "Yakında" satırları (Uygulamayı puanla, Ebeveyn kaynakları, Ebeveyn topluluğu, Yardım merkezi) 1.0.0'da yok: App Review
@@ -422,11 +423,11 @@ type AccountRow = 'manage' | 'password' | 'join' | 'clinic' | 'notifications' | 
 const accountRows: { icon: keyof typeof Ionicons.glyphMap; label: string; id: AccountRow }[] = [
   { icon: 'person-outline', label: 'Hesabı yönet', id: 'manage' },
   { icon: 'key-outline', label: 'Şifre değiştir', id: 'password' }, // ortak akislar.md 31
+  { icon: 'lock-closed-outline', label: 'İki adımlı doğrulama', id: 'security' }, // ortak uzman-guvenligi.md §1: yalnız özellik bu hesapta açıkken
   { icon: 'keypad-outline', label: 'Kod gir', id: 'join' },
   { icon: 'notifications-outline', label: 'Bildirimler', id: 'notifications' },
   { icon: 'options-outline', label: 'Bildirim ayarları', id: 'notifSettings' },
   { icon: 'briefcase-outline', label: 'Uzmanım', id: 'clinic' },
-  { icon: 'sparkles-outline', label: 'Kişisel öneri izni', id: 'consent' }, // ortak akislar.md 36: yalnız geçerli izin varken
   { icon: 'heart-outline', label: 'Destek önerileri', id: 'suggestions' }, // ortak admin.md "1B kapatma": metin yayımlanınca
   { icon: 'compass-outline', label: 'Nasıl kullanılır?', id: 'guide' },
   { icon: 'shield-checkmark-outline', label: 'Yasal ve gizlilik', id: 'legal' },
@@ -438,16 +439,17 @@ function Account({ onLogout }: { onLogout?: () => void }) {
   const navigation = useNavigation<any>();
   const bar = useTabBarScroll();
   const { session } = useAuth();
-  const consented = !!useIntakeConsents().data?.children.length;
   const suggestions = showSuggestions(useSupportSuggestions().data);
+  const mfa = !!useMfa().data;
   const passwordless = isPasswordless(session?.user); // yalnız Google / Apple: şifre yok
-  const rows = accountRows.filter((r) => (r.id !== 'password' || !passwordless) && (r.id !== 'consent' || consented)
+  const rows = accountRows.filter((r) => (r.id !== 'password' || !passwordless) && (r.id !== 'security' || mfa)
     && (r.id !== 'suggestions' || suggestions || open === 'suggestions'));
   const pick = (id: AccountRow) => (id === 'notifications' ? navigation.navigate('Notifications')
     : id === 'notifSettings' ? navigation.navigate('NotificationSettings')
     : id === 'clinic' ? navigation.navigate('Uzmanım')
     : id === 'legal' ? navigation.navigate('LegalDocs')
     : id === 'password' ? navigation.navigate('PasswordChange')
+    : id === 'security' ? navigation.navigate('Security')
     : id === 'feedback' ? (track('settings.feedback'), Linking.openURL(SUPPORT_URL).catch(() => Alert.alert('Açılamadı', SUPPORT_URL)))
     : setOpen(id));
   return (
@@ -475,7 +477,6 @@ function Account({ onLogout }: { onLogout?: () => void }) {
       </Pressable>
       <ManageSheet visible={open === 'manage'} onClose={() => setOpen(null)} />
       <CodeSheet visible={open === 'join'} onClose={() => setOpen(null)} />
-      <IntakeConsentSheet visible={open === 'consent'} onClose={() => setOpen(null)} />
       <SupportSuggestionsSheet visible={open === 'suggestions'} onClose={() => setOpen(null)} />
       <Onboarding visible={open === 'guide'} mode="full" onClose={() => setOpen(null)} />
     </ScrollView>
@@ -486,6 +487,7 @@ function Account({ onLogout }: { onLogout?: () => void }) {
 
 function CodeSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const navigation = useNavigation<any>();
+  const [busy, setBusy] = useState(false);
   const done = (r: CodeResult) => {
     onClose();
     if (r.kind === 'invite') afterModal(() => navigation.navigate('Invite', { invite: r.invite }));
@@ -493,13 +495,13 @@ function CodeSheet({ visible, onClose }: { visible: boolean; onClose: () => void
     else Alert.alert('Bu daveti zaten kabul ettin', `${r.invite.clinician || r.invite.clinic} ile paylaşım Uzmanım sekmesinde.`);
   };
   return (
-    <Sheet visible={visible} title="Kod gir" onClose={onClose}>
+    <Sheet visible={visible} title="Kod gir" onClose={() => { if (!busy) onClose(); }}>
       <View style={{ gap: 14 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <Text style={{ flex: 1, fontSize: 13, color: colors.muted }}>{CODE_SOURCE}</Text>
           <Info title="Hangi kod?" text={'Uygulama kodun kimden geldiğini kendisi anlar.\n\n• Uzman kodu (6 karakter): uzmanın davet ekranı açılır; onaylarsan çocuğunun rutinleri onunla paylaşılır.\n• Eşinin kodu (6 karakter): aynı aileye katılırsın. Eşin kodu Aile › + › Ebeveyn bölümünden üretir; kod 15 dakika geçerlidir.'} />
         </View>
-        <CodeEntry onResult={done} />
+        <CodeEntry onResult={done} onBusy={setBusy} />
       </View>
     </Sheet>
   );
@@ -512,6 +514,9 @@ function ManageSheet({ visible, onClose }: { visible: boolean; onClose: () => vo
   const navigation = useNavigation<any>();
   // Silme ayrı ekranda (hukuk/50 §5.1: abonelik uyarısı, aile durumuna göre metin, "SİL" yazarak onay)
   const toDelete = () => { onClose(); afterModal(() => navigation.navigate('DeleteAccount')); };
+  // Yalnız ailede başka ebeveyn varken: tek ebeveyn ayrılamaz
+  const canLeave = useParentTasks().members.length > 1;
+  const toLeave = () => { onClose(); afterModal(() => navigation.navigate('LeaveFamily')); };
   return (
     <Sheet visible={visible} title="Hesabı yönet" onClose={onClose}>
       <View style={{ gap: 14 }}>
@@ -519,6 +524,11 @@ function ManageSheet({ visible, onClose }: { visible: boolean; onClose: () => vo
           <Text style={styles.cap}>E-posta</Text>
           <Text style={{ fontSize: 15, color: colors.text, marginTop: 4 }}>{session?.user.email}</Text>
         </View>
+        {canLeave && (
+          <Pressable accessibilityRole="button" onPress={toLeave} style={styles.logout} accessibilityLabel="Aileden ayrıl">
+            <Text style={{ color: colors.text, fontWeight: '700' }}>Aileden ayrıl</Text>
+          </Pressable>
+        )}
         <Pressable accessibilityRole="button" onPress={toDelete} style={styles.logout} accessibilityLabel="Hesabımı sil">
           <Text style={{ color: colors.danger, fontWeight: '700' }}>Hesabımı sil</Text>
         </Pressable>
@@ -541,9 +551,10 @@ function AddSheet({ visible, onClose }: { visible: boolean; onClose: () => void 
   const [gender, setGender] = useState<'kız' | 'erkek'>('kız');
   const [birthday, setBirthday] = useState<string | undefined>();
   const [band, setBand] = useState<AgeBand | null>(null); // null: otomatik
-  const [avatar, setAvatarState] = useState(defaultChildAvatar('kız'));
-  const touched = useRef(false); // avatar elle seçilmediyse cinsiyet değişince o cinsiyetin ilk Okti'si gelir
+  const [avatar, setAvatarState] = useState(() => defaultChildAvatar(children));
+  const touched = useRef(false); // resim elle seçilmediyse kardeşlerde olmayan ilk karakter
   const setAvatar = (a: string) => { touched.current = true; setAvatarState(a); };
+  useEffect(() => { if (visible && !touched.current) setAvatarState(defaultChildAvatar(children)); }, [visible]);
   const [code, setCode] = useState<IssuedCode | undefined>();
   const [busy, setBusy] = useState(false);
   const once = useOnce();
@@ -555,7 +566,7 @@ function AddSheet({ visible, onClose }: { visible: boolean; onClose: () => void 
   };
 
   const close = () => { setName(''); setBirthday(undefined); setBand(null); setCode(undefined); setKind('child'); setPhoto(null);
-    setGender('kız'); setAvatarState(defaultChildAvatar('kız')); touched.current = false; onClose(); };
+    setGender('kız'); touched.current = false; onClose(); };
 
   // Aynı ad uyarısı (akislar.md 10 adım 6c): uzmanın bekleyen davetinde ya da ailede bu adda çocuk varsa önce sor
   const save = async () => {
@@ -609,12 +620,12 @@ function AddSheet({ visible, onClose }: { visible: boolean; onClose: () => void 
       {kind === 'child' ? (
         <>
           <Text style={styles.cap}>Avatar</Text>
-          <ChildAvatarPicker avatar={avatar} photo={photo} onAvatar={setAvatar} onPhoto={setPhoto} gender={gender} />
+          <ChildAvatarPicker avatar={avatar} photo={photo} onAvatar={setAvatar} onPhoto={setPhoto} />
           <Field label="İsim" value={name} onChange={setName} placeholder="Çocuğunun adı" />
           <View>
             <Text style={[styles.cap, { marginBottom: 6 }]}>Cinsiyet</Text>
             <Segmented options={[{ id: 'kız', label: 'Kız' }, { id: 'erkek', label: 'Erkek' }]} value={gender}
-              onChange={(g) => { setGender(g); if (!touched.current && !photo) setAvatarState(defaultChildAvatar(g)); }} />
+              onChange={(g) => { setGender(g); }} />
           </View>
           <View>
             <Text style={[styles.cap, { marginBottom: 6 }]}>Doğum günü (isteğe bağlı)</Text>
@@ -639,10 +650,10 @@ function AddSheet({ visible, onClose }: { visible: boolean; onClose: () => void 
         <>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <Text style={{ flex: 1, fontSize: 13, color: colors.muted }}>Diğer ebeveyn bu kodla aileye katılır.</Text>
-            <Info title="Ebeveyn daveti" text="Her yeni ebeveyn için ayrı bir kod üretilir. Diğer ebeveyn kodu kayıttan sonra açılan “Kodun var mı?” ekranına ya da Aile › Hesap › Kod gir bölümüne yazar. Kod 15 dakika geçerlidir." />
+            <Info title="Ebeveyn daveti" text="Her yeni ebeveyn için ayrı bir kod üretilir. Diğer ebeveyn Leikki'yi açıp Başla'ya dokunur, “Davet kodun var mı?” sorusuna Evet der ve kodu yazar. Hesabı varsa Aile › Hesap › Kod gir bölümüne yazar. Çocuklar ve rutinler ona hazır gelir. Kod 15 dakika geçerlidir." />
           </View>
           {code ? (
-            <CodeBox code={code} busy={busy} onRenew={invite} shareText={`Moyo'ya katılmak için davet kodun: ${code.code}\nKayıttan sonra açılan "Kodun var mı?" ekranına ya da Aile > Hesap > Kod gir bölümüne yaz. Kod 15 dakika geçerli.`} />
+            <CodeBox code={code} busy={busy} onRenew={invite} shareText={`Leikki'ye katılmak için davet kodun: ${code.code}\nLeikki'yi aç, Başla'ya dokun, "Davet kodun var mı?" sorusuna Evet de ve kodu yaz. Hesabın varsa Aile > Hesap > Kod gir bölümüne yaz. Kod 15 dakika geçerli.`} />
           ) : (
             <Pressable accessibilityRole="button" needsOffscreenAlphaCompositing
               style={[styles.cta, { backgroundColor: colors.cta }, busy && { opacity: 0.6 }]}

@@ -15,7 +15,7 @@ import { track } from '../lib/track';
 const icon: Record<string, keyof typeof Ionicons.glyphMap> = {
   task_done: 'checkmark-circle-outline', task_declined: 'close-circle-outline', retry_done: 'refresh-circle-outline', message: 'mail-outline',
   clinic_suggestion: 'briefcase-outline', clinic_revoked: 'briefcase-outline', device_linked: 'phone-portrait-outline',
-  parent_joined: 'person-add-outline', reward_request: 'gift-outline', reward_given: 'gift-outline',
+  parent_joined: 'person-add-outline', parent_left: 'person-remove-outline', reward_request: 'gift-outline', reward_given: 'gift-outline',
   reward_decided: 'gift-outline', stones_deducted: 'sunny-outline', guest_pass_used: 'gift-outline', referral_reward: 'gift-outline', care_plan_shared: 'clipboard-outline',
   lesson_assigned: 'school-outline', training_assigned: 'school-outline', training_mastered: 'ribbon-outline', training_reminder: 'alarm-outline',
   session_scheduled: 'calendar-outline', session_changed: 'calendar-outline', session_cancelled: 'calendar-outline', session_offer: 'calendar-outline',
@@ -33,16 +33,16 @@ export function notificationTarget(n: Pick<AppNotification, 'kind' | 'data'>): [
   const childId = n.data?.child_id;
   // Akşam gelen gün özeti (yanıtsız adım kalmış olabilir, akislar.md 25): onay bekleyen yoksa o günün adımları
   if (n.kind === 'day_complete' && n.data?.unanswered !== undefined && !(Number(n.data?.pending) > 0)) {
-    return ['Tabs', { screen: 'Maceralar', params: n.data?.date ? { date: n.data.date } : undefined }];
+    return ['Tabs', { screen: 'Maceralar', params: { date: n.data?.date ?? todayISO(), reset: true, filter: childId } }];
   }
   if (n.kind === 'task_done' || n.kind === 'day_complete' || n.kind === 'routine_done') return ['Review']; // günün ve rutinin özeti (akislar.md 25 "5a")
   // Yarım kalan rutin (akşam özeti): onay bekleyen varsa İnceleme, yoksa o günün adımları
   if (n.kind === 'routine_left') {
     if (Number(n.data?.pending) > 0) return ['Review'];
-    return ['Tabs', { screen: 'Maceralar', params: n.data?.date ? { date: n.data.date } : undefined }];
+    return ['Tabs', { screen: 'Maceralar', params: { date: n.data?.date ?? todayISO(), reset: true, filter: childId } }];
   }
   // Çocuk oyunda işaretini geri aldı (task_undone, ortak proposed/20261217100000): onay beklemez, o günün adımları
-  if (n.kind === 'task_undone') return ['Tabs', { screen: 'Maceralar', params: n.data?.date ? { date: n.data.date } : undefined }];
+  if (n.kind === 'task_undone') return ['Tabs', { screen: 'Maceralar', params: { date: n.data?.date ?? todayISO(), reset: true, filter: childId } }];
   // "Bir daha denedi" (akislar.md 7.1, Moyo Ebeveyn 3): o adımın inceleme ayrıntısı; adım artık beklemiyorsa liste
   if (n.kind === 'retry_done') {
     const d = n.data ?? {};
@@ -54,7 +54,7 @@ export function notificationTarget(n: Pick<AppNotification, 'kind' | 'data'>): [
   if (n.kind === 'target_behavior_added') {
     const d = n.data ?? {};
     const one = !!d.behavior_id && Number(d.count ?? 1) <= 1;
-    return ['Incident', d.link_id ? { linkId: d.link_id, ...(one ? { behaviorId: d.behavior_id } : {}) } : undefined];
+    return ['Incident', d.link_id ? { linkId: d.link_id, ...(one ? { behaviorId: d.behavior_id, fromNotification: true } : {}) } : undefined];
   }
   // "Hatırlatma etkisiz görünüyor" (ortak akislar.md "Çocuğa hatırlatma" kural 5): saati değiştirmek için adım düzenleme
   if (n.kind === 'child_reminder_quiet' && n.data?.task_id) return ['TaskDetails', { taskId: n.data.task_id }];

@@ -299,7 +299,7 @@ export default function ReviewScreen({ navigation, route }: any) {
         icon="trophy-outline"
         badge="sparkles"
         title="İlk onayın tamam!"
-        text={`${party ?? ''} Moyo Oyun: Pofi Adası'nı açınca onayı kutlamayla görecek; inciler ve Güneş Taşları hesabına geçer.`}
+        text={`${party ?? ''} Leikki Oyun: Pofi Adası'nı açınca onayı kutlamayla görecek; inciler ve Güneş Taşları hesabına geçer.`}
         primary="Harika"
         onPrimary={() => setParty(null)}
       />

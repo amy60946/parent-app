@@ -19,5 +19,5 @@ export const VOICE_PRESET: RecordingOptions = Platform.OS === 'web'
 // Web'de kayıt başlatılamıyorsa kullanıcıya gösterilecek metin; yoksa null.
 export function webVoiceProblem(): string | null {
   if (Platform.OS !== 'web' || webMp4Type()) return null;
-  return 'Bu tarayıcı uygulamanın çalabileceği biçimde ses kaydedemiyor. Safari ya da güncel Chrome ile dene, ya da telefondaki Moyo\'yu kullan.';
+  return 'Bu tarayıcı uygulamanın çalabileceği biçimde ses kaydedemiyor. Safari ya da güncel Chrome ile dene, ya da telefondaki Leikki\'yi kullan.';
 }

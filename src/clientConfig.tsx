@@ -88,14 +88,14 @@ export function ClientConfigProvider({ children }: { children: React.ReactNode }
   }, [load]);
 
   if (cfg.maintenance) {
-    return <Blocker icon="construct-outline" title="Kısa bir bakım yapıyoruz" body="Moyo birazdan yeniden açılacak. Verilerin güvende; lütfen biraz sonra tekrar dene." action="Tekrar dene" onAction={load} />;
+    return <Blocker icon="construct-outline" title="Kısa bir bakım yapıyoruz" body="Leikki birazdan yeniden açılacak. Verilerin güvende; lütfen biraz sonra tekrar dene." action="Tekrar dene" onAction={load} />;
   }
   if (cfg.minVersion && compareVersions(version, cfg.minVersion) < 0) {
     if (Platform.OS === 'web') {
-      return <Blocker icon="refresh-outline" title="Güncelleme gerekli" body="Moyo’nun yeni sürümüne geçmek için sayfayı yenile." action="Sayfayı yenile" onAction={updateApp} />;
+      return <Blocker icon="refresh-outline" title="Güncelleme gerekli" body="Leikki’nin yeni sürümüne geçmek için sayfayı yenile." action="Sayfayı yenile" onAction={updateApp} />;
     }
     const noLink = Platform.OS === 'ios' && !cfg.iosStoreUrl;
-    return <Blocker icon="cloud-download-outline" title="Güncelleme gerekli" body={`Devam etmek için Moyo'nun yeni sürümünü yükle (en az ${cfg.minVersion}; sende ${version}).${noLink ? " App Store'u aç, Moyo'yu bul ve Güncelle'ye dokun." : ''}`} action={noLink ? undefined : 'Güncelle'} onAction={updateApp} />;
+    return <Blocker icon="cloud-download-outline" title="Güncelleme gerekli" body={`Devam etmek için Leikki'nin yeni sürümünü yükle (en az ${cfg.minVersion}; sende ${version}).${noLink ? " App Store'u aç, Leikki'yi bul ve Güncelle'ye dokun." : ''}`} action={noLink ? undefined : 'Güncelle'} onAction={updateApp} />;
   }
   const showBanner = !!cfg.banner && cfg.banner !== dismissed;
   return (

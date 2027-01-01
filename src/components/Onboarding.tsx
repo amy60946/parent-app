@@ -178,7 +178,7 @@ function TabRing({ index }: { index: number }) {
   );
 }
 
-// Üst satırdaki kişi: gerçek avatar görseli (Okti) + ad
+// Üst satırdaki kişi: gerçek profil resmi + ad
 function Person({ x, id, label, labelColor = colors.text }: { x: number; id: string; label: string; labelColor?: string }) {
   return (
     <View style={{ position: 'absolute', left: x, top: 56, alignItems: 'center', gap: 4 }}>
@@ -188,7 +188,7 @@ function Person({ x, id, label, labelColor = colors.text }: { x: number; id: str
   );
 }
 
-// Örnek aile: ebeveyn Okti anne, çocuk Nazlı (görseller uygulamadakiyle aynı)
+// Örnek aile: ebeveyn Çiçekli Okti, çocuk Nazlı (görseller uygulamadakiyle aynı)
 const PARENT_FACE = 'okti_anne_1';
 const CHILD_FACE = 'okti_kiz_4';
 
@@ -353,7 +353,7 @@ function StepReview(p: StepProps) {
         </View>
       </View>
       <TabRing index={0} />
-      <Coach {...p} title="Yaptı mı? Onayla" text={`Sorumluluklar Moyo Oyun'da 'Macera' olarak görünür. ${k.Ad} 'Yaptım'a basınca sana bildirim gelir, onaylarsın. ${k.Ad} oyunda İnci ve Güneş Taşı kazanır.`} style={{ left: 20, right: 20, top: 372 }} />
+      <Coach {...p} title="Yaptı mı? Onayla" text={`Sorumluluklar Leikki Oyun'da 'Macera' olarak görünür. ${k.Ad} 'Yaptım'a basınca sana bildirim gelir, onaylarsın. ${k.Ad} oyunda İnci ve Güneş Taşı kazanır.`} style={{ left: 20, right: 20, top: 372 }} />
     </>
   );
 }
@@ -732,7 +732,7 @@ function StepUnlock(p: StepProps) {
         inner={{ backgroundColor: '#8A5A2B' }}>
         <Text style={{ fontSize: 13, fontWeight: '800', color: '#FFF6DF' }}>Gerçek ödüller</Text>
       </Ring>
-      <Coach {...p} title="Ödül talebi oyunda 4. seviyede açılır" text={`${k.Ad} Moyo Oyun'da 4. seviyeye gelince Dükkân'da "Gerçek ödüller" sekmesi açılır. Senin eklediğin ödüller orada görünür.`}
+      <Coach {...p} title="Ödül talebi oyunda 4. seviyede açılır" text={`${k.Ad} Leikki Oyun'da 4. seviyeye gelince Dükkân'da "Gerçek ödüller" sekmesi açılır. Senin eklediğin ödüller orada görünür.`}
         style={{ left: 20, right: 20, top: G_BOTTOM + 40 }} />
     </>
   );
@@ -769,7 +769,7 @@ function Ask({ total, onShow, onLater }: { total: number; onShow: () => void; on
       <Dim />
       <View style={[st.card, { left: 20, right: 20, top: 300 }]}>
         <Text style={[st.counter, { alignSelf: 'flex-start' }]}>{total} adım · 30 saniye</Text>
-        <Text style={st.title} accessibilityRole="header">Moyo nasıl çalışır?</Text>
+        <Text style={st.title} accessibilityRole="header">Leikki nasıl çalışır?</Text>
         <Text style={st.text}>Sorumluluk verirsin, çocuğun oyunda macera olarak yapar, sen onaylarsın. Kısaca göstereyim mi?</Text>
         <Pressable onPress={onShow} accessibilityRole="button" style={st.start}>
           <Text style={{ fontSize: 15, fontWeight: '700', color: colors.onCta }}>Göster</Text>

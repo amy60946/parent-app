@@ -1,16 +1,16 @@
 import { trLower } from '../lib/trCase';
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { View, Text, TextInput, Pressable, Alert, StyleSheet, ActivityIndicator, Animated, Easing, KeyboardAvoidingView, Platform } from 'react-native';
+import SetupAccount from '../components/SetupAccount';
 import { ScrollView } from '../components/PageScroll';
 import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, glass, PALETTE } from '../theme';
-import { useFlag } from '../clientConfig';
 import { Avatar } from '../components/ui';
 import DateField from '../components/DateField';
 import Info from '../components/Info';
-import CodeEntry, { CodeResult, CODE_SOURCE } from '../components/CodeEntry';
+import CodeEntry, { CodeResult, CODE_SOURCE, codeErrorText, useRedeemCode } from '../components/CodeEntry';
 import { useStore } from '../store';
 import { useAuth } from '../lib/auth';
 import { track } from '../lib/track';
@@ -18,12 +18,9 @@ import { defaultChildAvatar, parentAvatarId } from '../data/avatars';
 import ParentAvatarPicker from '../components/ParentAvatarPicker';
 import { Step, childSteps, familySteps, relateSteps } from '../data/intake';
 import { myAnswers, saveAnswer } from '../lib/intake';
-import { AskIntakeConsent, useIntakeConsents } from '../components/IntakeConsent';
-import { INTAKE_CONSENT_FLAG, saveIntakeConsent } from '../lib/intakeConsent';
-import { afterSensitive, isSensitive, landingStep, mustAsk } from '../lib/intakeConsentRule';
 import { PendingInvite, openInvite, pendingInvites } from '../lib/clinic';
-import { clearPendingClinicInvite, getPendingClinicInvite } from '../lib/clinicInvite';
-import { hintOf, errorText } from '../lib/errors';
+import { clearPendingClinicInvite, isInviteToken, takeInvite } from '../lib/clinicInvite';
+import { hintOf, errorText, NETWORK } from '../lib/errors';
 import { useSetup } from '../setupContext';
 import { useKeyboardHeight } from '../lib/useKeyboardHeight';
 import { useAndroidKeyboard } from '../components/KeyboardSpace';
@@ -35,7 +32,9 @@ import { useLive } from '../lib/useLive';
 
 // İlk kurulum (kullanıcı kararları 27 Ekim 2026; ortak/sozlesme/akislar.md 16):
 // aile soruları → sıradaki (çocuğunu ekle / davet kodum var) → çocuk (uzman daveti ya da form) → çocuk soruları → çocukların
-// → hazırlanıyor → seni nasıl görsün → tanıdık mı ×3 → uygulama. Eşinin koduyla katılan çocuk adımlarını görmez.
+// → hazırlanıyor → seni nasıl görsün → tanıdık mı ×3 → uygulama.
+// Eşinin koduyla katılan (Oguz, 30 Aralık 2026) hiçbir tanışma sorusu ve çocuk adımı görmez: yalnız "seni nasıl görsün" → uygulama.
+// Kayıttan önce yazılan kod burada kendiliğinden kullanılır; kullanılamazsa kod ekranı nedeniyle birlikte açılır.
 // Uzman davetiyle (bağlantı ya da kayıttan önce yazılan kod) gelen aile önce "Uzman bağla"yı görür. Bağlanınca (kullanıcı kararı
 // 3 Kasım 2026; benchmark NN/g: kısa, atlanabilir, nedeni söylenen sorular) "Aileni tanıyalım" sorulur: Başlayalım → aile soruları →
 // her çocuğun soruları → "seni nasıl görsün"; Sonra → doğrudan "seni nasıl görsün", sorular Ben'de "Tanışma sorularını tamamla"da kalır.
@@ -43,35 +42,65 @@ import { useLive } from '../lib/useLive';
 type Phase = 'start' | 'askIntake' | 'family' | 'next' | 'join' | 'childForm' | 'child' | 'children' | 'loading' | 'nickname' | 'relate';
 
 export default function SetupScreen({ navigation, route }: any) {
-  const { children } = useStore();
+  const { children, joinedFamily } = useStore();
+  const redeem = useRedeemCode();
   const { finish } = useSetup();
-  const [phase, setPhase] = useState<Phase>(children.length ? 'children' : 'start');
+  const { session } = useAuth();
+  // Bekleyen kod yoksa kaldığı yer: katıldıysa takma ad, çocuk eklediyse çocukları, yoksa baştan
+  const base: Phase = joinedFamily ? 'nickname' : children.length ? 'children' : 'family';
+  const [phase, setPhase] = useState<Phase>(route.params?.linked ? 'askIntake' : 'start'); // davet ekranından dönüş ekranı yeniden kurar
   const [childId, setChildId] = useState<string | undefined>();
-  const [joined, setJoined] = useState(false);
+  const [joined, setJoined] = useState(!!joinedFamily); // katıldıktan sonra uygulama kapandıysa da aynı yerden sürer
+  const [failed, setFailed] = useState<{ code: string; error?: string } | undefined>(); // önceden yazılan kod kullanılamadı
+  const [joinBack, setJoinBack] = useState<Phase>('next');
   const [invited, setInvited] = useState(false); // uzman daveti bağlandı: sorular bağlantıdan sonra
   const [queue, setQueue] = useState<string[]>([]); // davetli akışta sırası gelecek çocuklar
   const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState(false); // kod gönderildi: yanıt gelene dek ekrandan çıkılmaz
+
+  // Kapatılan davet Uzmanım'da bekler, çocuk eklerken yeniden açılmaz.
+  const shown = useRef(new Set<string>());
+  const showInvite = (invite: PendingInvite) => {
+    shown.current.add(invite.code);
+    navigation.navigate('Invite', { invite, fromSetup: true });
+  };
 
   // Başlangıç: bekleyen uzman daveti varsa "Uzman bağla" (kod hazır); kapatılırsa aile sorularıyla sürer
   useEffect(() => {
     if (phase !== 'start') return;
     (async () => {
       let invite: PendingInvite | undefined;
+      let to: Phase = base;
       try {
-        const key = await getPendingClinicInvite();
-        if (key) {
+        const key = await takeInvite(session?.user);
+        if (key && !isInviteToken(key)) {
+          // Elle yazılan kod uzmanın da eşin de olabilir: tür Kod gir'dekiyle aynı yoldan anlaşılır
+          try {
+            const r = await redeem(key);
+            await clearPendingClinicInvite(key);
+            if (r?.kind === 'invite') invite = r.invite;
+            if (r?.kind === 'family') { track('code.redeem', { kind: 'family' }); setJoined(true); to = 'nickname'; return; }
+          } catch (e) {
+            if (!NETWORK.test((e as Error)?.message ?? '')) await clearPendingClinicInvite(key);
+            setFailed({ code: key, error: codeErrorText(e) });
+            setJoinBack(base);
+            to = 'join';
+            return;
+          }
+        } else if (key) {
           try {
             const r = await openInvite(key);
             if (r.kind === 'pending') invite = r.invite;
+            await clearPendingClinicInvite(key);
           } catch (e) {
+            if (!NETWORK.test((e as Error)?.message ?? '')) await clearPendingClinicInvite(key); // bağlantı yoksa bekler: kurulum bitince App dener
             Alert.alert('Uzman daveti açılamadı', `${errorText(e)}\n\nKurulumdan sonra Uzmanım sekmesinden kodla bağlanabilirsin.`);
           }
-          await clearPendingClinicInvite();
         }
-        if (!invite) invite = (await pendingInvites().catch(() => []))[0];
+        if (!invite && base === 'family') invite = (await pendingInvites().catch(() => []))[0];
       } finally {
-        setPhase('family');
-        if (invite) navigation.navigate('Invite', { invite, fromSetup: true });
+        setPhase(to);
+        if (invite) showInvite(invite);
       }
     })();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -96,27 +125,32 @@ export default function SetupScreen({ navigation, route }: any) {
   const addChild = async () => {
     setBusy(true);
     try {
-      const key = await getPendingClinicInvite();
+      const key = await takeInvite(session?.user);
+      if (key && !isInviteToken(key)) { setFailed({ code: key }); setJoinBack('next'); setPhase('join'); return; } // kurulum sürerken bağlantıyla gelen kod
       if (key) {
         try {
           const r = await openInvite(key);
-          await clearPendingClinicInvite();
-          if (r.kind === 'pending') return navigation.navigate('Invite', { invite: r.invite, fromSetup: true });
+          await clearPendingClinicInvite(key);
+          if (r.kind === 'pending') return showInvite(r.invite);
         } catch (e) {
-          await clearPendingClinicInvite();
+          if (!NETWORK.test((e as Error)?.message ?? '')) await clearPendingClinicInvite(key);
           Alert.alert('Uzman daveti açılamadı', `${errorText(e)}\n\nÇocuğunu kendin ekleyebilirsin; uzman kodunu sonra Aile › Hesap › Kod gir bölümüne yazabilirsin.`);
         }
       }
-      const inv = (await pendingInvites().catch(() => []))[0];
-      if (inv) return navigation.navigate('Invite', { invite: inv, fromSetup: true });
+      const inv = (await pendingInvites().catch(() => [])).find((i) => !shown.current.has(i.code));
+      if (inv) return showInvite(inv);
       setPhase('childForm');
     } finally {
       setBusy(false);
     }
   };
 
+  // Yalnız bu ekrana taşınan kod silinir; bu arada açılan yeni uzman bağlantısı kurulumdan sonra işlenir
+  const dropCode = () => { if (failed) clearPendingClinicInvite(failed.code); setFailed(undefined); };
+
   const onCode = (r: CodeResult) => {
-    if (r.kind === 'invite') return navigation.navigate('Invite', { invite: r.invite, fromSetup: true });
+    dropCode();
+    if (r.kind === 'invite') return showInvite(r.invite);
     if (r.kind === 'family') { setJoined(true); setPhase('nickname'); return; }
     Alert.alert('Bu daveti zaten kabul ettin', 'Paylaşım Uzmanım sekmesinde.');
   };
@@ -127,16 +161,17 @@ export default function SetupScreen({ navigation, route }: any) {
   if (phase === 'start') return <Shell><ActivityIndicator color={colors.ink} style={{ flex: 1 }} /></Shell>;
   if (phase === 'askIntake') {
     return (
-      <Center icon="clipboard-outline" title="Aileni tanıyalım" text="Birkaç kısa soru; öneriler ailene göre gelsin."
+      <Center showAccount icon="clipboard-outline" title="Aileni tanıyalım" text="Birkaç kısa soru; öneriler ailene göre gelsin."
         foot="Yaklaşık 3 dakika"
         primary={{ label: 'Başlayalım', onPress: () => { track('intake.invited', { start: true }); setPhase('family'); } }}
         secondary={{ label: 'Sonra', onPress: () => { track('intake.invited', { start: false }); setPhase('nickname'); } }} />
     );
   }
   if (phase === 'family') {
-    return <Questionnaire key="family" steps={familySteps} childId={null}
-      onDone={() => (invited ? nextChild(children.map((c) => c.id)) : setPhase('next'))}
-      onBackFirst={invited ? () => setPhase('askIntake') : undefined} />;
+    return <Questionnaire key="family" showAccount steps={familySteps} childId={null}
+      onDone={() => (invited ? nextChild(children.map((c) => c.id)) : setPhase(children.length ? 'children' : 'next'))}
+      onBackFirst={invited ? () => setPhase('askIntake') : undefined}
+      introAlt={invited || children.length ? undefined : { label: 'Davet kodum var', onPress: () => { setJoinBack('family'); setPhase('join'); } }} />;
   }
   if (phase === 'child' && childId) {
     return <Questionnaire key={childId} steps={childSteps(child?.name ?? 'Çocuğun')} childId={childId} childName={child?.name}
@@ -147,20 +182,23 @@ export default function SetupScreen({ navigation, route }: any) {
     return (
       <Center icon="people-outline" title="Şimdi aileni ekleyelim" text="Sonra başka çocuk da ekleyebilirsin."
         primary={{ label: 'Çocuğunu ekle', onPress: addChild, busy }}
-        secondary={{ label: 'Davet kodum var', onPress: () => setPhase('join') }}
+        secondary={{ label: 'Davet kodum var', onPress: () => { setJoinBack('next'); setPhase('join'); } }}
         onBack={() => setPhase('family')} />
     );
   }
   if (phase === 'join') {
+    const leave = () => { dropCode(); setPhase(joinBack); };
     return (
-      <Shell onBack={() => setPhase('next')}>
+      <Shell onBack={sending ? undefined : leave}>
         <View style={{ flex: 1, justifyContent: 'center', gap: 10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, justifyContent: 'center' }}>
-            <Text style={styles.title}>Kodu yaz</Text>
-            <Info title="Hangi kod?" text={'Eşin Moyo\'da Aile › + › Ebeveyn bölümünden 6 haneli bir kod üretir; bu kodla aynı aileye katılırsın, çocuklar ve rutinler ortak olur. Uzmanından kod aldıysan onu da buraya yazabilirsin.'} />
+            <Text style={styles.title} accessibilityRole="header">{failed?.error ? 'Davet kodun kullanılamadı' : 'Kodu yaz'}</Text>
+            <Info title="Hangi kod?" text={'Eşin Leikki\'de Aile › + › Ebeveyn bölümünden 6 haneli bir kod üretir; bu kodla aynı aileye katılırsın, çocuklar ve rutinler ortak olur. Uzmanından kod aldıysan onu da buraya yazabilirsin.'} />
           </View>
           <Text style={[styles.text, { textAlign: 'center' }]}>{CODE_SOURCE}</Text>
-          <CodeEntry onResult={onCode} autoFocus />
+          <CodeEntry onResult={onCode} autoFocus={!failed} initial={failed} onBusy={setSending} />
+          <Cta label="Kodsuz devam et" onPress={leave} ghost disabled={sending} />
+          {failed && !sending && <SetupAccount />}
         </View>
       </Shell>
     );
@@ -173,7 +211,7 @@ export default function SetupScreen({ navigation, route }: any) {
     return <ChildrenList onContinue={() => setPhase('loading')} onAdd={() => setPhase('childForm')} />;
   }
   if (phase === 'loading') return <Loading onDone={() => setPhase('nickname')} />;
-  if (phase === 'nickname') return <Nickname onDone={() => setPhase('relate')} />;
+  if (phase === 'nickname') return <Nickname joined={joined} onDone={joined ? done : () => setPhase('relate')} />;
   return <Relate onDone={done} />;
 }
 
@@ -224,6 +262,7 @@ function Progress({ value }: { value: number }) {
 
 type Btn = { label: string; onPress: () => void; busy?: boolean; disabled?: boolean };
 type CenterProps = {
+  showAccount?: boolean;
   icon: keyof typeof Ionicons.glyphMap; title: string; text?: string; primary: Btn; secondary?: Btn; info?: string;
   points?: { icon: string; text: string }[]; foot?: string; source?: string;
 };
@@ -232,7 +271,17 @@ function Center({ onBack, progress, ...body }: CenterProps & { onBack?: () => vo
 }
 
 // Bilgi ekranı gövdesi: simge, başlık, metin, isteğe bağlı maddeler, kaynak ve alt not
-function CenterBody({ icon, title, text, primary, secondary, info, points, foot, source }: CenterProps) {
+function CenterBody({ showAccount, ...props }: CenterProps) {
+  if (!showAccount) return <CenterContent {...props} />;
+  return (
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, gap: 12 }}>
+      <CenterContent {...props} />
+      <SetupAccount />
+    </ScrollView>
+  );
+}
+
+function CenterContent({ icon, title, text, primary, secondary, info, points, foot, source }: CenterProps) {
   return (
     <>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 }}>
@@ -276,8 +325,10 @@ function Cta({ label, onPress, busy, disabled, ghost }: Btn & { ghost?: boolean 
 
 /* ---------- soru akışı ---------- */
 
-export function Questionnaire({ steps, childId, childName, onDone, onBackFirst }: {
+export function Questionnaire({ steps, childId, childName, onDone, onBackFirst, introAlt, showAccount }: {
   steps: Step[]; childId: string | null; childName?: string; onDone: () => void; onBackFirst?: () => void;
+  showAccount?: boolean;
+  introAlt?: Btn; // ilk bilgi ekranında ikinci düğme
 }) {
   const { session } = useAuth();
   const [i, setI] = useState(0);
@@ -287,11 +338,6 @@ export function Questionnaire({ steps, childId, childName, onDone, onBackFirst }
   const [multi, setMulti] = useState<string[]>([]);
   const advancing = useRef(false);
   const step = steps[i];
-  // Dokuz sorudan önce izin (ortak akislar.md 36): izin yoksa bu soruların yerinde izin ekranı durur
-  const consents = useIntakeConsents();
-  const ask = mustAsk(childId, consents.data, useFlag(INTAKE_CONSENT_FLAG));
-  const asking = ask && isSensitive(step);
-  const [consentBusy, setConsentBusy] = useState(false);
   const qCount = steps.filter((s) => s.kind === 'question').length;
   const qIndex = steps.slice(0, i + 1).filter((s) => s.kind === 'question').length;
 
@@ -311,28 +357,11 @@ export function Questionnaire({ steps, childId, childName, onDone, onBackFirst }
     advancing.current = false;
     if (target >= steps.length) return onDone();
     if (target < 0) return onBackFirst?.();
-    const to = landingStep(steps, target, ask);
-    const s = steps[to];
+    const s = steps[target];
     if (s.kind === 'question' && s.multi) setMulti(answersRef.current[s.key] ?? []); // seçimler ilk karede hazır
-    dir.current = to >= i ? 1 : -1;
-    setI(to);
-  }, [i, steps, ask, onDone, onBackFirst]);
-
-  const approve = async () => {
-    if (!childId || consentBusy) return;
-    setConsentBusy(true);
-    try {
-      const next = await saveIntakeConsent(childId, true);
-      setMulti(answersRef.current[steps[i].kind === 'question' ? steps[i].key : ''] ?? []);
-      consents.set(next); // izin kesinleşince aynı yerde ilk soru görünür
-      track('intake.consent', { on: true });
-    } catch (e) {
-      Alert.alert('Onay kaydedilemedi', errorText(e));
-    } finally {
-      setConsentBusy(false);
-    }
-  };
-  const declineConsent = () => { track('intake.consent', { on: false }); go(afterSensitive(steps)); };
+    dir.current = target >= i ? 1 : -1;
+    setI(target);
+  }, [i, steps, onDone, onBackFirst]);
 
   const answer = (values: string[]) => {
     if (step.kind !== 'question' || advancing.current) return;
@@ -352,35 +381,29 @@ export function Questionnaire({ steps, childId, childName, onDone, onBackFirst }
   };
 
   if (!step) return null;
-  const back = i > 0 ? () => go((asking ? landingStep(steps, i, true) : i) - 1) : onBackFirst;
+  const back = i > 0 ? () => go(i - 1) : onBackFirst;
   const slide = { flex: 1, opacity: anim, transform: [{ translateX: anim.interpolate({ inputRange: [0, 1], outputRange: [dir.current * 28, 0] }) }] };
 
   let body: React.ReactNode;
-  if (asking) {
-    body = <AskIntakeConsent child={childName ?? 'Çocuğun'} busy={consentBusy} onYes={approve} onSkip={declineConsent} />;
-  } else if (step.kind !== 'question') {
+  if (step.kind !== 'question') {
     body = <CenterBody icon={step.icon as any} title={step.title} text={step.text} primary={{ label: (step.kind === 'intro' && step.cta) || 'Devam', onPress: () => go(i + 1) }}
+      showAccount={showAccount && i === 0} secondary={i === 0 ? introAlt : undefined}
       points={step.kind === 'intro' ? step.points : undefined} foot={step.kind === 'intro' ? step.foot : undefined}
       source={step.kind === 'note' ? step.source : undefined} />;
   } else {
     const chosen = step.multi ? multi : answers[step.key] ?? [];
     const skip = step.exclude ? answers[step.exclude] ?? [] : [];
     const options = step.options.filter((o) => !skip.includes(o.key));
-    const toggle = (key: string, exclusive?: boolean) => setMulti((p) => {
-      if (exclusive) return p.includes(key) ? [] : [key];
-      const base = p.filter((k) => !step.options.find((o) => o.key === k)?.exclusive);
-      return base.includes(key) ? base.filter((k) => k !== key) : [...base, key];
-    });
+    const toggle = (key: string) => setMulti((p) => (p.includes(key) ? p.filter((k) => k !== key) : [...p, key]));
     body = (
       <>
         <ScrollView resetKey={i} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 16 }} showsVerticalScrollIndicator={false}>
-          {!!step.prefix && <Text style={[styles.text, { textAlign: 'center' }]}>{step.prefix}</Text>}
           <Text style={[styles.title, { textAlign: 'center', marginBottom: 8 }]} accessibilityRole="header">{step.title}</Text>
           {step.multi && <Text style={[styles.cap, { textAlign: 'center' }]}>Uyanların hepsini seç</Text>}
           {options.map((o) => {
             const on = chosen.includes(o.key);
             return (
-              <Pressable key={o.key} onPress={() => { tick(); if (step.multi) toggle(o.key, o.exclusive); else answer([o.key]); }}
+              <Pressable key={o.key} onPress={() => { tick(); if (step.multi) toggle(o.key); else answer([o.key]); }}
                 accessibilityRole={step.multi ? 'checkbox' : 'button'} {...stateProps({ checked: on, selected: on })}
                 style={[styles.option, on && styles.optionOn]}>
                 <Text style={[styles.optionText, on && { color: colors.onSelSoft, fontWeight: '700' }]}>{o.label}</Text>
@@ -396,8 +419,8 @@ export function Questionnaire({ steps, childId, childName, onDone, onBackFirst }
     );
   }
   return (
-    <Shell onBack={back} progress={qIndex / qCount} onSkip={step.kind === 'question' && !asking ? skipQuestion : undefined}>
-      <Animated.View key={asking ? 'izin' : i} style={slide}>{body}</Animated.View>
+    <Shell onBack={back} progress={qIndex / qCount} onSkip={step.kind === 'question' ? skipQuestion : undefined}>
+      <Animated.View key={i} style={slide}>{body}</Animated.View>
     </Shell>
   );
 }
@@ -410,10 +433,11 @@ function ChildForm({ first, onSaved, onBack }: { first: boolean; onSaved: (id: s
   const [name, setName] = useState('');
   const [gender, setGender] = useState<'kız' | 'erkek' | undefined>();
   const [birthday, setBirthday] = useState<string | undefined>();
-  const [avatar, setAvatarState] = useState(defaultChildAvatar());
-  const touched = useRef(false); // avatar elle seçilmediyse cinsiyet seçilince o cinsiyetin ilk Okti'si gelir
+  const [avatar, setAvatarState] = useState(() => defaultChildAvatar(children));
+  const touched = useRef(false); // resim elle seçilmediyse kardeşlerde olmayan ilk karakter
   const setAvatar = (a: string) => { touched.current = true; setAvatarState(a); };
-  const pickGender = (g: 'kız' | 'erkek' | undefined) => { setGender(g); if (!touched.current && !photo) setAvatarState(defaultChildAvatar(g)); };
+  useEffect(() => { if (!touched.current) setAvatarState(defaultChildAvatar(children)); }, [children]);
+  const pickGender = (g: 'kız' | 'erkek' | undefined) => { setGender(g); };
   const [busy, setBusy] = useState(false);
   const [picking, setPicking] = useState(false); // doğum günü seçicisi açıkken Kaydet gizli, seçici görünür kaydırılır
   const ios = useKeyboardHeight(), android = useAndroidKeyboard();
@@ -463,7 +487,7 @@ function ChildForm({ first, onSaved, onBack }: { first: boolean; onSaved: (id: s
         <View>
           <Text style={styles.label}>Avatar: fotoğraflarından seç ya da bir simge</Text>
           <View style={{ paddingVertical: 4 }}>
-            <ChildAvatarPicker avatar={avatar} photo={photo} onAvatar={setAvatar} onPhoto={setPhoto} gender={gender} />
+            <ChildAvatarPicker avatar={avatar} photo={photo} onAvatar={setAvatar} onPhoto={setPhoto} />
           </View>
         </View>
       </ScrollView>
@@ -511,6 +535,7 @@ function ChildrenList({ onContinue, onAdd }: { onContinue: () => void; onAdd: ()
         <Text style={[styles.cap, { textAlign: 'center' }]}>Sonra başka çocuk da ekleyebilirsin</Text>
         <Cta label="Devam" onPress={() => { commit(); onContinue(); }} disabled={!children.length} />
         <Cta label="Başka çocuk ekle" onPress={() => { commit(); onAdd(); }} ghost />
+        <SetupAccount />
       </View>
     </Shell>
   );
@@ -538,18 +563,35 @@ function Loading({ onDone }: { onDone: () => void }) {
 
 /* ---------- çocuğun seni nasıl görsün ---------- */
 
-function Nickname({ onDone }: { onDone: () => void }) {
-  const { parent, updateParent } = useStore();
+// joined: eşinin koduyla katıldı; aynı ekran aileyi ve çocukları da gösterir, düğme uygulamayı açar
+function Nickname({ joined, onDone }: { joined?: boolean; onDone: () => void }) {
+  const { parent, saveNickname, children } = useStore();
   const [nick, setNick] = useState(parent.nickname && parent.nickname !== 'Ben' ? parent.nickname : '');
   const [avatar, setAvatar] = useState(parentAvatarId(parent.avatar));
-  const save = () => {
+  const [saving, setSaving] = useState(false);
+  const save = async () => {
     if (!nick.trim()) return Alert.alert('Takma adını yaz', 'Örneğin Anne, Baba, Teyze.');
-    updateParent({ nickname: nick.trim(), avatar });
-    onDone();
+    setSaving(true);
+    try {
+      if (await saveNickname(nick.trim(), avatar)) await onDone();
+    } catch (e) { Alert.alert('Kaydedilemedi', errorText(e)); }
+    finally { setSaving(false); }
   };
   return (
     <Shell>
       <ScrollView contentContainerStyle={{ gap: 14, paddingTop: 16 }} keyboardShouldPersistTaps="handled">
+        {joined && (
+          <View style={styles.points} accessibilityRole="summary">
+            <Text style={[styles.optionText, { flex: 0, fontWeight: '700' }]}>Aileye katıldın</Text>
+            {children.map((c) => (
+              <View key={c.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <Avatar id={c.avatar} size={32} />
+                <Text style={[styles.optionText, { fontWeight: '600' }]}>{c.name}</Text>
+              </View>
+            ))}
+            {!children.length && <Text style={styles.text}>Çocuk eklemek istersen Aile sekmesinden ekleyebilirsin.</Text>}
+          </View>
+        )}
         <View style={{ alignSelf: 'center' }}><Avatar id={avatar} size={88} ring /></View>
         <Text style={[styles.title, { textAlign: 'center' }]} accessibilityRole="header">Çocuğun seni oyunda nasıl görsün?</Text>
         <View>
@@ -557,11 +599,12 @@ function Nickname({ onDone }: { onDone: () => void }) {
           <TextInput accessibilityLabel="Takma adın" value={nick} onChangeText={setNick} maxLength={20} placeholder="Örn. Anne" placeholderTextColor={colors.muted} style={styles.input} />
         </View>
         <View>
-          <Text style={styles.label}>Oyundaki yüzün: Okti</Text>
+          <Text style={styles.label}>Oyundaki yüzün</Text>
           <ParentAvatarPicker value={avatar} onChange={setAvatar} />
         </View>
       </ScrollView>
-      <Cta label="İleri" onPress={save} disabled={!nick.trim()} />
+      <Cta label={joined ? "Leikki'yi aç" : 'İleri'} onPress={save} busy={saving} disabled={!nick.trim()} />
+      {joined && !saving && <SetupAccount />}
     </Shell>
   );
 }

@@ -28,11 +28,11 @@ const yaz = c ? c.yaz : async (p, yer, deger) => { const k = p.getByPlaceholder(
 const yazGonder = c ? c.yazGonder : async (p, yer, deger) => { await yaz(p, yer, deger); await p.getByPlaceholder(yer).or(p.getByLabel(yer)).locator('visible=true').and(p.locator('input,textarea')).last().press('Enter'); };
 const esit = (a, b, ne) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${ne}: beklenen ${JSON.stringify(b)}, bulunan ${JSON.stringify(a)}`); };
 const dogru = (k, ne) => { if (!k) throw new Error(ne); };
-const gorunur = async (p, re, ne) => dogru(re.test(await metin(p)), `${ne || re} ekranda yok: ${(await metin(p)).replace(/\s+/g, ' ').slice(-400)}`);
+const gorunur = async (p, re, ne) => { for (let t = 0; t < 2400 && !re.test(await metin(p)); t += 300) await bekle(p, 300); dogru(re.test(await metin(p)), `${ne || re} ekranda yok: ${(await metin(p)).replace(/\s+/g, ' ').slice(-400)}`); };
 const yerel = (d = 0) => { const x = new Date(); x.setDate(x.getDate() + d); return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Istanbul' }).format(x); };
 
 require('./akislar/rutin.cjs')({ akis, git, bas, yaz, yazGonder, bekle, esit, dogru, gorunur, db, yerel, metin, dugmeler });
-for (const f of ['odul', 'uzman', 'aile', 'hesap', 'diger', 'bildirim', 'saglam', 'kapsam']) { try { require.resolve(`./akislar/${f}.cjs`); } catch { continue; } require(`./akislar/${f}.cjs`)({ akis, git, bas, yaz, yazGonder, bekle, esit, dogru, gorunur, db, yerel, metin, dugmeler, cagrilar }); }
+for (const f of ['odul', 'uzman', 'aile', 'hesap', 'diger', 'bildirim', 'saglam', 'kapsam', 'davet', 'gecis', 'sahip']) { try { require.resolve(`./akislar/${f}.cjs`); } catch { continue; } require(`./akislar/${f}.cjs`)({ akis, git, bas, yaz, yazGonder, bekle, esit, dogru, gorunur, db, yerel, metin, dugmeler, cagrilar }); }
 
 // Toplu kayıt işlevi olmayan (eski) sunucu yolu da aynı denemelerden geçer
 for (const ad of ['rutin: hazır rutin ekle', 'rutin: yeni adım, düzenle, sil', 'rutin: farklı zorlukta şablonlar kendi incisiyle eklenir', 'odul: çocuğa oyunda hediye', 'saglam: hediyenin fiyatı değişince gönderilmez, yeni fiyat söylenir'])
@@ -40,8 +40,10 @@ for (const ad of ['rutin: hazır rutin ekle', 'rutin: yeni adım, düzenle, sil'
 
 (async () => {
   const yalniz = process.argv[2]; const b = await tarayici(); let kotu = 0; const kapsam = {}; const depolar = {};
+  const [parca, kac] = (process.env.PARCA || '0/1').split('/').map(Number); let sira = -1; // PARCA=2/8: akışların sekizde biri; parçalar aynı anda koşabilir
   for (const [ad, { f, secenek }] of Object.entries(AKISLAR)) {
     if (yalniz && !ad.startsWith(yalniz)) continue;
+    if (++sira % kac !== parca) continue;
     const an = JSON.stringify(secenek.veri || ''); depolar[an] ||= await temizHal(b, { clinic: true, veri: secenek.veri });
     let p; try { p = await ac(b, { ...depolar[an], ...(secenek.yerel || {}) }); } catch (e) { console.log('✖ ' + e.message.slice(0, 200), ad); kotu++; continue; } let sonuc = '✓';
     try { await f(p); if (c) p.hatalar = await c.hatalar(); if (p.hatalar.length) throw new Error('sayfa hatası: ' + p.hatalar.join(' | ').slice(0, 300)); } catch (e) { sonuc = '✖ ' + e.message.slice(0, 900); kotu++; if (!/Ekranda:/.test(e.message)) sonuc += ' · Ekranda: ' + (await dugmeler(p).catch(() => [])).map((x) => x.ad.slice(0, 28)).join(' · ').slice(0, 700); if (process.env.RESIM) await p.screenshot({ path: `${process.env.RESIM}/akis-${ad.replace(/\W+/g, '-')}.png` }); }

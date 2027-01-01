@@ -52,6 +52,8 @@ jobs:
           if [ -n "$miss" ]; then echo "::error::Eksik secret:$miss (docs/TESTFLIGHT.md)"; exit 1; fi
           # Gizli anahtar asla: sb_secret_ ve eski service_role JWT'si (tools/ci/check-public-key.mjs)
           node tools/ci/check-public-key.mjs SUPABASE_PUBLISHABLE_KEY
+          # Yeni adres açık değilse derleme başlamaz (Moyo → Leikki)
+          node tools/ci/check-addresses.mjs
       - run: npm ci
       - name: Typecheck
         run: npx tsc --noEmit

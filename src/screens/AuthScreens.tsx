@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 import { View, Text, TextInput, Pressable, Image, Alert, StyleSheet, KeyboardAvoidingView, Platform, ActivityIndicator, TextInputProps } from 'react-native';
 import { ScrollView } from '../components/PageScroll';
 import { stateProps } from '../lib/a11y';
@@ -14,10 +15,13 @@ import * as Linking from 'expo-linking';
 import { useAuth, authErrorText, mobileBrowser, PASSWORD_CHANGED, PASSWORD_CHANGED_ONLY, CURRENT_PASSWORD_WRONG } from '../lib/auth';
 import { APP_AUTH_URL, appLinkFor, linkCopy } from '../lib/authLink';
 import { track } from '../lib/track';
-import { clearPendingClinicInvite, getPendingClinicInvite, isInviteToken, setPendingClinicInvite } from '../lib/clinicInvite';
+import { CODE_SOURCE } from '../components/CodeEntry';
+import { clearPendingClinicInvite, getPendingClinicInvite, inviteFlowKey, isInviteToken, leaveInviteFlow, setPendingClinicInvite, typedInvite, typingInvite } from '../lib/clinicInvite';
 import { InviteInfo, inviteInfo } from '../lib/clinic';
 import { clearSignupConsent, markSignupConsent } from '../lib/legal';
 import { tap } from '../lib/haptics';
+import { mfaErrorText, needsCode, verifyCode } from '../lib/mfa';
+import { cleanCode } from '../lib/mfaCore';
 import { useLive } from '../lib/useLive';
 
 const MIN_PASSWORD = 8;
@@ -25,7 +29,7 @@ const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim());
 
 /* ---------- Ortak parçalar ---------- */
 
-// Tanıtım sitesindeki tanım (moyoapp.com.tr/ebeveyn, 24 Kasım 2026), uygulamanın "sen" diliyle
+// Tanıtım sitesindeki tanım (leikki.com.tr/ebeveyn, 24 Kasım 2026), uygulamanın "sen" diliyle
 const MOYO_DEFINITION = 'Çocuğunun günlük rutinini planla, zorlandığı anları not et, ilerlemeyi gör.';
 
 // Uygulama simgesi (M1) marka yazısının üstünde (8 Aralık 2026). Ekran okuyucu atlar: yazının etiketi yeter.
@@ -55,7 +59,7 @@ export function Layout({ title, subtitle, onBack, logo, children }: {
           </View>
           {/* Giriş formunda simge küçük (56 pt): klavye açılınca şifre alanı küçük telefonda da görünür kalsın */}
           {logo && <View style={{ marginTop: 28 }}><AppIcon size={56} /></View>}
-          <Text style={[styles.brand, logo && { marginTop: 16 }]}>Moyo</Text>
+          <Text style={[styles.brand, logo && { marginTop: 16 }]}>Leikki</Text>
           <Text style={styles.title}>{title}</Text>
           {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
           <View style={{ gap: 12, marginTop: 24 }}>{children}</View>
@@ -124,9 +128,9 @@ export function ChildHomeScreen() {
       <FairyScene />
       <SafeAreaView style={[fairy.content, { justifyContent: 'center' }]}>
         <View style={[fairy.card, { alignItems: 'center', gap: 12 }]}>
-          <Text style={fairy.cardTitle}>Moyo ebeveyn uygulamasıdır</Text>
+          <Text style={fairy.cardTitle}>Leikki ebeveyn uygulamasıdır</Text>
           <Text style={{ color: '#E9E3FF', fontSize: 15, textAlign: 'center', lineHeight: 21 }}>
-            Çocuğunun giriş kodu Moyo Oyun'da kullanılır. Ebeveyn olarak devam etmek için giriş yap.
+            Çocuğunun giriş kodu Leikki Oyun'da kullanılır. Ebeveyn olarak devam etmek için giriş yap.
           </Text>
           <Pressable accessibilityRole="button" onPress={signOutLocal} style={[fairy.cta, { alignSelf: 'stretch' }]}>
             <Text style={fairy.ctaText}>Ebeveyn girişine geç</Text>
@@ -139,11 +143,26 @@ export function ChildHomeScreen() {
 
 /* ---------- Ebeveyn girişi ---------- */
 
+function CodeBand({ code, text }: { code: string; text: string }) {
+  return (
+    <View style={styles.inviteBand} accessibilityRole="summary">
+      <Ionicons name="key-outline" size={20} color={colors.ink} />
+      <Text style={{ flex: 1, fontSize: 14, color: colors.text }}>Davet kodun {code}. {text}</Text>
+    </View>
+  );
+}
+
 export function LoginScreen({ navigation }: any) {
   const { signIn, resendConfirmation } = useAuth();
   const [email, setEmail, emailNow] = useLive('');
   const [password, setPassword, passwordNow] = useLive('');
   const [busy, setBusy, busyNow] = useLive(false);
+  const [code, setCode] = useState<string | null>(null); // az önce yazılan kod: hangi hesapla kullanılacağı girişten önce görünür
+  useFocusEffect(useCallback(() => {
+    let live = true;
+    inviteFlowKey().then((k) => { if (live) setCode(k && !isInviteToken(k) ? k : null); });
+    return () => { live = false; };
+  }, []));
 
   const submit = async () => {
     const email = emailNow(), password = passwordNow();
@@ -175,6 +194,7 @@ export function LoginScreen({ navigation }: any) {
 
   return (
     <Layout title="Ebeveyn girişi" subtitle="Ailenin rutinlerine kaldığın yerden devam et." logo>
+      {!!code && <CodeBand code={code} text="Giriş yapınca kullanılacak." />}
       <SocialSignIn />
       <Input value={email} onChangeText={setEmail} placeholder="E-posta" keyboardType="email-address"
         autoCapitalize="none" autoComplete="email" textContentType="emailAddress" />
@@ -191,9 +211,21 @@ export function LoginScreen({ navigation }: any) {
 
 /* ---------- Açılış: Başla / Hesabım var (kullanıcı kararı 27 Ekim 2026; marka tasarımı sonra) ---------- */
 
+// Bu ekrana dönüldü: süren davet girişi bırakıldı. Web'de Google'dan dönünce sayfa bu ekranla açılır; giriş bitene dek bırakılmış sayılmaz.
+const useLeaveInviteFlow = () => {
+  const { socialOpening } = useAuth();
+  useFocusEffect(useCallback(() => { if (!socialOpening) leaveInviteFlow(); }, [socialOpening]));
+};
+
 export function WelcomeScreen({ navigation }: any) {
   // Uzman davet bağlantısıyla gelindiyse kod sorusu atlanır
-  const start = async () => navigation.navigate((await getPendingClinicInvite()) ? 'SignUp' : 'ExpertAsk');
+  // Önceden kalan 6 haneli kod kod ekranında gösterilir: kişi "Devam" ya da "Kodsuz devam et" der
+  const start = async () => {
+    const k = await getPendingClinicInvite();
+    if (k && !isInviteToken(k)) navigation.navigate('ExpertCode', { code: k });
+    else navigation.navigate(k ? 'SignUp' : 'ExpertAsk');
+  };
+  useLeaveInviteFlow();
   // Web (tanıtım sayfasındaki "Ücretsiz başla" / "Giriş yap", 4 Kasım 2026): /app/?kayit ya da #kayit → kayıt akışı, ?giris / #giris → giriş
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
@@ -211,8 +243,8 @@ export function WelcomeScreen({ navigation }: any) {
           eski slogan kalktı. Geniş ekranda (web, iPad) içerik ve düğmeler ortada, en çok 420 nokta. */}
       <View style={[styles.narrow, { flex: 1, padding: 24, justifyContent: 'center', alignItems: 'center', gap: 16 }]}>
         <AppIcon />
-        <Image source={require('../../assets/brand-wordmark.png')} style={{ width: 180, height: 66, tintColor: colors.wordmark }} resizeMode="contain"
-          accessibilityRole="image" accessibilityLabel="Moyo" accessibilityIgnoresInvertColors />
+        <Image source={require('../../assets/brand-wordmark.png')} style={{ width: 148, height: 52, marginVertical: 6, tintColor: colors.wordmark }} resizeMode="contain"
+          accessibilityRole="image" accessibilityLabel="Leikki" accessibilityIgnoresInvertColors />
         <Text style={[styles.subtitle, { fontSize: 16, lineHeight: 23, textAlign: 'center', marginTop: 0 }]}>{MOYO_DEFINITION}</Text>
       </View>
       <View style={[styles.narrow, { padding: 24, gap: 12 }]}>
@@ -230,12 +262,13 @@ export function WelcomeScreen({ navigation }: any) {
 // Kodsuz devam: önceki denemede yazılan kod kayda gitmesin. Uzmanın bağlantısından gelen anahtar kalır.
 const withoutCode = async (navigation: any) => {
   const k = await getPendingClinicInvite();
-  if (k && !isInviteToken(k)) await clearPendingClinicInvite();
+  if (k && !isInviteToken(k)) await clearPendingClinicInvite(k);
   navigation.navigate('SignUp');
 };
 export function ExpertAskScreen({ navigation }: any) {
+  useLeaveInviteFlow();
   return (
-    <Layout title="Davet kodun var mı?" subtitle="Uzmanından aldığın kod." onBack={() => navigation.goBack()}>
+    <Layout title="Davet kodun var mı?" subtitle={`${CODE_SOURCE}.`} onBack={() => navigation.goBack()}>
       <Cta label="Hayır" onPress={() => withoutCode(navigation)} />
       <Pressable onPress={() => navigation.navigate('ExpertCode')} style={styles.ghost} accessibilityRole="button">
         <Text style={styles.ghostText}>Evet</Text>
@@ -245,20 +278,21 @@ export function ExpertAskScreen({ navigation }: any) {
   );
 }
 
-export function ExpertCodeScreen({ navigation }: any) {
-  const [code, setCode, codeNow] = useLive('');
-  const next = async () => {
+export function ExpertCodeScreen({ navigation, route }: any) {
+  const [code, setCode, codeNow] = useLive<string>(route.params?.code ?? '');
+  const next = async (to: 'SignUp' | 'Login') => {
     const code = codeNow();
-    if (code.length !== 6) return Alert.alert('Kod 6 karakter olmalı', 'Uzmanından aldığın kodu kontrol et.');
-    // Kayıtta sunucu daveti aileye bağlar (meta clinic_invite); kurulumda "Çocuğunu ekle" uzmanın önerisiyle açılır
-    await setPendingClinicInvite(code);
-    navigation.navigate('SignUp');
+    if (code.length !== 6) return Alert.alert('Kod 6 karakter olmalı', `${CODE_SOURCE}: harfleri kontrol et.`);
+    // Kod cihazda bekler, oturum açılınca kendiliğinden kullanılır: uzman kodunda davet ekranı, eşin kodunda aileye katılma
+    await typedInvite(code);
+    navigation.navigate(to);
   };
   return (
-    <Layout title="Davet kodunu yaz" subtitle="Uzman kodunda bilgiler kayıttan sonra hazır gelir." onBack={() => navigation.goBack()}>
-      <TextInput value={code} onChangeText={(v) => setCode(v.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 6))} placeholder="KOD" placeholderTextColor={colors.faint}
-        autoCapitalize="characters" autoCorrect={false} autoFocus onSubmitEditing={next} accessibilityLabel="Davet kodu" style={styles.bigCode} />
-      <Cta label="Devam" onPress={next} />
+    <Layout title="Davet kodunu yaz" subtitle={`${CODE_SOURCE}. Hesabın açılınca kendiliğinden kullanılır.`} onBack={() => navigation.goBack()}>
+      <TextInput value={code} onChangeText={(v) => { const c = v.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 6); setCode(c); typingInvite(c); }} placeholder="KOD" placeholderTextColor={colors.faint}
+        autoCapitalize="characters" autoCorrect={false} autoFocus onSubmitEditing={() => next('SignUp')} accessibilityLabel="Davet kodu" style={styles.bigCode} />
+      <Cta label="Devam" onPress={() => next('SignUp')} />
+      <LinkText onPress={() => next('Login')}>Hesabım var, bu kodla giriş yap</LinkText>
       <LinkText onPress={() => withoutCode(navigation)}>Kodsuz devam et</LinkText>
     </Layout>
   );
@@ -293,12 +327,14 @@ export function SignUpScreen({ navigation, route }: any) {
     if (password.length < MIN_PASSWORD) return Alert.alert(`Şifre en az ${MIN_PASSWORD} karakter olmalı.`);
     if (!terms) return Alert.alert('Kullanım Koşulları', 'Hesap açmak için Kullanım Koşulları\'nı okuyup kabul etmelisin.');
     // Bağlantıdaki davet artık geçerli değilse (süresi doldu / kullanıldı) gönderilmez
-    const key = clinicKey && (!clinic || clinic.status === 'open' || clinic.status === 'error') ? clinicKey : undefined;
+    // Ekran açıkken gelen yeni uzman bağlantısı eskisinin yerine geçer; bekleyen kayıt silindiyse ya da değiştiyse eskisi gönderilmez
+    const fresh = await getPendingClinicInvite();
+    const key = !fresh ? undefined : fresh !== clinicKey ? (isInviteToken(fresh) ? fresh : undefined)
+      : !clinic || clinic.status === 'open' || clinic.status === 'error' ? fresh : undefined;
     setBusy(true);
     try {
       // Kayıttan sonra uygulama daveti yeniden bağlamayı dener (aynı aile için zararsız), sonra davet ekranını açar
-      if (key) await setPendingClinicInvite(key);
-      else if (clinicKey) await clearPendingClinicInvite();
+      if (!key && clinicKey) await clearPendingClinicInvite(clinicKey);
       await markSignupConsent(email); // oturum açılınca legal_accept('parent', …) ile yazılır (koşullar + aydınlatma gösterildi)
       const { needsConfirmation } = await signUp(email, password, name, key);
       if (needsConfirmation) setSentTo(email.trim());
@@ -327,6 +363,9 @@ export function SignUpScreen({ navigation, route }: any) {
 
   return (
     <Layout title="Kayıt ol" subtitle="Çocuklarına sorumluluk ver, gelişimlerini birlikte takip edin." onBack={() => navigation.goBack()}>
+      {!!clinicKey && !isInviteToken(clinicKey) && (
+        <CodeBand code={clinicKey} text="Hesabın açılınca kullanılacak." />
+      )}
       {clinic?.status === 'open' && (
         <View style={styles.inviteBand} accessibilityRole="summary">
           <Ionicons name="briefcase-outline" size={20} color={colors.ink} />
@@ -385,7 +424,7 @@ export function ForgotPasswordScreen({ navigation, route }: any) {
   return (
     <Layout title="Şifremi unuttum" subtitle="E-posta adresine şifre yenileme bağlantısı gönderelim." onBack={() => navigation.goBack()}>
       {sent ? (
-        <Sent icon="mail-open-outline" text={`${sent} adresine bir bağlantı gönderdik. E-postadaki bağlantıya dokun ve yeni şifreni belirle. Bağlantı telefonda Moyo'yu, bilgisayarda Moyo'nun web sayfasını açar.`} />
+        <Sent icon="mail-open-outline" text={`${sent} adresine bir bağlantı gönderdik. E-postadaki bağlantıya dokun ve yeni şifreni belirle. Bağlantı telefonda Leikki'yi, bilgisayarda Leikki'nin web sayfasını açar.`} />
       ) : (
         <>
           <Input value={email} onChangeText={setEmail} placeholder="E-posta" keyboardType="email-address"
@@ -453,7 +492,7 @@ export function LinkConfirmScreen() {
     <Layout title={copy.title} subtitle={copy.text}>
       <Cta label="Devam et" onPress={go} busy={busy} />
       {mobileBrowser() && (
-        <LinkText onPress={() => { Linking.openURL(appLinkFor(pendingLink)).catch(() => {}); /* uygulama yoksa hiçbir şey açılmaz: Devam et burada kalır */ }}>Moyo yüklüyse uygulamada aç</LinkText>
+        <LinkText onPress={() => { Linking.openURL(appLinkFor(pendingLink)).catch(() => {}); /* uygulama yoksa hiçbir şey açılmaz: Devam et burada kalır */ }}>Leikki yüklüyse uygulamada aç</LinkText>
       )}
       <LinkText onPress={dismissLink}>Vazgeç</LinkText>
     </Layout>
@@ -467,7 +506,7 @@ export function EmailConfirmedScreen() {
   const phoneWeb = web && mobileBrowser();
   return (
     <Layout title="E-postan onaylandı"
-      subtitle={`${confirmedEmail || 'Hesabın'} hesabı hazır.${phoneWeb ? ' Moyo uygulamasında e-posta ve şifrenle giriş yapabilirsin.' : ''}`}>
+      subtitle={`${confirmedEmail || 'Hesabın'} hesabı hazır.${phoneWeb ? ' Leikki uygulamasında e-posta ve şifrenle giriş yapabilirsin.' : ''}`}>
       <Cta label={web ? "Web'de devam et" : 'Devam et'} onPress={clearConfirmed} />
       {phoneWeb && <LinkText onPress={() => { Linking.openURL(APP_AUTH_URL).catch(() => {}); }}>Uygulamada devam et</LinkText>}
       <LinkText onPress={() => { clearConfirmed(); signOut(); }}>Bu e-posta senin değilse çıkış yap</LinkText>
@@ -479,6 +518,7 @@ export function EmailConfirmedScreen() {
 
 // Mevcut şifre + yeni şifre (iki kez). Yeni şifre kuralı kayıttakiyle aynı (sunucu sızıntı listesini de denetler, akislar 28).
 // Başarıda bu cihazda oturum sürer, öteki cihazlarınki kapanır; "Şifren değişti" e-postasını sunucu gönderir.
+type Field = 'current' | 'new' | 'again' | 'code';
 export function PasswordChangeScreen({ navigation }: any) {
   const { changePassword, sendPasswordReset, session } = useAuth();
   const email = session?.user.email ?? '';
@@ -487,10 +527,13 @@ export function PasswordChangeScreen({ navigation }: any) {
   const [again, setAgain, againNow] = useLive('');
   const [busy, setBusy, busyNow] = useLive(false);
   // Hata, ilgili alanın altında görünür (mevcut şifre yanlışsa ilk alanın altında)
-  const [error, setErrorState] = useState<{ field: 'current' | 'new' | 'again'; text: string } | null>(null);
-  const setError = (field: 'current' | 'new' | 'again', text: string) => setErrorState({ field, text });
+  const [error, setErrorState] = useState<{ field: Field; text: string } | null>(null);
+  const setError = (field: Field, text: string) => setErrorState({ field, text });
+  // İki adımlı doğrulaması olan hesapta sunucu kod isterse alan aynı formda açılır (ortak uzman-guvenligi.md §1)
+  const [askCode, setAskCode, askCodeNow] = useLive(false);
+  const [code, setCode, codeNow] = useLive('');
   const clear = () => setErrorState(null);
-  const errorAt = (field: 'current' | 'new' | 'again') =>
+  const errorAt = (field: Field) =>
     error?.field === field ? <Text style={styles.error} accessibilityLiveRegion="polite">{error.text}</Text> : null;
 
   const submit = async () => {
@@ -500,12 +543,17 @@ export function PasswordChangeScreen({ navigation }: any) {
     if (!current) return setError('current', 'Mevcut şifreni yaz.');
     if (password.length < MIN_PASSWORD) return setError('new', `Yeni şifre en az ${MIN_PASSWORD} karakter olmalı.`);
     if (password !== again) return setError('again', 'Şifreler aynı değil.');
+    if (askCodeNow() && codeNow().length < 6) return setError('code', '6 haneli kodu yaz.');
     setBusy(true);
     try {
+      if (askCodeNow()) {
+        try { await verifyCode(codeNow()); setAskCode(false); } catch (e) { setCode(''); setError('code', mfaErrorText(e)); return; }
+      }
       const others = await changePassword(current, password);
       track('settings.password');
       Alert.alert(others ? PASSWORD_CHANGED : PASSWORD_CHANGED_ONLY, others ? undefined : OTHERS_LATER, [{ text: 'Tamam', onPress: () => navigation.goBack() }]);
     } catch (e) {
+      if (needsCode(e)) { setAskCode(true); return setError('code', 'Doğrulama uygulamandaki 6 haneli kodu yaz.'); }
       const text = authErrorText(e);
       setError(text === CURRENT_PASSWORD_WRONG ? 'current' : 'new', text);
     } finally {
@@ -531,6 +579,9 @@ export function PasswordChangeScreen({ navigation }: any) {
       <Input value={again} onChangeText={(v) => { setAgain(v); clear(); }} placeholder="Yeni şifre (tekrar)" secure
         autoComplete="new-password" textContentType="newPassword" onSubmitEditing={submit} />
       {errorAt('again')}
+      {askCode && <Input value={code} onChangeText={(v) => { setCode(cleanCode(v)); clear(); }} placeholder="6 haneli kod" accessibilityLabel="6 haneli doğrulama kodu"
+        keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" autoCorrect={false} onSubmitEditing={submit} />}
+      {errorAt('code')}
       <Cta label="Şifreyi değiştir" onPress={submit} busy={busy} />
       <LinkText onPress={forgot}>Şifreni mi unuttun?</LinkText>
     </Layout>

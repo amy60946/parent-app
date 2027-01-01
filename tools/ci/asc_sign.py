@@ -124,7 +124,7 @@ def create(p8, bundle, out):
 
 # App ID'de açık olması gereken yetenekler; yoksa profil uygulamanın izinleriyle (entitlements) uyuşmaz ve dışa aktarma düşer.
 #   PUSH_NOTIFICATIONS: expo-notifications → aps-environment
-#   ASSOCIATED_DOMAINS: app.json ios.associatedDomains (applinks:moyoapp.com.tr; 6 Kasım 2026, uzman davet bağlantısı /d/*)
+#   ASSOCIATED_DOMAINS: app.json ios.associatedDomains (applinks:leikki.com.tr; 6 Kasım 2026, uzman davet bağlantısı /d/*)
 #   APPLE_ID_AUTH: app.json ios.usesAppleSignIn (Apple ile giriş; 23 Aralık 2026); Apple bu yetenekte "birincil uygulama" ayarı ister
 CAPS = ['PUSH_NOTIFICATIONS', 'ASSOCIATED_DOMAINS', 'APPLE_ID_AUTH']
 CAP_SETTINGS = {'APPLE_ID_AUTH': [{'key': 'APPLE_ID_AUTH_APP_CONSENT', 'options': [{'key': 'PRIMARY_APP_CONSENT'}]}]}

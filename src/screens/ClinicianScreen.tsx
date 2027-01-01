@@ -14,7 +14,7 @@ import { colors, radius, glass } from '../theme';
 import { COLUMN } from '../components/Column';
 import { useStore } from '../store';
 import { useCare, groupClinicians } from '../lib/care';
-import { ClinicLink, setHistoryShared, stopSharing } from '../lib/clinic';
+import { ClinicLink, setHistoryShared, stopSharing, stopSharingAll } from '../lib/clinic';
 import { historyConsent, removeText, unlinkText } from '../data/clinicTexts';
 import { formatTR, toISO } from '../dates';
 import { track } from '../lib/track';
@@ -122,7 +122,7 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, fai
   const canReport = reportable(behaviors).some((l) => l.clinicId === c.clinicId);
 
 
-  // Başka çocuk: davet ekranıyla aynı bilgi ve onay (ortak hukuk/30, uzman-paylasim-v4), o çocuk seçili açılır
+  // Başka çocuk: davet ekranıyla aynı bilgi ve onay (ortak hukuk/30, uzman-paylasim-v5), o çocuk seçili açılır
   const add = (childId: string) => navigation.navigate('Invite', { add: { clinicId: c.clinicId, childId, clinician: c.name, clinic: c.clinic, title: c.title } });
 
   // Önceki uzman kayıtlarının bu uzmana aktarımı: açarken açık rıza (uzman-gecis-v2), kapatınca erişim hemen biter
@@ -155,7 +155,7 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, fai
       setBusy('all');
       const stopped: string[] = [];
       try {
-        for (const l of links) { await stopSharing(l.linkId); stopped.push(childName(l.childId)); }
+        await stopSharingAll(links.map((l) => l.linkId), (id) => stopped.push(childName(links.find((l) => l.linkId === id)!.childId)));
         track('clinic.remove', { n: links.length });
         setManage(false);
         afterModal(leave);

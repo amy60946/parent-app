@@ -140,7 +140,7 @@ export function feeLabel(s: Pick<Session, 'fee' | 'status'>): string | null {
   const rest = kurus % 100;
   return `Seans ücreti: ${lira}${rest ? `,${String(rest).padStart(2, '0')}` : ''} TL`;
 }
-export const FEE_NOTE = 'Ücretleri uzmanınız belirler; ödeme Moyo üzerinden alınmaz.';
+export const FEE_NOTE = 'Ücretleri uzmanınız belirler; ödeme Leikki üzerinden alınmaz.';
 
 export const placeLabel = (s: Pick<Session, 'mode' | 'room' | 'location'>) =>
   s.mode === 'online' ? 'Online' : s.mode === 'home' ? 'Ev ziyareti' : [s.room, s.location].filter(Boolean).join(' · ') || 'Yüz yüze';
@@ -225,7 +225,7 @@ export function sessionEvent(s: Session) {
 export function sessionIcs(s: Session) {
   const e = sessionEvent(s);
   return [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Moyo//Randevu//TR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Leikki//Randevu//TR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
     'BEGIN:VEVENT', `UID:${s.id}@parentapp`, `DTSTAMP:${icsDate(new Date())}`, `DTSTART:${icsDate(e.start)}`, `DTEND:${icsDate(e.end)}`,
     `SUMMARY:${icsText(e.title)}`, `DESCRIPTION:${icsText(e.description)}`,
     `LOCATION:${icsText(e.location)}`, 'END:VEVENT', 'END:VCALENDAR', '',

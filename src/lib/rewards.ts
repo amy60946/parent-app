@@ -1,3 +1,5 @@
+import { createRetryIds, sendWithId } from './retryId';
+import { uuid } from './uuid';
 import { notificationResolver } from './notificationResolve';
 import { supabase } from './supabase';
 import { fail } from './errors';
@@ -102,13 +104,17 @@ export async function pendingChildRequests(familyId: string): Promise<number> {
   return count ?? 0;
 }
 
+// Bağlantı koparsa ödül verme ve taş düşürme aynı kimlikle yinelenir (retryId.ts)
+const retry = createRetryIds(uuid);
+
 // expectedTotal: ekranda gösterilen toplam taş (fiyat × adet). Fiyat bu arada değiştiyse sunucu reddeder (ipucu price_changed,
 // details = güncel toplam); eski sunucu alanı tanımıyorsa (PGRST202) alansız yeniden çağrılır.
 export async function giveReward(childId: string, rewardId: string, quantity = 1, expectedTotal?: number) {
   track('reward.give', { n: quantity });
   const base = { p_child_id: childId, p_reward_id: rewardId, p_quantity: quantity };
-  let { error } = expectedTotal == null ? await supabase.rpc('give_reward', base)
-    : await supabase.rpc('give_reward', { ...base, p_expected_cost: expectedTotal });
+  const full = expectedTotal == null ? base : { ...base, p_expected_cost: expectedTotal };
+  let { error } = await sendWithId(retry, `give|${childId}|${rewardId}|${quantity}`, (id) => supabase.rpc('give_reward', { ...full, p_request_id: id }));
+  if (error?.code === 'PGRST202') ({ error } = await supabase.rpc('give_reward', full)); // eski sunucu kimliği tanımıyor, istek hiç çalışmadı
   if (error?.code === 'PGRST202' && expectedTotal != null) ({ error } = await supabase.rpc('give_reward', base));
   fail(error);
 }
@@ -125,7 +131,9 @@ export const changedTotal = (e: unknown): number | null => {
 
 export async function deductStones(childId: string, amount: number, note: string) {
   track('stones.deduct', { n: amount, reason: !!note.trim() });
-  const { error } = await supabase.rpc('deduct_sun_stones', { p_child_id: childId, p_amount: amount, p_note: note.trim() || null });
+  const penalty = { p_child_id: childId, p_amount: amount, p_note: note.trim() || null };
+  let { error } = await sendWithId(retry, `deduct|${childId}|${amount}|${penalty.p_note ?? ''}`, (id) => supabase.rpc('deduct_sun_stones', { ...penalty, p_request_id: id }));
+  if (error?.code === 'PGRST202') ({ error } = await supabase.rpc('deduct_sun_stones', penalty));
   fail(error);
 }
 

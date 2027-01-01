@@ -1,6 +1,7 @@
 import { shareMessage } from '../lib/shareText';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, TextInput, Pressable, Alert, StyleSheet, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
+import SetupAccount from '../components/SetupAccount';
 import { ScrollView } from '../components/PageScroll';
 import { stateProps } from '../lib/a11y';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -11,7 +12,7 @@ import DateField from '../components/DateField';
 import { GameSetupCard } from '../components/GameSetupCard';
 import Info from '../components/Info';
 import { ClinicianAvatar } from '../components/ClinicianAvatar';
-import { SHARE_LINK, ShareDetail, TELL_CLINICIAN, historyConsent, shareConsent, shareDetails } from '../data/clinicTexts';
+import { MOYO_ACCESS, SHARE_LINK, ShareDetail, TELL_CLINICIAN, historyConsent, shareConsent, shareDetails } from '../data/clinicTexts';
 import { useChildConsent } from '../legal';
 import { useStore, IssuedCode } from '../store';
 import { childAvatars, defaultChildAvatar } from '../data/avatars';
@@ -35,7 +36,11 @@ type Stage = 'form' | 'done';
 // Aynı uzmana başka çocuk (Uzmanım › uzman › Paylaşılan çocuklar › Ekle): kod yok, aynı bilgi ve onay, o çocuk seçili
 type AddChild = { clinicId: string; childId: string; clinician: string; clinic: string; title: string };
 
-export default function InviteScreen({ navigation, route }: any) {
+export default function InviteScreen(props: any) {
+  return <InviteForm key={props.route.params?.invite?.code} {...props} />;
+}
+
+function InviteForm({ navigation, route }: any) {
   const add: AddChild | undefined = route.params?.add;
   const fromSetup = !!route.params?.fromSetup;
   const { children, refresh, createChildCode } = useStore();
@@ -59,9 +64,10 @@ export default function InviteScreen({ navigation, route }: any) {
   const [more, setMore] = useState(false);
   const [birthday, setBirthday] = useState<string | undefined>();
   const [gender, setGender] = useState<'kız' | 'erkek' | undefined>();
-  const [avatar, setAvatarState] = useState(defaultChildAvatar());
-  const touched = useRef(false); // avatar elle seçilmediyse cinsiyet seçilince o cinsiyetin ilk Okti'si
+  const [avatar, setAvatarState] = useState(() => defaultChildAvatar(children));
+  const touched = useRef(false); // resim elle seçilmediyse kardeşlerde olmayan ilk karakter
   const setAvatar = (a: string) => { touched.current = true; setAvatarState(a); };
+  useEffect(() => { if (!touched.current) setAvatarState(defaultChildAvatar(children)); }, [children]);
   const [picked, setPicked] = useState<string[]>(first.picked);
   const [history, setHistory] = useState(false); // açık rıza önceden işaretli olamaz (ortak hukuk/README.md sorun 1)
   const [agreed, setAgreed] = useState(false);
@@ -224,7 +230,7 @@ export default function InviteScreen({ navigation, route }: any) {
             <View style={{ gap: 12 }}>
               <Card style={{ gap: 8 }}>
                 <Text style={styles.h}>Sorun değil</Text>
-                <Text style={styles.small}>Moyo'yu uzmanın olmadan da kullanabilirsin. Çocuğunla çalışan bir uzman varsa Moyo Uzman'da hesap açıp sana bir davet kodu gönderebilir.</Text>
+                <Text style={styles.small}>Leikki'yi uzmanın olmadan da kullanabilirsin. Çocuğunla çalışan bir uzman varsa Leikki Uzman'da hesap açıp sana bir davet kodu gönderebilir.</Text>
                 <Pressable onPress={() => { track('invite.tell'); shareMessage(TELL_CLINICIAN); }} style={styles.share} accessibilityRole="button">
                   <Ionicons name="share-outline" size={16} color={colors.ink} />
                   <Text style={{ fontSize: 14, fontWeight: '700', color: colors.text }}>Uzmanına anlat</Text>
@@ -295,14 +301,14 @@ export default function InviteScreen({ navigation, route }: any) {
                       </View>
                       <View style={{ flexDirection: 'row', gap: 8 }}>
                         {(['kız', 'erkek'] as const).map((g) => (
-                          <Pressable accessibilityRole="button" {...stateProps({ selected: gender === g })} key={g} onPress={() => { tick(); const v = gender === g ? undefined : g; setGender(v); if (!touched.current) setAvatarState(defaultChildAvatar(v)); }}
+                          <Pressable accessibilityRole="button" {...stateProps({ selected: gender === g })} key={g} onPress={() => { tick(); const v = gender === g ? undefined : g; setGender(v); }}
                             style={[styles.chip, gender === g && styles.chipOn]}>
                             <Text style={[styles.chipText, gender === g && { color: colors.onSel }]}>{g === 'kız' ? 'Kız' : 'Erkek'}</Text>
                           </Pressable>
                         ))}
                       </View>
                       <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ gap: 10 }}>
-                        {(gender === 'erkek' ? [...childAvatars.slice(6), ...childAvatars.slice(0, 6)] : childAvatars).map((a) => (
+                        {childAvatars.map((a) => (
                           <Pressable key={a.id} onPress={() => { if (avatar !== a.id) tick(); setAvatar(a.id); }} accessibilityLabel={a.name} accessibilityRole="button" {...stateProps({ selected: avatar === a.id })}>
                             <Avatar id={a.id} size={46} ring={avatar === a.id} />
                           </Pressable>
@@ -315,7 +321,7 @@ export default function InviteScreen({ navigation, route }: any) {
             </Card>
           </View>
 
-          {/* Onay (uzman-paylasim-v4): tek cümle açık durur, aşağıdaki düğme onun onayıdır; geri kalan her şey cümledeki altı çizili "açık rıza"ya
+          {/* Onay (uzman-paylasim-v5): tek cümle açık durur, aşağıdaki düğme onun onayıdır; geri kalan her şey cümledeki altı çizili "açık rıza"ya
               dokununca açılır (Oguz, 24 Aralık 2026: ayrı "Ayrıntılı liste" bağlantısı yok; cümlenin tamamı aynı yazı tipi ve renkte).
               Aydınlatma burada yinelenmez: kayıt ekranında gösterilir (Oguz, 24 Aralık 2026; KVKK md. 10, İlke Kararı 2026/347) */}
           <Card style={{ paddingVertical: 4 }}>
@@ -342,6 +348,8 @@ export default function InviteScreen({ navigation, route }: any) {
               <Text style={[styles.h, { flex: 1 }]}>Bu uzmanı tanıyorum ve çocuğun velisiyim (yasal temsilcisiyim).</Text>
             </Pressable>
           </Card>
+          {/* Bilgi: rızanın parçası değil, kutuya ve düğmeye bağlı değil (ortak hukuk/30 §1.2) */}
+          <Text style={styles.cap}>{MOYO_ACCESS}</Text>
 
           <Pressable needsOffscreenAlphaCompositing style={[styles.cta, { backgroundColor: colors.cta }, !canSend && { opacity: 0.45 }]} disabled={!canSend} onPress={() => { tap(); if (add) sendAdd(add); else send(child(), picked); }}
             accessibilityRole="button" {...stateProps({ disabled: !canSend })}>
@@ -353,6 +361,7 @@ export default function InviteScreen({ navigation, route }: any) {
           <Text style={[styles.cap, { textAlign: 'center' }]}>Reddetmen uygulamayı kullanmanı engellemez.</Text>
         </View>
       )}
+      {fromSetup && !busy && <SetupAccount />}
     </Screen>
   );
 }
@@ -414,7 +423,7 @@ function Done({ invite, who, done, fromSetup, onClose, createChildCode }: {
         </View>
         {target && !target.linked && (
           <Card style={{ gap: 12 }}>
-            <Text style={styles.h} accessibilityRole="header">{target.name} için Moyo Oyun</Text>
+            <Text style={styles.h} accessibilityRole="header">{target.name} için Leikki Oyun</Text>
             <GameSetupCard name={target.name} linked={target.linked} code={code} busy={busy} onIssue={issue} />
           </Card>
         )}

@@ -1,14 +1,13 @@
-# Avatar görselleri
+# Hazır profil resimleri
 
-| Avatar | Dosya adı |
+Oyunun beş arkadaşı: Seki, Okti, Çıt, Tını, Kömür (26 Aralık 2026, Oguz isteği: "oyunla ilişkili olarak güncelleyelim"). Resimler oyundaki modellerden ve oyundaki takılardan çizildi: `tools/profil-resimleri/ciz.py` (Blender; game-app'i yalnız okur). 384×384 JPG, kendi pastel zeminli; uygulamada yuvarlak kırpılır.
+
+| Kim için | Dosyalar |
 |---|---|
-| Çocuk – Okti kız (Kurdeleli, Çiçek tokalı, Taçlı, Kalp gözlüklü, Bereli, Kulaklıklı) | `okti_kiz_1.jpg` … `okti_kiz_6.jpg` (eklendi) |
-| Çocuk – Okti erkek (Kasketli, Pervaneli, Pilot, Güneş gözlüklü, Antenli, Köpek balığı şapkalı) | `okti_erkek_1.jpg` … `okti_erkek_6.jpg` (eklendi) |
-| Ebeveyn – Okti anne (Çiçekli, Hasır şapkalı, Fiyonklu gözlüklü) | `okti_anne_1.jpg` … `okti_anne_3.jpg` (eklendi) |
-| Ebeveyn – Okti baba (Bıyıklı gözlüklü, Kaptan, Kasketli) | `okti_baba_1.jpg` … `okti_baba_3.jpg` (eklendi) |
+| Çocuk, sade | `seki`, `okti`, `cit`, `tini`, `komur` |
+| Çocuk, takılı | `okti_kiz_1` … `okti_kiz_6`, `okti_erkek_1` … `okti_erkek_6` |
+| Ebeveyn | `okti_anne_1` … `okti_anne_3`, `okti_baba_1` … `okti_baba_3` |
 
-Okti görselleri game-app `art/parent_avatars/drafts/` taslaklarından 384×384 küçültüldü; eski `kadın` / `erkek` kimlikleri `okti_anne_1` / `okti_baba_1` gösterir; eski hayvan kimlikleri (`martı` …) çocuğun cinsiyetine göre bir Okti çocuğu gösterir (`src/data/avatars.ts` childAvatarId).
-
-- PNG, şeffaf arka plan, kare (512×512 önerilir). İstersen `@2x`/`@3x` sürümlerini de ekleyebilirsin (`kedi@2x.png`).
-- Dosyayı ekledikten sonra `index.ts` içindeki ilgili satırın başındaki `//` işaretini kaldır.
-- Dosya adları Türkçe karakter içermez; uygulamadaki avatar kimlikleri (`martı`, `köpek`…) değişmez, veritabanındaki kayıtlar etkilenmez.
+- Adlar ve sıra `src/data/avatars.ts`'te. `okti_*` kimlikleri veritabanında saklı olduğu için değişmedi; "kiz", "erkek", "anne", "baba" yalnız eski addır, resim herhangi bir karakter olabilir.
+- Ebeveyn resimlerini oyun da gösterir (game-app `Resources/UI/Avatars/`): biri değişirse öteki de değişmeli (ortak `sozlesme/durumlar.md` §6a).
+- Eski `kadın` / `erkek` ve hayvan kimlikleri (`martı` …) `src/data/avatars.ts`'teki eşlemeyle gösterilir, veri değişmez.

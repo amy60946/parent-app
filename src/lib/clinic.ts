@@ -64,6 +64,18 @@ export async function stopSharing(linkId: string) {
   fail(error);
 }
 
+// Uzmanı kaldırma: bütün çocukların paylaşımı tek işlemde biter, ya hepsi ya hiçbiri (ortak 20261227260000). İşlev sunucuda
+// yoksa (yalnız PGRST202) tek tek; o yolda her duran paylaşım `stopped` ile bildirilir, yarıda kalırsa ekran hangisinin durduğunu söyler.
+export async function stopSharingAll(linkIds: string[], stopped: (linkId: string) => void) {
+  const { error } = await supabase.rpc('family_links_revoke', { p_link_ids: linkIds });
+  if (error?.code === 'PGRST202') {
+    for (const id of linkIds) { await stopSharing(id); stopped(id); }
+    return;
+  }
+  fail(error);
+  linkIds.forEach(stopped);
+}
+
 // `known`: çağıran paylaşımları zaten okuyorsa (Uzmanım özeti) aynı yanıt kullanılır, ikinci kez okunmaz ("Moyo Mercek: G2").
 // Öneriler ve paylaşımlar aynı anda istenir (önce sırayla gidiyordu).
 export async function pendingSuggestions(familyId: string, known?: ClinicLink[] | Promise<ClinicLink[]>): Promise<Suggestion[]> {
@@ -143,7 +155,7 @@ export async function decideSuggestion(id: string, accepted: boolean) {
 /* ---------- Uzman daveti (ortak/sozlesme/akislar.md 10–14; öneri 20261026100000_family_invite_links.sql) ---------- */
 
 // Onay metinlerinin sürümleri: metin değişirse sürüm de değişir (hukuk_notlari.md 3B, 3F)
-export const SHARE_CONSENT = 'uzman-paylasim-v4';
+export const SHARE_CONSENT = 'uzman-paylasim-v5';
 export const HISTORY_CONSENT = 'uzman-gecis-v2';
 
 export type InviteAgeGroup = 'K' | 'A' | 'B' | 'C';

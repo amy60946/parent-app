@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Cloudflare yayını (kullanıcı kararı 6 Kasım 2026; ortak DURUM 6 Kasım, CANLIYA_ALMA 1.2). İki ayrı Worker, yalnız statik dosya:
-#   bash site/build-cf.sh site      → dist-site/     Worker moyo-site     (moyoapp.com.tr kökü: tanıtım, /img/*, /d/*, /oyun, /oyun/indir, AASA)
-#   bash site/build-cf.sh ebeveyn   → dist-ebeveyn/  Worker moyo-ebeveyn  (ebeveyn.moyoapp.com.tr: ParentApp web, taban yol /)
+#   bash site/build-cf.sh site      → dist-site/     Worker moyo-site     (leikki.com.tr ve eski moyoapp.com.tr kökü: tanıtım, /img/*, /d/*, /oyun, /oyun/indir, AASA)
+#   bash site/build-cf.sh ebeveyn   → dist-ebeveyn/  Worker moyo-ebeveyn  (ebeveyn.leikki.com.tr ve eski ebeveyn.moyoapp.com.tr: ParentApp web, taban yol /)
 # Yayın: npx wrangler@4 deploy -c wrangler.site.jsonc  /  -c wrangler.ebeveyn.jsonc (workers_dev ve preview_urls kapalı; route'ları
 # yönetim paneli penceresi bağlar). /destek ve /yasal/* bu sitede değil, aynı alan adında yönetim panelinin Worker'ında.
 # Gerekli değişkenler:
@@ -11,7 +11,7 @@
 # Önizleme ve eski tek parça düzen için site/build.sh duruyor (kök + /app/).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-EBEVEYN_URL="${EBEVEYN_URL:-https://ebeveyn.moyoapp.com.tr/}"
+EBEVEYN_URL="${EBEVEYN_URL:-https://ebeveyn.leikki.com.tr/}"
 BUNDLE_ID="com.parentapp.ios"
 SEC='/*
   Strict-Transport-Security: max-age=31536000
@@ -20,10 +20,10 @@ SEC='/*
   X-Frame-Options: DENY'
 # İçerik güvenlik politikası (CSP). Tanıtım sitesi: satır içi betikler özetleriyle izinli (__OZET__, derlemede hesaplanır; betik
 # değişince kendiliğinden yenilenir). Sayfada onclick="…" gibi satır içi olay kullanılmaz, çalışmaz. Ölçüm betikleri yalnız çerez onayıyla
-# (cerez.js: Google etiketi, Meta pikseli); sayım Supabase'e gider. Cloudflare Web Analytics bilerek izinli değil: çerez metni üçüncü taraf betiği yalnız onayla yükler (hukuk/40, hukuk/47). Sayfa başka siteye gömülemez, eklenti / base değiştirilemez.
-SITE_CSP="  Content-Security-Policy: default-src 'self'; script-src 'self' __OZET__ https://www.googletagmanager.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; media-src 'self' https:; connect-src 'self' https://*.supabase.co https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://www.facebook.com https://connect.facebook.net; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+# (cerez.js: Google etiketi); sayım Supabase'e gider. Cloudflare Web Analytics bilerek izinli değil: çerez metni üçüncü taraf betiği yalnız onayla yükler (hukuk/40, hukuk/47). Sayfa başka siteye gömülemez, eklenti / base değiştirilemez.
+SITE_CSP="  Content-Security-Policy: default-src 'self'; script-src 'self' __OZET__ https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; media-src 'self' https:; connect-src 'self' https://*.supabase.co https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 
-# Android App Links (ortak android/README.md): moyoapp.com.tr/d/* ve ebeveyn.moyoapp.com.tr/auth Android'de de Moyo'yu açsın.
+# Android App Links (ortak android/README.md): leikki.com.tr/d/* ve ebeveyn.leikki.com.tr/auth (eski moyoapp.com.tr adresleri de) Android'de de uygulamayı açsın.
 # Parmak izleri gizli değil (dosya herkese açık); virgülle ayrılır: yükleme anahtarı (Android derleme günlüğü "Yükleme anahtarı
 # SHA-256") + Play Console › Uygulama bütünlüğü › Uygulama imzalama anahtarı (Cloudflare değişkeni ANDROID_CERT_SHA256, virgülle).
 # Varsayılan: Moyo'nun yükleme anahtarı (Android derlemesi 52, 20 Aralık 2026). ANDROID_CERT_SHA256 verilirse bunlara eklenir.
@@ -48,6 +48,9 @@ assetlinks() {   # $1 = çıktı klasörü
   echo "assetlinks: com.parentapp.ebeveyn"
 }
 
+# Ana dalın Cloudflare yayını, yeni alan adları açılmadan ilerlemez: derleme durur, yayındaki sürüm kalır (Moyo → Leikki)
+if [ "${WORKERS_CI:-}" = 1 ] && [ "${WORKERS_CI_BRANCH:-}" = main ]; then node "$ROOT/tools/ci/check-addresses.mjs" --alan; fi
+
 case "${1:-}" in
 site)
   TEAM="${APPLE_TEAM_ID:-}"
@@ -56,7 +59,7 @@ site)
   cp -r "$ROOT/site/public/." "$OUT/"
   cp "$ROOT/site/d/index.html" "$OUT/davet/index.html"   # /d/* buraya yeniden yazılır (aşağıda)
   # Moyo Oyun'u indirme bağlantısı /oyun/indir (ortak akislar.md 32; kaynak ortak web/oyun): telefon doğru mağazaya, bilgisayar QR.
-  # /oyun/ Moyo Oyun tanıtım sayfası (24 Aralık 2026; Oyun penceresinin teslimi `Moyo-Oyun/tanitim-site/site`, olduğu gibi; indir/ ayrı).
+  # /oyun/ Moyo Oyun tanıtım sayfası (24 Aralık 2026; Oyun penceresinin teslimi, 29 Aralık 2026'dan beri `Moyo-Oyun/tanitim-site-gorsel/site`, olduğu gibi; indir/ ayrı).
   mkdir -p "$OUT/oyun" && cp -R "$ROOT/site/oyun/." "$OUT/oyun/"
   # Tanıtım sayfası (iskeletsiz yazılır) → tam belge; giriş/kayıt ebeveyn adresine, destek ve yasal kök yoluna
   python3 - "$ROOT/site/landing.html" "$OUT/index.html" "$EBEVEYN_URL" <<'PY'
@@ -80,6 +83,8 @@ PY
   if [ -f "$ROOT/site/moyo/index.html" ]; then
     cp -r "$ROOT/site/moyo/." "$OUT/"
     test -f "$OUT/ebeveyn/index.html" && test -d "$OUT/c/img" || { echo "site/moyo eksik"; exit 1; }
+    # Ad Leikki olunca her sayfa değişti: site haritasındaki daha eski günler o güne çekilir, arama motoru sayfaları yeniden okusun.
+    perl -pi -e 's#<lastmod>(\d{4}-\d\d-\d\d)#"<lastmod>" . ($1 lt "2026-12-29" ? "2026-12-29" : $1)#ge' "$OUT/sitemap.xml"
   fi
   # Universal Links: uzman → aile daveti uygulamada açılsın (uzantısız, yönlendirmesiz, application/json)
   printf '{\n  "applinks": {\n    "details": [\n      { "appIDs": ["%s.%s"], "components": [{ "/": "/d/*", "comment": "Uzman aile daveti" }] }\n    ]\n  }\n}\n' "$TEAM" "$BUNDLE_ID" > "$OUT/.well-known/apple-app-site-association"
@@ -88,15 +93,16 @@ PY
 printf '/d/*  /davet/  200\n' > "$OUT/_redirects"
   # Moyo Ebeveyn fiyat sayfası kalktı (8 Aralık 2026, ürün ücretsiz): eski adres boşa düşmesin, Moyo Ebeveyn sayfasına
   printf '/ebeveyn/fiyat/  /ebeveyn/  301\n/ebeveyn/fiyat  /ebeveyn/  301\n' >> "$OUT/_redirects"
+  # Ad geçişi (28 Aralık 2026): yazının adresi değişti
+  printf '/blog/moyo-nedir/  /blog/leikki-nedir/  301\n/blog/moyo-nedir  /blog/leikki-nedir/  301\n' >> "$OUT/_redirects"
   # Çerezsiz ziyaret sayımı (11 Aralık 2026; ortak sozlesme/admin.md "Tanıtım siteleri"): site/olcum.js, clinic-app
   # site/assets/olcum.js'in kopyası (eşit tutulur). Davet sayfasına eklenmez (adreste davet anahtarı var).
-  # Çerez bandı (ortak hukuk/47): site/cerez.js = clinic-app site/assets/cerez.js'in kopyası. Google Analytics ve Meta kimlikleri
-  # Cloudflare derleme değişkenlerinden (gizli değil): MOYO_GA_ID (G-…), MOYO_META_PIXEL_ID (rakam). Kimlikler boşken de bant gösterilir.
-  GA_ID="${MOYO_GA_ID:-}"; META_ID="${MOYO_META_PIXEL_ID:-}"
+  # Çerez bandı (ortak hukuk/47): site/cerez.js = clinic-app site/assets/cerez.js'in kopyası. Google Analytics kimliği
+  # Cloudflare derleme değişkenlerinden (gizli değil): MOYO_GA_ID (G-…). Kimlik boşken de bant gösterilir.
+  GA_ID="${MOYO_GA_ID:-}"
   [[ -z "$GA_ID" || "$GA_ID" =~ ^G-[A-Z0-9]{4,}$ ]] || { echo "MOYO_GA_ID biçimi hatalı (G-XXXXXXX)"; exit 1; }
-  [[ -z "$META_ID" || "$META_ID" =~ ^[0-9]{6,20}$ ]] || { echo "MOYO_META_PIXEL_ID biçimi hatalı (yalnız rakam)"; exit 1; }
   cp "$ROOT/site/olcum.js" "$OUT/olcum.js"
-  sed "s/__GA_ID__/$GA_ID/; s/__META_ID__/$META_ID/" "$ROOT/site/cerez.js" > "$OUT/cerez.js"
+  sed "s/__GA_ID__/$GA_ID/" "$ROOT/site/cerez.js" > "$OUT/cerez.js"
   find "$OUT" -name '*.html' -not -path "$OUT/davet/*" -print0 | xargs -0 perl -pi -e 's#</body>#<script src="/olcum.js" defer></script><script src="/cerez.js" defer></script></body>#'
   if grep -q olcum "$OUT/davet/index.html"; then echo "Davet sayfasına sayım eklenmemeli"; exit 1; fi
   if find "$OUT" -name '*.html' -not -path "$OUT/davet/*" -exec grep -L '/olcum.js' {} + | grep .; then echo "Sayım betiği eksik (yukarıda)"; exit 1; fi
@@ -121,7 +127,7 @@ import re, sys
 f, url = sys.argv[1], sys.argv[2]
 s = open(f, encoding='utf-8').read()
 s = re.sub(r'<html[^>]*>', '<html lang="tr">', s, count=1)
-bas = ('<meta name="description" content="Moyo Ebeveyn’e giriş yapın ya da ücretsiz hesap açın. Çocuğunuzun günlük rutinini '
+bas = ('<meta name="description" content="Leikki Ebeveyn’e giriş yapın ya da ücretsiz hesap açın. Çocuğunuzun günlük rutinini '
        'planlayın, adımlarını onaylayın, ilerlemeyi görün.">'
        f'<link rel="canonical" href="{url}">')
 if s.count('</head>') != 1 or 'name="description"' in s or 'rel="canonical"' in s:
@@ -134,7 +140,7 @@ PY
   SB="${EXPO_PUBLIC_SUPABASE_URL%/}"; SBW="wss://${SB#https://}"
   APP_CSP="  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: $SB; media-src 'self' blob: $SB; font-src 'self' data:; connect-src 'self' blob: $SB $SBW; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
   printf '%s\n%s\n  Permissions-Policy: camera=(self), microphone=(self), geolocation=()\n' "$SEC" "$APP_CSP" > "$OUT/_headers"
-  # Universal Links (ortak akislar.md 30): e-postadaki https://ebeveyn.moyoapp.com.tr/auth bağlantısı Moyo yüklü
+  # Universal Links (ortak akislar.md 30): e-postadaki https://ebeveyn.leikki.com.tr/auth bağlantısı uygulama yüklü
   # iPhone / iPad'de uygulamayı açar (app.json associatedDomains). Team ID gizli değil (kök alan adındaki AASA'da herkese açık);
   # Cloudflare'de değişken verilmezse varsayılan kullanılır (Koordinatör iletisi 14 Aralık 2026).
   TEAM="${APPLE_TEAM_ID:-GZQ35LWMF4}"
@@ -143,7 +149,7 @@ PY
     printf '{\n  "applinks": {\n    "details": [\n      { "appIDs": ["%s.%s"], "components": [{ "/": "/auth", "comment": "E-posta bağlantıları (şifre yenileme, e-posta onayı)" }] }\n    ]\n  }\n}\n' "$TEAM" "$BUNDLE_ID" > "$OUT/.well-known/apple-app-site-association"
     printf '\n/.well-known/apple-app-site-association\n  Content-Type: application/json\n  Cache-Control: max-age=3600\n' >> "$OUT/_headers"
   else
-    echo "Uyarı: APPLE_TEAM_ID yok; ebeveyn.moyoapp.com.tr AASA yazılmadı (e-posta bağlantısı uygulama yerine web'de açılır)"
+    echo "Uyarı: APPLE_TEAM_ID yok; ebeveyn.leikki.com.tr AASA yazılmadı (e-posta bağlantısı uygulama yerine web'de açılır)"
   fi
   assetlinks "$OUT"
   echo "✓ dist-ebeveyn/ hazır";;
