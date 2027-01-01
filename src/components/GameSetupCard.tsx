@@ -1,3 +1,4 @@
+import { useFlag } from '../clientConfig';
 import { shareMessage } from '../lib/shareText';
 import React, { useEffect, useState } from 'react';
 import { View, Text, Pressable, Linking, StyleSheet, ActivityIndicator } from 'react-native';
@@ -25,6 +26,7 @@ import { tap } from '../lib/haptics';
 export function GameSetupCard({ name, linked, code, busy, onIssue }: {
   name: string; linked: boolean; code?: IssuedCode; busy?: boolean; onIssue: () => void;
 }) {
+  const canDownload = useFlag('game_download');
   const [downloadQr, setDownloadQr] = useState(false); // kod varken indirme karesi istendi mi
   const [more, setMore] = useState(false);
   const showDownload = !code || downloadQr;
@@ -71,9 +73,11 @@ export function GameSetupCard({ name, linked, code, busy, onIssue }: {
           <Ionicons name="share-outline" size={16} color={colors.text} />
           <Text style={styles.secondText}>Bağlantıyı gönder</Text>
         </Pressable>
-        <Pressable onPress={here} hitSlop={8} style={{ alignSelf: 'center' }} accessibilityRole="link">
-          <Text style={styles.link}>Bu cihaza indir</Text>
-        </Pressable>
+        {canDownload && (
+          <Pressable onPress={here} hitSlop={8} style={{ alignSelf: 'center' }} accessibilityRole="link">
+            <Text style={styles.link}>Bu cihaza indir</Text>
+          </Pressable>
+        )}
       </Step>
 
       <Step n={2} title="Oyunu aç, giriş karesini okut ya da kodu yaz">
