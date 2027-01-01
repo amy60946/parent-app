@@ -78,7 +78,7 @@ type Auth = {
   // Google ile kayıt ve giriş (akislar.md 33). 'redirect': web'de sayfa Google'a gidiyor. Hata uyarısını kendisi gösterir.
   signInWithGoogle: (email?: string) => Promise<SocialOutcome>;
   // Apple ile (yalnız iOS). code: hesap silmede iznin kaldırılması için tek kullanımlık (apple-revoke)
-  signInWithApple: () => Promise<{ outcome: SocialOutcome; code?: string | null }>;
+  signInWithApple: () => Promise<{ outcome: SocialOutcome; code?: string | null; receivedAt?: number }>;
   completeSignUp: (name: string, clinicInvite?: string) => Promise<void>; // yarım kayıt: aile hesabını aç
   cancelSignUp: () => Promise<void>; // yarım kaydı sil, oturumu kapat
   resendConfirmation: (email: string) => Promise<void>;
@@ -272,12 +272,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [finishGoogle]);
 
   // Apple: sistem penceresi kimlik belirteci verir. Nonce her girişte yeni; Apple'a özeti gider, Supabase aslıyla karşılaştırır.
-  const signInWithApple = useCallback(async (): Promise<{ outcome: SocialOutcome; code?: string | null }> => {
+  const signInWithApple = useCallback(async (): Promise<{ outcome: SocialOutcome; code?: string | null; receivedAt?: number }> => {
     try {
       const raw = Array.from(Crypto.getRandomBytes(32), (b) => b.toString(16).padStart(2, '0')).join('');
       const nonce = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, raw);
       const scope = AppleAuthentication.AppleAuthenticationScope;
       const c = await AppleAuthentication.signInAsync({ requestedScopes: [scope.FULL_NAME, scope.EMAIL], nonce });
+      const receivedAt = Date.now();
       const token = c.identityToken;
       if (!token) throw new Error('apple token');
       return await opening(async () => {
@@ -288,7 +289,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // Apple adı yalnız ilk girişte verir: "Kaydını tamamla" ekranında dolu gelsin
         const full = [c.fullName?.givenName, c.fullName?.familyName].filter(Boolean).join(' ').trim();
         if (full) await supabase.auth.updateUser({ data: { full_name: full } }).catch(() => {});
-        return { outcome: 'ok' as const, code: c.authorizationCode };
+        return { outcome: 'ok' as const, code: c.authorizationCode, receivedAt };
       });
     } catch (e) {
       if ((e as { code?: string }).code === 'ERR_REQUEST_CANCELED') return { outcome: 'cancelled' };

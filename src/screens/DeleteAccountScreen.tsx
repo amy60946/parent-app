@@ -10,6 +10,7 @@ import { useStore } from '../store';
 import { useAuth } from '../lib/auth';
 import { useParentTasks, memberName } from '../parentTasks';
 import { track } from '../lib/track';
+import type { AppleGrant } from '../lib/deleteAccountCore';
 import { errorText, hintOf } from '../lib/errors';
 import { supabase } from '../lib/supabase';
 import { reauthWith, recentOAuth } from '../lib/socialAccount';
@@ -30,7 +31,8 @@ export default function DeleteAccountScreen({ navigation }: any) {
   // Kapı (MfaGate) o sırada araya girmesin diye tutulur; pencere kapanınca yeniden bakar.
   const [askCode, setAskCode, askCodeNow] = useLive(false);
   const hold = useRef<(() => void) | null>(null);
-  const letGo = () => { hold.current?.(); hold.current = null; };
+  const pending = useRef<{ uid: string | undefined; apple?: AppleGrant } | null>(null);
+  const letGo = () => { pending.current = null; hold.current?.(); hold.current = null; };
   useEffect(() => letGo, []); // eslint-disable-line react-hooks/exhaustive-deps
   const closeAsk = () => { setAskPw(false); setAskCode(false); setPw(''); letGo(); };
   const [pw, setPw, pwNow] = useLive('');
@@ -48,20 +50,24 @@ export default function DeleteAccountScreen({ navigation }: any) {
 
   const openPw = () => { setPw(''); setPwErr(''); setAskCode(false); setAskPw(true); };
   // Yeniden giriş tamam: doğrulaması varsa kod, yoksa silme. Kayıt okunamazsa silme başlamaz.
-  const afterLogin = async (uid: string | undefined) => {
+  const afterLogin = async (uid: string | undefined, apple?: AppleGrant) => {
+    pending.current = { uid, apple };
     let code: boolean;
     try { code = await hasTotp(); } catch (e) { setBusy(false); setAskPw(false); letGo(); Alert.alert('Hesap silinemedi', mfaErrorText(e)); return; }
+    if (!pending.current) return;
     if (!code) { setAskPw(false); return finish(uid); }
     setBusy(false); setPw(''); setPwErr(''); setAskCode(true); setAskPw(true);
   };
   const delWithCode = async () => {
     if (busyNow()) return;
-    const uid = session?.user.id;
+    const attempt = pending.current;
+    if (!attempt) return;
     if (pwNow().length < 6) return setPwErr('6 haneli kodu yaz.');
     setBusy(true); setPwErr('');
     try { await verifyCode(pwNow()); } catch (e) { setBusy(false); setPw(''); setPwErr(mfaErrorText(e)); return; }
+    if (pending.current !== attempt) return;
     setAskPw(false); setAskCode(false);
-    await finish(uid);
+    await finish(attempt.uid);
   };
   // Google / Apple hesabı (ortak akislar.md 33): şifre yerine aynı hesapla yeniden giriş. Başka hesap seçilirse auth.tsx oturumu
   // kapatır, silme sürmez. Web'de sayfa Google'a gidip döner; dönünce kişi bu ekrana yeniden gelir (son 10 dakikadaki giriş yeter).
@@ -84,9 +90,7 @@ export default function DeleteAccountScreen({ navigation }: any) {
         }
         const r = await signInWithApple();
         if (r.outcome !== 'ok') { setBusy(false); letGo(); return; }
-        // Apple iznini kaldır; olmazsa silme yine sürer (Apple TN3194)
-        if (r.code) await supabase.functions.invoke('apple-revoke', { body: { app: 'com.parentapp.ios', code: r.code } }).catch(() => {});
-        await afterLogin(uid);
+        await afterLogin(uid, r.code && r.receivedAt != null ? { code: r.code, receivedAt: r.receivedAt } : undefined);
       } },
     ]);
   };
@@ -117,13 +121,13 @@ export default function DeleteAccountScreen({ navigation }: any) {
         return Alert.alert('Hesap silinmedi', 'Bu arada başka bir hesapla giriş yapılmış. Silmek istediğin hesapla yeniden giriş yap.');
       }
       track('account.delete', { only: !!only });
-      await deleteAccount(uid);
+      await deleteAccount(uid, pending.current?.apple);
       await signOutLocal();
       Alert.alert('Hesabın silindi');
     } catch (e) {
       setBusy(false);
       // Sunucu kod istedi (ör. doğrulama az önce başka cihazda açıldı): kapı tutulurken aynı pencerede sorulur
-      if (needsCode(e)) { hold.current ??= holdMfa(); setPw(''); setPwErr(''); setAskCode(true); setAskPw(true); return; }
+      if (needsCode(e)) { pending.current ??= { uid }; hold.current ??= holdMfa(); setPw(''); setPwErr(''); setAskCode(true); setAskPw(true); return; }
       letGo();
       if (hintOf(e) === 'recent_login_required') {
         if (via) return Alert.alert('Hesap silinemedi', 'Güvenliğin için yeniden giriş yapıp tekrar dene.');
@@ -181,7 +185,7 @@ export default function DeleteAccountScreen({ navigation }: any) {
           )}
         </Pressable>
       </ScrollView>
-      <Sheet visible={askPw} title={askCode ? 'Hesabını silmek için doğrulama kodunu gir' : 'Hesabını silmek için şifreni gir'} onClose={() => { if (!busy) closeAsk(); }}
+      <Sheet visible={askPw} title={askCode ? 'Hesabını silmek için doğrulama kodunu gir' : 'Hesabını silmek için şifreni gir'} onClose={() => { if (!busyNow()) closeAsk(); }}
         footer={(
           <Pressable needsOffscreenAlphaCompositing onPress={() => { tap(); if (askCodeNow()) delWithCode(); else del(); }} disabled={!pw || busy} style={[styles.cta, { marginTop: 12 }, (!pw || busy) && { opacity: 0.4 }]} accessibilityRole="button">
             {busy ? <ActivityIndicator color={colors.white} /> : <Text style={styles.ctaText}>Hesabımı sil</Text>}
