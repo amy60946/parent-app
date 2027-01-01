@@ -12,7 +12,7 @@ import DateField from '../components/DateField';
 import { GameSetupCard } from '../components/GameSetupCard';
 import Info from '../components/Info';
 import { ClinicianAvatar } from '../components/ClinicianAvatar';
-import { SHARE_LINK, ShareDetail, TELL_CLINICIAN, historyConsent, shareConsent, shareDetails } from '../data/clinicTexts';
+import { MOYO_ACCESS, SHARE_LINK, ShareDetail, TELL_CLINICIAN, historyConsent, shareConsent, shareDetails } from '../data/clinicTexts';
 import { useChildConsent } from '../legal';
 import { useStore, IssuedCode } from '../store';
 import { childAvatars, defaultChildAvatar } from '../data/avatars';
@@ -321,7 +321,7 @@ function InviteForm({ navigation, route }: any) {
             </Card>
           </View>
 
-          {/* Onay (uzman-paylasim-v4): tek cümle açık durur, aşağıdaki düğme onun onayıdır; geri kalan her şey cümledeki altı çizili "açık rıza"ya
+          {/* Onay (uzman-paylasim-v5): tek cümle açık durur, aşağıdaki düğme onun onayıdır; geri kalan her şey cümledeki altı çizili "açık rıza"ya
               dokununca açılır (Oguz, 24 Aralık 2026: ayrı "Ayrıntılı liste" bağlantısı yok; cümlenin tamamı aynı yazı tipi ve renkte).
               Aydınlatma burada yinelenmez: kayıt ekranında gösterilir (Oguz, 24 Aralık 2026; KVKK md. 10, İlke Kararı 2026/347) */}
           <Card style={{ paddingVertical: 4 }}>
@@ -348,6 +348,8 @@ function InviteForm({ navigation, route }: any) {
               <Text style={[styles.h, { flex: 1 }]}>Bu uzmanı tanıyorum ve çocuğun velisiyim (yasal temsilcisiyim).</Text>
             </Pressable>
           </Card>
+          {/* Bilgi: rızanın parçası değil, kutuya ve düğmeye bağlı değil (ortak hukuk/30 §1.2) */}
+          <Text style={styles.cap}>{MOYO_ACCESS}</Text>
 
           <Pressable needsOffscreenAlphaCompositing style={[styles.cta, { backgroundColor: colors.cta }, !canSend && { opacity: 0.45 }]} disabled={!canSend} onPress={() => { tap(); if (add) sendAdd(add); else send(child(), picked); }}
             accessibilityRole="button" {...stateProps({ disabled: !canSend })}>

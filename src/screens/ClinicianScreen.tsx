@@ -122,7 +122,7 @@ export function ClinicianView({ navigation, clinicId, care, reload, setCare, fai
   const canReport = reportable(behaviors).some((l) => l.clinicId === c.clinicId);
 
 
-  // Başka çocuk: davet ekranıyla aynı bilgi ve onay (ortak hukuk/30, uzman-paylasim-v4), o çocuk seçili açılır
+  // Başka çocuk: davet ekranıyla aynı bilgi ve onay (ortak hukuk/30, uzman-paylasim-v5), o çocuk seçili açılır
   const add = (childId: string) => navigation.navigate('Invite', { add: { clinicId: c.clinicId, childId, clinician: c.name, clinic: c.clinic, title: c.title } });
 
   // Önceki uzman kayıtlarının bu uzmana aktarımı: açarken açık rıza (uzman-gecis-v2), kapatınca erişim hemen biter
