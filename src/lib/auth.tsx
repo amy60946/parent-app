@@ -14,7 +14,7 @@ import { cancelSessionReminderSync } from './sessions';
 // Çıkışta: bellekteki veri boşalır, yoldaki yanıtlar ve hatırlatma eşitlemesi eski hesaba yazılmaz
 const leaveAccount = () => { cacheOwner(null); cancelSessionReminderSync(); };
 import { errorText } from './errors';
-import { clearPendingClinicInvite, enterWithInvite, socialBack, socialEnd } from './clinicInvite';
+import { canRedirectWithInvite, clearPendingClinicInvite, enterWithInvite, socialBack, socialEnd } from './clinicInvite';
 import { socialText } from './socialAccount';
 import { noResponse } from './oneTimeFetch';
 import { SLOW_OPEN_MS, waitingForConnection } from './sessionOpen';
@@ -248,6 +248,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signInWithGoogle = useCallback(async (email?: string): Promise<SocialOutcome> => {
     const web = Platform.OS === 'web';
     try {
+      if (web && !(await canRedirectWithInvite())) {
+        Alert.alert('Davet kodun kaydedilemedi', 'Kodunu kaybetmemek için e-postayla giriş yap.');
+        return 'failed';
+      }
       const { data, error } = await enterWithInvite(() => supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {

@@ -21,9 +21,9 @@ const tabStore = () => { try { return (globalThis as { sessionStorage?: Storage 
 // Kimin kodu olduğu kuralı lib/inviteOwner.ts'te (saf, testli)
 const invites = createInvites(
   {
-    get: () => AsyncStorage.getItem(KEY).catch(() => null),
-    set: (v) => AsyncStorage.setItem(KEY, v).catch(() => { /* yalnız bu oturumda */ }),
-    del: () => AsyncStorage.removeItem(KEY).catch(() => {}),
+    get: () => AsyncStorage.getItem(KEY),
+    set: (v) => AsyncStorage.setItem(KEY, v),
+    del: () => AsyncStorage.removeItem(KEY),
   },
   {
     get: () => { try { return tabStore()?.getItem(TAB) ?? null; } catch { return null; } },
@@ -50,6 +50,7 @@ export const typingInvite = async (code: string) => {
 export const leaveInviteFlow = invites.leave;
 export const inviteFlowKey = invites.flowKey;
 // Her giriş isteği (şifre, kayıt, Google, Apple) bunun içinden geçer: yazılan kod başarılı girişin hesabına bağlanır
+export const canRedirectWithInvite = invites.canRedirect;
 export const enterWithInvite = invites.enter;
 export const { socialStart, socialBack, socialEnd } = invites;
 

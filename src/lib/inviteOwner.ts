@@ -31,14 +31,29 @@ export function createInvites(store: InviteStore, tab: TabStore) {
     tail = p.catch(() => {});
     return p;
   };
-  const read = async () => parseRecord(await store.get());
-  const write = (r: PendingInviteRecord) => store.set(JSON.stringify(r));
+  let memory: PendingInviteRecord | null = null;
+  let unsaved = false;
+  const read = async () => {
+    // Yazılamayan yeni kodu eski kayıt ezmesin. Normalde diğer sekmenin değişikliği geçerli.
+    if (!unsaved) {
+      try { memory = parseRecord(await store.get()); } catch { /* bu açılıştaki kayıt kalır */ }
+    }
+    return memory;
+  };
+  const write = async (r: PendingInviteRecord | null) => {
+    memory = r;
+    try {
+      if (r) await store.set(JSON.stringify(r));
+      else await store.del();
+      unsaved = false;
+    } catch { unsaved = true; }
+  };
 
   // key verilirse yalnız o kod silinir: işlem sürerken gelen yeni bağlantı eski işlemle kaybolmaz
   const clear = (key?: string) => inLine(async () => {
     if (key) { const r = await read(); if (r && r.key !== key) return; }
     setFlow(null); tab.del();
-    await store.del();
+    await write(null);
   });
   // Giriş başarıyla bitti. Kod daha önce başka hesaba bağlandıysa (ör. onay bekleyen kayıt) o kalır, bu hesaba sorulur.
   const own = (uid: string, started: number) => inLine(async () => {
@@ -54,6 +69,7 @@ export function createInvites(store: InviteStore, tab: TabStore) {
     typed: (key: string) => inLine(async () => { setFlow(key); await write({ key }); }),
     leave: () => setFlow(null),
     flowKey: async () => { const r = await inLine(read); return r && r.key === flow ? flow : null; },
+    canRedirect: () => inLine(async () => !unsaved || !memory),
     socialStart: () => { if (flow) tab.set(flow); else tab.del(); },
     socialBack: () => { flow = flow ?? tab.get(); tab.del(); },
     socialEnd: () => tab.del(),

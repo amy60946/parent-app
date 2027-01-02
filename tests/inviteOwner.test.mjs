@@ -60,3 +60,25 @@ test('geç gelen giriş yanıtı sonradan yazılan kodu sahiplenmez', async () =
   const s = createInvites(depo(), kutu()); let bitir; const g = s.enter(() => new Promise((r) => { bitir = r; }), (r) => r.id);
   await s.typed('EVLAT2'); bitir(ben); await g; const ask = soran(false); await s.take(ben, ask); assert.deepEqual(ask.kodlar, ['EVLAT2']);
 });
+test('yazılamayan kod eski kayda yenilmez, sahibi korunur ve çıkışta silinir', async () => {
+  const d = depo(); await d.set('ESKI12');
+  d.set = async () => { throw new Error('dolu'); };
+  const s = createInvites(d, kutu());
+  await s.typed('EVLAT2');
+  assert.equal(await s.canRedirect(), false);
+  await gir(s, ben);
+  assert.equal(await s.take(baska), null);
+  assert.equal(await s.take(ben), 'EVLAT2');
+  await s.clear('ESKI12'); assert.equal(await s.peek(), 'EVLAT2');
+  await s.clear(); assert.equal(await s.peek(), null);
+  assert.equal(await s.canRedirect(), true);
+});
+test('okuma hatasında sahip bellekte kalır, kullanım sonrası kod geri gelmez', async () => {
+  const d = depo(), s = createInvites(d, kutu());
+  await s.typed('EVLAT2'); await gir(s, ben);
+  assert.equal(await s.canRedirect(), true);
+  d.get = async () => { throw new Error('okunamadı'); };
+  assert.equal(await s.take(baska), null);
+  assert.equal(await s.take(ben), 'EVLAT2');
+  await s.clear('EVLAT2'); assert.equal(await s.peek(), null); assert.equal(d.oku(), null);
+});
