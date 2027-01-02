@@ -43,19 +43,17 @@ async function temizHal(b, { clinic = true, veri } = {}) {
 
 async function ac(b, depo, { viewport = { width: 390, height: 844 }, kes } = {}) {
   const c = await b.newContext({ viewport, timezoneId: 'Europe/Istanbul', locale: 'tr-TR' });
-  await c.addInitScript(([depo, kes]) => {
-    // İşaret localStorage'da: yük altında yenilenen sayfada sessionStorage bazen boş geliyor ve örnek veri yeniden yazılıyordu
-    if (!localStorage.getItem('gezi')) { for (const [k, v] of Object.entries(depo)) localStorage.setItem(k, v); localStorage.setItem('gezi', '1'); }
+  await c.addInitScript((kes) => {
     window.__cagrilar = []; if (kes) window.__kes = kes;
     window.open = (u) => { window.__cagrilar.push({ tur: 'baglanti', ad: String(u).slice(0, 120), hata: null }); return null; };
     window.print = () => window.__cagrilar.push({ tur: 'yazdir', ad: 'print', hata: null });
-  }, [depo, kes]);
+  }, kes);
   const p = await c.newPage();
   p.setDefaultTimeout(4000);
   p.hatalar = [];
   p.on('pageerror', (e) => p.hatalar.push(e.message.slice(0, 200)));
   p.on('dialog', (d) => { p.sonPencere = d.message(); d.accept().catch(() => {}); });
-  await p.goto('file://' + HTML);
+  await require('./ilk-acilis.cjs')(p, 'file://' + HTML, depo);
   await p.getByText('Bugün', { exact: true }).first().waitFor({ timeout: 15000 }).catch(() => {});
   await p.waitForTimeout(500);
   await p.getByText('Şimdi değil').first().click({ timeout: 400 }).catch(() => {});
