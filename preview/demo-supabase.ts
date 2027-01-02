@@ -1570,3 +1570,6 @@ export const supabase = {
   db = seed();
   location.reload();
 };
+
+// Örnek oturumu signOut eşzamanlı siler.
+export const withLogout = (action: () => Promise<void>) => action();

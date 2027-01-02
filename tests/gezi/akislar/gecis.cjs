@@ -8,7 +8,7 @@ module.exports = ({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, metin,
   const UC = `d.families.push({ id: 'aile-3', name: null });` + kisi('u3', 'uclu@ornek.test', 'aile-3', 'Ali') + `d.children.push({ ...d.children[0], id: 'c-3', family_id: 'aile-3', name: 'Mert', user_id: null });`;
   const YARIM = `d.families.push({ id: 'aile-4', name: null });` + kisi('u4', 'yarim@ornek.test', 'aile-4', 'Ben', false);
   const adlar = async (p) => (await dugmeler(p)).map((x) => x.ad || x.yazi);
-  const cik = async (p) => { await git(p, 'Tabs', { screen: 'Aile' }); await bekle(p, 1000); await bas(p, 'Hesap', { ms: 900 }); await bas(p, 'Çıkış Yap', { ms: 700 }); await bas(p, 'Çıkış yap', { ms: 1200 }); };
+  const { cik, cikisSonrasiYenile } = require('./cikis.cjs')({ git, bas, bekle, gorunur, db, dogru });
   const onay = async (p) => { await p.getByRole('checkbox').locator('visible=true').last().click({ position: { x: 12, y: 11 }, force: true }); await bekle(p, 300); };
   const gir = async (p, posta, sifre = SIFRE) => { await yaz(p, 'E-posta', posta); await yaz(p, 'Şifre', sifre); await bas(p, 'Giriş yap', { ms: 2200 }); };
   // Çocuk oyuna bağlıysa her ebeveyn koşulları bir kez kendi onaylar
@@ -28,7 +28,7 @@ module.exports = ({ akis, git, bas, yaz, bekle, esit, dogru, gorunur, db, metin,
     await gorunur(p, /Aileni tanıyalım/, 'sorular davetten sonra'); await bas(p, 'Sonra', { ms: 800 }); await gorunur(p, /Takma ad/, 'seni nasıl görsün');
   }, { veri: UZMAN });
   akis('gecis: uzman bağlantısı (/d/…), kayıtlı ebeveyn girer', async (p) => {
-    await cik(p); await p.evaluate((t) => localStorage.setItem('pending-clinic-invite', t), TOKEN); await p.reload(); await bekle(p, 2000); await giris(p, DEMO, DEMO_SIFRE); await davetEkrani(p);
+    await cik(p); await p.evaluate((t) => localStorage.setItem('pending-clinic-invite', t), TOKEN); await cikisSonrasiYenile(p); await giris(p, DEMO, DEMO_SIFRE); await davetEkrani(p);
   }, { veri: UZMAN });
   akis('gecis: uzman kodu, kayıtlı ebeveyn girer', async (p) => {
     await cik(p); await kodYaz(p, 'UZM4N9'); await bas(p, 'Hesabım var, bu kodla giriş yap', { ms: 900 }); await gir(p, DEMO, DEMO_SIFRE); await davetEkrani(p);

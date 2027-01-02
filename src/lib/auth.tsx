@@ -6,7 +6,7 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import * as Crypto from 'expo-crypto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Session, User } from '@supabase/supabase-js';
-import { supabase, isSupabaseConfigured, probeClient } from './supabase';
+import { supabase, isSupabaseConfigured, probeClient, withLogout } from './supabase';
 import { unregisterPush } from './notifications';
 import { cacheOwner } from './cacheCore';
 import { cancelSessionReminderSync } from './sessions';
@@ -488,18 +488,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return !others.error;
   }, []);
 
-  const signOut = useCallback(async () => {
+  const signOut = useCallback(() => withLogout(async () => {
+    stopOpen.current();
     setRecovery(false);
     setPasswordChange(false);
     leaveAccount();
-    // bu telefona artık bu hesabın bildirimi gitmesin; sunucu silemezse sessiz kalınmaz
     const pushLeft = await unregisterPush().then(() => false, () => true);
-    const { error } = await supabase.auth.signOut();
-    // Ağ yoksa bile yerel oturumu kapat
-    if (error) await supabase.auth.signOut({ scope: 'local' });
+    const { error } = await supabase.auth.signOut().catch(() => ({ error: true }));
+    if (error) {
+      // Yenileme hatasında SDK çıkış olayını göndermeden dönebilir.
+      setSession(null);
+      setOffline(false);
+      setConfirmedEmail(null);
+      clearPendingClinicInvite();
+    }
     leaveAccount();
     if (pushLeft) Alert.alert('Bildirimler kapatılamadı', 'Bu hesabın bildirimleri bir süre bu telefona gelmeye devam edebilir. Telefonun Ayarlar › Bildirimler › Leikki bölümünden kapatabilirsin.');
-  }, []);
+  }).catch(() => {
+    Alert.alert('Çıkış tamamlanamadı', 'Lütfen tekrar dene.');
+  }), []);
 
   const signOutLocal = useCallback(async () => {
     setRecovery(false);
