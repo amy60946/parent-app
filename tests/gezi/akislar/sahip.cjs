@@ -74,6 +74,29 @@ module.exports = ({ akis, git, bas: tikla, yaz, bekle, esit, dogru, cagrilar, db
     await kodYaz(p); await kodlaGirisAc(p); await git(p, 'Welcome'); await gorunur(p, /Hesabım var, giriş yap/);
     await girisAc(p); await gir(p, 'cocuksuz@ornek.test'); await gorunur(p, /kullanılsın mı\?/, 'sorulur'); esit(await aile(p, 'u5'), 'aile-5', 'aile');
   }, s(TEK));
+  if (!process.env.CIHAZ) akis('sahip: kod yazılamazsa Google bekler, e-postayla katılır', async (p) => {
+    await kodYaz(p);
+    await p.evaluate((key) => {
+      const set = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (k, v) {
+        if (k === key) throw new Error('Depo dolu');
+        return set.call(this, k, v);
+      };
+    }, BEKLEYEN);
+    await kodlaGirisAc(p); esit(await depo(p), null, 'kod yazılmadı');
+    await bas(p, 'Google ile devam et'); await gorunur(p, /Davet kodun kaydedilemedi/); await bas(p, 'Tamam');
+    await gir(p, 'cocuksuz@ornek.test'); await katildi(p);
+    esit(await aile(p, 'u5'), 'demo-family', 'bellekteki kodla katıldı');
+  }, s(TEK + ONAY));
+  akis('sahip: ağ gelince Tekrar dene aile değişimini yeniden sorar', async (p) => {
+    await kodYaz(p); await kodlaGirisAc(p); await kes(p, ['join_family']); await gir(p, 'uclu@ornek.test');
+    await gorunur(p, /Şimdiki ailenden çıkacaksın/); await bas(p, 'Aileye geç');
+    await gorunur(p, /Tekrar dene/); esit(await aile(p, 'u3'), 'aile-3', 'henüz katılmadı');
+    await kes(p, null); await bas(p, 'Tekrar dene');
+    await gorunur(p, /Şimdiki ailenden çıkacaksın/); await bas(p, 'Aileye geç'); await katildi(p);
+    esit(await aile(p, 'u3'), 'demo-family', 'yeniden deneyince katıldı'); await silindi(p);
+    esit((await cagrilar(p)).filter((x) => x.ad === 'join_family').length, 2, 'her denemede tek istek');
+  }, s(ES));
   akis('sahip: çocuklar okunamazsa aile sorulmadan değişmez', async (p) => {
     await kodYaz(p); await kodlaGirisAc(p); await kes(p, ['children:select']); await gir(p, 'uclu@ornek.test');
     await gorunur(p, /Davet kodun kullanılamadı[\s\S]*[İi]nternet/, 'bağlantı uyarısı'); esit(await aile(p, 'u3'), 'aile-3', 'aile değişmemeli');
@@ -164,7 +187,7 @@ module.exports = ({ akis, git, bas: tikla, yaz, bekle, esit, dogru, cagrilar, db
     await bas(p, 'Aileye geç'); await gorunur(p, /başka bir hesaba geçildi/); esit(await aile(p, 'u5'), 'aile-5', 'yeni hesap'); esit(await aile(p, 'u3'), 'aile-3', 'eski hesap');
   }, s(TEK + ES));
   akis('sahip: Kod gir ekranında başka kod yazılınca bekleyen kod silinir', async (p) => {
-    await kodYaz(p); await kodlaGirisAc(p); await yaz(p, 'E-posta', 'cocuksuz@ornek.test'); await yaz(p, 'Şifre', SIFRE); await kes(p, ['claim_clinic_invite']); await bas(p, 'Giriş yap'); await gorunur(p, /Davet kodun kullanılamadı/); await bas(p, 'Tamam'); await gorunur(p, /Bugün/); await kes(p, null);
+    await kodYaz(p); await kodlaGirisAc(p); await yaz(p, 'E-posta', 'cocuksuz@ornek.test'); await yaz(p, 'Şifre', SIFRE); await kes(p, ['claim_clinic_invite']); await bas(p, 'Giriş yap'); await gorunur(p, /Davet kodun kullanılamadı/); await bas(p, 'Vazgeç'); await gorunur(p, /Bugün/); await kes(p, null);
     await kodEkrani(p); await yaz(p, 'Kod', 'YOKYOK'); await bas(p, 'Devam'); await silindi(p); esit(await depo(p), null, 'eski kod silinmeli');
     await p.reload(); await gorunur(p, /Bugün/); esit(await aile(p, 'u5'), 'aile-5', 'eski kodla katılmamalı');
   }, s(TEK + ONAY));

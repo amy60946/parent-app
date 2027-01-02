@@ -264,13 +264,16 @@ function Main() {
   React.useEffect(() => {
     if (!ready || setup !== 'done') return;
     let busy = false;
+    let live = true;
     let missed = false;
     let fresh = false;
     // Uzman davet bağlantısı: daveti bu aileye bağla, hâlâ bekliyorsa davet ekranını aç (akislar.md 10 adım 5b)
     // Girişten önce yazılan 6 haneli kod eşin aile kodu da olabilir: tür Kod gir'dekiyle aynı yoldan anlaşılır
     const claim = async (): Promise<boolean> => {
+      if (!live) return false;
       if (busy) { missed = true; return false; } // sürerken gelen bağlantı bitince işlenir
       busy = true;
+      let retry = false;
       let key: string | null = null;
       try {
         key = await takeInvite(session?.user);
@@ -297,26 +300,37 @@ function Main() {
         const hint = hintOf(e);
         // 6 haneli kod sunucunun her reddinde silinir (yoksa her açılışta yeniden uyarır); bağlantı yoksa bekler
         const text = codeErrorText(e);
-        if (key && ((hint && INVITE_FINAL.includes(hint)) || (!isInviteToken(key) && !NETWORK.test((e as Error)?.message ?? '')))) await clearPendingClinicInvite(key);
-        Alert.alert(hint ? inviteErrorTitle(hint) : 'Davet kodun kullanılamadı', hint === 'accepted' ? undefined : text);
+        const final = hint && INVITE_FINAL.includes(hint);
+        const network = NETWORK.test((e as Error)?.message ?? '');
+        if (key && !isInviteToken(key) && network && !final) {
+          retry = await new Promise<boolean>((resolve) => Alert.alert('Davet kodun kullanılamadı', text, [
+            { text: 'Vazgeç', style: 'cancel', onPress: () => resolve(false) },
+            { text: 'Tekrar dene', onPress: () => resolve(true) },
+          ]));
+          if (retry) missed = false; // yeniden deneme zaten en son bekleyen kodu okuyacak
+        } else {
+          if (key && (final || !isInviteToken(key))) await clearPendingClinicInvite(key);
+          Alert.alert(hint ? inviteErrorTitle(hint) : 'Davet kodun kullanılamadı', hint === 'accepted' ? undefined : text);
+        }
       } finally {
         busy = false;
         if (missed) { missed = false; setTimeout(() => { claim().then((opened) => { if (opened && fresh) afterInvite.current = true; }); }, 0); }
       }
-      return false;
+      return retry ? claim() : false;
     };
     (async () => {
       const [signedUp, show] = await Promise.all([takeJustSignedUp(), shouldShowOnboarding()]);
       fresh = (signedUp || show) && childCount.current === 0;
       if (show && childCount.current > 0) markOnboardingSeen();
       const opened = await claim();
-      if (!fresh) return;
+      if (!live || !fresh) return;
       if (opened) afterInvite.current = true;
       else if (signedUp) setCodeStep(true); // kayıttan hemen sonra: "Kodun var mı?"
       else setGuide('full'); // kayıtlı hesap, bu cihazda ilk kez ve henüz çocuk yok
     })();
-    return onClinicInvite(() => { claim().then((opened) => { if (opened && fresh) afterInvite.current = true; }); });
-  }, [ready, setup === 'done']); // eslint-disable-line react-hooks/exhaustive-deps
+    const unsubscribe = onClinicInvite(() => { claim().then((opened) => { if (opened && fresh) afterInvite.current = true; }); });
+    return () => { live = false; unsubscribe(); };
+  }, [ready, setup === 'done', session?.user.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // Davet ekranından dönünce: çocuk eklendiyse kısa rehber, davet reddedildiyse tam rehber
   React.useEffect(() => navRef.addListener('state', () => {
     // Kurulumdan sonra cihaz ekranı kapanınca kısa rehber: görev ver · onayla
